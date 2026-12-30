@@ -360,7 +360,7 @@ msgstr "Yükle"
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/locked/new.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "Continue"
-msgstr ""
+msgstr "Devam et"
 
 #: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/keys/dialog.rs
 #: crates/glint-views/src/components/copy_queue/job.rs
@@ -391,7 +391,7 @@ msgstr "Kaydet"
 #: crates/fg-views/src/settings/general.rs
 #: crates/glint-views/src/notices/undo.rs
 msgid "Convert"
-msgstr ""
+msgstr "Dönüştür"
 
 #: crates/fg-shell/src/file_actions/extract.rs
 #: crates/fg-shell/src/file_actions/new_item.rs crates/fg-views/src/aliases.rs
@@ -415,7 +415,7 @@ msgstr "Klasör seç…"
 #: crates/fg-shell/src/file_actions/rows.rs crates/fg-views/src/toolbar/mod.rs
 #: crates/glint-views/src/notices/undo.rs
 msgid "Extract"
-msgstr ""
+msgstr "Çıkar"
 
 #. the name a new folder is given on the disk, as File Explorer names it.
 #: crates/fg-shell/src/file_actions/mod.rs
@@ -732,31 +732,31 @@ msgstr "Önce klasörler"
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Files first"
-msgstr ""
+msgstr "Önce dosyalar"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Files and folders together"
-msgstr ""
+msgstr "Dosyalar ve klasörler birlikte"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Year"
-msgstr ""
+msgstr "Yıl"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Month"
-msgstr ""
+msgstr "Ay"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Day"
-msgstr ""
+msgstr "Gün"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/properties/compatibility.rs
@@ -949,7 +949,7 @@ msgstr "Silindi"
 #: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
 #: crates/glint-views/src/notices/undo.rs
 msgid "Sync"
-msgstr ""
+msgstr "Eşitle"
 
 #: crates/fg-shell/src/git/mod.rs
 #: crates/fg-views/src/properties/security/advanced.rs
@@ -969,7 +969,7 @@ msgstr "{app}'de aç"
 #: crates/fg-shell/src/git/switching.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "Discard"
-msgstr ""
+msgstr "At"
 
 #: crates/fg-shell/src/kept.rs crates/fg-shell/src/notices.rs
 #: crates/glint-ui/src/about.rs crates/glint-ui/src/startup.rs
@@ -1033,7 +1033,7 @@ msgstr "Liste"
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/layout_menu.rs
 #: crates/glint-views/src/components/menus/folder.rs
 msgid "Cards"
-msgstr ""
+msgstr "Kartlar"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/layout_menu.rs
 #: crates/glint-kit/src/actions.rs crates/glint-model/src/wallpaper.rs
@@ -1051,7 +1051,7 @@ msgstr "Ağaç"
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/layout_menu.rs
 #: crates/glint-views/src/components/menus/folder.rs
 msgid "Photos"
-msgstr ""
+msgstr "Fotoğraflar"
 
 #: crates/fg-shell/src/keys.rs
 #: crates/glint-views/src/components/disk_usage/words.rs
@@ -1248,23 +1248,29 @@ msgid ""
 "Only a zip, a 7z or a tar can be changed, and none that is split or in "
 "another archive. To change something, copy it out first."
 msgstr ""
+"Yalnızca zip, 7z veya tar değiştirilebilir; parçalara bölünmüş ya da başka "
+"bir arşivin içinde olanlar değiştirilemez. Bir şeyi değiştirmek için önce "
+"dışarı kopyalayın."
 
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/menus/item.rs
 msgid "This archive can't be changed"
-msgstr ""
+msgstr "Bu arşiv değiştirilemez"
 
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
 msgid ""
 "In an archive you can add files, make folders, delete, and rename one item "
 "at a time. For anything else, copy it out first."
 msgstr ""
+"Bir arşivde dosya ekleyebilir, klasör oluşturabilir, silebilir ve öğeleri "
+"tek tek yeniden adlandırabilirsiniz. Diğer her şey için önce dışarı "
+"kopyalayın."
 
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/menus/item.rs
 #: crates/glint-views/src/components/menus/mod.rs
 msgid "Not possible inside an archive"
-msgstr ""
+msgstr "Arşiv içinde yapılamaz"
 
 #. the items are on a phone, a camera or a player that is plugged in.
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
@@ -1474,7 +1480,7 @@ msgstr "{name}: {reason}"
 
 #: crates/fg-shell/src/rules/mod.rs crates/glint-views/src/notices.rs
 msgid "Tidied {what} by your rules"
-msgstr ""
+msgstr "Kurallarınıza göre düzenlendi: {what}"
 
 #: crates/fg-shell/src/rules/words.rs
 #: crates/fg-views/src/properties/customize.rs
@@ -2181,30 +2187,32 @@ msgstr "{name}, {code} çıkış koduyla durduruldu"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "Only zip, 7z and tar archives can be changed"
-msgstr ""
+msgstr "Yalnızca zip, 7z ve tar arşivleri değiştirilebilir"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "An archive in parts can't be changed"
-msgstr ""
+msgstr "Parçalı bir arşiv değiştirilemez"
 
 #: crates/glint-core/src/archive/add.rs
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Windows doesn't take this name."
-msgstr ""
+msgstr "Windows bu adı kabul etmiyor."
 
 #: crates/glint-core/src/archive/add.rs
 msgid "“{name}” is in the archive already"
-msgstr ""
+msgstr "“{name}” zaten arşivde var"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
 "The archive has a folder where this file would go, or a file where the "
 "folder would"
 msgstr ""
+"Arşivde bu dosyanın gideceği yerde bir klasör ya da klasörün gideceği yerde "
+"bir dosya var"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "“{name}” in the archive is only a link to a file that would go"
-msgstr ""
+msgstr "Arşivdeki “{name}” yalnızca silinecek bir dosyaya bağlantı"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "The archive is read-only"
@@ -2215,41 +2223,39 @@ msgid "An archive can't be added to itself"
 msgstr "Bir arşiv kendisine eklenemez"
 
 #: crates/glint-core/src/archive/add.rs
-#, fuzzy
-#| msgid ""
-#| "The archive lists two files under one name, so adding to it would lose one"
 msgid ""
 "The archive lists two files under one name, so changing it would lose one"
 msgstr ""
-"Arşiv, iki dosyayı tek bir ad altında listeliyor; bu nedenle, arşive ekleme "
-"yapıldığında bir dosya kaybedilecek"
+"Arşiv iki dosyayı aynı adla listeliyor, bu yüzden değiştirilirse biri "
+"kaybolur"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "The archive's marks file is too big, so the archive was left as it was"
 msgstr ""
+"Arşivin işaretler dosyası çok büyük, bu yüzden arşiv olduğu gibi bırakıldı"
 
 #: crates/glint-core/src/archive/add.rs
-#, fuzzy
-#| msgid ""
-#| "The archive's marks file isn't text Glint can read, so nothing was added"
 msgid ""
 "The archive's marks file isn't text Glint can read, so the archive was left "
 "as it was"
 msgstr ""
-"Arşivin işaretler dosyası Glint'in okuyabileceği bir metin değil, "
-"dolayısıyla hiçbir şey eklenmedi"
+"Arşivin işaretler dosyası Glint tarafından okunabilecek bir metin değil, bu "
+"yüzden arşiv olduğu gibi bırakıldı"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
 "The archive has more than one “{name}”, spelled in different ways. Windows "
 "can't tell them apart, so nothing was changed"
 msgstr ""
+"Arşivde farklı yazılmış birden fazla “{name}” var. Windows bunları ayırt "
+"edemediği için hiçbir şey değiştirilmedi"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
 "There is more in this file than the archive that you see, and a change would "
 "lose it"
 msgstr ""
+"Bu dosyada gördüğünüz arşivden fazlası var ve bir değişiklik bunu kaybettirir"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
@@ -2260,6 +2266,8 @@ msgstr "Yeni arşiv yazıldığı gibi okunmadığı için arşiv olduğu gibi b
 #: crates/glint-core/src/archive/add.rs
 msgid "Another program changed the archive meanwhile, so it was left as it was"
 msgstr ""
+"Bu sırada başka bir program arşivi değiştirdi, bu yüzden arşiv olduğu gibi "
+"bırakıldı"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "The new archive couldn't take the old one's place: {error}"
@@ -2276,6 +2284,7 @@ msgstr "sıkıştırma işlemi başarısız oldu"
 #: crates/glint-core/src/archive/compress.rs
 msgid "That would be more than {count} files. Choose a bigger size for each."
 msgstr ""
+"Bu, {count} dosyadan fazla eder. Parçalar için daha büyük bir boyut seçin."
 
 #: crates/glint-core/src/archive/compress.rs
 msgid "Couldn't read “{path}”: {error}"
@@ -2573,6 +2582,8 @@ msgid ""
 "This would put a readable copy on the disk, and the archive is in a folder "
 "with a password. Extract it there instead."
 msgstr ""
+"Bu işlem diske okunabilir bir kopya koyar, oysa arşiv parolalı bir klasörde. "
+"Bunun yerine orada çıkarın."
 
 #: crates/glint-core/src/archive/mod.rs
 msgid "It's compressed with {method}, which Glint can't read."
@@ -2647,18 +2658,24 @@ msgid ""
 "Glint can't read it: it's split into several files, and one is damaged or "
 "missing. The next would be “{part}”."
 msgstr ""
+"Glint bunu okuyamıyor: birkaç dosyaya bölünmüş ve biri hasarlı veya eksik. "
+"Sıradaki “{part}” olmalı."
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
 "Glint can't read it: it's split into several files, and “{part}” isn't as "
 "big as those before it. It isn't complete, or belongs to another archive."
 msgstr ""
+"Glint bunu okuyamıyor: birkaç dosyaya bölünmüş ve “{part}” kendinden "
+"öncekiler kadar büyük değil. Tamamlanmamış ya da başka bir arşive ait."
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
 "An archive in parts can't be opened inside another archive. Copy all its "
 "parts out first."
 msgstr ""
+"Parçalı bir arşiv başka bir arşivin içinde açılamaz. Önce tüm parçalarını "
+"dışarı kopyalayın."
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
@@ -3394,6 +3411,8 @@ msgid ""
 "A copy that plays would leave its protected folder. Open the video in a "
 "player."
 msgstr ""
+"Oynatılabilen bir kopya, korumalı klasörünün dışına çıkardı. Videoyu bir "
+"oynatıcıda açın."
 
 #: crates/glint-core/src/newmenu.rs
 msgid "Windows doesn't make this kind of file any more."
@@ -3443,6 +3462,7 @@ msgstr "Orada yeterli alan yok: {need}'ya ihtiyacı var ve {free}'si var"
 #: crates/glint-core/src/queue/run.rs
 msgid "Its copy was changed since, so both stay as they are"
 msgstr ""
+"Kopyası o zamandan beri değişti, bu yüzden ikisi de olduğu gibi kalıyor"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "Every numbered name is taken too, so it wasn't copied"
@@ -3454,27 +3474,31 @@ msgstr "Kopyalama iş parçacığı beklenmedik bir şekilde başarısız oldu"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "The original isn't there any more, so only its copy is left"
-msgstr ""
+msgstr "Aslı artık orada değil, bu yüzden yalnızca kopyası kaldı"
 
 #: crates/glint-core/src/queue/run.rs
 msgid ""
 "It was changed while it was moved: the original stays, and there is a copy"
-msgstr ""
+msgstr "Taşınırken değiştirildi: aslı kalıyor ve bir kopyası var"
 
 #: crates/glint-core/src/queue/run.rs
 msgid ""
 "Windows can't tell the original from the copy that took its place, so both "
 "stay"
 msgstr ""
+"Windows aslını yerini alan kopyadan ayırt edemiyor, bu yüzden ikisi de "
+"kalıyor"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "Its copy isn't there any more, so the original stays"
-msgstr ""
+msgstr "Kopyası artık orada değil, bu yüzden aslı kalıyor"
 
 #: crates/glint-core/src/queue/run.rs
 msgid ""
 "This folder can't be reached any more, so the originals that are left stay"
 msgstr ""
+"Bu klasöre artık ulaşılamıyor, bu yüzden geriye kalan asıl öğeler yerinde "
+"kalıyor"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "Copied, but the original couldn't go: {error}"
@@ -3482,11 +3506,11 @@ msgstr "Kopyalandı, ancak aslı silinemedi: {error}"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "It is there already: both paths lead to the same item"
-msgstr ""
+msgstr "Zaten orada: iki yol da aynı öğeye gidiyor"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "The copy differs from its original, so the file here wasn't replaced"
-msgstr ""
+msgstr "Kopya aslından farklı, bu yüzden buradaki dosya değiştirilmedi"
 
 #: crates/glint-core/src/queue/run.rs crates/glint-core/src/shell/error.rs
 msgid ""
@@ -3516,13 +3540,15 @@ msgstr ""
 
 #: crates/glint-core/src/queue.rs
 msgid "“{path}” isn't there. Connect its drive, then continue."
-msgstr ""
+msgstr "“{path}” orada değil. Sürücüsünü bağlayın, sonra devam edin."
 
 #: crates/glint-core/src/queue.rs
 msgid ""
 "Another drive is at “{path}” now. Connect the one the copy began on, then "
 "continue."
 msgstr ""
+"“{path}” konumunda şimdi başka bir sürücü var. Kopyalamanın başladığı "
+"sürücüyü bağlayın, sonra devam edin."
 
 #: crates/glint-core/src/queue.rs
 msgid "That job isn't in the queue any more"
@@ -3534,7 +3560,7 @@ msgstr "Bellek yetersiz"
 
 #: crates/glint-core/src/queue.rs
 msgid "The file there was changed meanwhile, so it wasn't replaced"
-msgstr ""
+msgstr "Oradaki dosya bu sırada değişti, bu yüzden üzerine yazılmadı"
 
 #: crates/glint-core/src/queue.rs
 msgid "Copied, but its marks didn't come along: {why}"
@@ -3546,7 +3572,7 @@ msgstr "Taşındı, ancak işaretleri aktarılamadı: {why}"
 
 #: crates/glint-core/src/queue.rs
 msgid "Files are being copied or packed"
-msgstr ""
+msgstr "Dosyalar kopyalanıyor veya paketleniyor"
 
 #: crates/glint-core/src/remote/smb.rs
 msgid ""
@@ -3721,6 +3747,8 @@ msgid ""
 "The name “{name}” ends in a dot or a space. Windows can't copy, move or "
 "delete such an item: rename it first."
 msgstr ""
+"“{name}” adı nokta veya boşlukla bitiyor. Windows böyle bir öğeyi "
+"kopyalayamaz, taşıyamaz veya silemez: önce yeniden adlandırın."
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Another app is using the clipboard. Try again."
@@ -3768,6 +3796,8 @@ msgid ""
 "Command Prompt can't start in a network folder. Map the folder to a drive "
 "letter first."
 msgstr ""
+"Komut İstemi bir ağ klasöründe başlatılamaz. Önce klasörü bir sürücü harfine "
+"eşleyin."
 
 #: crates/glint-core/src/shell/error.rs
 msgid ""
@@ -3798,14 +3828,16 @@ msgid ""
 "Files are still being copied from or to this drive. Try again once they are "
 "done, or cancel the copy."
 msgstr ""
+"Bu sürücüden veya bu sürücüye hâlâ dosya kopyalanıyor. İşlem bitince yeniden "
+"deneyin ya da kopyalamayı iptal edin."
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Windows can't eject this drive"
-msgstr ""
+msgstr "Windows bu sürücüyü çıkaramıyor"
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Files on it are still open. Close them and try again."
-msgstr ""
+msgstr "Üzerindeki dosyalar hâlâ açık. Kapatıp yeniden deneyin."
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Windows didn't eject it: something on it may still be open"
@@ -4086,6 +4118,7 @@ msgstr ""
 msgid ""
 "Converting documents: Word, OpenDocument, HTML, Markdown, EPUB and others"
 msgstr ""
+"Belge dönüştürme: Word, OpenDocument, HTML, Markdown, EPUB ve diğerleri"
 
 #. what Glint uses a program for, under its name in Settings → Tools.
 #: crates/glint-core/src/tools.rs
@@ -4093,6 +4126,8 @@ msgid ""
 "Servers and clouds opened like a drive: SFTP, FTP, WebDAV, Google Drive, "
 "OneDrive and Dropbox"
 msgstr ""
+"Sürücü gibi açılan sunucular ve bulutlar: SFTP, FTP, WebDAV, Google Drive, "
+"OneDrive ve Dropbox"
 
 #: crates/glint-core/src/verbs.rs
 msgid "Only a copy installed with the setup program or Scoop can do this."
@@ -4134,7 +4169,7 @@ msgstr "“:{name}” akışı kaldırılamadı: {error}"
 
 #: crates/glint-explorer/src/explorer/change_archive.rs
 msgid "An archive can't go into itself, nor can a folder that it is in"
-msgstr ""
+msgstr "Bir arşiv kendi içine konamaz, içinde bulunduğu bir klasör de konamaz"
 
 #. the name a new text file is given on the disk, before its ".txt", as File Explorer names it.
 #: crates/glint-explorer/src/explorer/create.rs
@@ -4147,7 +4182,7 @@ msgstr "Glint'in soru sorabileceği bir penceresi yok"
 
 #: crates/glint-explorer/src/explorer/errors.rs
 msgid "Folders with something in them stay."
-msgstr ""
+msgstr "İçinde bir şey olan klasörler kalır."
 
 #: crates/glint-explorer/src/explorer/errors.rs
 msgid "Glint's window has closed"
@@ -4260,7 +4295,7 @@ msgstr "{n} diğer"
 
 #: crates/glint-explorer/src/explorer/shift.rs
 msgid "{name} and {others}: {reason}"
-msgstr ""
+msgstr "{name} ve {others}: {reason}"
 
 #: crates/glint-explorer/src/explorer/types.rs
 #: crates/glint-model/src/sidebar.rs
@@ -4288,7 +4323,7 @@ msgstr "Galeri"
 
 #: crates/glint-explorer/src/explorer/undo.rs
 msgid "Not everything was done again."
-msgstr ""
+msgstr "Her şey yinelenmedi."
 
 #: crates/glint-explorer/src/platform/dragdrop.rs
 #: crates/glint-views/src/notices.rs
@@ -4705,7 +4740,7 @@ msgstr "Yorum"
 
 #: crates/glint-model/src/columns.rs
 msgid "Date created"
-msgstr ""
+msgstr "Oluşturma tarihi"
 
 #: crates/glint-model/src/columns.rs
 #: crates/glint-views/src/components/preview/data/draw.rs
@@ -4715,7 +4750,7 @@ msgstr "Yol"
 
 #: crates/glint-model/src/columns.rs
 msgid "Original location"
-msgstr ""
+msgstr "Özgün konum"
 
 #: crates/glint-model/src/columns.rs
 #: crates/glint-views/src/components/file_grid/header.rs
@@ -4725,7 +4760,7 @@ msgstr "Silinme tarihi"
 
 #: crates/glint-model/src/columns.rs
 msgid "Status"
-msgstr ""
+msgstr "Durum"
 
 #: crates/glint-model/src/columns.rs
 msgid "Any folder"
@@ -4873,15 +4908,15 @@ msgstr "Dosya klasörü"
 
 #: crates/glint-model/src/format.rs
 msgid "Now"
-msgstr ""
+msgstr "Şimdi"
 
 #: crates/glint-model/src/format.rs
 msgid "{n} second ago"
-msgstr ""
+msgstr "{n} saniye önce"
 
 #: crates/glint-model/src/format.rs
 msgid "{n} seconds ago"
-msgstr ""
+msgstr "{n} saniye önce"
 
 #. a count of one: {n} is 1
 #: crates/glint-model/src/format.rs
@@ -4954,15 +4989,15 @@ msgstr "Bilinmiyor"
 
 #: crates/glint-model/src/groups/columns.rs
 msgid "Not synced"
-msgstr ""
+msgstr "Eşitlenmedi"
 
 #: crates/glint-model/src/groups/columns.rs
 msgid "No tag"
-msgstr ""
+msgstr "Etiketsiz"
 
 #: crates/glint-model/src/groups/columns.rs
 msgid "Not specified"
-msgstr ""
+msgstr "Belirtilmemiş"
 
 #: crates/glint-model/src/groups/columns.rs
 #: crates/glint-views/src/components/file_grid/tile.rs
@@ -5517,7 +5552,7 @@ msgstr "Microsoft Mağazası Glint'i güncel tutuyor"
 
 #: crates/glint-updater/src/rows.rs
 msgid "This version doesn't look for updates yet"
-msgstr ""
+msgstr "Bu sürüm henüz güncelleme aramıyor"
 
 #: crates/glint-updater/src/rows.rs
 msgid "Updates are off in a debug build"
@@ -6327,7 +6362,7 @@ msgstr "Sıralama ölçütü: {name}"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group by {name}"
-msgstr ""
+msgstr "Gruplandırma ölçütü: {name}"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs
@@ -6341,19 +6376,19 @@ msgstr "Azalan sırada sırala"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort the other way round"
-msgstr ""
+msgstr "Sıralamayı ters çevir"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort folders first"
-msgstr ""
+msgstr "Önce klasörleri sırala"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort files first"
-msgstr ""
+msgstr "Önce dosyaları sırala"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort files and folders together"
-msgstr ""
+msgstr "Dosyaları ve klasörleri birlikte sırala"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs
@@ -6362,49 +6397,49 @@ msgstr "Gruplandırma ölçütü: hiçbir şey (listede başlık yok)"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Groups in ascending order"
-msgstr ""
+msgstr "Gruplar artan sırada"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Groups in descending order"
-msgstr ""
+msgstr "Gruplar azalan sırada"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Collapse all groups"
-msgstr ""
+msgstr "Tüm grupları daralt"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Expand all groups"
-msgstr ""
+msgstr "Tüm grupları genişlet"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Groups the other way round"
-msgstr ""
+msgstr "Grupları ters çevir"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group dates by year"
-msgstr ""
+msgstr "Tarihleri yıla göre gruplandır"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group dates by month"
-msgstr ""
+msgstr "Tarihleri aya göre gruplandır"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group dates by day"
-msgstr ""
+msgstr "Tarihleri güne göre gruplandır"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Switch between groups by year, month and day"
-msgstr ""
+msgstr "Yıl, ay ve gün grupları arasında geçiş yap"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/file_list/cells/values.rs
 msgid "Expand group"
-msgstr ""
+msgstr "Grubu genişlet"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/file_list/cells/values.rs
 msgid "Collapse group"
-msgstr ""
+msgstr "Grubu daralt"
 
 #: crates/glint-views/src/components/basket_drawer.rs
 msgid "{name}, folder"
@@ -6670,6 +6705,9 @@ msgid ""
 "that isn't split or in another archive. Copy (Ctrl+C), copy to the other "
 "pane or drag items to get them out."
 msgstr ""
+"Bu arşivin içindekiler değiştirilemez: yalnızca bölünmemiş ve başka bir "
+"arşivin içinde olmayan zip, 7z veya tar değiştirilebilir. Öğeleri dışarı "
+"almak için kopyalayın (Ctrl+C), diğer bölmeye kopyalayın veya sürükleyin."
 
 #: crates/glint-views/src/components/command_bar/groups.rs
 msgid "Tile size: {size} (Ctrl+wheel, Ctrl+= and Ctrl+- in the grid)"
@@ -6965,7 +7003,7 @@ msgstr "{n} daha eski"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "{n} not compared"
-msgstr ""
+msgstr "{n} öğe karşılaştırılmadı"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "All match"
@@ -7071,6 +7109,8 @@ msgid ""
 "“{name}” is open in one pane only. Open it in the other one too, or this "
 "would copy to the wrong folder."
 msgstr ""
+"“{name}” yalnızca bir bölmede açık. Diğerinde de açın, yoksa bu işlem yanlış "
+"klasöre kopyalar."
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "Copy what's missing or newer here, in subfolders too, to the other pane"
@@ -7108,11 +7148,11 @@ msgstr "Yanıt bekleniyor"
 
 #: crates/glint-views/src/components/copy_queue/job.rs
 msgid "Windows is doing it"
-msgstr ""
+msgstr "Bunu Windows yapıyor"
 
 #: crates/glint-views/src/components/copy_queue/job.rs
 msgid "Interrupted"
-msgstr ""
+msgstr "Yarıda kesildi"
 
 #: crates/glint-views/src/components/copy_queue/job.rs
 msgid "Failed"
@@ -7302,10 +7342,11 @@ msgstr "İşler"
 msgid ""
 "It was cut off when the app ended. What is copied already isn't copied again."
 msgstr ""
+"Uygulama kapanınca yarıda kaldı. Kopyalanmış olanlar yeniden kopyalanmaz."
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "What's copied stays, a file half-copied goes"
-msgstr ""
+msgstr "Kopyalananlar kalır, yarım kalan dosya silinir"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -7316,7 +7357,7 @@ msgstr "Değiştir"
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Replace if newer"
-msgstr ""
+msgstr "Daha yeniyse değiştir"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -7330,12 +7371,14 @@ msgstr "Kalanlara da uygula"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "Try again with Windows"
-msgstr ""
+msgstr "Windows ile yeniden dene"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid ""
 "Windows' own copy asks for the rights it needs, and says what is in the way"
 msgstr ""
+"Windows'un kendi kopyalaması gereken izinleri ister ve neyin engel olduğunu "
+"söyler"
 
 #: crates/glint-views/src/components/disk_usage/colors.rs
 msgid "New since the mark"
@@ -7701,19 +7744,19 @@ msgstr "Disk kullanımı: {title}, {items}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Modified: {date}"
-msgstr ""
+msgstr "Değiştirilme: {date}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Dimensions: {size}"
-msgstr ""
+msgstr "Boyutlar: {size}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Duration: {time}"
-msgstr ""
+msgstr "Süre: {time}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Version: {version}"
-msgstr ""
+msgstr "Sürüm: {version}"
 
 #: crates/glint-views/src/components/file_grid/empty.rs
 #: crates/glint-views/src/components/file_list/states.rs
@@ -7911,11 +7954,11 @@ msgstr "Galeri için bir klasör"
 
 #: crates/glint-views/src/components/file_list/branch.rs
 msgid "Collapse"
-msgstr ""
+msgstr "Daralt"
 
 #: crates/glint-views/src/components/file_list/branch.rs
 msgid "Expand"
-msgstr ""
+msgstr "Genişlet"
 
 #: crates/glint-views/src/components/file_list/calm.rs
 msgid "No files of this kind"
@@ -8063,15 +8106,15 @@ msgstr ""
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "level {number}"
-msgstr ""
+msgstr "düzey {number}"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "Shift+click: sort by it as well"
-msgstr ""
+msgstr "Shift+tıklama: buna göre de sırala"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "double-click: as wide as what is in it"
-msgstr ""
+msgstr "çift tıklama: içeriği kadar geniş"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "double-click: as it was"
@@ -8083,16 +8126,16 @@ msgstr "{name} sütun genişliği"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "More columns…"
-msgstr ""
+msgstr "Diğer sütunlar…"
 
 #: crates/glint-views/src/components/file_list/header.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Fit all columns"
-msgstr ""
+msgstr "Tüm sütunları sığdır"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "Usual widths"
-msgstr ""
+msgstr "Normal genişlikler"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "Like other folders again"
@@ -8373,7 +8416,7 @@ msgstr ""
 
 #: crates/glint-views/src/components/file_list/states.rs
 msgid "No differences found"
-msgstr ""
+msgstr "Fark bulunamadı"
 
 #: crates/glint-views/src/components/file_list/states.rs
 msgid "The item matches the other pane."
@@ -8393,6 +8436,8 @@ msgid ""
 "{n} folder wasn't compared: “Subfolders too” leaves out links and the "
 "folders that searches skip."
 msgstr ""
+"{n} klasör karşılaştırılmadı: “Alt klasörler de” bağlantıları ve aramaların "
+"atladığı klasörleri dışarıda bırakır."
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/components/file_list/states.rs
@@ -8400,6 +8445,8 @@ msgid ""
 "{n} folders weren't compared: “Subfolders too” leaves out links and the "
 "folders that searches skip."
 msgstr ""
+"{n} klasör karşılaştırılmadı: “Alt klasörler de” bağlantıları ve aramaların "
+"atladığı klasörleri dışarıda bırakır."
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/components/file_list/states.rs
@@ -8407,6 +8454,8 @@ msgid ""
 "{n} folder wasn't compared, as its size isn't known here or there. “Folder "
 "sizes” measures it."
 msgstr ""
+"{n} klasör, boyutu burada veya orada bilinmediği için karşılaştırılmadı. "
+"“Klasör boyutları” bunu ölçer."
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/components/file_list/states.rs
@@ -8414,6 +8463,8 @@ msgid ""
 "{n} folders weren't compared, as their sizes aren't known here or there. "
 "“Folder sizes” measures them."
 msgstr ""
+"{n} klasör, boyutları burada veya orada bilinmediği için karşılaştırılmadı. "
+"“Klasör boyutları” bunları ölçer."
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/components/file_list/states.rs
@@ -8421,6 +8472,8 @@ msgid ""
 "{n} folder wasn't compared, as its size isn't known here or there. "
 "“Subfolders too” looks inside it."
 msgstr ""
+"{n} klasör, boyutu burada veya orada bilinmediği için karşılaştırılmadı. "
+"“Alt klasörler de” içine bakar."
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/components/file_list/states.rs
@@ -8428,6 +8481,8 @@ msgid ""
 "{n} folders weren't compared, as their sizes aren't known here or there. "
 "“Subfolders too” looks inside them."
 msgstr ""
+"{n} klasör, boyutları burada veya orada bilinmediği için karşılaştırılmadı. "
+"“Alt klasörler de” içlerine bakar."
 
 #: crates/glint-views/src/components/file_list/states.rs
 msgid "Skipped: {names}."
@@ -8524,7 +8579,7 @@ msgstr "öğe"
 
 #: crates/glint-views/src/components/hop/mod.rs
 msgid "button"
-msgstr ""
+msgstr "düğme"
 
 #: crates/glint-views/src/components/hop/mod.rs
 msgid "{hint}: {name}"
@@ -8592,7 +8647,7 @@ msgstr "Yıldız"
 
 #: crates/glint-views/src/components/menus/folder.rs
 msgid "Open the archive to change what is in it"
-msgstr ""
+msgstr "İçindekileri değiştirmek için arşivi açın"
 
 #: crates/glint-views/src/components/menus/folder.rs
 #: crates/glint-views/src/components/menus/item.rs
@@ -8988,7 +9043,7 @@ msgstr "Diğer bölmedeki “{name}”ye kopyalayın"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "What goes into an archive is copied"
-msgstr ""
+msgstr "Arşive giren her şey kopyalanır"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "Move to “{name}” in the other pane"
@@ -9008,7 +9063,7 @@ msgstr "7z dosyası"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "tar.gz file"
-msgstr ""
+msgstr "tar.gz dosyası"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "tar.zst file"
@@ -9016,7 +9071,7 @@ msgstr "tar.zst dosyası"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "With options…"
-msgstr ""
+msgstr "Seçeneklerle…"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -9113,11 +9168,11 @@ msgstr ""
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Create shortcut here"
-msgstr ""
+msgstr "Burada kısayol oluştur"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Create shortcuts here"
-msgstr ""
+msgstr "Burada kısayollar oluştur"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Item menu"
@@ -9129,11 +9184,11 @@ msgstr "Klasör menüsü"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Group menu"
-msgstr ""
+msgstr "Grup menüsü"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Drop menu"
-msgstr ""
+msgstr "Bırakma menüsü"
 
 #: crates/glint-views/src/components/menus/opening.rs
 #: crates/glint-views/src/components/menus/windows.rs
@@ -9277,7 +9332,7 @@ msgstr "Seçili öğeleri kalıcı olarak sil"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as details"
-msgstr ""
+msgstr "Ayrıntılar olarak göster"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as a list"
@@ -9285,15 +9340,15 @@ msgstr "Liste olarak göster"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as cards"
-msgstr ""
+msgstr "Kartlar olarak göster"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as photos, side by side"
-msgstr ""
+msgstr "Yan yana fotoğraflar olarak göster"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as a tree"
-msgstr ""
+msgstr "Ağaç olarak göster"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as a grid, with thumbnails"
@@ -9305,7 +9360,7 @@ msgstr "Sütunlarda göster"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Choose columns…"
-msgstr ""
+msgstr "Sütunları seç…"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Zoom in: larger tiles"
@@ -9601,7 +9656,7 @@ msgstr "{scope}'deki her dosya ve alt klasörleri"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "“{text}”"
-msgstr ""
+msgstr "“{text}”"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Results for {query} in {scope}"
@@ -9862,15 +9917,15 @@ msgstr "Uzantı"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As the extension for it shows it"
-msgstr ""
+msgstr "Bunun için olan eklentinin gösterdiği gibi"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "Built in"
-msgstr ""
+msgstr "Yerleşik"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As it is shown without the extension"
-msgstr ""
+msgstr "Eklenti olmadan gösterildiği gibi"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "Rendered"
@@ -10424,11 +10479,11 @@ msgstr "Tarayıcıda aç"
 
 #: crates/glint-views/src/components/preview/markdown/trail.rs
 msgid "{address}… and {count} more characters"
-msgstr ""
+msgstr "{address}… ve {count} karakter daha"
 
 #: crates/glint-views/src/components/preview/markdown/trail.rs
 msgid "Open this address?"
-msgstr ""
+msgstr "Bu adres açılsın mı?"
 
 #. {name} is the document with the link that was followed.
 #: crates/glint-views/src/components/preview/markdown/trail.rs
@@ -11381,7 +11436,7 @@ msgstr "Vurgu rengi"
 
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "The color of the logo, or the color chosen in Windows"
-msgstr ""
+msgstr "Logonun rengi veya Windows'ta seçilen renk"
 
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Glint's pink, or the color chosen in Windows"
@@ -11897,6 +11952,10 @@ msgid ""
 "administrator, cloud files, links and encrypted files are left to Windows. "
 "Off, Windows does all of it"
 msgstr ""
+"Glint dosyaları kendisi kopyalar, sürücüler elverdiğinde aynı anda "
+"birkaçını; uzun sürünce kendi panelini gösterir. Yönetici gerektiren "
+"klasörler, bulut dosyaları, bağlantılar ve şifreli dosyalar Windows'a "
+"bırakılır. Kapalıyken hepsini Windows yapar"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -11910,6 +11969,11 @@ msgid ""
 "you send there is checked as below. Paste with the copy queue is in the "
 "folder's menu either way"
 msgstr ""
+"Yapıştırdığınız, bıraktığınız veya diğer bölmeye kopyaladığınız her şey, "
+"küçük kopyalar da dahil, kopyalama kuyruğundan geçer ve siz temizleyene "
+"kadar listesinde kalır. Kapalıyken yalnızca oraya gönderdikleriniz aşağıdaki "
+"gibi denetlenir. Kopyalama kuyruğuyla yapıştırma her iki durumda da klasörün "
+"menüsündedir"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -11931,22 +11995,24 @@ msgstr "Kopyalama ve taşıma"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid "No limit"
-msgstr ""
+msgstr "Sınır yok"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid "{n} MB/s"
-msgstr ""
+msgstr "{n} MB/sn"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Speed limit"
-msgstr ""
+msgstr "Hız sınırı"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid ""
 "For when a copy slows down your network or your other programs. What Windows "
 "copies isn't limited"
 msgstr ""
+"Bir kopyalama ağınızı veya diğer programlarınızı yavaşlattığında kullanın. "
+"Windows'un kopyaladıkları sınırlanmaz"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid "Deleting permanently (Shift+Del) always asks"
@@ -12394,16 +12460,18 @@ msgstr "Kapat"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Turn both on"
-msgstr ""
+msgstr "İkisini de aç"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Win+E only works while Glint is running"
-msgstr ""
+msgstr "Win+E yalnızca Glint çalışırken işe yarar"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
 "Keep running in the tray and Start with Windows make it work at any time"
 msgstr ""
+"Bildirim alanında çalışmaya devam et ve Windows ile başlat seçenekleri bunun "
+"her zaman çalışmasını sağlar"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Couldn't change File Explorer's settings"
@@ -12427,6 +12495,8 @@ msgid ""
 "Folders and Win+E open here, and Glint waits in the tray from when you sign "
 "in"
 msgstr ""
+"Klasörler ve Win+E burada açılır; Glint oturum açtığınız andan itibaren "
+"bildirim alanında bekler"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
@@ -14948,7 +15018,7 @@ msgstr "Bulundu"
 #: crates/glint-views/src/dialogs/cleanup/dialog/lines.rs
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "{size} to free"
-msgstr ""
+msgstr "{size} boşaltılacak"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/lines.rs
 msgid "{n} chosen"
@@ -14998,7 +15068,7 @@ msgstr "Boyutlar hesaplanıyor…"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/notices.rs
 msgid "Comparing contents…"
-msgstr ""
+msgstr "İçerikler karşılaştırılıyor…"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/notices.rs
 msgid "Finishing…"
@@ -15042,17 +15112,18 @@ msgstr "Geri Dönüşüm Kutusu'na neyin taşındığı kontrol edilemedi"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "One of the identical files always stays."
-msgstr ""
+msgstr "Aynı dosyalardan biri her zaman kalır."
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "{n} file stays: one of its group has changed since the search."
-msgstr ""
+msgstr "{n} dosya kalıyor: grubundaki dosyalardan biri aramadan sonra değişti."
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "{n} files stay: one of their group has changed since the search."
 msgstr ""
+"{n} dosya kalıyor: gruplarındaki dosyalardan biri aramadan sonra değişti."
 
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "Clean up can only look in a folder on a disk"
@@ -15077,6 +15148,7 @@ msgstr "Temizle: {folder}"
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "GFiles doesn't compare files in folders with a password or on a server."
 msgstr ""
+"GFiles parolalı klasörlerdeki veya sunucudaki dosyaları karşılaştırmaz."
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Developer junk"
@@ -15096,7 +15168,7 @@ msgstr "Büyük dosyalar"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Duplicate files"
-msgstr ""
+msgstr "Yinelenen dosyalar"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
@@ -15138,6 +15210,9 @@ msgid ""
 "Hidden folders, programs' own folders and files that are only online are "
 "left out."
 msgstr ""
+"Adları ne olursa olsun içeriği aynı olan dosyalar. Her birinden bir tane her "
+"zaman kalır. Gizli klasörler, programların kendi klasörleri ve yalnızca "
+"çevrimiçi olan dosyalar dışarıda bırakılır."
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
@@ -15160,7 +15235,7 @@ msgstr "Son değişiklik"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Keep:"
-msgstr ""
+msgstr "Kalsın:"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "{size} left behind"
@@ -15172,7 +15247,7 @@ msgstr "Büyük dosyalarda {size}"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "{size} in duplicates"
-msgstr ""
+msgstr "Yinelenenlerde {size}"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "No developer junk here"
@@ -15192,7 +15267,7 @@ msgstr "Burada {size} veya daha büyük dosya yok"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "No duplicate files here"
-msgstr ""
+msgstr "Burada yinelenen dosya yok"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Select untouched for 30 days"
@@ -15208,15 +15283,15 @@ msgstr "Bir yıldır değişmeyenleri seç"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Oldest"
-msgstr ""
+msgstr "En eski"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Newest"
-msgstr ""
+msgstr "En yeni"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Shortest path"
-msgstr ""
+msgstr "En kısa yol"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose everything listed"
@@ -15240,15 +15315,15 @@ msgstr "Yalnızca bir yıldır değişmeyen dosyalar"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose all of each group but the oldest file"
-msgstr ""
+msgstr "Her grupta en eski dosya dışında hepsini seç"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose all of each group but the newest file"
-msgstr ""
+msgstr "Her grupta en yeni dosya dışında hepsini seç"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose all of each group but the file with the shortest path"
-msgstr ""
+msgstr "Her grupta en kısa yollu dosya dışında hepsini seç"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "the index"
@@ -15710,15 +15785,15 @@ msgstr "Parolayı doğrula"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "The names of the files are hidden too."
-msgstr ""
+msgstr "Dosyaların adları da gizlenir."
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "The names of the files can still be read."
-msgstr ""
+msgstr "Dosyaların adları yine de okunabilir."
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Password (optional)"
-msgstr ""
+msgstr "Parola (isteğe bağlı)"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "The two aren't the same."
@@ -15729,6 +15804,8 @@ msgid ""
 "Other programs can't open a zip whose password has letters like ä or é. "
 "Leave them out, or choose 7z."
 msgstr ""
+"Parolasında ä veya é gibi harfler olan bir zip'i diğer programlar açamaz. Bu "
+"harfleri kullanmayın ya da 7z seçin."
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid ""
@@ -15740,29 +15817,31 @@ msgstr ""
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Split into parts"
-msgstr ""
+msgstr "Parçalara böl"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "One file"
-msgstr ""
+msgstr "Tek dosya"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Own size"
-msgstr ""
+msgstr "Özel boyut"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Size of a part in MB"
-msgstr ""
+msgstr "MB cinsinden parça boyutu"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Type a whole number of MB."
-msgstr ""
+msgstr "Tam sayı olarak MB girin."
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid ""
 "All parts are needed to open the archive. GFiles and 7-Zip open it from the "
 "first one, File Explorer doesn't."
 msgstr ""
+"Arşivi açmak için tüm parçalar gerekir. GFiles ve 7-Zip onu ilk parçadan "
+"açar, Dosya Gezgini açmaz."
 
 #: crates/glint-views/src/dialogs/compress.rs
 #: crates/glint-views/src/dialogs/marks_export.rs
@@ -15771,23 +15850,23 @@ msgstr "Biçim"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Packed"
-msgstr ""
+msgstr "Sıkıştırma düzeyi"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Fast"
-msgstr ""
+msgstr "Hızlı"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Normal"
-msgstr ""
+msgstr "Normal"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress with options"
-msgstr ""
+msgstr "Seçeneklerle sıkıştır"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "A tar can't have a password. The one you typed is left out."
-msgstr ""
+msgstr "Bir tar parolalı olamaz. Yazdığınız parola kullanılmaz."
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress"
@@ -15795,11 +15874,11 @@ msgstr "Sıkıştır"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress “{name}”"
-msgstr ""
+msgstr "Sıkıştır: “{name}”"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress {what}"
-msgstr ""
+msgstr "Sıkıştır: {what}"
 
 #: crates/glint-views/src/dialogs/history/chrome.rs
 #: crates/glint-views/src/dialogs/history.rs
@@ -15969,32 +16048,40 @@ msgid ""
 "Delete “{name}” from “{archive}”? An archive has no Recycle Bin, so this "
 "can't be undone."
 msgstr ""
+"“{name}”, “{archive}” arşivinden silinsin mi? Arşivlerin Geri Dönüşüm Kutusu "
+"olmadığı için bu geri alınamaz."
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid ""
 "Delete {what} from “{archive}”? An archive has no Recycle Bin, so this can't "
 "be undone."
 msgstr ""
+"“{archive}” arşivinden silinsin mi: {what}? Arşivlerin Geri Dönüşüm Kutusu "
+"olmadığı için bu geri alınamaz."
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Delete from the archive"
-msgstr ""
+msgstr "Arşivden sil"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Delete permanently"
-msgstr ""
+msgstr "Kalıcı olarak sil"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid ""
 "“{name}” is in “{archive}” already. If you replace it, the one there is gone "
 "for good."
 msgstr ""
+"“{name}” zaten “{archive}” içinde var. Değiştirirseniz oradaki kalıcı olarak "
+"silinir."
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid ""
 "{names} are in “{archive}” already. If you replace them, the ones there are "
 "gone for good."
 msgstr ""
+"Zaten “{archive}” içinde var: {names}. Değiştirirseniz oradakiler kalıcı "
+"olarak silinir."
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/notices.rs
@@ -16008,7 +16095,7 @@ msgstr "Bunları değiştir"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Copy into the archive"
-msgstr ""
+msgstr "Arşive kopyala"
 
 #: crates/glint-views/src/dialogs/marks_export.rs
 msgid "Export marks"
@@ -17095,12 +17182,12 @@ msgstr "Yeni “{name}” klasörü geri alındı"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the creation of {n} folder"
-msgstr ""
+msgstr "{n} klasörün oluşturulması geri alındı"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the creation of {n} folders"
-msgstr ""
+msgstr "{n} klasörün oluşturulması geri alındı"
 
 #. said once Undo (Ctrl+Z) has taken back what was done. {n} is a count of items or files, {name} a file's or folder's name.
 #: crates/glint-views/src/notices/undo.rs
@@ -17125,12 +17212,12 @@ msgstr "“{name}” arşivine sıkıştırma geri alındı"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the conversion of {n} file"
-msgstr ""
+msgstr "{n} dosyanın dönüştürülmesi geri alındı"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the conversion of {n} files"
-msgstr ""
+msgstr "{n} dosyanın dönüştürülmesi geri alındı"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17155,12 +17242,12 @@ msgstr "{n} öğenin yeniden adlandırılması geri alındı"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the tidying of {n} file"
-msgstr ""
+msgstr "{n} dosyanın düzenlenmesi geri alındı"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the tidying of {n} files"
-msgstr ""
+msgstr "{n} dosyanın düzenlenmesi geri alındı"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17282,12 +17369,12 @@ msgstr "Yeni “{name}” klasörü geri alınamadı"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the creation of {n} folder"
-msgstr ""
+msgstr "{n} klasörün oluşturulması geri alınamadı"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the creation of {n} folders"
-msgstr ""
+msgstr "{n} klasörün oluşturulması geri alınamadı"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the new file “{name}”"
@@ -17308,12 +17395,12 @@ msgstr "“{name}” arşivine sıkıştırma geri alınamadı"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the conversion of {n} file"
-msgstr ""
+msgstr "{n} dosyanın dönüştürülmesi geri alınamadı"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the conversion of {n} files"
-msgstr ""
+msgstr "{n} dosyanın dönüştürülmesi geri alınamadı"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17338,12 +17425,12 @@ msgstr "{n} öğenin yeniden adlandırılması geri alınamadı"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the tidying of {n} file"
-msgstr ""
+msgstr "{n} dosyanın düzenlenmesi geri alınamadı"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the tidying of {n} files"
-msgstr ""
+msgstr "{n} dosyanın düzenlenmesi geri alınamadı"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17401,15 +17488,15 @@ msgstr "Renk etiketlerinin içe aktarımı geri alınamadı"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "New folders"
-msgstr ""
+msgstr "Yeni klasörler"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "New file"
-msgstr ""
+msgstr "Yeni dosya"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "{step} ({what})"
-msgstr ""
+msgstr "{step} ({what})"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17476,12 +17563,12 @@ msgstr "Yeni “{name}” klasörü geri alınıyor…"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the creation of {n} folder…"
-msgstr ""
+msgstr "{n} klasörün oluşturulması geri alınıyor…"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the creation of {n} folders…"
-msgstr ""
+msgstr "{n} klasörün oluşturulması geri alınıyor…"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the new file “{name}”…"
@@ -17502,12 +17589,12 @@ msgstr "“{name}” arşivine sıkıştırma geri alınıyor…"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the conversion of {n} file…"
-msgstr ""
+msgstr "{n} dosyanın dönüştürülmesi geri alınıyor…"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the conversion of {n} files…"
-msgstr ""
+msgstr "{n} dosyanın dönüştürülmesi geri alınıyor…"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17532,12 +17619,12 @@ msgstr "{n} öğenin yeniden adlandırılması geri alınıyor…"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the tidying of {n} file…"
-msgstr ""
+msgstr "{n} dosyanın düzenlenmesi geri alınıyor…"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the tidying of {n} files…"
-msgstr ""
+msgstr "{n} dosyanın düzenlenmesi geri alınıyor…"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17661,12 +17748,12 @@ msgstr "Yeni “{name}” klasörünü geri al"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the creation of {n} folder"
-msgstr ""
+msgstr "{n} klasörün oluşturulmasını geri al"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the creation of {n} folders"
-msgstr ""
+msgstr "{n} klasörün oluşturulmasını geri al"
 
 #. a command that takes back what was done (Ctrl+Z). {n} is a count of items or files, {name} a file's or folder's name.
 #: crates/glint-views/src/notices/undo.rs
@@ -17691,12 +17778,12 @@ msgstr "“{name}” arşivine sıkıştırmayı geri al"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the conversion of {n} file"
-msgstr ""
+msgstr "{n} dosyanın dönüştürülmesini geri al"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the conversion of {n} files"
-msgstr ""
+msgstr "{n} dosyanın dönüştürülmesini geri al"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17721,12 +17808,12 @@ msgstr "{n} öğenin yeniden adlandırılmasını geri al"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the tidying of {n} file"
-msgstr ""
+msgstr "{n} dosyanın düzenlenmesini geri al"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the tidying of {n} files"
-msgstr ""
+msgstr "{n} dosyanın düzenlenmesini geri al"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17807,6 +17894,7 @@ msgid ""
 "The archive in the other pane can't be changed: open a folder there to copy "
 "into"
 msgstr ""
+"Diğer bölmedeki arşiv değiştirilemez: kopyalamak için orada bir klasör açın"
 
 #: crates/glint-views/src/notices.rs
 msgid ""
@@ -17838,15 +17926,15 @@ msgstr "{what} geri yüklendi"
 
 #: crates/glint-views/src/notices.rs
 msgid "Done again: {step}"
-msgstr ""
+msgstr "Yinelendi: {step}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't redo: {step}"
-msgstr ""
+msgstr "Yinelenemedi: {step}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Nothing to redo"
-msgstr ""
+msgstr "Yinelenecek bir şey yok"
 
 #: crates/glint-views/src/notices.rs
 msgid "Cut {what}"
@@ -18009,7 +18097,7 @@ msgstr "{what} geri yükleniyor…"
 
 #: crates/glint-views/src/notices.rs
 msgid "Doing again: {step}…"
-msgstr ""
+msgstr "Yineleniyor: {step}…"
 
 #: crates/glint-views/src/notices.rs
 msgid "Delete “{name}” for good? It can't be restored afterwards."
@@ -18021,7 +18109,7 @@ msgstr "{what} kalıcı olarak silinsin mi? Bu işlem geri alınamaz."
 
 #: crates/glint-views/src/notices.rs
 msgid "Move “{name}” to the Recycle Bin?"
-msgstr ""
+msgstr "“{name}” Geri Dönüşüm Kutusu'na taşınsın mı?"
 
 #: crates/glint-views/src/notices.rs
 msgid ""
@@ -18114,11 +18202,11 @@ msgstr "{what} “{archive}” arşivine ekleniyor"
 
 #: crates/glint-views/src/notices.rs
 msgid "Changing “{name}”"
-msgstr ""
+msgstr "“{name}” değiştiriliyor"
 
 #: crates/glint-views/src/notices.rs
 msgid "Reading “{name}”"
-msgstr ""
+msgstr "“{name}” okunuyor"
 
 #: crates/glint-views/src/notices.rs
 msgid "Extracting “{name}”"
@@ -18138,11 +18226,11 @@ msgstr "{what} arşivden çıkarılıyor"
 
 #: crates/glint-views/src/notices.rs
 msgid "Converting “{name}”"
-msgstr ""
+msgstr "“{name}” dönüştürülüyor"
 
 #: crates/glint-views/src/notices.rs
 msgid "Converting {what}"
-msgstr ""
+msgstr "Dönüştürülüyor: {what}"
 
 #. files that were copied in Outlook or in a Remote Desktop window, before they are pasted.
 #: crates/glint-views/src/notices.rs
@@ -18184,7 +18272,7 @@ msgstr "{what} “{archive}” arşivine eklenemedi"
 
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't change “{name}”"
-msgstr ""
+msgstr "“{name}” değiştirilemedi"
 
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't extract “{name}”"

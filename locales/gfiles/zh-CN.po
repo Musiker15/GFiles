@@ -11,2055 +11,2055 @@ msgstr ""
 
 #: crates/fg-convert/src/lib.rs
 msgid "The picture can't be read: {error}"
-msgstr ""
+msgstr "无法读取图片：{error}"
 
 #: crates/fg-convert/src/lib.rs
 msgid "The picture is too big to convert"
-msgstr ""
+msgstr "图片太大，无法转换"
 
 #: crates/fg-convert/src/lib.rs
 msgid "The picture can't be written: {error}"
-msgstr ""
+msgstr "无法写入图片：{error}"
 
 #: crates/fg-convert/src/lib.rs
 msgid ""
 "No program for this is installed: Office or LibreOffice makes a PDF of it"
-msgstr ""
+msgstr "未安装可执行此操作的程序：Office 或 LibreOffice 可将其转为 PDF"
 
 #: crates/fg-convert/src/lib.rs
 msgid "{program} couldn't do it: {error}"
-msgstr ""
+msgstr "{program} 无法完成：{error}"
 
 #: crates/fg-convert/src/lib.rs
 msgid "{program} didn't answer"
-msgstr ""
+msgstr "{program} 没有响应"
 
 #: crates/fg-import/src/colors.rs
 msgid "Yellow gold"
-msgstr ""
+msgstr "金黄色"
 
 #: crates/fg-import/src/colors.rs
 msgid "Orange bright"
-msgstr ""
+msgstr "亮橙色"
 
 #: crates/fg-import/src/colors.rs
 msgid "Brick red"
-msgstr ""
+msgstr "砖红色"
 
 #: crates/fg-import/src/colors.rs
 msgid "Mod red"
-msgstr ""
+msgstr "摩登红"
 
 #: crates/fg-import/src/colors.rs
 msgid "Iris pastel"
-msgstr ""
+msgstr "柔和鸢尾色"
 
 #: crates/fg-import/src/colors.rs
 msgid "Violet red light"
-msgstr ""
+msgstr "浅紫红色"
 
 #: crates/fg-import/src/colors.rs
 msgid "Cool blue bright"
-msgstr ""
+msgstr "亮冷蓝色"
 
 #: crates/fg-import/src/colors.rs
 msgid "Seafoam"
-msgstr ""
+msgstr "海沫绿"
 
 #: crates/fg-import/src/colors.rs
 msgid "Mint light"
-msgstr ""
+msgstr "浅薄荷色"
 
 #: crates/fg-import/src/colors.rs
 msgid "Overcast"
-msgstr ""
+msgstr "阴天灰"
 
 #: crates/fg-import/src/colors.rs
 msgid "Storm"
-msgstr ""
+msgstr "暴风灰"
 
 #: crates/fg-import/src/colors.rs
 msgid "Blue gray"
-msgstr ""
+msgstr "蓝灰色"
 
 #: crates/fg-import/src/colors.rs
 msgid "Gray dark"
-msgstr ""
+msgstr "深灰色"
 
 #: crates/fg-import/src/colors.rs
 msgid "Camouflage"
-msgstr ""
+msgstr "迷彩色"
 
 #: crates/fg-pdf/src/run.rs
 msgid "GFiles couldn't work with this PDF"
-msgstr ""
+msgstr "GFiles 无法处理此 PDF"
 
 #: crates/fg-pdf/src/run.rs
 msgid "This isn't a PDF"
-msgstr ""
+msgstr "这不是 PDF"
 
 #: crates/fg-pdf/src/run.rs
 msgid "The PDF is damaged and can't be read"
-msgstr ""
+msgstr "PDF 已损坏，无法读取"
 
 #: crates/fg-pdf/src/run.rs
 msgid "The PDF needs a password"
-msgstr ""
+msgstr "PDF 需要密码"
 
 #: crates/fg-pdf/src/run.rs crates/fg-shell/src/file_actions/pdf/access.rs
 msgid "The password is wrong"
-msgstr ""
+msgstr "密码错误"
 
 #: crates/fg-pdf/src/run.rs
 msgid "The PDF allows changes only with its owner's password"
-msgstr ""
+msgstr "PDF 只允许使用所有者密码进行更改"
 
 #: crates/fg-pdf/src/run.rs
 msgid "The PDF is locked in a way that GFiles doesn't know"
-msgstr ""
+msgstr "PDF 的锁定方式是 GFiles 不认识的"
 
 #: crates/fg-pdf/src/run.rs
 msgid "The PDF is too big"
-msgstr ""
+msgstr "PDF 太大"
 
 #: crates/fg-pdf/src/run.rs
 msgid "A PDF can't have this password"
-msgstr ""
+msgstr "PDF 不能使用此密码"
 
 #: crates/fg-pdf/src/run.rs
 msgid "The PDF doesn't have these pages"
-msgstr ""
+msgstr "PDF 中没有这些页面"
 
 #: crates/fg-pdf/src/run.rs
 msgid "The PDF can't be made smaller this way"
-msgstr ""
+msgstr "无法用这种方式缩小 PDF"
 
 #: crates/fg-shell/src/about.rs
 msgid ""
 "Built on {engine} by Shadi Saadi, after the design of Files. Both are open "
 "source."
-msgstr ""
+msgstr "基于 Shadi Saadi 的 {engine} 构建，设计参考了 Files。两者都是开源软件。"
 
 #: crates/fg-shell/src/about.rs
 msgid "Version {version}"
-msgstr ""
+msgstr "版本 {version}"
 
 #: crates/fg-shell/src/again.rs
 msgid "Couldn't start {app} again"
-msgstr ""
+msgstr "无法重新启动 {app}"
 
 #: crates/fg-shell/src/background.rs
 msgid "Where did {app} go?"
-msgstr ""
+msgstr "{app} 去哪了？"
 
 #: crates/fg-shell/src/background.rs
 msgid ""
 "{app} is still running in the background, so it opens faster. Quit it from "
 "its icon in the notification area."
-msgstr ""
+msgstr "{app} 仍在后台运行，因此打开更快。可通过通知区域中的图标退出。"
 
 #: crates/fg-shell/src/background.rs
 msgid "Only the first profile can start with Windows."
-msgstr ""
+msgstr "只有第一个配置文件可以随 Windows 启动。"
 
 #: crates/fg-shell/src/background.rs
 msgid "Only an installed {app} can start with Windows."
-msgstr ""
+msgstr "只有已安装的 {app} 可以随 Windows 启动。"
 
 #: crates/fg-shell/src/compare.rs
 msgid "Or one in each pane, side by side (Ctrl+Shift+S)."
-msgstr ""
+msgstr "或者每个窗格一个，并排显示（Ctrl+Shift+S）。"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Connect to a server or cloud"
-msgstr ""
+msgstr "连接到服务器或云"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid ""
 "WinFsp lets Windows show a server as a drive. It is a driver, so Windows "
 "asks for an administrator."
-msgstr ""
+msgstr "WinFsp 可让 Windows 将服务器显示为驱动器。它是驱动程序，因此 Windows 会请求管理员批准。"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "The file with the public key"
-msgstr ""
+msgstr "包含公钥的文件"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "The file with the private key"
-msgstr ""
+msgstr "包含私钥的文件"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Password of the key file"
-msgstr ""
+msgstr "密钥文件的密码"
 
 #: crates/fg-shell/src/connections/dialog.rs
 #: crates/fg-shell/src/rules/dialog.rs crates/fg-views/src/aliases.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Browse…"
-msgstr ""
+msgstr "浏览…"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Key file"
-msgstr ""
+msgstr "密钥文件"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "SSH agent"
-msgstr ""
+msgstr "SSH 代理"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Sign in with"
-msgstr ""
+msgstr "登录方式"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid ""
 "If the agent has many keys, a server may stop before the right one comes. "
 "Then choose the file with the public key, for example id_ed25519.pub."
-msgstr ""
+msgstr "如果代理中有很多密钥，服务器可能在轮到正确的密钥之前就停止。这时请选择包含公钥的文件，例如 id_ed25519.pub。"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Encrypted (TLS)"
-msgstr ""
+msgstr "已加密（TLS）"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Encrypted from the start"
-msgstr ""
+msgstr "从一开始就加密"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Not encrypted"
-msgstr ""
+msgstr "未加密"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Encryption"
-msgstr ""
+msgstr "加密"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Another server"
-msgstr ""
+msgstr "其他服务器"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Server"
-msgstr ""
+msgstr "服务器"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid ""
 "Google wants everyone to connect with a client ID of their own. Making one "
 "is free and takes about ten minutes."
-msgstr ""
+msgstr "Google 希望每个人都使用自己的客户端 ID 连接。创建是免费的，大约需要十分钟。"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "How to make one"
-msgstr ""
+msgstr "如何创建"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Your browser opens to sign in. GFiles never sees your password there."
-msgstr ""
+msgstr "将打开浏览器供你登录。GFiles 绝不会看到你在那里输入的密码。"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid ""
 "Without encryption, anyone on the way can read your password and your files. "
 "Use this only in your own network."
-msgstr ""
+msgstr "如果不加密，传输途中的任何人都能读取你的密码和文件。请仅在自己的网络中使用。"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "GFiles reaches servers and clouds with rclone"
-msgstr ""
+msgstr "GFiles 通过 rclone 访问服务器和云"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Waiting for you to sign in in the browser…"
-msgstr ""
+msgstr "正在等待你在浏览器中登录…"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Accept the new key"
-msgstr ""
+msgstr "接受新密钥"
 
 #. the number of the port a server answers on.
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Port"
-msgstr ""
+msgstr "端口"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Key of the agent"
-msgstr ""
+msgstr "代理中的密钥"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Client ID"
-msgstr ""
+msgstr "客户端 ID"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Client secret"
-msgstr ""
+msgstr "客户端密钥"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Folder on the server"
-msgstr ""
+msgstr "服务器上的文件夹"
 
 #: crates/fg-shell/src/connections/dialog.rs
 #: crates/fg-shell/src/network_drive.rs
 msgid "Drive letter"
-msgstr ""
+msgstr "驱动器号"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Saved. Type to change it"
-msgstr ""
+msgstr "已保存。输入即可更改"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Empty to try every key"
-msgstr ""
+msgstr "留空则尝试所有密钥"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Empty for the first one"
-msgstr ""
+msgstr "留空则为第一个"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Any that is free"
-msgstr ""
+msgstr "任意空闲的"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Connect to"
-msgstr ""
+msgstr "连接到"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "As a drive"
-msgstr ""
+msgstr "作为驱动器"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "As a folder"
-msgstr ""
+msgstr "作为文件夹"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Show it"
-msgstr ""
+msgstr "显示方式"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "In the folder “GFiles” in your user folder."
-msgstr ""
+msgstr "位于你的用户文件夹中的“GFiles”文件夹。"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Save and connect"
-msgstr ""
+msgstr "保存并连接"
 
 #: crates/fg-shell/src/connections/dialog.rs
 #: crates/fg-shell/src/network_drive.rs crates/fg-views/src/sidebar/menu.rs
 msgid "Connect"
-msgstr ""
+msgstr "连接"
 
 #: crates/fg-shell/src/connections/dialog.rs
 msgid "Connect when GFiles starts"
-msgstr ""
+msgstr "GFiles 启动时连接"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "The list of connections can't be read"
-msgstr ""
+msgstr "无法读取连接列表"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "Connections are made in the first window of GFiles."
-msgstr ""
+msgstr "连接在 GFiles 的第一个窗口中建立。"
 
 #: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/network_drive.rs
 msgid "Couldn't connect “{name}”"
-msgstr ""
+msgstr "无法连接“{name}”"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid ""
 "{files} still on the way to the server. If you disconnect now, they go there "
 "at the next connection."
-msgstr ""
+msgstr "仍在传往服务器：{files}。如果现在断开，会在下次连接时继续传送。"
 
 #: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/drives.rs
 #: crates/fg-views/src/sidebar/menu.rs
 msgid "Disconnect"
-msgstr ""
+msgstr "断开连接"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "Couldn't disconnect"
-msgstr ""
+msgstr "无法断开连接"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid ""
 "Remove the connection “{name}”? Its password goes from this PC. Nothing on "
 "the server changes."
-msgstr ""
+msgstr "移除连接“{name}”？其密码会从此电脑上删除。服务器上不会有任何更改。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid ""
 "{files} changed here and not yet on the server would be lost. Connect first "
 "to send them. Remove “{name}” all the same?"
-msgstr ""
+msgstr "已在此处更改但尚未传到服务器的内容将会丢失：{files}。请先连接以传送它们。仍要移除“{name}”吗？"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "Remove connection"
-msgstr ""
+msgstr "移除连接"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "rclone isn't installed."
-msgstr ""
+msgstr "未安装 rclone。"
 
 #: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/locked/mod.rs
 msgid "WinFsp isn't installed."
-msgstr ""
+msgstr "未安装 WinFsp。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "The server doesn't accept the user name, the password or the key."
-msgstr ""
+msgstr "服务器不接受该用户名、密码或密钥。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid ""
 "There is no private key in this file that GFiles can read. It takes key "
 "files of OpenSSH's and PuTTY's."
-msgstr ""
+msgstr "此文件中没有 GFiles 能读取的私钥。支持 OpenSSH 和 PuTTY 的密钥文件。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid ""
 "This password doesn't open the key file. The file has one of its own, not "
 "the server's."
-msgstr ""
+msgstr "此密码无法打开密钥文件。该文件有自己的密码，不是服务器的密码。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid ""
 "The server stopped the sign-in after too many tries. If the SSH agent has "
 "many keys, choose the one for this server."
-msgstr ""
+msgstr "服务器在尝试次数过多后停止了登录。如果 SSH 代理中有很多密钥，请选择用于此服务器的那个。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "The SSH agent doesn't have this key."
-msgstr ""
+msgstr "SSH 代理中没有此密钥。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid ""
 "This file isn't there or has no public key in it. Its name usually ends in "
 ".pub."
-msgstr ""
+msgstr "此文件不存在或其中没有公钥。其名称通常以 .pub 结尾。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "The sign-in in the browser has run out. Sign in again."
-msgstr ""
+msgstr "浏览器中的登录已超时。请重新登录。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid ""
 "Windows no longer has the key that opens the saved password. Type the "
 "password again, or sign in again."
-msgstr ""
+msgstr "Windows 已没有用于解开所保存密码的密钥。请重新输入密码，或重新登录。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid ""
 "The server shows another key than last time: {key}. That happens when it was "
 "set up anew, or when someone else answers in its place. Accept the new key "
 "only if you know why it changed."
-msgstr ""
+msgstr "服务器显示的密钥与上次不同：{key}。服务器重新设置过，或有人冒充它响应时，就会出现这种情况。只有在你知道更改原因时才接受新密钥。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid ""
 "This rclone is too old to check the server's key. Update it in Settings → "
 "Tools."
-msgstr ""
+msgstr "此 rclone 太旧，无法检查服务器的密钥。请在 设置 → 工具 中更新它。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "There is no server at this address."
-msgstr ""
+msgstr "此地址没有服务器。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "The server doesn't answer."
-msgstr ""
+msgstr "服务器没有响应。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "This PC doesn't trust the server's certificate: {why}"
-msgstr ""
+msgstr "此电脑不信任服务器的证书：{why}"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "The folder isn't on the server."
-msgstr ""
+msgstr "服务器上没有该文件夹。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "The drive letter is taken."
-msgstr ""
+msgstr "驱动器号已被占用。"
 
 #: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/locked/mod.rs
 msgid "There is something in {folder} already."
-msgstr ""
+msgstr "{folder} 中已有内容。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid "Another GFiles is using this connection."
-msgstr ""
+msgstr "另一个 GFiles 正在使用此连接。"
 
 #: crates/fg-shell/src/connections/mod.rs
 msgid ""
 "{files} changed here and not yet on the server. Connect without changing "
 "anything first, so that nothing is lost."
-msgstr ""
+msgstr "已在此处更改但尚未传到服务器：{files}。请先不做任何更改地连接一次，以免丢失内容。"
 
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
-msgstr ""
+msgstr "格式化驱动器…"
 
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Clean up the drive"
-msgstr ""
+msgstr "清理驱动器"
 
 #: crates/fg-shell/src/drives.rs
 msgid "Eject"
-msgstr ""
+msgstr "弹出"
 
 #: crates/fg-shell/src/events.rs
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "No"
-msgstr ""
+msgstr "否"
 
 #: crates/fg-shell/src/events.rs
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Yes"
-msgstr ""
+msgstr "是"
 
 #: crates/fg-shell/src/events.rs crates/fg-views/src/properties/general.rs
 msgid ""
 "If you change a file name extension, the file might become unusable. Are you "
 "sure you want to change it?"
-msgstr ""
+msgstr "如果更改文件扩展名，文件可能会不可用。确定要更改吗？"
 
 #: crates/fg-shell/src/events.rs
 msgid "Nothing has this tag."
-msgstr ""
+msgstr "没有项目带有此标签。"
 
 #: crates/fg-shell/src/events.rs crates/fg-views/src/home/tags.rs
 msgid "The files under each tag come from instant search, which isn't ready."
-msgstr ""
+msgstr "每个标签下的文件来自即时搜索，而它尚未就绪。"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 #: crates/fg-shell/src/extensions/mod.rs crates/fg-shell/src/kept.rs
 msgid "Extensions"
-msgstr ""
+msgstr "扩展"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Read the files and folders you select when you run it"
-msgstr ""
+msgstr "运行时读取你选中的文件和文件夹"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Read everything in the folder you run it in, with all folders below"
-msgstr ""
+msgstr "读取运行时所在文件夹中的所有内容，包括其下的所有文件夹"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid ""
 "Talk to these servers on the internet, and send them what it sees or reads: "
 "{hosts}"
-msgstr ""
+msgstr "与互联网上的这些服务器通信，并向它们发送它看到或读取的内容：{hosts}"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid ""
 "Make new files and folders in the folder you run it in, and rename what you "
 "select"
-msgstr ""
+msgstr "在运行时所在文件夹中新建文件和文件夹，并重命名你选中的内容"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Put text on the clipboard"
-msgstr ""
+msgstr "将文本放入剪贴板"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid ""
 "See the names, places and sizes of what you select, and the folder you run "
 "it in"
-msgstr ""
+msgstr "查看你选中内容的名称、位置和大小，以及运行时所在的文件夹"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "{kinds} and {count} more"
-msgstr ""
+msgstr "{kinds} 等，另有 {count} 种"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Read files of these kinds to show them in the preview: {kinds}"
-msgstr ""
+msgstr "读取以下类型的文件以在预览中显示：{kinds}"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "There is another extension at its address now."
-msgstr ""
+msgstr "该地址现在是另一个扩展。"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "“{name}” is up to date."
-msgstr ""
+msgstr "“{name}”已是最新。"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Choose the extension"
-msgstr ""
+msgstr "选择扩展"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Zip files"
-msgstr ""
+msgstr "Zip 文件"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Remove the extension?"
-msgstr ""
+msgstr "移除该扩展？"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "“{name}” is removed. Files it made stay."
-msgstr ""
+msgstr "已移除“{name}”。它创建的文件会保留。"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Look for an update of “{name}”"
-msgstr ""
+msgstr "检查“{name}”的更新"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Use “{name}”"
-msgstr ""
+msgstr "使用“{name}”"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Its files want more than you agreed to. Install it again to allow that."
-msgstr ""
+msgstr "其文件要求的权限超出你同意的范围。要允许，请重新安装。"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Install “{name}” {version}?"
-msgstr ""
+msgstr "安装“{name}”{version}？"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "From {address}"
-msgstr ""
+msgstr "来自 {address}"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "From your PC"
-msgstr ""
+msgstr "来自你的电脑"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "It takes the place of “{name}”."
-msgstr ""
+msgstr "它将取代“{name}”。"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "That one is from somewhere else: {source}"
-msgstr ""
+msgstr "那个扩展来自别处：{source}"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "New: {right}"
-msgstr ""
+msgstr "新增：{right}"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "It may"
-msgstr ""
+msgstr "它可以"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid ""
 "It can do nothing else. Nobody checked this extension for you: install it "
 "only if you trust where it is from."
-msgstr ""
+msgstr "它不能做其他任何事。没有人替你检查过此扩展：只有在信任其来源时才安装。"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Address of a repository on GitHub"
-msgstr ""
+msgstr "GitHub 上仓库的地址"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "From a folder…"
-msgstr ""
+msgstr "从文件夹…"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "From a zip file…"
-msgstr ""
+msgstr "从 zip 文件…"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "None installed"
-msgstr ""
+msgstr "未安装任何扩展"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid "Copy what the last one wrote down"
-msgstr ""
+msgstr "复制上次运行的日志"
 
 #: crates/fg-shell/src/extensions/dialog.rs
 msgid ""
 "Extensions add commands to the menus and show more kinds of files in the "
 "preview. Each runs shut off from the rest of your PC and may only do what it "
 "said before you installed it."
-msgstr ""
+msgstr "扩展会向菜单添加命令，并在预览中显示更多类型的文件。每个扩展都与电脑的其他部分隔离运行，只能做安装前声明的事情。"
 
 #: crates/fg-shell/src/extensions/mod.rs
 msgid "There is no extension in it: the file extension.json is missing."
-msgstr ""
+msgstr "其中没有扩展：缺少文件 extension.json。"
 
 #: crates/fg-shell/src/extensions/mod.rs
 msgid "Its extension.json can't be used: {reason}"
-msgstr ""
+msgstr "无法使用其 extension.json：{reason}"
 
 #: crates/fg-shell/src/extensions/mod.rs
 msgid "It is too large for an extension."
-msgstr ""
+msgstr "对扩展来说太大了。"
 
 #: crates/fg-shell/src/extensions/mod.rs
 msgid "The zip file is damaged, or isn't one."
-msgstr ""
+msgstr "zip 文件已损坏，或不是 zip 文件。"
 
 #: crates/fg-shell/src/extensions/mod.rs
 msgid "This isn't the address of a repository on GitHub."
-msgstr ""
+msgstr "这不是 GitHub 上仓库的地址。"
 
 #: crates/fg-shell/src/extensions/mod.rs
 msgid "There is no public repository at this address."
-msgstr ""
+msgstr "此地址没有公开的仓库。"
 
 #: crates/fg-shell/src/extensions/mod.rs
 msgid "Couldn't fetch it: {reason}"
-msgstr ""
+msgstr "无法获取：{reason}"
 
 #: crates/fg-shell/src/extensions/mod.rs
 msgid "The extension took too long or broke off."
-msgstr ""
+msgstr "扩展耗时过长或已中断。"
 
 #: crates/fg-shell/src/extensions/mod.rs
 msgid "Too much is selected for an extension. Select less at once."
-msgstr ""
+msgstr "为扩展选中的内容太多。请一次少选一些。"
 
 #: crates/fg-shell/src/extensions/mod.rs
 msgid "{extension}: {command}"
-msgstr ""
+msgstr "{extension}：{command}"
 
 #: crates/fg-shell/src/extensions/mod.rs
 msgid "{command} is running"
-msgstr ""
+msgstr "{command} 正在运行"
 
 #: crates/fg-shell/src/extensions/mod.rs
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "It didn't work: {action}"
-msgstr ""
+msgstr "未成功：{action}"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Convert “{name}”"
-msgstr ""
+msgstr "转换“{name}”"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Convert {files}"
-msgstr ""
+msgstr "转换 {files}"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Converted"
-msgstr ""
+msgstr "已转换"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "As it is"
-msgstr ""
+msgstr "保持原样"
 
 #. how large a picture or video gets at most, in pixels.
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Up to {pixels} px"
-msgstr ""
+msgstr "最大 {pixels} px"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Height"
-msgstr ""
+msgstr "高度"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Longer side"
-msgstr ""
+msgstr "长边"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "GFiles converts documents with pandoc"
-msgstr ""
+msgstr "GFiles 使用 pandoc 转换文档"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "GFiles converts this with FFmpeg"
-msgstr ""
+msgstr "GFiles 使用 FFmpeg 进行此转换"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Office or LibreOffice makes a PDF of these, and neither is installed."
-msgstr ""
+msgstr "这些文件要由 Office 或 LibreOffice 转为 PDF，而两者都未安装。"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Convert to"
-msgstr ""
+msgstr "转换为"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Small file"
-msgstr ""
+msgstr "小文件"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Balanced"
-msgstr ""
+msgstr "均衡"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Best quality"
-msgstr ""
+msgstr "最佳质量"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Beside the originals"
-msgstr ""
+msgstr "放在原件旁边"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "In the folder “{name}”"
-msgstr ""
+msgstr "放入文件夹“{name}”"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Keep date, place and camera"
-msgstr ""
+msgstr "保留日期、地点和相机信息"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 #: crates/fg-shell/src/file_actions/pdf/mod.rs
 msgid "Made {files}"
-msgstr ""
+msgstr "已创建 {files}"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Couldn't convert “{name}”"
-msgstr ""
+msgstr "无法转换“{name}”"
 
 #: crates/fg-shell/src/file_actions/convert.rs
 msgid "Couldn't convert {files}"
-msgstr ""
+msgstr "无法转换 {files}"
 
 #: crates/fg-shell/src/file_actions/extract.rs
 msgid "Extract “{name}”"
-msgstr ""
+msgstr "解压“{name}”"
 
 #: crates/fg-shell/src/file_actions/extract.rs
 msgid "Extract {archives}"
-msgstr ""
+msgstr "解压 {archives}"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/file_actions/extract.rs
 msgid "{n} archive"
-msgstr ""
+msgstr "{n} 个压缩包"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/file_actions/extract.rs
 msgid "{n} archives"
-msgstr ""
+msgstr "{n} 个压缩包"
 
 #: crates/fg-shell/src/file_actions/extract.rs
 msgid "Where to extract to"
-msgstr ""
+msgstr "解压到的位置"
 
 #: crates/fg-shell/src/file_actions/extract.rs
 msgid "Extract files"
-msgstr ""
+msgstr "解压文件"
 
 #: crates/fg-shell/src/file_actions/extract.rs
 msgid "Each archive gets a folder of its own there."
-msgstr ""
+msgstr "每个压缩包在那里都有自己的文件夹。"
 
 #: crates/fg-shell/src/file_actions/extract.rs
 msgid "Open the folder afterwards"
-msgstr ""
+msgstr "完成后打开文件夹"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "{app} writes this file while it runs. Close {app} before you save a change."
-msgstr ""
+msgstr "{app} 在运行时会写入此文件。保存更改前请关闭 {app}。"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Installed for you"
-msgstr ""
+msgstr "已为你安装"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "The lock screen shows this picture now"
-msgstr ""
+msgstr "锁屏界面现在显示此图片"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "The pictures take turns on the desktop now"
-msgstr ""
+msgstr "这些图片现在会在桌面上轮换显示"
 
 #. the name of a new shortcut, as File Explorer names it. {name} is what it leads to.
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "{name} - Shortcut"
-msgstr ""
+msgstr "{name} - 快捷方式"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Only {made} of {all} could be made."
-msgstr ""
+msgstr "只创建了 {made}，共 {all}。"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "{n} shortcut"
-msgstr ""
+msgstr "{n} 个快捷方式"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "{n} shortcuts"
-msgstr ""
+msgstr "{n} 个快捷方式"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Create shortcut"
-msgstr ""
+msgstr "创建快捷方式"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "Windows can't make a shortcut here: {reason} Put it on the desktop instead?"
-msgstr ""
+msgstr "Windows 无法在此处创建快捷方式：{reason} 改为放在桌面上吗？"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Put on the desktop"
-msgstr ""
+msgstr "放在桌面上"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Create folder with selection"
-msgstr ""
+msgstr "用选中项创建文件夹"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Flatten folder"
-msgstr ""
+msgstr "展平文件夹"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "There are no files in the folders of “{name}”."
-msgstr ""
+msgstr "“{name}”的子文件夹中没有文件。"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "Nothing in the folders of “{name}” can move: “{name}” has files with the "
 "same names, or the folders can't be read."
-msgstr ""
+msgstr "“{name}”的子文件夹中没有可以移动的内容：“{name}”中已有同名文件，或无法读取这些文件夹。"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "{files} move out of the folders in “{name}” into “{name}” itself. Folders "
 "that are empty then are removed."
-msgstr ""
+msgstr "将从“{name}”的子文件夹移到“{name}”本身：{files}。之后变空的文件夹会被移除。"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "{files} stay where they are, because there is one with that name already."
-msgstr ""
+msgstr "因已有同名文件而留在原处：{files}。"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "{folders} can't be read and stay as they are."
-msgstr ""
+msgstr "无法读取而保持原样：{folders}。"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Flatten"
-msgstr ""
+msgstr "展平"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "2026\\January"
-msgstr ""
+msgstr "2026\\一月"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "New folders from a list"
-msgstr ""
+msgstr "从列表新建文件夹"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "{n} folder was there already"
-msgstr ""
+msgstr "{n} 个文件夹已存在"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "{n} folders were there already"
-msgstr ""
+msgstr "{n} 个文件夹已存在"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "Line {line}: only folders below the one shown can be made"
-msgstr ""
+msgstr "第 {line} 行：只能在所示文件夹之下创建文件夹"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "Line {line}: {reason}"
-msgstr ""
+msgstr "第 {line} 行：{reason}"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "One folder for each line. A \\ makes a folder in a folder."
-msgstr ""
+msgstr "每行一个文件夹。用 \\ 可在文件夹中创建文件夹。"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "Makes {n} folder"
-msgstr ""
+msgstr "将创建 {n} 个文件夹"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "Makes {n} folders"
-msgstr ""
+msgstr "将创建 {n} 个文件夹"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "Names of the folders"
-msgstr ""
+msgstr "文件夹名称"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 #: crates/fg-shell/src/file_actions/new_stream.rs
 #: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
 msgid "Create"
-msgstr ""
+msgstr "创建"
 
 #: crates/fg-shell/src/file_actions/new_item.rs
 msgid "New item"
-msgstr ""
+msgstr "新建项目"
 
 #: crates/fg-shell/src/file_actions/new_item.rs
 msgid "Nothing has that in its name"
-msgstr ""
+msgstr "没有名称中包含该内容的项目"
 
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 msgid "New shortcut"
-msgstr ""
+msgstr "新建快捷方式"
 
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 msgid "A path, a program or a web address"
-msgstr ""
+msgstr "路径、程序或网址"
 
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 msgid "Where the shortcut leads"
-msgstr ""
+msgstr "快捷方式指向的位置"
 
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 msgid "There is nothing at this path, and it is no web address."
-msgstr ""
+msgstr "此路径下没有任何内容，它也不是网址。"
 
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 msgid "A shortcut can't be called that."
-msgstr ""
+msgstr "快捷方式不能使用此名称。"
 
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 msgid "Leads to"
-msgstr ""
+msgstr "指向"
 
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 msgid "Choose a file…"
-msgstr ""
+msgstr "选择文件…"
 
 #: crates/fg-shell/src/file_actions/new_stream.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Create alternate data stream"
-msgstr ""
+msgstr "创建备用数据流"
 
 #: crates/fg-shell/src/file_actions/new_stream.rs
 msgid "Created the data stream “{name}”"
-msgstr ""
+msgstr "已创建数据流“{name}”"
 
 #: crates/fg-shell/src/file_actions/new_stream.rs
 msgid "A name can't have : \\ or / in it."
-msgstr ""
+msgstr "名称中不能包含 :、\\ 或 /。"
 
 #: crates/fg-shell/src/file_actions/new_stream.rs
 msgid ""
 "A stream is more content that travels with the file on NTFS drives. The "
 "properties of the file list them."
-msgstr ""
+msgstr "数据流是在 NTFS 驱动器上随文件一起移动的附加内容。文件的属性中会列出它们。"
 
 #: crates/fg-shell/src/file_actions/new_stream.rs
 msgid "Name of the stream"
-msgstr ""
+msgstr "数据流的名称"
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
 msgid "Needs its password"
-msgstr ""
+msgstr "需要其密码"
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
 msgid "“{name}”: {reason}"
-msgstr ""
+msgstr "“{name}”：{reason}"
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
 msgid "Owner's password of “{name}”"
-msgstr ""
+msgstr "“{name}”的所有者密码"
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
 msgid "Owner's password"
-msgstr ""
+msgstr "所有者密码"
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
 msgid "Password of “{name}”"
-msgstr ""
+msgstr "“{name}”的密码"
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
 msgid ""
 "The PDF opens without it, but its author allows changes only with this "
 "password."
-msgstr ""
+msgstr "没有此密码也能打开 PDF，但其作者只允许使用此密码进行更改。"
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
 msgid "Unlock"
-msgstr ""
+msgstr "解锁"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
 msgid "Combine {files}"
-msgstr ""
+msgstr "合并 {files}"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
 msgid "{n} PDF"
-msgstr ""
+msgstr "{n} 个 PDF"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
 msgid "{n} PDFs"
-msgstr ""
+msgstr "{n} 个 PDF"
 
 #. the name of the new PDF that several were combined into.
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
 msgid "Combined"
-msgstr ""
+msgstr "已合并"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
 msgid "Combining {files}"
-msgstr ""
+msgstr "正在合并 {files}"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
 msgid "Leave out"
-msgstr ""
+msgstr "排除"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
 msgid "In this order"
-msgstr ""
+msgstr "按此顺序"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
 msgid "Alt+Up and Alt+Down move a file, Delete leaves it out"
-msgstr ""
+msgstr "Alt+向上键和 Alt+向下键移动文件，Delete 将其排除"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
 msgid "Combine"
-msgstr ""
+msgstr "合并"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
 msgid "A file can't have this name"
-msgstr ""
+msgstr "文件不能使用此名称"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
 msgid ""
 "Bookmarks and forms are kept. Each file gets a bookmark with its name, and "
 "the files stay as they are."
-msgstr ""
+msgstr "书签和表单会保留。每个文件都会获得一个以其名称命名的书签，文件本身保持原样。"
 
 #: crates/fg-shell/src/file_actions/pdf/mod.rs
 msgid ""
 "This PDF is signed digitally. The signature holds for this file alone, so "
 "the new one has none."
-msgstr ""
+msgstr "此 PDF 有数字签名。签名仅对此文件有效，因此新文件没有签名。"
 
 #: crates/fg-shell/src/file_actions/pdf/mod.rs
 msgid ""
 "“{name}” is signed digitally. The signature holds for that file alone, so "
 "the new one has none."
-msgstr ""
+msgstr "“{name}”有数字签名。签名仅对该文件有效，因此新文件没有签名。"
 
 #: crates/fg-shell/src/file_actions/pdf/mod.rs
 msgid ""
 "{files} are signed digitally. The signatures hold for those files alone, so "
 "the new one has none."
-msgstr ""
+msgstr "有数字签名：{files}。签名仅对这些文件有效，因此新文件没有签名。"
 
 #: crates/fg-shell/src/file_actions/pdf/mod.rs
 msgid "The new PDF has no password."
-msgstr ""
+msgstr "新的 PDF 没有密码。"
 
 #: crates/fg-shell/src/file_actions/pdf/mod.rs
 #: crates/fg-shell/src/file_actions/rows.rs
 msgid "PDF"
-msgstr ""
+msgstr "PDF"
 
 #: crates/fg-shell/src/file_actions/pdf/mod.rs
 msgid "Made “{name}”"
-msgstr ""
+msgstr "已创建“{name}”"
 
 #: crates/fg-shell/src/file_actions/pdf/mod.rs
 msgid "{made}: {after} instead of {before}"
-msgstr ""
+msgstr "{made}：{after}，原为 {before}"
 
 #: crates/fg-shell/src/file_actions/pdf/mod.rs
 msgid "Nothing was made of “{name}”"
-msgstr ""
+msgstr "未从“{name}”生成任何内容"
 
 #: crates/fg-shell/src/file_actions/pdf/mod.rs
 msgid "Nothing was made of {files}"
-msgstr ""
+msgstr "未生成任何内容：{files}"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Pages of “{name}”"
-msgstr ""
+msgstr "“{name}”的页面"
 
 #. the name of the new PDF with the pages of the PDF {name} in another order.
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "{name} (arranged)"
-msgstr ""
+msgstr "{name}（已排列）"
 
 #. the name of the new PDF with some pages of the PDF {name}.
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "{name} (excerpt)"
-msgstr ""
+msgstr "{name}（节选）"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Making a new PDF of “{name}”"
-msgstr ""
+msgstr "正在用“{name}”创建新的 PDF"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Page {number}"
-msgstr ""
+msgstr "第 {number} 页"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "{page}, turned by {degrees}°"
-msgstr ""
+msgstr "{page}，已旋转 {degrees}°"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "{pages}, {count} selected"
-msgstr ""
+msgstr "{pages}，已选中 {count} 页"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Turn left"
-msgstr ""
+msgstr "向左旋转"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Turn right"
-msgstr ""
+msgstr "向右旋转"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Move forward in the order (Alt+Left)"
-msgstr ""
+msgstr "在顺序中前移（Alt+向左键）"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Move back in the order (Alt+Right)"
-msgstr ""
+msgstr "在顺序中后移（Alt+向右键）"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Delete pages"
-msgstr ""
+msgstr "删除页面"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 #: crates/fg-views/src/properties/window.rs crates/fg-views/src/settings/nav.rs
 msgid "Pages"
-msgstr ""
+msgstr "页面"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Alt with an arrow moves the selected pages, Delete takes them out"
-msgstr ""
+msgstr "Alt 加方向键移动选中的页面，Delete 将其移除"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Split"
-msgstr ""
+msgstr "拆分"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Into parts of equal length"
-msgstr ""
+msgstr "拆分为等长的部分"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Before each selected page"
-msgstr ""
+msgstr "在每个选中页面之前"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Pages in each part"
-msgstr ""
+msgstr "每部分的页数"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "It becomes {files}."
-msgstr ""
+msgstr "将得到 {files}。"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Select the pages that begin a new part."
-msgstr ""
+msgstr "选择新部分开始的页面。"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "That would be one part."
-msgstr ""
+msgstr "这样只会有一个部分。"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Split…"
-msgstr ""
+msgstr "拆分…"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Save selected pages"
-msgstr ""
+msgstr "保存选中的页面"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 msgid "Save as a new file"
-msgstr ""
+msgstr "另存为新文件"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid "Set a password for “{name}”"
-msgstr ""
+msgstr "为“{name}”设置密码"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid "Remove the password of “{name}”"
-msgstr ""
+msgstr "移除“{name}”的密码"
 
 #. the name of the new PDF that is the PDF {name} with a password.
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid "{name} (locked)"
-msgstr ""
+msgstr "{name}（已锁定）"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid "Setting the password of “{name}”"
-msgstr ""
+msgstr "正在设置“{name}”的密码"
 
 #. the name of the new PDF that is the PDF {name} without its password.
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid "{name} (unlocked)"
-msgstr ""
+msgstr "{name}（已解锁）"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid "Removing the password of “{name}”"
-msgstr ""
+msgstr "正在移除“{name}”的密码"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 #: crates/fg-shell/src/locked/password.rs
 msgid "New password"
-msgstr ""
+msgstr "新密码"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 #: crates/fg-shell/src/locked/new.rs
 msgid "Password again"
-msgstr ""
+msgstr "再次输入密码"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid "The two passwords differ"
-msgstr ""
+msgstr "两个密码不同"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid ""
 "The new PDF is encrypted with AES-256 and opens only with this password. "
 "Nobody can recover it, so keep it well. The file without a password stays as "
 "it is."
-msgstr ""
+msgstr "新的 PDF 使用 AES-256 加密，只能用此密码打开。没有人能找回密码，请妥善保管。没有密码的文件保持原样。"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid "Set password"
-msgstr ""
+msgstr "设置密码"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid "This PDF has no password."
-msgstr ""
+msgstr "此 PDF 没有密码。"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid "Remove password"
-msgstr ""
+msgstr "移除密码"
 
 #: crates/fg-shell/src/file_actions/pdf/password.rs
 msgid "The new PDF opens without a password. The locked one stays as it is."
-msgstr ""
+msgstr "新的 PDF 无需密码即可打开。锁定的那个保持原样。"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "Make “{name}” smaller"
-msgstr ""
+msgstr "缩小“{name}”"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "Make {files} smaller"
-msgstr ""
+msgstr "缩小 {files}"
 
 #. the name of the new PDF that is a smaller one of the PDF {name}.
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "{name} (smaller)"
-msgstr ""
+msgstr "{name}（已缩小）"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "Making “{name}” smaller"
-msgstr ""
+msgstr "正在缩小“{name}”"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "Making {files} smaller"
-msgstr ""
+msgstr "正在缩小 {files}"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "Without loss"
-msgstr ""
+msgstr "无损"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "Everything stays exactly as it is"
-msgstr ""
+msgstr "一切完全保持原样"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "For the screen"
-msgstr ""
+msgstr "适合屏幕"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "Pictures with up to 150 dots per inch"
-msgstr ""
+msgstr "图片最高每英寸 150 点"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "As small as possible"
-msgstr ""
+msgstr "尽可能小"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "Pictures with up to 96 dots per inch"
-msgstr ""
+msgstr "图片最高每英寸 96 点"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "How small"
-msgstr ""
+msgstr "缩小程度"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid "Make smaller"
-msgstr ""
+msgstr "缩小"
 
 #: crates/fg-shell/src/file_actions/pdf/smaller.rs
 msgid ""
 "The new file goes beside the old one, which stays as it is. If it wouldn't "
 "be smaller, there is none."
-msgstr ""
+msgstr "新文件放在旧文件旁边，旧文件保持原样。如果不会更小，则不会生成新文件。"
 
 #: crates/fg-shell/src/file_actions/rows.rs
 msgid "Combine…"
-msgstr ""
+msgstr "合并…"
 
 #: crates/fg-shell/src/file_actions/rows.rs
 msgid "Pages…"
-msgstr ""
+msgstr "页面…"
 
 #: crates/fg-shell/src/file_actions/rows.rs
 msgid "Make smaller…"
-msgstr ""
+msgstr "缩小…"
 
 #: crates/fg-shell/src/file_actions/rows.rs
 msgid "Set password…"
-msgstr ""
+msgstr "设置密码…"
 
 #: crates/fg-shell/src/file_actions/rows.rs
 msgid "Remove password…"
-msgstr ""
+msgstr "移除密码…"
 
 #: crates/fg-shell/src/file_actions/rows.rs
 msgid "Extract to “{name}”"
-msgstr ""
+msgstr "解压到“{name}”"
 
 #: crates/fg-shell/src/file_actions/rows.rs
 msgid "Extract each to a folder of its own"
-msgstr ""
+msgstr "将每个解压到各自的文件夹"
 
 #: crates/fg-shell/src/from_files/reader.rs
 msgid "This file isn't an export of Files' settings."
-msgstr ""
+msgstr "此文件不是 Files 设置的导出文件。"
 
 #: crates/fg-shell/src/from_files/reader.rs
 msgid "Choose Files' export"
-msgstr ""
+msgstr "选择 Files 的导出文件"
 
 #: crates/fg-shell/src/from_files/reader.rs
 msgid "Files' settings"
-msgstr ""
+msgstr "Files 的设置"
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
 #: crates/fg-views/src/settings/mod.rs
 msgid "Layout"
-msgstr ""
+msgstr "布局"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Sidebar and home page"
-msgstr ""
+msgstr "侧边栏和主页"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Starting and closing"
-msgstr ""
+msgstr "启动和关闭"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{n} px"
-msgstr ""
+msgstr "{n} px"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{section} in the sidebar"
-msgstr ""
+msgstr "侧边栏中的 {section}"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{section} on the home page"
-msgstr ""
+msgstr "主页上的 {section}"
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Show files starting with a dot"
-msgstr ""
+msgstr "显示以点开头的文件"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Show protected system files"
-msgstr ""
+msgstr "显示受保护的系统文件"
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Show extensions for known file types"
-msgstr ""
+msgstr "显示已知文件类型的扩展名"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Show warning when changing file extensions"
-msgstr ""
+msgstr "更改文件扩展名时显示警告"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Open files with a single click"
-msgstr ""
+msgstr "单击打开文件"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Open folders with a single click"
-msgstr ""
+msgstr "单击打开文件夹"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Select files and folders when hovering over them"
-msgstr ""
+msgstr "悬停时选中文件和文件夹"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Double-click a blank space to go up one folder"
-msgstr ""
+msgstr "双击空白处返回上一级文件夹"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Show check boxes when selecting items"
-msgstr ""
+msgstr "选择项目时显示复选框"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Open folders in a new tab"
-msgstr ""
+msgstr "在新标签页中打开文件夹"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Always switch to a newly opened tab"
-msgstr ""
+msgstr "始终切换到新打开的标签页"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Select the previous folder when going up"
-msgstr ""
+msgstr "返回上一级时选中之前的文件夹"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Show the names of labels and tags after the item's name"
-msgstr ""
+msgstr "在项目名称后显示颜色标签和标签的名称"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 msgid "Show pictures and videos as photos in the adaptive layout"
-msgstr ""
+msgstr "在自适应布局中将图片和视频显示为照片"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Backdrop material"
-msgstr ""
+msgstr "背景材质"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Colors of the window"
-msgstr ""
+msgstr "窗口的颜色"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Background image"
-msgstr ""
+msgstr "背景图片"
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
 msgid "Toolbar"
-msgstr ""
+msgstr "工具栏"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Buttons in the toolbar"
-msgstr ""
+msgstr "工具栏中的按钮"
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/filter_bar.rs
 msgid "Filter bar"
-msgstr ""
+msgstr "筛选栏"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Tab actions button"
-msgstr ""
+msgstr "标签页操作按钮"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Folder aliases"
-msgstr ""
+msgstr "文件夹别名"
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/nav_toolbar.rs crates/fg-views/src/shelf.rs
 msgid "Shelf"
-msgstr ""
+msgstr "暂存架"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Button for the Shelf"
-msgstr ""
+msgstr "暂存架按钮"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Button for running operations"
-msgstr ""
+msgstr "正在运行的操作按钮"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Two panes in new tabs"
-msgstr ""
+msgstr "新标签页中使用两个窗格"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Second pane"
-msgstr ""
+msgstr "第二个窗格"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Size of the rows"
-msgstr ""
+msgstr "行的大小"
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/command_bar.rs
 msgid "Info pane"
-msgstr ""
+msgstr "信息窗格"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 msgid "Order of files and folders"
-msgstr ""
+msgstr "文件和文件夹的顺序"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 msgid "Group dates by"
-msgstr ""
+msgstr "日期分组方式"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 msgid "Order of the groups"
-msgstr ""
+msgstr "分组的顺序"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 msgid "Fit the columns to what is in them"
-msgstr ""
+msgstr "使列宽适应内容"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Width of the column {column}"
-msgstr ""
+msgstr "{column} 列的宽度"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 msgid "Default layout"
-msgstr ""
+msgstr "默认布局"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Size of the list"
-msgstr ""
+msgstr "列表的大小"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Size of the cards"
-msgstr ""
+msgstr "卡片的大小"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Width of the sidebar"
-msgstr ""
+msgstr "侧边栏的宽度"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Item count format"
-msgstr ""
+msgstr "项目计数格式"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "Code editor for folders"
-msgstr ""
+msgstr "用于文件夹的代码编辑器"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "Show the button for the code editor"
-msgstr ""
+msgstr "显示代码编辑器按钮"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Date format"
-msgstr ""
+msgstr "日期格式"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Size format"
-msgstr ""
+msgstr "大小格式"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{entry} in the context menu"
-msgstr ""
+msgstr "右键菜单中的 {entry}"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "What opens at the start"
-msgstr ""
+msgstr "启动时打开的内容"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Icon in the tray"
-msgstr ""
+msgstr "托盘中的图标"
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/taskbar.rs
 #: crates/fg-views/src/home/mod.rs crates/fg-views/src/place.rs
 #: crates/fg-views/src/settings/general.rs crates/fg-views/src/sidebar/mod.rs
 msgid "Home page"
-msgstr ""
+msgstr "主页"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{n} command changed"
-msgstr ""
+msgstr "已更改 {n} 个命令"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{n} commands changed"
-msgstr ""
+msgstr "已更改 {n} 个命令"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{column}, descending"
-msgstr ""
+msgstr "{column}，降序"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{column}, ascending"
-msgstr ""
+msgstr "{column}，升序"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Always"
-msgstr ""
+msgstr "始终"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "While something runs"
-msgstr ""
+msgstr "有任务运行时"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Under the first one"
-msgstr ""
+msgstr "在第一个下方"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Beside the first one"
-msgstr ""
+msgstr "在第一个旁边"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/properties/library.rs
 msgid "Default"
-msgstr ""
+msgstr "默认"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{n} button"
-msgstr ""
+msgstr "{n} 个按钮"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{n} buttons"
-msgstr ""
+msgstr "{n} 个按钮"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
 msgid "Usual"
-msgstr ""
+msgstr "常规"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "No picture"
-msgstr ""
+msgstr "无图片"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{app}'s own"
-msgstr ""
+msgstr "{app} 自带"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{step} of 5"
-msgstr ""
+msgstr "{step}/5"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "{step} of 4"
-msgstr ""
+msgstr "{step}/4"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Unfolded"
-msgstr ""
+msgstr "已展开"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Folded"
-msgstr ""
+msgstr "已折叠"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Total item count"
-msgstr ""
+msgstr "项目总数"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Separate file and folder counts"
-msgstr ""
+msgstr "文件和文件夹分别计数"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "The first one found"
-msgstr ""
+msgstr "找到的第一个"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "In every folder"
-msgstr ""
+msgstr "在每个文件夹中"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "In Git repositories"
-msgstr ""
+msgstr "在 Git 仓库中"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Shown"
-msgstr ""
+msgstr "显示"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Show alternate data streams"
-msgstr ""
+msgstr "显示备用数据流"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Open items with a single click"
-msgstr ""
+msgstr "单击打开项目"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Ask before deleting"
-msgstr ""
+msgstr "删除前询问"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Open folders from other apps in a tab"
-msgstr ""
+msgstr "在标签页中打开来自其他应用的文件夹"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Scroll direction over the tabs"
-msgstr ""
+msgstr "在标签页上滚动的方向"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Search in natural language"
-msgstr ""
+msgstr "自然语言搜索"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "What happens when a name is taken"
-msgstr ""
+msgstr "名称已被占用时的处理方式"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Hashes in the properties"
-msgstr ""
+msgstr "属性中的哈希值"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Thumbnail cache"
-msgstr ""
+msgstr "缩略图缓存"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Smooth scrolling"
-msgstr ""
+msgstr "平滑滚动"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Size of the items in columns"
-msgstr ""
+msgstr "分栏中项目的大小"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Notice that the app keeps running"
-msgstr ""
+msgstr "提示应用仍在运行"
 
 #: crates/fg-shell/src/from_files/words.rs
 msgid "How archives are created"
-msgstr ""
+msgstr "创建压缩包的方式"
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/sidebar/menu.rs
 msgid "Sections of the sidebar"
-msgstr ""
+msgstr "侧边栏的分区"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Its tags and settings can be taken over."
-msgstr ""
+msgstr "可以沿用其标签和设置。"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Coming from Files?"
-msgstr ""
+msgstr "从 Files 转来？"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Take a look…"
-msgstr ""
+msgstr "查看…"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Not now"
-msgstr ""
+msgstr "以后再说"
 
 #: crates/fg-shell/src/from_files.rs crates/fg-shell/src/kept.rs
 #: crates/fg-views/src/settings/find.rs
 msgid "Take over from Files"
-msgstr ""
+msgstr "从 Files 沿用"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Taken over from Files"
-msgstr ""
+msgstr "已从 Files 沿用"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Moved since, found where they are now"
-msgstr ""
+msgstr "此后已移动，在当前位置找到"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "On a drive that isn't connected, so they wait"
-msgstr ""
+msgstr "位于未连接的驱动器上，因此等待中"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "With another label, which they keep"
-msgstr ""
+msgstr "已有其他颜色标签，将保留"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Labels and tags couldn't be read"
-msgstr ""
+msgstr "无法读取颜色标签和标签"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Not found, so left out"
-msgstr ""
+msgstr "未找到，因此已排除"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "No longer tagged in Files"
-msgstr ""
+msgstr "在 Files 中已无标签"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "With a tag Files no longer has"
-msgstr ""
+msgstr "带有 Files 中已不存在的标签"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "{what}: {n}"
-msgstr ""
+msgstr "{what}：{n}"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Files has no tags that can be read."
-msgstr ""
+msgstr "Files 中没有可读取的标签。"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "All of it is here already."
-msgstr ""
+msgstr "全部内容已在此处。"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "With another layout here, which they keep"
-msgstr ""
+msgstr "此处已有其他布局，将保留"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "More than {app} remembers"
-msgstr ""
+msgstr "超出 {app} 能记住的数量"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Which folders have a layout of their own couldn't be read."
-msgstr ""
+msgstr "无法读取哪些文件夹有自己的布局。"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Layouts of single folders"
-msgstr ""
+msgstr "各个文件夹的布局"
 
 #: crates/fg-shell/src/from_files.rs
 msgid ""
 "Which items have a tag couldn't be read. In Files, open Settings, Advanced, "
 "and export the settings. Then choose that file below."
-msgstr ""
+msgstr "无法读取哪些项目带有标签。请在 Files 中打开“设置”中的“高级”，导出设置，然后在下方选择该文件。"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Files' settings couldn't be read."
-msgstr ""
+msgstr "无法读取 Files 的设置。"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "the same already"
-msgstr ""
+msgstr "已经相同"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/from_files.rs
 msgid "{n} setting"
-msgstr ""
+msgstr "{n} 项设置"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/from_files.rs
 msgid "{n} settings"
-msgstr ""
+msgstr "{n} 项设置"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "What changes: {group}"
-msgstr ""
+msgstr "将更改：{group}"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "not set"
-msgstr ""
+msgstr "未设置"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "{setting}: now {before}, then {after}"
-msgstr ""
+msgstr "{setting}：现在 {before}，之后 {after}"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Without a counterpart"
-msgstr ""
+msgstr "没有对应项"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "{setting}: {value}"
-msgstr ""
+msgstr "{setting}：{value}"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Already here: both show what is pinned to Windows' Quick access."
-msgstr ""
+msgstr "已在此处：两者都显示固定到 Windows 快速访问的内容。"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Choose Files' export…"
-msgstr ""
+msgstr "选择 Files 的导出文件…"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Take over"
-msgstr ""
+msgstr "沿用"
 
 #: crates/fg-shell/src/from_files.rs
 msgid "Reading what Files has…"
-msgstr ""
+msgstr "正在读取 Files 中的内容…"
 
 #: crates/fg-shell/src/from_files.rs
 msgid ""
 "There is no Files on this PC. An export of its settings from another PC "
 "works too."
-msgstr ""
+msgstr "此电脑上没有 Files。也可以使用从另一台电脑导出的设置。"
 
 #: crates/fg-shell/src/git/clone.rs
 msgid "Clone repository"
-msgstr ""
+msgstr "克隆仓库"
 
 #: crates/fg-shell/src/git/clone.rs
 msgid "Clone “{name}”"
-msgstr ""
+msgstr "克隆“{name}”"
 
 #: crates/fg-shell/src/git/clone.rs
 msgid "Cloned into “{name}”"
-msgstr ""
+msgstr "已克隆到“{name}”"
 
 #: crates/fg-shell/src/git/clone.rs
 msgid ""
 "This is no address of a repository. It begins with https:// or looks like "
 "git@example.org:owner/name."
-msgstr ""
+msgstr "这不是仓库地址。地址以 https:// 开头，或形如 git@example.org:owner/name。"
 
 #: crates/fg-shell/src/git/clone.rs
 msgid "Address of the repository"
-msgstr ""
+msgstr "仓库地址"
 
 #: crates/fg-shell/src/git/clone.rs
 msgid "Name of the folder"
-msgstr ""
+msgstr "文件夹名称"
 
 #: crates/fg-shell/src/git/clone.rs
 msgid "Clone"
-msgstr ""
+msgstr "克隆"
 
 #: crates/fg-shell/src/git/columns.rs
 msgid "Git status"
-msgstr ""
+msgstr "Git 状态"
 
 #: crates/fg-shell/src/git/columns.rs
 msgid "Date committed"
-msgstr ""
+msgstr "提交日期"
 
 #: crates/fg-shell/src/git/columns.rs
 msgid "Commit message"
-msgstr ""
+msgstr "提交信息"
 
 #: crates/fg-shell/src/git/columns.rs
 msgid "Author of the commit"
-msgstr ""
+msgstr "提交作者"
 
 #: crates/fg-shell/src/git/columns.rs
 msgid "Commit"
-msgstr ""
+msgstr "提交"
 
 #: crates/fg-shell/src/git/columns.rs
 msgid "Conflict"
-msgstr ""
+msgstr "冲突"
 
 #: crates/fg-shell/src/git/columns.rs
 msgid "Added"
-msgstr ""
+msgstr "已添加"
 
 #: crates/fg-shell/src/git/columns.rs
 msgid "Untracked"
-msgstr ""
+msgstr "未跟踪"
 
 #: crates/fg-shell/src/git/editors.rs
 msgid "Couldn't open {app}"
-msgstr ""
+msgstr "无法打开 {app}"
 
 #: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
 msgid "Fetch"
-msgstr ""
+msgstr "获取"
 
 #: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
 msgid "Pull"
-msgstr ""
+msgstr "拉取"
 
 #: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
 msgid "Push"
-msgstr ""
+msgstr "推送"
 
 #: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/switching.rs
 msgid "Switch branch"
-msgstr ""
+msgstr "切换分支"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "Create branch"
-msgstr ""
+msgstr "创建分支"
 
 #: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
 msgid "Delete branch"
-msgstr ""
+msgstr "删除分支"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid ""
@@ -2067,705 +2067,708 @@ msgid ""
 "edit them and commit. Your changes are in Git's stash as well, until `git "
 "stash drop` removes them."
 msgstr ""
+"另一个分支更改了与你相同的行。现在两者都在文件中：请编辑后提交。你的更改也保存在 Git 的储藏中，直到用 `git stash drop` 删除。"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid ""
 "Your changes don't fit on this branch. They aren't lost: they wait in Git's "
 "stash, and `git stash pop` brings them back."
-msgstr ""
+msgstr "你的更改不适用于此分支。它们没有丢失：它们在 Git 的储藏中等待，用 `git stash pop` 可以取回。"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "Git is still busy: {what}"
-msgstr ""
+msgstr "Git 仍在忙：{what}"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid ""
 "Your changes couldn't be put back after that. They aren't lost: they wait in "
 "Git's stash, and `git stash pop` brings them back."
-msgstr ""
+msgstr "此后无法恢复你的更改。它们没有丢失：它们在 Git 的储藏中等待，用 `git stash pop` 可以取回。"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "Git took too long to answer."
-msgstr ""
+msgstr "Git 响应时间过长。"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid ""
 "The settings of this repository lead to another computer or can't be read, "
 "so GFiles doesn't have Git look at it."
-msgstr ""
+msgstr "此仓库的设置指向另一台电脑或无法读取，因此 GFiles 不会让 Git 查看它。"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "{what}: switching the branch would lose that. Finish or abort it first."
-msgstr ""
+msgstr "{what}：切换分支会丢失它。请先完成或中止。"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid ""
 "The server doesn't let you in. Git signs in with what it is set up with, "
 "such as Git Credential Manager or an SSH key. {why}"
-msgstr ""
+msgstr "服务器不允许你访问。Git 使用为其设置的方式登录，例如 Git Credential Manager 或 SSH 密钥。{why}"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid ""
 "Your changes that aren't committed would be overwritten. Commit them, put "
 "them into Git's stash, or discard them first."
-msgstr ""
+msgstr "你未提交的更改将被覆盖。请先提交、放入 Git 的储藏或放弃它们。"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid ""
 "Both sides changed the same lines. Git left both in the files: edit them, "
 "then commit, or take the merge back with `git merge --abort`."
-msgstr ""
+msgstr "双方更改了相同的行。Git 将两者都留在文件中：请编辑后提交，或用 `git merge --abort` 撤回合并。"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid ""
 "This folder belongs to another user, so Git doesn't touch it. If you trust "
 "it, `git config --global --add safe.directory` with its path allows it."
 msgstr ""
+"此文件夹属于另一个用户，因此 Git 不会动它。如果你信任它，可用 `git config --global --add safe.directory` "
+"加上其路径来允许。"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "Git isn't installed."
-msgstr ""
+msgstr "未安装 Git。"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "Git: {what}"
-msgstr ""
+msgstr "Git：{what}"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "Initialize repository"
-msgstr ""
+msgstr "初始化仓库"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid ""
 "“{branch}” is deleted for good, with the commits that no other branch has."
-msgstr ""
+msgstr "“{branch}”将被彻底删除，包括其他分支没有的提交。"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "Merging"
-msgstr ""
+msgstr "正在合并"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "Rebasing"
-msgstr ""
+msgstr "正在变基"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "Picking a commit"
-msgstr ""
+msgstr "正在拣选提交"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "Reverting"
-msgstr ""
+msgstr "正在还原"
 
 #: crates/fg-shell/src/git/mod.rs
 msgid "Bisecting"
-msgstr ""
+msgstr "正在二分查找"
 
 #: crates/fg-shell/src/git/new_branch.rs
 msgid "New branch"
-msgstr ""
+msgstr "新建分支"
 
 #: crates/fg-shell/src/git/new_branch.rs
 msgid "Enter a name"
-msgstr ""
+msgstr "输入名称"
 
 #: crates/fg-shell/src/git/new_branch.rs
 msgid "There is a branch of this name already."
-msgstr ""
+msgstr "已有同名分支。"
 
 #: crates/fg-shell/src/git/new_branch.rs
 msgid "A branch can't be called that."
-msgstr ""
+msgstr "分支不能使用此名称。"
 
 #: crates/fg-shell/src/git/new_branch.rs
 msgid "Based on"
-msgstr ""
+msgstr "基于"
 
 #: crates/fg-shell/src/git/new_branch.rs
 msgid "Switch to the new branch"
-msgstr ""
+msgstr "切换到新分支"
 
 #: crates/fg-shell/src/git/status.rs
 msgid "Git"
-msgstr ""
+msgstr "Git"
 
 #: crates/fg-shell/src/git/status.rs
 msgid "Manage branches"
-msgstr ""
+msgstr "管理分支"
 
 #. what Git does, then its own word for the step and how far that is.
 #: crates/fg-shell/src/git/status.rs
 msgid "{what}: {step}, {percent} %"
-msgstr ""
+msgstr "{what}：{step}，{percent}%"
 
 #: crates/fg-shell/src/git/status.rs
 msgid "{what}…"
-msgstr ""
+msgstr "{what}…"
 
 #: crates/fg-shell/src/git/status.rs
 msgid "Local"
-msgstr ""
+msgstr "本地"
 
 #: crates/fg-shell/src/git/status.rs
 msgid "Create branch…"
-msgstr ""
+msgstr "创建分支…"
 
 #: crates/fg-shell/src/git/status.rs
 msgid "Remote"
-msgstr ""
+msgstr "远程"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/git/status.rs
 msgid "{n} commit"
-msgstr ""
+msgstr "{n} 个提交"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/git/status.rs
 msgid "{n} commits"
-msgstr ""
+msgstr "{n} 个提交"
 
 #: crates/fg-shell/src/git/status.rs
 msgid "To send: {out}. To get: {new}."
-msgstr ""
+msgstr "待推送：{out}。待拉取：{new}。"
 
 #: crates/fg-shell/src/git/status.rs
 msgid "This branch isn't on a server."
-msgstr ""
+msgstr "此分支不在服务器上。"
 
 #: crates/fg-shell/src/git/status.rs
 msgid "{branch} ({what})"
-msgstr ""
+msgstr "{branch}（{what}）"
 
 #: crates/fg-shell/src/git/switching.rs
 msgid "Discard changes"
-msgstr ""
+msgstr "放弃更改"
 
 #: crates/fg-shell/src/git/switching.rs
 msgid ""
 "Your changes in {files} are lost for good. Neither Undo nor Git brings them "
 "back."
-msgstr ""
+msgstr "你在以下内容中的更改将彻底丢失：{files}。撤销和 Git 都无法找回它们。"
 
 #: crates/fg-shell/src/git/switching.rs
 msgid "Bring my changes to “{branch}”"
-msgstr ""
+msgstr "将我的更改带到“{branch}”"
 
 #: crates/fg-shell/src/git/switching.rs
 msgid "Leave my changes on “{branch}”"
-msgstr ""
+msgstr "将我的更改留在“{branch}”"
 
 #: crates/fg-shell/src/git/switching.rs
 msgid ""
 "You have changes on this branch that aren't committed, in {files}. What do "
 "you want to do with them?"
-msgstr ""
+msgstr "你在此分支上有未提交的更改：{files}。要如何处理它们？"
 
 #: crates/fg-shell/src/git/switching.rs
 msgid "Discard my changes…"
-msgstr ""
+msgstr "放弃我的更改…"
 
 #: crates/fg-shell/src/info_pane.rs
 msgid "Resize the info pane"
-msgstr ""
+msgstr "调整信息窗格的大小"
 
 #: crates/fg-shell/src/kept.rs
 msgid "Take over…"
-msgstr ""
+msgstr "沿用…"
 
 #: crates/fg-shell/src/kept.rs
 msgid "Its tags with what has them, and its settings"
-msgstr ""
+msgstr "其标签及带标签的项目，以及其设置"
 
 #: crates/fg-shell/src/kept.rs
 msgid "Undo the settings taken over from Files"
-msgstr ""
+msgstr "撤销从 Files 沿用的设置"
 
 #: crates/fg-shell/src/kept.rs
 msgid ""
 "The layouts of folders too. Tags stay, and so does what you changed since "
 "then"
-msgstr ""
+msgstr "也包括文件夹布局。标签会保留，此后你更改过的内容也会保留"
 
 #: crates/fg-shell/src/kept.rs
 msgid "Manage…"
-msgstr ""
+msgstr "管理…"
 
 #: crates/fg-shell/src/kept.rs
 msgid "Each has its own settings, tabs, pinned folders, tags and connections"
-msgstr ""
+msgstr "每个配置文件都有自己的设置、标签页、固定的文件夹、标签和连接"
 
 #: crates/fg-shell/src/kept.rs crates/fg-shell/src/profiles/dialog.rs
 #: crates/fg-views/src/tab_bar.rs
 msgid "Profiles"
-msgstr ""
+msgstr "配置文件"
 
 #: crates/fg-shell/src/kept.rs
 msgid "More commands in the menus and more kinds of files in the preview"
-msgstr ""
+msgstr "菜单中有更多命令，预览支持更多文件类型"
 
 #: crates/fg-shell/src/kept.rs
 msgid "Restore every option to its default"
-msgstr ""
+msgstr "将每个选项恢复为默认值"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Pin or unpin the tab"
-msgstr ""
+msgstr "固定或取消固定标签页"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Rename the tab…"
-msgstr ""
+msgstr "重命名标签页…"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Go to a folder alias"
-msgstr ""
+msgstr "转到文件夹别名"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Shelf: copy everything here"
-msgstr ""
+msgstr "暂存架：全部复制到此处"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Shelf: move everything here"
-msgstr ""
+msgstr "暂存架：全部移动到此处"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
 msgid "Connect to a server or cloud…"
-msgstr ""
+msgstr "连接到服务器或云…"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
 msgid "Map network drive…"
-msgstr ""
+msgstr "映射网络驱动器…"
 
 #: crates/fg-shell/src/keys.rs
 msgid "New folder with a password…"
-msgstr ""
+msgstr "新建带密码的文件夹…"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Protect with a password…"
-msgstr ""
+msgstr "用密码保护…"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Rules…"
-msgstr ""
+msgstr "规则…"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
-msgstr ""
+msgstr "锁定所有带密码的文件夹"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
 msgid "New profile…"
-msgstr ""
+msgstr "新建配置文件…"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
 msgid "Manage profiles…"
-msgstr ""
+msgstr "管理配置文件…"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Extensions…"
-msgstr ""
+msgstr "扩展…"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Show or hide files that start with a dot"
-msgstr ""
+msgstr "显示或隐藏以点开头的文件"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Show or hide file extensions"
-msgstr ""
+msgstr "显示或隐藏文件扩展名"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Light theme"
-msgstr ""
+msgstr "浅色主题"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Dark theme"
-msgstr ""
+msgstr "深色主题"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Windows' theme"
-msgstr ""
+msgstr "Windows 的主题"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/commands.rs
 msgid "Customize toolbar…"
-msgstr ""
+msgstr "自定义工具栏…"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Close the tabs to the left"
-msgstr ""
+msgstr "关闭左侧标签页"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Close the tabs to the right"
-msgstr ""
+msgstr "关闭右侧标签页"
 
 #: crates/fg-shell/src/keys.rs
 msgid "The layout that suits what is in the folder"
-msgstr ""
+msgstr "适合文件夹内容的布局"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Larger items"
-msgstr ""
+msgstr "更大的项目"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Items in the usual size"
-msgstr ""
+msgstr "常规大小的项目"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
 msgid "Show or hide the sidebar"
-msgstr ""
+msgstr "显示或隐藏侧边栏"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
-msgstr ""
+msgstr "显示或隐藏工具栏"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Split the tab side by side"
-msgstr ""
+msgstr "左右拆分标签页"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Split the tab one over the other"
-msgstr ""
+msgstr "上下拆分标签页"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Close the pane"
-msgstr ""
+msgstr "关闭窗格"
 
 #: crates/fg-shell/src/keys.rs
 msgid "New item…"
-msgstr ""
+msgstr "新建项目…"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Open in Terminal as administrator"
-msgstr ""
+msgstr "以管理员身份在终端中打开"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Open the log"
-msgstr ""
+msgstr "打开日志"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Open the log's folder"
-msgstr ""
+msgstr "打开日志文件夹"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Edit the settings file"
-msgstr ""
+msgstr "编辑设置文件"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Paste into the folder selected"
-msgstr ""
+msgstr "粘贴到选中的文件夹"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Copy the path with quotes"
-msgstr ""
+msgstr "复制带引号的路径"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/general.rs
 msgid "Duplicate"
-msgstr ""
+msgstr "创建副本"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Extract files…"
-msgstr ""
+msgstr "解压文件…"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Extract here (smart)"
-msgstr ""
+msgstr "解压到此处（智能）"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/window.rs
 msgid "Windows' properties"
-msgstr ""
+msgstr "Windows 属性"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Duplicate the tab"
-msgstr ""
+msgstr "复制标签页"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Search tabs…"
-msgstr ""
+msgstr "搜索标签页…"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Close all tabs, and the window"
-msgstr ""
+msgstr "关闭所有标签页和窗口"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Open the folder in Terminal"
-msgstr ""
+msgstr "在终端中打开文件夹"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/shelf.rs
 msgid "Add to the Shelf"
-msgstr ""
+msgstr "添加到暂存架"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Full screen"
-msgstr ""
+msgstr "全屏"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Small window in front, or back to the big one"
-msgstr ""
+msgstr "置顶小窗口，或返回大窗口"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Switch between light and dark"
-msgstr ""
+msgstr "在浅色和深色之间切换"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Help"
-msgstr ""
+msgstr "帮助"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Show or hide the filter bar"
-msgstr ""
+msgstr "显示或隐藏筛选栏"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "Folders with a password are opened in the first window of GFiles."
-msgstr ""
+msgstr "带密码的文件夹在 GFiles 的第一个窗口中打开。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "“{name}” has a password already."
-msgstr ""
+msgstr "“{name}”已有密码。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid ""
 "Programs still have {files} of “{name}” open. What isn't saved there is lost "
 "when you lock it now."
-msgstr ""
+msgstr "“{name}”中仍有内容在程序中打开：{files}。如果现在锁定，未保存的内容将会丢失。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "Lock the folder?"
-msgstr ""
+msgstr "锁定文件夹？"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "Lock anyway"
-msgstr ""
+msgstr "仍然锁定"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "“{name}” is still being copied."
-msgstr ""
+msgstr "“{name}”仍在复制中。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid ""
 "WinFsp can't show the folder ({code}). Restarting Windows helps after WinFsp "
 "was installed."
-msgstr ""
+msgstr "WinFsp 无法显示该文件夹（{code}）。如果刚安装 WinFsp，重启 Windows 会有帮助。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "That is neither the password nor the recovery key."
-msgstr ""
+msgstr "这既不是密码也不是恢复密钥。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "That is the recovery key of another folder."
-msgstr ""
+msgstr "这是另一个文件夹的恢复密钥。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "The file with the folder's key is damaged, and its copy too."
-msgstr ""
+msgstr "包含文件夹密钥的文件已损坏，其副本也是。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "A newer GFiles made this folder. Update this one to open it."
-msgstr ""
+msgstr "此文件夹由更新版本的 GFiles 创建。请更新此版本以打开它。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "“{name}” isn't the same after writing it."
-msgstr ""
+msgstr "“{name}”写入后内容不一致。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "This name is too long for a protected folder: {name}"
-msgstr ""
+msgstr "对受保护的文件夹来说，此名称太长：{name}"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "GFiles is working with this folder already, perhaps in another window."
-msgstr ""
+msgstr "GFiles 已在处理此文件夹，可能是在另一个窗口中。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid ""
 "There isn't enough free memory to try the password. Close other programs and "
 "try again."
-msgstr ""
+msgstr "可用内存不足，无法尝试该密码。请关闭其他程序后重试。"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid ""
 "WinFsp lets Windows show the open folder. It is a driver, so Windows asks "
 "for an administrator."
-msgstr ""
+msgstr "WinFsp 可让 Windows 显示打开的文件夹。它是驱动程序，因此 Windows 会请求管理员批准。"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid "New folder with a password"
-msgstr ""
+msgstr "新建带密码的文件夹"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid "Protect “{name}” with a password"
-msgstr ""
+msgstr "用密码保护“{name}”"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid "Protected"
-msgstr ""
+msgstr "受保护"
 
 #: crates/fg-shell/src/locked/new.rs crates/fg-shell/src/locked/password.rs
 msgid "The password needs at least {count} characters."
-msgstr ""
+msgstr "密码至少需要 {count} 个字符。"
 
 #: crates/fg-shell/src/locked/new.rs crates/fg-shell/src/locked/password.rs
 msgid "The two passwords are not the same."
-msgstr ""
+msgstr "两个密码不一致。"
 
 #. the name of a folder's copy that has a password. {name} is the folder's.
 #: crates/fg-shell/src/locked/new.rs
 msgid "{name} (protected)"
-msgstr ""
+msgstr "{name}（受保护）"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid ""
 "Files and their names are encrypted on the disk. The folder opens in GFiles "
 "with its password."
-msgstr ""
+msgstr "文件及其名称在磁盘上加密。该文件夹在 GFiles 中用其密码打开。"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid ""
 "GFiles copies everything into a new folder beside this one, encrypted, and "
 "compares each file. Then it asks whether to delete the original. Tags, links "
 "and extra data streams don't come along."
-msgstr ""
+msgstr "GFiles 会将所有内容加密复制到此文件夹旁的新文件夹，并比较每个文件。然后询问是否删除原件。标签、链接和附加数据流不会一起带过去。"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid "Copy the recovery key"
-msgstr ""
+msgstr "复制恢复密钥"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid "Couldn't copy the recovery key"
-msgstr ""
+msgstr "无法复制恢复密钥"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid ""
 "This is the recovery key of the folder. It opens the folder when you have "
 "forgotten the password. GFiles shows it only now and keeps it nowhere."
-msgstr ""
+msgstr "这是该文件夹的恢复密钥。忘记密码时可用它打开文件夹。GFiles 只在此时显示它，不会保存在任何地方。"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid ""
 "Without the password and without this key, nobody can open the folder again."
-msgstr ""
+msgstr "没有密码也没有此密钥，任何人都无法再打开该文件夹。"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid "I have put the recovery key in a safe place"
-msgstr ""
+msgstr "我已将恢复密钥存放在安全的地方"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid "Open the folder"
-msgstr ""
+msgstr "打开文件夹"
 
 #: crates/fg-shell/src/locked/new.rs
 msgid "Copy and encrypt"
-msgstr ""
+msgstr "复制并加密"
 
 #: crates/fg-shell/src/locked/password.rs
 msgid "Change the password of “{name}”"
-msgstr ""
+msgstr "更改“{name}”的密码"
 
 #: crates/fg-shell/src/locked/password.rs
 msgid "The new password works from now on. The recovery key stays the same."
-msgstr ""
+msgstr "从现在起新密码生效。恢复密钥保持不变。"
 
 #: crates/fg-shell/src/locked/password.rs
 msgid "Password until now, or recovery key"
-msgstr ""
+msgstr "当前密码或恢复密钥"
 
 #: crates/fg-shell/src/locked/password.rs
 msgid "New password again"
-msgstr ""
+msgstr "再次输入新密码"
 
 #: crates/fg-shell/src/locked/password.rs
 msgid "Change the password"
-msgstr ""
+msgstr "更改密码"
 
 #: crates/fg-shell/src/locked/password.rs
 msgid ""
 "A copy of the folder made before, in a backup for example, still opens with "
 "the old password."
-msgstr ""
+msgstr "此前创建的文件夹副本（例如备份中的）仍使用旧密码打开。"
 
 #: crates/fg-shell/src/locked/password.rs
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Change"
-msgstr ""
+msgstr "更改"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Protecting “{name}”"
-msgstr ""
+msgstr "正在保护“{name}”"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Couldn't protect “{name}”"
-msgstr ""
+msgstr "无法保护“{name}”"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "{files} are encrypted in “{new}”, and each was read again and compared."
-msgstr ""
+msgstr "已在“{new}”中加密 {files}，并逐一重新读取和比较。"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "{links} didn't come along, as a protected folder can't have any."
-msgstr ""
+msgstr "{links} 未一起带过去，因为受保护的文件夹不能包含链接。"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/locked/protect.rs
 msgid "{n} link"
-msgstr ""
+msgstr "{n} 个链接"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/locked/protect.rs
 msgid "{n} links"
-msgstr ""
+msgstr "{n} 个链接"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid ""
 "{files} had more data streams beside the content, which didn't come along: "
 "{first}"
-msgstr ""
+msgstr "除内容外还有其他数据流未一起带过去：{files}，首个为 {first}"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid ""
 "The original “{name}” is still there without protection. Delete it for good? "
 "It doesn't go to the Recycle Bin."
-msgstr ""
+msgstr "原始文件夹“{name}”仍在那里，且没有保护。彻底删除它？它不会进入回收站。"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Delete the original?"
-msgstr ""
+msgstr "删除原件？"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Delete the original"
-msgstr ""
+msgstr "删除原件"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Deleting “{name}”"
-msgstr ""
+msgstr "正在删除“{name}”"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Couldn't delete “{name}”"
-msgstr ""
+msgstr "无法删除“{name}”"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "This isn't in the copy as it is now, so nothing was deleted: {file}"
-msgstr ""
+msgstr "副本中没有它现在的样子，因此未删除任何内容：{file}"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid ""
 "GFiles copies everything in “{name}” into an ordinary folder beside it, "
 "which anyone at this PC can read."
-msgstr ""
+msgstr "GFiles 会将“{name}”中的所有内容复制到旁边的普通文件夹，使用这台电脑的任何人都能读取。"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Remove the protection?"
-msgstr ""
+msgstr "移除保护？"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Remove the protection"
-msgstr ""
+msgstr "移除保护"
 
 #. the name of a protected folder's ordinary copy. {name} is the folder's.
 #: crates/fg-shell/src/locked/protect.rs
 msgid "{name} (not protected)"
-msgstr ""
+msgstr "{name}（未受保护）"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Removing the protection of “{name}”"
-msgstr ""
+msgstr "正在移除“{name}”的保护"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Couldn't remove the protection of “{name}”"
-msgstr ""
+msgstr "无法移除“{name}”的保护"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid ""
@@ -2773,175 +2776,177 @@ msgid ""
 "in the protected folder, such as a second copy that a cloud made, so that "
 "folder stays: {first}"
 msgstr ""
+"现在位于“{new}”中且没有保护：{files}。GFiles 无法读取受保护文件夹中的 "
+"{others}，例如云端创建的第二个副本，因此该文件夹会保留：{first}"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "The protected folder stays"
-msgstr ""
+msgstr "受保护的文件夹会保留"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid ""
 "{files} of “{name}” are in “{new}” now, without protection. Delete the "
 "protected folder for good? It doesn't go to the Recycle Bin."
-msgstr ""
+msgstr "“{name}”中的内容现在位于“{new}”中且没有保护：{files}。彻底删除受保护的文件夹？它不会进入回收站。"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Delete the protected folder?"
-msgstr ""
+msgstr "删除受保护的文件夹？"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "Delete the protected one"
-msgstr ""
+msgstr "删除受保护的文件夹"
 
 #: crates/fg-shell/src/locked/protect.rs
 msgid "A program has a file of it open, so nothing was deleted."
-msgstr ""
+msgstr "有程序打开了其中的文件，因此未删除任何内容。"
 
 #: crates/fg-shell/src/locked/unlock.rs crates/fg-shell/src/profiles/dialog.rs
 msgid "Open “{name}”"
-msgstr ""
+msgstr "打开“{name}”"
 
 #: crates/fg-shell/src/locked/unlock.rs
 msgid "Password or recovery key"
-msgstr ""
+msgstr "密码或恢复密钥"
 
 #: crates/fg-shell/src/locked/unlock.rs
 msgid "Open a folder with a password"
-msgstr ""
+msgstr "打开带密码的文件夹"
 
 #: crates/fg-shell/src/locked/unlock.rs
 msgid "It stays open until you lock it in the sidebar or close GFiles."
-msgstr ""
+msgstr "它会一直打开，直到你在侧边栏中锁定它或关闭 GFiles。"
 
 #: crates/fg-shell/src/network_drive.rs
 msgid "Map network drive"
-msgstr ""
+msgstr "映射网络驱动器"
 
 #: crates/fg-shell/src/network_drive.rs
 msgid "Disconnected {name}"
-msgstr ""
+msgstr "已断开 {name}"
 
 #: crates/fg-shell/src/network_drive.rs
 msgid "Couldn't disconnect {name}"
-msgstr ""
+msgstr "无法断开 {name}"
 
 #: crates/fg-shell/src/network_drive.rs
 msgid "{share} is now drive {letter}:"
-msgstr ""
+msgstr "{share} 现在是驱动器 {letter}:"
 
 #: crates/fg-shell/src/network_drive.rs
 msgid "Every drive letter is in use."
-msgstr ""
+msgstr "所有驱动器号都已使用。"
 
 #: crates/fg-shell/src/network_drive.rs
 msgid "Folder on the network"
-msgstr ""
+msgstr "网络上的文件夹"
 
 #: crates/fg-shell/src/network_drive.rs
 msgid "Connect again when I sign in"
-msgstr ""
+msgstr "登录时重新连接"
 
 #: crates/fg-shell/src/network_drive.rs
 msgid "Use another account"
-msgstr ""
+msgstr "使用其他账户"
 
 #: crates/fg-shell/src/network_drive.rs
 msgid ""
 "Windows asks for the name and the password itself. GFiles doesn't see them."
-msgstr ""
+msgstr "名称和密码由 Windows 自己询问。GFiles 看不到它们。"
 
 #: crates/fg-shell/src/notices.rs
 msgid "Settings, under Tools, installs 7-Zip."
-msgstr ""
+msgstr "可在“设置”的“工具”中安装 7-Zip。"
 
 #: crates/fg-shell/src/notices.rs
 msgid ""
 "Restore it to the folder it was deleted from, or cut it or drag it to "
 "another folder in GFiles."
-msgstr ""
+msgstr "请将它恢复到被删除时所在的文件夹，或在 GFiles 中剪切它或拖到另一个文件夹。"
 
 #: crates/fg-shell/src/notices.rs
 msgid "OneDrive isn't running, so it can't be downloaded."
-msgstr ""
+msgstr "OneDrive 未运行，因此无法下载。"
 
 #: crates/fg-shell/src/notices.rs crates/fg-views/src/clouds.rs
 #: crates/fg-views/src/sidebar/menu.rs
 msgid "Start OneDrive"
-msgstr ""
+msgstr "启动 OneDrive"
 
 #: crates/fg-shell/src/notices.rs
 msgid ""
 "{app} closed unexpectedly twice while opening them. They are kept in {file}."
-msgstr ""
+msgstr "{app} 在打开它们时两次意外关闭。它们保存在 {file} 中。"
 
 #: crates/fg-shell/src/notices.rs
 msgid "Your last tabs weren't opened"
-msgstr ""
+msgstr "未打开你上次的标签页"
 
 #: crates/fg-shell/src/on_path.rs
 msgid "Couldn't change the PATH of this account"
-msgstr ""
+msgstr "无法更改此账户的 PATH"
 
 #: crates/fg-shell/src/own_index.rs
 msgid "Couldn't read the drives"
-msgstr ""
+msgstr "无法读取驱动器"
 
 #: crates/fg-shell/src/own_index.rs
 msgid "Couldn't delete the kept index"
-msgstr ""
+msgstr "无法删除保留的索引"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "A profile needs a name."
-msgstr ""
+msgstr "配置文件需要名称。"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "There is a profile with this name already."
-msgstr ""
+msgstr "已有同名的配置文件。"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "For example Work"
-msgstr ""
+msgstr "例如“工作”"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid ""
 "The settings, tabs, pinned folders and connections of “{name}” are deleted "
 "for good. Your files and their tags stay."
-msgstr ""
+msgstr "“{name}”的设置、标签页、固定的文件夹和连接将被彻底删除。你的文件及其标签会保留。"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid ""
 "{files} changed in its connections and not yet on their servers would be "
 "lost. Open the profile and connect first to send them."
-msgstr ""
+msgstr "其连接中已更改但尚未传到服务器的内容将会丢失：{files}。请先打开该配置文件并连接以传送它们。"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid ""
 "Whether files changed in its connections are on their servers can't be said: "
 "{reason}"
-msgstr ""
+msgstr "无法确定其连接中更改的文件是否已在服务器上：{reason}"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "Delete the profile?"
-msgstr ""
+msgstr "删除配置文件？"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "Delete the profile"
-msgstr ""
+msgstr "删除配置文件"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "Name of the profile"
-msgstr ""
+msgstr "配置文件的名称"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "Rename “{name}”"
-msgstr ""
+msgstr "重命名“{name}”"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "Delete “{name}”"
-msgstr ""
+msgstr "删除“{name}”"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "Begin with the settings of this profile"
-msgstr ""
+msgstr "以此配置文件的设置开始"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid ""
@@ -2949,633 +2954,634 @@ msgid ""
 "connections, and a window of its own. Win+E and folders from other programs "
 "open in the one you used last."
 msgstr ""
+"每个配置文件都有自己的设置、标签页、固定的文件夹、标签、连接以及自己的窗口。Win+E 和来自其他程序的文件夹会在你上次使用的配置文件中打开。"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "New profile"
-msgstr ""
+msgstr "新建配置文件"
 
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "Name of the new profile"
-msgstr ""
+msgstr "新配置文件的名称"
 
 #: crates/fg-shell/src/profiles/mod.rs
 msgid "Standard"
-msgstr ""
+msgstr "标准"
 
 #: crates/fg-shell/src/profiles/mod.rs
 msgid "Couldn't open the profile"
-msgstr ""
+msgstr "无法打开配置文件"
 
 #: crates/fg-shell/src/profiles/mod.rs
 msgid "The profile is open. Close its window first."
-msgstr ""
+msgstr "该配置文件已打开。请先关闭其窗口。"
 
 #: crates/fg-shell/src/properties.rs
 msgid "Add a folder to the library"
-msgstr ""
+msgstr "将文件夹添加到库"
 
 #: crates/fg-shell/src/quick/finds.rs
 msgid "App"
-msgstr ""
+msgstr "应用"
 
 #: crates/fg-shell/src/quick/finds.rs
 msgid "Control Panel"
-msgstr ""
+msgstr "控制面板"
 
 #: crates/fg-shell/src/quick/finds.rs
 msgid "Windows Settings"
-msgstr ""
+msgstr "Windows 设置"
 
 #: crates/fg-shell/src/quick/finds.rs
 msgid "Setting"
-msgstr ""
+msgstr "设置"
 
 #: crates/fg-shell/src/quick/finds.rs
 msgid "Bookmark"
-msgstr ""
+msgstr "书签"
 
 #: crates/fg-shell/src/quick/finds.rs
 msgid "Enter copies the result"
-msgstr ""
+msgstr "按 Enter 复制结果"
 
 #: crates/fg-shell/src/quick/finds.rs
 msgid "Result"
-msgstr ""
+msgstr "结果"
 
 #: crates/fg-shell/src/quick/finds.rs
 msgid "Couldn't start “{name}”"
-msgstr ""
+msgstr "无法启动“{name}”"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Display"
-msgstr ""
+msgstr "屏幕"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "screen resolution scale brightness monitor"
-msgstr ""
+msgstr "显示 屏幕 分辨率 缩放 亮度 显示器"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Night light"
-msgstr ""
+msgstr "夜间模式"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "blue light warm colors evening"
-msgstr ""
+msgstr "蓝光 暖色 晚上"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Sound"
-msgstr ""
+msgstr "声音"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "volume speaker microphone audio output input"
-msgstr ""
+msgstr "音量 扬声器 麦克风 音频 输出 输入"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Volume mixer"
-msgstr ""
+msgstr "音量合成器"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "sound per app"
-msgstr ""
+msgstr "每个应用的声音"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Notifications"
-msgstr ""
+msgstr "通知"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "banners do not disturb"
-msgstr ""
+msgstr "横幅 勿扰"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Power"
-msgstr ""
+msgstr "电源"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "sleep battery energy screen off"
-msgstr ""
+msgstr "睡眠 电池 能源 关闭屏幕"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Battery"
-msgstr ""
+msgstr "电池"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "energy saver charge"
-msgstr ""
+msgstr "节能 充电"
 
 #: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/properties/details.rs
 msgid "Storage"
-msgstr ""
+msgstr "存储"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "disk space clean up storage sense temporary"
-msgstr ""
+msgstr "磁盘空间 清理 存储感知 临时"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Multitasking"
-msgstr ""
+msgstr "多任务处理"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "snap windows virtual desktops alt tab"
-msgstr ""
+msgstr "贴靠 窗口 虚拟桌面 alt tab"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Projecting to this PC"
-msgstr ""
+msgstr "投影到此电脑"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "wireless display miracast"
-msgstr ""
+msgstr "无线显示 miracast"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Remote Desktop"
-msgstr ""
+msgstr "远程桌面"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "rdp remote access"
-msgstr ""
+msgstr "rdp 远程访问"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Clipboard"
-msgstr ""
+msgstr "剪贴板"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "history copy paste sync"
-msgstr ""
+msgstr "历史记录 复制 粘贴 同步"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "About this PC"
-msgstr ""
+msgstr "关于此电脑"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "windows version processor memory computer name rename"
-msgstr ""
+msgstr "windows 版本 处理器 内存 计算机名 重命名"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Bluetooth and devices"
-msgstr ""
+msgstr "蓝牙和其他设备"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "headphones pair add device"
-msgstr ""
+msgstr "耳机 配对 添加设备 bluetooth"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Printers and scanners"
-msgstr ""
+msgstr "打印机和扫描仪"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "print scan add printer"
-msgstr ""
+msgstr "打印 扫描 添加打印机"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Mouse"
-msgstr ""
+msgstr "鼠标"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "pointer speed scroll wheel"
-msgstr ""
+msgstr "指针速度 滚轮"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "gestures taps scroll"
-msgstr ""
+msgstr "手势 点击 滚动"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Pen and Windows Ink"
-msgstr ""
+msgstr "笔和 Windows Ink"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "stylus handwriting"
-msgstr ""
+msgstr "触控笔 手写"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "AutoPlay"
-msgstr ""
+msgstr "自动播放"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "usb stick memory card"
-msgstr ""
+msgstr "u盘 存储卡"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "USB"
-msgstr ""
+msgstr "USB"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "connection notifications"
-msgstr ""
+msgstr "连接通知"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Network and internet"
-msgstr ""
+msgstr "网络和 Internet"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "connection status data usage"
-msgstr ""
+msgstr "连接状态 数据使用量"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Wi-Fi"
-msgstr ""
+msgstr "WLAN"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "wlan wireless networks password"
-msgstr ""
+msgstr "wifi 无线网络 密码"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Ethernet"
-msgstr ""
+msgstr "以太网"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "lan cable ip address"
-msgstr ""
+msgstr "局域网 网线 ip 地址"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "VPN"
-msgstr ""
+msgstr "VPN"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "tunnel company network"
-msgstr ""
+msgstr "隧道 公司网络"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Mobile hotspot"
-msgstr ""
+msgstr "移动热点"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "share internet connection tethering"
-msgstr ""
+msgstr "共享互联网连接 网络共享"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Airplane mode"
-msgstr ""
+msgstr "飞行模式"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "wireless off flight"
-msgstr ""
+msgstr "关闭无线 航班"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Proxy"
-msgstr ""
+msgstr "代理"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "server script"
-msgstr ""
+msgstr "服务器 脚本 proxy"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Background"
-msgstr ""
+msgstr "背景"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "wallpaper desktop picture slideshow"
-msgstr ""
+msgstr "壁纸 桌面图片 幻灯片放映"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "accent color dark light mode transparency"
-msgstr ""
+msgstr "主题色 深色 浅色 模式 透明"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Windows themes"
-msgstr ""
+msgstr "Windows 主题"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "sounds mouse cursor desktop icons"
-msgstr ""
+msgstr "声音 鼠标光标 桌面图标"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Lock screen"
-msgstr ""
+msgstr "锁屏界面"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "picture screen saver"
-msgstr ""
+msgstr "图片 屏幕保护程序"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Start menu"
-msgstr ""
+msgstr "“开始”菜单"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "start pinned recent"
-msgstr ""
+msgstr "开始 固定 最近"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Taskbar"
-msgstr ""
+msgstr "任务栏"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "icons alignment system tray hide"
-msgstr ""
+msgstr "图标 对齐 系统托盘 隐藏"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "typeface install font"
-msgstr ""
+msgstr "字体 字型 安装字体"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Installed apps"
-msgstr ""
+msgstr "安装的应用"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "uninstall remove program"
-msgstr ""
+msgstr "卸载 删除程序"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Default apps"
-msgstr ""
+msgstr "默认应用"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "standard browser file types open with"
-msgstr ""
+msgstr "标准 浏览器 文件类型 打开方式"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Optional features"
-msgstr ""
+msgstr "可选功能"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "windows features add component"
-msgstr ""
+msgstr "windows 功能 添加组件"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Startup apps"
-msgstr ""
+msgstr "启动应用"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "autostart sign in launch"
-msgstr ""
+msgstr "自启动 登录 启动"
 
 #. the second text has words that the page before it is searched by.
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Your info"
-msgstr ""
+msgstr "账户信息"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "account picture microsoft account"
-msgstr ""
+msgstr "账户图片 microsoft 账户"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Sign-in options"
-msgstr ""
+msgstr "登录选项"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "password pin windows hello fingerprint face"
-msgstr ""
+msgstr "密码 pin windows hello 指纹 人脸"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Other users"
-msgstr ""
+msgstr "其他用户"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "family add account"
-msgstr ""
+msgstr "家庭 添加账户"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Email and accounts"
-msgstr ""
+msgstr "电子邮件和账户"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "mail calendar"
-msgstr ""
+msgstr "邮件 日历"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Access work or school"
-msgstr ""
+msgstr "连接工作或学校账户"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "company domain"
-msgstr ""
+msgstr "公司 域"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Windows Backup"
-msgstr ""
+msgstr "Windows 备份"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "sync settings onedrive"
-msgstr ""
+msgstr "同步设置 onedrive"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Date and time"
-msgstr ""
+msgstr "日期和时间"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "clock time zone"
-msgstr ""
+msgstr "时钟 时区"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Language and region"
-msgstr ""
+msgstr "语言和区域"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "add language keyboard layout format"
-msgstr ""
+msgstr "添加语言 键盘布局 格式"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Typing"
-msgstr ""
+msgstr "输入"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "autocorrect suggestions keyboard"
-msgstr ""
+msgstr "自动更正 建议 键盘"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Game mode"
-msgstr ""
+msgstr "游戏模式"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "games performance"
-msgstr ""
+msgstr "游戏 性能"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Game Bar"
-msgstr ""
+msgstr "Game Bar"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "xbox controller record"
-msgstr ""
+msgstr "xbox 手柄 录制"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "larger letters accessibility"
-msgstr ""
+msgstr "更大的文字 辅助功能"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Magnifier"
-msgstr ""
+msgstr "放大镜"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "zoom accessibility"
-msgstr ""
+msgstr "缩放 辅助功能"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Narrator"
-msgstr ""
+msgstr "讲述人"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "screen reader accessibility"
-msgstr ""
+msgstr "屏幕阅读器 辅助功能"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Contrast themes"
-msgstr ""
+msgstr "对比度主题"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "high contrast accessibility"
-msgstr ""
+msgstr "高对比度 辅助功能"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Accessibility keyboard"
-msgstr ""
+msgstr "辅助功能键盘"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "sticky keys on-screen keyboard filter keys"
-msgstr ""
+msgstr "粘滞键 屏幕键盘 筛选键"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Privacy and security"
-msgstr ""
+msgstr "隐私和安全性"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "permissions"
-msgstr ""
+msgstr "权限"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Location access"
-msgstr ""
+msgstr "位置访问"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "position gps permission"
-msgstr ""
+msgstr "定位 gps 权限"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "webcam permission"
-msgstr ""
+msgstr "网络摄像头 权限"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Microphone"
-msgstr ""
+msgstr "麦克风"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "recording permission"
-msgstr ""
+msgstr "录音 权限"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Windows Security"
-msgstr ""
+msgstr "Windows 安全中心"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "virus threat antivirus firewall defender"
-msgstr ""
+msgstr "病毒 威胁 杀毒 防火墙 defender"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Windows Update"
-msgstr ""
+msgstr "Windows 更新"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "check for updates restart"
-msgstr ""
+msgstr "检查更新 重启"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Delivery optimization"
-msgstr ""
+msgstr "传递优化"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "updates from other pcs bandwidth"
-msgstr ""
+msgstr "从其他电脑获取更新 带宽"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Recovery"
-msgstr ""
+msgstr "恢复"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "reset this pc advanced startup"
-msgstr ""
+msgstr "重置此电脑 高级启动"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Activation"
-msgstr ""
+msgstr "激活"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "product key license"
-msgstr ""
+msgstr "产品密钥 许可证"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Troubleshoot"
-msgstr ""
+msgstr "疑难解答"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "fix problems"
-msgstr ""
+msgstr "解决问题"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "developer mode sudo terminal"
-msgstr ""
+msgstr "开发者模式 sudo 终端"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "Windows Insider Program"
-msgstr ""
+msgstr "Windows 预览体验计划"
 
 #: crates/fg-shell/src/quick/pages.rs
 msgid "preview builds"
-msgstr ""
+msgstr "预览版本 insider"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Rules for “{name}”"
-msgstr ""
+msgstr "“{name}”的规则"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Part of the name, or a pattern such as {example}"
-msgstr ""
+msgstr "名称的一部分，或 {example} 这样的模式"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Type how many megabytes, as a whole number"
-msgstr ""
+msgstr "请输入多少兆字节（整数）"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Type how many days, as a whole number"
-msgstr ""
+msgstr "请输入多少天（整数）"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Say which files it is for. A name of {all} is for all of them."
-msgstr ""
+msgstr "请指定适用于哪些文件。名称 {all} 表示全部。"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Choose the folder they go to"
-msgstr ""
+msgstr "选择它们要移到的文件夹"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "{token} can't be used here"
-msgstr ""
+msgstr "此处不能使用 {token}"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "This pattern makes no name that Windows takes"
-msgstr ""
+msgstr "此模式无法生成 Windows 接受的名称"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Another window changed these rules. Here they are as they are now."
-msgstr ""
+msgstr "另一个窗口更改了这些规则。此处显示的是它们现在的样子。"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Where the files go"
-msgstr ""
+msgstr "文件的去向"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Edit"
-msgstr ""
+msgstr "编辑"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid ""
 "A rule says which files it is for and what becomes of them, for example: all "
 "PDFs go to Documents."
-msgstr ""
+msgstr "规则说明适用于哪些文件以及如何处理它们，例如：所有 PDF 移到“文档”。"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "A file goes by the first rule that fits."
-msgstr ""
+msgstr "文件按第一条符合的规则处理。"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Add rule…"
-msgstr ""
+msgstr "添加规则…"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Also for the files in subfolders"
-msgstr ""
+msgstr "也适用于子文件夹中的文件"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Run by themselves"
-msgstr ""
+msgstr "自动运行"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid ""
@@ -3583,46 +3589,47 @@ msgid ""
 "has stayed the same for 30 seconds and no program has it open. They run "
 "while GFiles does, but not while this window is open."
 msgstr ""
+"这样它们会作用于文件夹中已有或新进入的每个文件，前提是该文件 30 秒内没有变化且没有程序打开它。GFiles 运行时规则才会运行，但此窗口打开时不会。"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Larger than"
-msgstr ""
+msgstr "大于"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Smaller than"
-msgstr ""
+msgstr "小于"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Older than"
-msgstr ""
+msgstr "早于"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Not older than"
-msgstr ""
+msgstr "不早于"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "What becomes of them"
-msgstr ""
+msgstr "如何处理它们"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Move to a folder"
-msgstr ""
+msgstr "移动到文件夹"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "File extensions"
-msgstr ""
+msgstr "文件扩展名"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "MB"
-msgstr ""
+msgstr "MB"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "days"
-msgstr ""
+msgstr "天"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "No folder chosen yet"
-msgstr ""
+msgstr "尚未选择文件夹"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid ""
@@ -3630,2180 +3637,2182 @@ msgid ""
 "photo was taken and {n} a number. All others of Batch rename work, too, but "
 "{label} and {tags}. A file whose name looks like that already keeps it."
 msgstr ""
+"{name} 是现有名称，{date} 是更改日期，{taken} 是照片的拍摄日期，{n} 是编号。批量重命名的其他占位符也可用，但 {label} "
+"和 {tags} 除外。名称已经是这种形式的文件会保留其名称。"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Pattern of the name"
-msgstr ""
+msgstr "名称模式"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Windows can't read the folder: {reason}"
-msgstr ""
+msgstr "Windows 无法读取该文件夹：{reason}"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "No file here fits a rule that has something to do."
-msgstr ""
+msgstr "此处没有文件符合需要执行操作的规则。"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Nothing has happened yet. Untick what is to stay as it is."
-msgstr ""
+msgstr "尚未执行任何操作。请取消勾选要保持原样的项目。"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Tidy {what}"
-msgstr ""
+msgstr "整理 {what}"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "They changed after the preview."
-msgstr ""
+msgstr "它们在预览后已更改。"
 
 #: crates/fg-shell/src/rules/dialog.rs
 msgid "Left as they were: {what}"
-msgstr ""
+msgstr "保持原样：{what}"
 
 #: crates/fg-shell/src/rules/mod.rs
 msgid "A newer GFiles made them."
-msgstr ""
+msgstr "它们由更新版本的 GFiles 创建。"
 
 #: crates/fg-shell/src/rules/mod.rs
 msgid "Couldn't read the rules"
-msgstr ""
+msgstr "无法读取规则"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "A whole drive can't have rules. Choose a folder on it."
-msgstr ""
+msgstr "整个驱动器不能有规则。请选择其中的文件夹。"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "The folders of Windows and of programs can't have rules."
-msgstr ""
+msgstr "Windows 和程序的文件夹不能有规则。"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid ""
 "The folder of an account can't have rules. Choose one in it, such as "
 "Downloads."
-msgstr ""
+msgstr "账户的文件夹不能有规则。请选择其中的一个文件夹，例如“下载”。"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "A folder with a password can't have rules."
-msgstr ""
+msgstr "带密码的文件夹不能有规则。"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Rules put nothing into folders with a password."
-msgstr ""
+msgstr "规则不会将任何内容放入带密码的文件夹。"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Rules put nothing into the folders of Windows and of programs."
-msgstr ""
+msgstr "规则不会将任何内容放入 Windows 和程序的文件夹。"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Name: {name}"
-msgstr ""
+msgstr "名称：{name}"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Extension: {extensions}"
-msgstr ""
+msgstr "扩展名：{extensions}"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Larger than {size} MB"
-msgstr ""
+msgstr "大于 {size} MB"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Smaller than {size} MB"
-msgstr ""
+msgstr "小于 {size} MB"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/rules/words.rs
 msgid "Older than {n} day"
-msgstr ""
+msgstr "早于 {n} 天"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/rules/words.rs
 msgid "Older than {n} days"
-msgstr ""
+msgstr "早于 {n} 天"
 
 #. a count of one: {n} is 1
 #: crates/fg-shell/src/rules/words.rs
 msgid "Not older than {n} day"
-msgstr ""
+msgstr "不早于 {n} 天"
 
 #. a count other than one: {n} is the number
 #: crates/fg-shell/src/rules/words.rs
 msgid "Not older than {n} days"
-msgstr ""
+msgstr "不早于 {n} 天"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Move to {folder}"
-msgstr ""
+msgstr "移动到 {folder}"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Rename to {pattern}"
-msgstr ""
+msgstr "重命名为 {pattern}"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Stays: the folder isn't there"
-msgstr ""
+msgstr "保留：文件夹不在那里"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Stays: rules put nothing into that folder"
-msgstr ""
+msgstr "保留：规则不会将任何内容放入该文件夹"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Stays: Windows has no place for it there"
-msgstr ""
+msgstr "保留：Windows 在那里没有它的位置"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Stays: the file lacks something the pattern asks for"
-msgstr ""
+msgstr "保留：文件缺少该模式所需的内容"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Stays: the Recycle Bin doesn't take it"
-msgstr ""
+msgstr "保留：回收站不接受它"
 
 #: crates/fg-shell/src/rules/words.rs
 msgid "Stays: the pattern makes no name that Windows takes"
-msgstr ""
+msgstr "保留：该模式无法生成 Windows 接受的名称"
 
 #: crates/fg-shell/src/shelf.rs
 msgid "Make the window wider first."
-msgstr ""
+msgstr "请先将窗口调宽。"
 
 #: crates/fg-shell/src/shelf.rs
 msgid "There is no room for the Shelf"
-msgstr ""
+msgstr "没有放置暂存架的空间"
 
 #: crates/fg-shell/src/shelf.rs
 msgid "All of it is on the Shelf already"
-msgstr ""
+msgstr "全部内容已在暂存架上"
 
 #: crates/fg-shell/src/shelf.rs
 msgid "Added {what} to the Shelf ({total} on it)"
-msgstr ""
+msgstr "已将 {what} 添加到暂存架（共 {total}）"
 
 #: crates/fg-shell/src/status_line.rs
 msgid "{items} selected"
-msgstr ""
+msgstr "已选中 {items}"
 
 #: crates/fg-shell/src/status_line.rs
 msgid "{files}, {folders}"
-msgstr ""
+msgstr "{files}，{folders}"
 
 #: crates/fg-shell/src/taskbar.rs
 msgid "Open {name} in {app}"
-msgstr ""
+msgstr "在 {app} 中打开 {name}"
 
 #: crates/fg-shell/src/updates.rs
 msgid ""
 "The other windows of Glint are closed too, and a copy, a move or a delete "
 "that still runs stops where it is."
-msgstr ""
+msgstr "Glint 的其他窗口也会关闭，仍在进行的复制、移动或删除会停在当前位置。"
 
 #: crates/fg-shell/src/updates.rs
 msgid ""
 "A copy, a move or a delete is still running, and installing the update stops "
 "it where it is."
-msgstr ""
+msgstr "复制、移动或删除仍在进行，安装更新会使其停在当前位置。"
 
 #: crates/fg-shell/src/updates.rs
 msgid "Install the update now?"
-msgstr ""
+msgstr "现在安装更新？"
 
 #: crates/fg-shell/src/win_e.rs
 msgid "Couldn't change what Win+E opens"
-msgstr ""
+msgstr "无法更改 Win+E 打开的内容"
 
 #: crates/fg-views/src/aliases.rs
 msgid "Change alias"
-msgstr ""
+msgstr "更改别名"
 
 #: crates/fg-views/src/aliases.rs
 msgid "Add alias"
-msgstr ""
+msgstr "添加别名"
 
 #: crates/fg-views/src/aliases.rs
 msgid "A name can't contain \\ or /"
-msgstr ""
+msgstr "名称不能包含 \\ 或 /"
 
 #: crates/fg-views/src/aliases.rs
 msgid "There is an alias with this name already"
-msgstr ""
+msgstr "已有同名别名"
 
 #: crates/fg-views/src/aliases.rs
 msgid "Folder for the alias"
-msgstr ""
+msgstr "别名对应的文件夹"
 
 #: crates/fg-views/src/aliases.rs
 msgid "This folder doesn't exist"
-msgstr ""
+msgstr "此文件夹不存在"
 
 #: crates/fg-views/src/aliases.rs
 msgid "Folder alias"
-msgstr ""
+msgstr "文件夹别名"
 
 #: crates/fg-views/src/choose_columns.rs
 msgid "Choose columns"
-msgstr ""
+msgstr "选择列"
 
 #: crates/fg-views/src/choose_columns.rs
 msgid "Other"
-msgstr ""
+msgstr "其他"
 
 #: crates/fg-views/src/choose_columns.rs
 msgid "Search columns"
-msgstr ""
+msgstr "搜索列"
 
 #: crates/fg-views/src/choose_columns.rs
 msgid "No column has “{words}” in it"
-msgstr ""
+msgstr "没有包含“{words}”的列"
 
 #: crates/fg-views/src/choose_columns.rs
 msgid "All columns"
-msgstr ""
+msgstr "所有列"
 
 #: crates/fg-views/src/choose_columns.rs
 msgid "Shown, in this order"
-msgstr ""
+msgstr "显示的列，按此顺序"
 
 #: crates/fg-views/src/choose_columns.rs
 msgid "Alt+Up and Alt+Down move a column, Delete removes it"
-msgstr ""
+msgstr "Alt+向上键和 Alt+向下键移动列，Delete 移除列"
 
 #: crates/fg-views/src/choose_columns.rs crates/fg-views/src/keys/dialog.rs
 #: crates/fg-views/src/settings/folders.rs
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "Restore defaults"
-msgstr ""
+msgstr "恢复默认值"
 
 #: crates/fg-views/src/closing.rs
 msgid "Close the window?"
-msgstr ""
+msgstr "关闭窗口？"
 
 #: crates/fg-views/src/closing.rs
 msgid ""
 "Files are still being copied or moved. That stops now, and can go on when "
 "GFiles starts again."
-msgstr ""
+msgstr "仍在复制或移动文件。操作现在会停止，GFiles 再次启动时可以继续。"
 
 #: crates/fg-views/src/closing.rs
 msgid ""
 "A copy, a move or a delete is still running, and closing the window stops it "
 "where it is."
-msgstr ""
+msgstr "复制、移动或删除仍在进行，关闭窗口会使其停在当前位置。"
 
 #: crates/fg-views/src/closing.rs
 msgid ""
 "Programs still have files of a folder with a password open. Closing the "
 "window locks it, and what isn't saved there is lost."
-msgstr ""
+msgstr "仍有程序打开带密码的文件夹中的文件。关闭窗口会锁定该文件夹，未保存的内容将会丢失。"
 
 #: crates/fg-views/src/closing.rs
 msgid ""
 "Files are still on their way to a server. The rest goes there when GFiles "
 "starts again."
-msgstr ""
+msgstr "文件仍在传往服务器。其余部分会在 GFiles 再次启动时传送。"
 
 #: crates/fg-views/src/clouds.rs
 msgid "File Explorer doesn't answer"
-msgstr ""
+msgstr "文件资源管理器没有响应"
 
 #: crates/fg-views/src/clouds.rs
 msgid "Couldn't start OneDrive"
-msgstr ""
+msgstr "无法启动 OneDrive"
 
 #: crates/fg-views/src/clouds.rs
 msgid "Its icon in the notification area may say why."
-msgstr ""
+msgstr "通知区域中的图标可能会说明原因。"
 
 #: crates/fg-views/src/clouds.rs
 msgid "OneDrive isn't connected yet"
-msgstr ""
+msgstr "OneDrive 尚未连接"
 
 #: crates/fg-views/src/clouds.rs
 msgid ""
 "OneDrive isn't running. Nothing here is synced, and files that are only "
 "online don't open."
-msgstr ""
+msgstr "OneDrive 未运行。此处不会同步任何内容，仅联机可用的文件无法打开。"
 
 #: crates/fg-views/src/clouds.rs
 msgid "Starting OneDrive…"
-msgstr ""
+msgstr "正在启动 OneDrive…"
 
 #: crates/fg-views/src/command_bar.rs
 msgid "{name} ({keys})"
-msgstr ""
+msgstr "{name}（{keys}）"
 
 #: crates/fg-views/src/command_bar.rs
 msgid "Selection options"
-msgstr ""
+msgstr "选择选项"
 
 #: crates/fg-views/src/command_bar.rs
 msgid "Sort and group"
-msgstr ""
+msgstr "排序和分组"
 
 #: crates/fg-views/src/command_bar.rs
 msgid "Layout: {name}"
-msgstr ""
+msgstr "布局：{name}"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/fg-views/src/command_bar.rs
 msgid "Info pane ({0})"
-msgstr ""
+msgstr "信息窗格（{0}）"
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"
-msgstr ""
+msgstr "按名称筛选此文件夹"
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Close the filter bar"
-msgstr ""
+msgstr "关闭筛选栏"
 
 #: crates/fg-views/src/home/menu.rs crates/fg-views/src/settings/general.rs
 msgid "Widgets"
-msgstr ""
+msgstr "小组件"
 
 #: crates/fg-views/src/home/menu.rs
 msgid "Clear recent files…"
-msgstr ""
+msgstr "清除最近的文件…"
 
 #: crates/fg-views/src/home/menu.rs
 msgid "Home page menu"
-msgstr ""
+msgstr "主页菜单"
 
 #: crates/fg-views/src/home/mod.rs crates/fg-views/src/sidebar/mod.rs
 msgid "Drives"
-msgstr ""
+msgstr "驱动器"
 
 #: crates/fg-views/src/home/mod.rs
 msgid "Recent files"
-msgstr ""
+msgstr "最近的文件"
 
 #: crates/fg-views/src/home/mod.rs
 msgid "Choose widgets"
-msgstr ""
+msgstr "选择小组件"
 
 #: crates/fg-views/src/home/mod.rs
 msgid "The widgets that are turned on have nothing to show."
-msgstr ""
+msgstr "已开启的小组件没有可显示的内容。"
 
 #: crates/fg-views/src/home/mod.rs
 msgid "Every widget is turned off."
-msgstr ""
+msgstr "所有小组件都已关闭。"
 
 #: crates/fg-views/src/home/recent.rs
 msgid "File menu"
-msgstr ""
+msgstr "文件菜单"
 
 #: crates/fg-views/src/home/recent.rs
 msgid "Clear recent files"
-msgstr ""
+msgstr "清除最近的文件"
 
 #: crates/fg-views/src/home/recent.rs
 msgid ""
 "Windows' list of the files and folders used lately is emptied, for File "
 "Explorer too. The files themselves stay where they are."
-msgstr ""
+msgstr "Windows 最近使用的文件和文件夹列表将被清空，文件资源管理器中也一样。文件本身保留在原处。"
 
 #: crates/fg-views/src/home/recent.rs
 msgid "Couldn't clear the recent files"
-msgstr ""
+msgstr "无法清除最近的文件"
 
 #: crates/fg-views/src/home/tags.rs crates/fg-views/src/sidebar/menu.rs
 msgid "Open all"
-msgstr ""
+msgstr "全部打开"
 
 #: crates/fg-views/src/home/tags.rs
 msgid "Set up instant search"
-msgstr ""
+msgstr "设置即时搜索"
 
 #: crates/fg-views/src/kept_tabs.rs
 msgid "Its right-click menu closes it."
-msgstr ""
+msgstr "可通过其右键菜单关闭。"
 
 #: crates/fg-views/src/kept_tabs.rs
 msgid "This tab is pinned"
-msgstr ""
+msgstr "此标签页已固定"
 
 #: crates/fg-views/src/kept_tabs.rs
 msgid "The folder's name"
-msgstr ""
+msgstr "文件夹的名称"
 
 #: crates/fg-views/src/kept_tabs.rs
 msgid "Rename tab"
-msgstr ""
+msgstr "重命名标签页"
 
 #: crates/fg-views/src/kept_tabs.rs
 msgid ""
 "Up to {count} characters. Leave it empty to call the tab by its folder again."
-msgstr ""
+msgstr "最多 {count} 个字符。留空则标签页重新使用其文件夹的名称。"
 
 #: crates/fg-views/src/keys/dialog.rs
 msgid "Keys for “{name}”"
-msgstr ""
+msgstr "“{name}”的按键"
 
 #: crates/fg-views/src/keys/dialog.rs
 msgid "{keys} belongs to Windows."
-msgstr ""
+msgstr "{keys} 属于 Windows。"
 
 #: crates/fg-views/src/keys/dialog.rs
 msgid "{keys} does “{what}”, and that can't be changed."
-msgstr ""
+msgstr "{keys} 用于“{what}”，无法更改。"
 
 #: crates/fg-views/src/keys/dialog.rs
 msgid ""
 "{keys} types or moves something. Hold Ctrl or Alt as well, or take a "
 "function key."
-msgstr ""
+msgstr "{keys} 会输入或移动内容。请同时按住 Ctrl 或 Alt，或使用功能键。"
 
 #: crates/fg-views/src/keys/dialog.rs
 msgid "{keys} does “{what}” until now. Should it do this instead?"
-msgstr ""
+msgstr "{keys} 目前用于“{what}”。要改为用于此命令吗？"
 
 #: crates/fg-views/src/keys/dialog.rs
 msgid "Yes, change it"
-msgstr ""
+msgstr "是，更改"
 
 #: crates/fg-views/src/keys/dialog.rs
 msgid "Leave it"
-msgstr ""
+msgstr "保持不变"
 
 #: crates/fg-views/src/keys/dialog.rs
 msgid "It has no key."
-msgstr ""
+msgstr "它没有按键。"
 
 #: crates/fg-views/src/keys/dialog.rs
 msgid "Press the keys… (Esc: not now)"
-msgstr ""
+msgstr "请按下按键…（Esc：暂不设置）"
 
 #: crates/fg-views/src/keys/dialog.rs
 msgid "Add a key"
-msgstr ""
+msgstr "添加按键"
 
 #: crates/fg-views/src/keys/dialog.rs
 msgid "Its keys"
-msgstr ""
+msgstr "其按键"
 
 #: crates/fg-views/src/layout_menu.rs
 msgid "Adaptive"
-msgstr ""
+msgstr "自适应"
 
 #: crates/fg-views/src/layout_menu.rs
 msgid "Adaptive isn't available while all folders share one layout"
-msgstr ""
+msgstr "所有文件夹共用一个布局时无法使用自适应"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/fg-views/src/layout_menu.rs
 msgid "Adaptive ({0})"
-msgstr ""
+msgstr "自适应（{0}）"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/fg-views/src/layout_menu.rs
 msgid "Details ({0})"
-msgstr ""
+msgstr "详情（{0}）"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/fg-views/src/layout_menu.rs
 msgid "Cards ({0})"
-msgstr ""
+msgstr "卡片（{0}）"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/fg-views/src/layout_menu.rs
 msgid "Grid ({0})"
-msgstr ""
+msgstr "网格（{0}）"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/fg-views/src/layout_menu.rs
 msgid "Photos ({0})"
-msgstr ""
+msgstr "照片（{0}）"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/fg-views/src/layout_menu.rs
 msgid "Columns ({0})"
-msgstr ""
+msgstr "分栏（{0}）"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/fg-views/src/layout_menu.rs
 msgid "Tree ({0})"
-msgstr ""
+msgstr "树（{0}）"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/fg-views/src/layout_menu.rs
 msgid "Disk usage ({0})"
-msgstr ""
+msgstr "磁盘占用（{0}）"
 
 #: crates/fg-views/src/nav_toolbar.rs
 msgid "Navigation"
-msgstr ""
+msgstr "导航"
 
 #: crates/fg-views/src/nav_toolbar.rs
 msgid "Nothing is being copied, moved or deleted"
-msgstr ""
+msgstr "没有正在复制、移动或删除的内容"
 
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't pin the folder"
-msgstr ""
+msgstr "无法固定该文件夹"
 
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't unpin the folder"
-msgstr ""
+msgstr "无法取消固定该文件夹"
 
 #: crates/fg-views/src/pins.rs
 msgid "Only the profile's first window can change what is pinned."
-msgstr ""
+msgstr "只有配置文件的第一个窗口可以更改固定的内容。"
 
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't pin “{name}”"
-msgstr ""
+msgstr "无法固定“{name}”"
 
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't unpin “{name}”"
-msgstr ""
+msgstr "无法取消固定“{name}”"
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"
-msgstr ""
+msgstr "在此窗口旁打开"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "No reduced color"
-msgstr ""
+msgstr "无简化颜色"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "8-bit (256) color"
-msgstr ""
+msgstr "8 位（256）颜色"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "16-bit (65536) color"
-msgstr ""
+msgstr "16 位（65536）颜色"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Do not adjust DPI"
-msgstr ""
+msgstr "不调整 DPI"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "On Windows login"
-msgstr ""
+msgstr "登录 Windows 时"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "On this program start"
-msgstr ""
+msgstr "启动此程序时"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Do not override DPI"
-msgstr ""
+msgstr "不替代 DPI"
 
 #: crates/fg-views/src/properties/compatibility.rs
 #: crates/fg-views/src/settings/mod.rs
 msgid "Advanced"
-msgstr ""
+msgstr "高级"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "System (Enhanced)"
-msgstr ""
+msgstr "系统（增强）"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Run in 640 × 480 screen resolution"
-msgstr ""
+msgstr "用 640 × 480 屏幕分辨率运行"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Disable full-screen optimizations"
-msgstr ""
+msgstr "禁用全屏优化"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Register this program for restart"
-msgstr ""
+msgstr "注册此程序以便重新启动"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Run compatibility troubleshooter"
-msgstr ""
+msgstr "运行兼容性疑难解答"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid ""
 "There are settings for all users as well, which also apply. Only the "
 "compatibility settings of Windows can change those."
-msgstr ""
+msgstr "还有适用于所有用户的设置。只有 Windows 的兼容性设置才能更改它们。"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Compatibility mode"
-msgstr ""
+msgstr "兼容模式"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Reduced color mode"
-msgstr ""
+msgstr "简化的颜色模式"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Use DPI settings of the main monitor"
-msgstr ""
+msgstr "使用主显示器的 DPI 设置"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Override high DPI scaling behavior"
-msgstr ""
+msgstr "替代高 DPI 缩放行为"
 
 #: crates/fg-views/src/properties/compatibility.rs
 #: crates/fg-views/src/properties/window.rs
 msgid "Compatibility"
-msgstr ""
+msgstr "兼容性"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
-msgstr ""
+msgstr "此文件中没有图标"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "Choose an icon"
-msgstr ""
+msgstr "选择图标"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "Icons and pictures"
-msgstr ""
+msgstr "图标和图片"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "Icons"
-msgstr ""
+msgstr "图标"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "Convert to an icon"
-msgstr ""
+msgstr "转换为图标"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "Icon {number}"
-msgstr ""
+msgstr "图标 {number}"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid ""
 "A picture has to be converted to an icon before it can be used. Choose where "
 "to save the icon."
-msgstr ""
+msgstr "图片需要先转换为图标才能使用。请选择图标的保存位置。"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "Converting…"
-msgstr ""
+msgstr "正在转换…"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "Convert to an icon…"
-msgstr ""
+msgstr "转换为图标…"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "This file is only online. Download it first."
-msgstr ""
+msgstr "此文件仅联机可用。请先下载。"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "There is no such file"
-msgstr ""
+msgstr "没有这个文件"
 
 #: crates/fg-views/src/properties/customize.rs
 #: crates/fg-views/src/properties/general/cover.rs
 msgid "The picture is too large"
-msgstr ""
+msgstr "图片太大"
 
 #: crates/fg-views/src/properties/customize.rs
 #: crates/fg-views/src/properties/general/cover.rs
 msgid "The picture couldn't be read"
-msgstr ""
+msgstr "无法读取图片"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "Restore default"
-msgstr ""
+msgstr "恢复默认值"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "File with the icons"
-msgstr ""
+msgstr "包含图标的文件"
 
 #: crates/fg-views/src/properties/customize.rs
 #: crates/fg-views/src/properties/window.rs
 msgid "Customization"
-msgstr ""
+msgstr "自定义"
 
 #: crates/fg-views/src/properties/details.rs
 #: crates/fg-views/src/properties/general.rs
 msgid "(multiple values)"
-msgstr ""
+msgstr "（多个值）"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Available offline"
-msgstr ""
+msgstr "可脱机使用"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Item path"
-msgstr ""
+msgstr "项目路径"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Rating"
-msgstr ""
+msgstr "分级"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Compression"
-msgstr ""
+msgstr "压缩"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Longitude"
-msgstr ""
+msgstr "经度"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Latitude"
-msgstr ""
+msgstr "纬度"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Sync status"
-msgstr ""
+msgstr "同步状态"
 
 #: crates/fg-views/src/properties/details.rs
 #: crates/fg-views/src/properties/drive.rs
 #: crates/fg-views/src/properties/general.rs
 #: crates/fg-views/src/properties/window.rs crates/fg-views/src/settings/mod.rs
 msgid "General"
-msgstr ""
+msgstr "常规"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Description"
-msgstr ""
+msgstr "说明"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Media"
-msgstr ""
+msgstr "媒体"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Image"
-msgstr ""
+msgstr "图像"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Video"
-msgstr ""
+msgstr "视频"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Document"
-msgstr ""
+msgstr "文档"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Details aren't available for online files"
-msgstr ""
+msgstr "联机文件没有可用的详情"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Clear all properties"
-msgstr ""
+msgstr "清除所有属性"
 
 #: crates/fg-views/src/properties/details.rs
 msgid ""
 "Some properties may contain personal information. They are removed from "
 "{files} at once, and Undo doesn't bring them back."
-msgstr ""
+msgstr "某些属性可能包含个人信息。它们会立即从以下内容中移除，且撤销无法恢复：{files}。"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "This doesn't fit here"
-msgstr ""
+msgstr "这不适合放在此处"
 
 #: crates/fg-views/src/properties/details.rs
 msgid "Removing the properties…"
-msgstr ""
+msgstr "正在移除属性…"
 
 #: crates/fg-views/src/properties/drive.rs
 msgid "{percent}% used"
-msgstr ""
+msgstr "已使用 {percent}%"
 
 #: crates/fg-views/src/properties/drive.rs
 msgid "Used space"
-msgstr ""
+msgstr "已用空间"
 
 #: crates/fg-views/src/properties/drive.rs
 msgid "Free space"
-msgstr ""
+msgstr "可用空间"
 
 #: crates/fg-views/src/properties/drive.rs
 msgid "Capacity"
-msgstr ""
+msgstr "容量"
 
 #: crates/fg-views/src/properties/drive.rs
 msgid "File system"
-msgstr ""
+msgstr "文件系统"
 
 #: crates/fg-views/src/properties/general/cover.rs
 msgid "The picture is larger than {size}"
-msgstr ""
+msgstr "图片大于 {size}"
 
 #: crates/fg-views/src/properties/general/cover.rs
 msgid "The tags of this file can't be changed"
-msgstr ""
+msgstr "无法更改此文件的标签"
 
 #: crates/fg-views/src/properties/general/cover.rs
 msgid "Change album cover"
-msgstr ""
+msgstr "更改专辑封面"
 
 #: crates/fg-views/src/properties/general/cover.rs
 msgid "More options"
-msgstr ""
+msgstr "更多选项"
 
 #: crates/fg-views/src/properties/general/cover.rs
 msgid "Remove album cover"
-msgstr ""
+msgstr "移除专辑封面"
 
 #: crates/fg-views/src/properties/general/unpacked.rs
 #: crates/fg-views/src/properties/hashes.rs
 msgid "Calculating…"
-msgstr ""
+msgstr "正在计算…"
 
 #: crates/fg-views/src/properties/general/unpacked.rs
 msgid "Uncompressed size"
-msgstr ""
+msgstr "解压后大小"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "Compress contents"
-msgstr ""
+msgstr "压缩内容"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "All of type {kind}"
-msgstr ""
+msgstr "全部为 {kind} 类型"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "Different types"
-msgstr ""
+msgstr "不同类型"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "All in {folder}"
-msgstr ""
+msgstr "全部位于 {folder}"
 
 #: crates/fg-views/src/properties/general.rs
 #: crates/fg-views/src/properties/shortcut.rs
 msgid "Target"
-msgstr ""
+msgstr "目标"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "Size on disk"
-msgstr ""
+msgstr "占用空间"
 
 #. a count of one: {n} is 1
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} location"
-msgstr ""
+msgstr "{n} 个位置"
 
 #. a count other than one: {n} is the number
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} locations"
-msgstr ""
+msgstr "{n} 个位置"
 
 #: crates/fg-views/src/properties/general.rs
 #: crates/fg-views/src/properties/library.rs
 msgid "Locations"
-msgstr ""
+msgstr "位置"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "Created"
-msgstr ""
+msgstr "创建时间"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "Last accessed"
-msgstr ""
+msgstr "访问时间"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "They are the folder's own, and not those of what is in it."
-msgstr ""
+msgstr "它们属于文件夹本身，而非其中的内容。"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "Contents"
-msgstr ""
+msgstr "包含"
 
 #. a count of one: {n} is 1
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} folder couldn't be read"
-msgstr ""
+msgstr "{n} 个文件夹无法读取"
 
 #. a count other than one: {n} is the number
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} folders couldn't be read"
-msgstr ""
+msgstr "{n} 个文件夹无法读取"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "This file came from another computer and might be blocked."
-msgstr ""
+msgstr "此文件来自其他计算机，可能已被阻止。"
 
 #. a count of one: {n} is 1
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} file came from another computer and might be blocked."
-msgstr ""
+msgstr "{n} 个文件来自其他计算机，可能已被阻止。"
 
 #. a count other than one: {n} is the number
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} files came from another computer and might be blocked."
-msgstr ""
+msgstr "{n} 个文件来自其他计算机，可能已被阻止。"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "Unblock downloaded file"
-msgstr ""
+msgstr "解除对已下载文件的锁定"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "Album cover"
-msgstr ""
+msgstr "专辑封面"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "More details"
-msgstr ""
+msgstr "更多详情"
 
 #: crates/fg-views/src/properties/general.rs
 #: crates/fg-views/src/properties/security.rs
 #: crates/fg-views/src/properties/window.rs
 msgid "Security"
-msgstr ""
+msgstr "安全"
 
 #: crates/fg-views/src/properties/general.rs
 msgid "Attributes"
-msgstr ""
+msgstr "属性"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "Another app has the file open and lets nobody read it"
-msgstr ""
+msgstr "另一个应用已打开该文件，且不允许任何人读取"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "The file was changed while it was read"
-msgstr ""
+msgstr "文件在读取时被更改"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "Hashes aren't available for online files"
-msgstr ""
+msgstr "联机文件没有可用的哈希值"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "Enter a hash to compare"
-msgstr ""
+msgstr "输入要比较的哈希值"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "Compare file"
-msgstr ""
+msgstr "比较文件"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "Matches {hash}"
-msgstr ""
+msgstr "与 {hash} 匹配"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "No matches found"
-msgstr ""
+msgstr "未找到匹配项"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "Calculating… {percent}%"
-msgstr ""
+msgstr "正在计算… {percent}%"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "Copy {what}"
-msgstr ""
+msgstr "复制 {what}"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "Select hashes to show"
-msgstr ""
+msgstr "选择要显示的哈希值"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "Algorithm"
-msgstr ""
+msgstr "算法"
 
 #: crates/fg-views/src/properties/hashes.rs
 msgid "Hash value"
-msgstr ""
+msgstr "哈希值"
 
 #: crates/fg-views/src/properties/hashes.rs
 #: crates/fg-views/src/properties/window.rs
 msgid "Hashes"
-msgstr ""
+msgstr "哈希"
 
 #: crates/fg-views/src/properties/library.rs
 msgid "Set as default save location"
-msgstr ""
+msgstr "设为默认保存位置"
 
 #: crates/fg-views/src/properties/library.rs
 #: crates/fg-views/src/properties/window.rs
 msgid "Library"
-msgstr ""
+msgstr "库"
 
 #: crates/fg-views/src/properties/library.rs
 msgid "No locations"
-msgstr ""
+msgstr "没有位置"
 
 #: crates/fg-views/src/properties/parts.rs
 msgid "{size} ({bytes} bytes)"
-msgstr ""
+msgstr "{size}（{bytes} 字节）"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Traverse folder"
-msgstr ""
+msgstr "遍历文件夹"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Execute files"
-msgstr ""
+msgstr "执行文件"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/properties/security.rs
 msgid "List folder contents"
-msgstr ""
+msgstr "列出文件夹内容"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Read data"
-msgstr ""
+msgstr "读取数据"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Read attributes"
-msgstr ""
+msgstr "读取属性"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Read extended attributes"
-msgstr ""
+msgstr "读取扩展属性"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Create files"
-msgstr ""
+msgstr "创建文件"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Create folders"
-msgstr ""
+msgstr "创建文件夹"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Write data"
-msgstr ""
+msgstr "写入数据"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Append data"
-msgstr ""
+msgstr "附加数据"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Write attributes"
-msgstr ""
+msgstr "写入属性"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Write extended attributes"
-msgstr ""
+msgstr "写入扩展属性"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Delete subfolders and files"
-msgstr ""
+msgstr "删除子文件夹及文件"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Read permissions"
-msgstr ""
+msgstr "读取权限"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Change permissions"
-msgstr ""
+msgstr "更改权限"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Take ownership"
-msgstr ""
+msgstr "取得所有权"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/properties/security.rs
 msgid "Full control"
-msgstr ""
+msgstr "完全控制"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "This folder, subfolders and files"
-msgstr ""
+msgstr "此文件夹、子文件夹和文件"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "This folder and subfolders"
-msgstr ""
+msgstr "此文件夹和子文件夹"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "This folder and files"
-msgstr ""
+msgstr "此文件夹和文件"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Only subfolders and files"
-msgstr ""
+msgstr "仅子文件夹和文件"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Only subfolders"
-msgstr ""
+msgstr "仅子文件夹"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Only files"
-msgstr ""
+msgstr "仅文件"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Only this folder"
-msgstr ""
+msgstr "仅此文件夹"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Special"
-msgstr ""
+msgstr "特殊"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/properties/security.rs
 msgid "Allow"
-msgstr ""
+msgstr "允许"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/properties/security.rs
 msgid "Deny"
-msgstr ""
+msgstr "拒绝"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "The owner couldn't be changed: {reason}"
-msgstr ""
+msgstr "无法更改所有者：{reason}"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Changing the owner…"
-msgstr ""
+msgstr "正在更改所有者…"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "The owner can't be shown."
-msgstr ""
+msgstr "无法显示所有者。"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Owner"
-msgstr ""
+msgstr "所有者"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Change the owner"
-msgstr ""
+msgstr "更改所有者"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Applies to"
-msgstr ""
+msgstr "应用于"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Access"
-msgstr ""
+msgstr "访问"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Show advanced permissions"
-msgstr ""
+msgstr "显示高级权限"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/properties/security.rs
 msgid "Inherited"
-msgstr ""
+msgstr "已继承"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/properties/security.rs
 msgid "Permissions"
-msgstr ""
+msgstr "权限"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "Principal"
-msgstr ""
+msgstr "主体"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
 "You can't see the permissions of this item. If you become its owner, you "
 "can: click Change above."
-msgstr ""
+msgstr "你无法查看此项目的权限。成为其所有者后即可查看：请单击上方的“更改”。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
 "The permissions have changed in the meantime, so what you had changed here "
 "is gone."
-msgstr ""
+msgstr "其间权限已更改，因此你在此处所做的更改已丢失。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid "Group or user names"
-msgstr ""
+msgstr "组或用户名"
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
 "No groups or users have permission to access this item. However, the owner "
 "of this item can assign permissions."
-msgstr ""
+msgstr "没有任何组或用户有权访问此项目。不过，此项目的所有者可以分配权限。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid "There is no list of permissions, so everyone has full control."
-msgstr ""
+msgstr "没有权限列表，因此每个人都有完全控制权限。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid "Permissions for {name}"
-msgstr ""
+msgstr "{name} 的权限"
 
 #: crates/fg-views/src/properties/security.rs
 msgid "There are also special permissions that aren't shown here."
-msgstr ""
+msgstr "还有此处未显示的特殊权限。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
 "You must be the owner of this item, or have permission to change "
 "permissions, to edit these entries."
-msgstr ""
+msgstr "你必须是此项目的所有者，或拥有更改权限的权限，才能编辑这些条目。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid "Advanced permissions"
-msgstr ""
+msgstr "高级权限"
 
 #: crates/fg-views/src/properties/security.rs
 msgid "Modify"
-msgstr ""
+msgstr "修改"
 
 #: crates/fg-views/src/properties/security.rs
 msgid "Read and execute"
-msgstr ""
+msgstr "读取和执行"
 
 #: crates/fg-views/src/properties/security.rs
 msgid "Read"
-msgstr ""
+msgstr "读取"
 
 #: crates/fg-views/src/properties/security.rs
 msgid "Write"
-msgstr ""
+msgstr "写入"
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
 "You deny something. That goes before everything that is allowed, also for "
 "the members of a group."
-msgstr ""
+msgstr "你拒绝了某项权限。拒绝优先于所有允许的权限，对组的成员也是如此。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
 "The permissions apply to the whole drive and to what inherits them there."
-msgstr ""
+msgstr "这些权限适用于整个驱动器以及其中继承它们的内容。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
 "The item belongs to Windows, which may stop working with other permissions."
-msgstr ""
+msgstr "该项目属于 Windows，权限更改后 Windows 可能无法正常工作。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
 "The entries are in an unusual order. Saving puts them into the usual one, "
 "which may change who has access."
-msgstr ""
+msgstr "条目的顺序不寻常。保存会将其调整为常规顺序，这可能会改变谁拥有访问权限。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid "Do you want to save them?"
-msgstr ""
+msgstr "要保存它们吗？"
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
 "The permissions have changed in the meantime. Check them and change them "
 "again."
-msgstr ""
+msgstr "其间权限已更改。请检查并重新更改。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid "You must have Read permissions to view the properties of this item."
-msgstr ""
+msgstr "你必须有读取权限才能查看此项目的属性。"
 
 #: crates/fg-views/src/properties/shortcut.rs
 msgid "Web link"
-msgstr ""
+msgstr "网页链接"
 
 #: crates/fg-views/src/properties/shortcut.rs
 msgid "Normal window"
-msgstr ""
+msgstr "常规窗口"
 
 #: crates/fg-views/src/properties/shortcut.rs
 msgid "Minimized"
-msgstr ""
+msgstr "最小化"
 
 #: crates/fg-views/src/properties/shortcut.rs
 msgid "Maximized"
-msgstr ""
+msgstr "最大化"
 
 #: crates/fg-views/src/properties/shortcut.rs
 msgid "Shortcut type"
-msgstr ""
+msgstr "快捷方式类型"
 
 #: crates/fg-views/src/properties/shortcut.rs
 msgid "Arguments"
-msgstr ""
+msgstr "参数"
 
 #: crates/fg-views/src/properties/shortcut.rs
 msgid "Start in"
-msgstr ""
+msgstr "起始位置"
 
 #: crates/fg-views/src/properties/shortcut.rs
 msgid "Start window"
-msgstr ""
+msgstr "运行方式"
 
 #: crates/fg-views/src/properties/shortcut.rs
 msgid "Only a web address can stand here, such as https://example.com"
-msgstr ""
+msgstr "此处只能填写网址，例如 https://example.com"
 
 #: crates/fg-views/src/properties/shortcut.rs
 msgid "A shortcut needs a target"
-msgstr ""
+msgstr "快捷方式需要目标"
 
 #: crates/fg-views/src/properties/signatures.rs
 msgid "Signatures aren't available for online files"
-msgstr ""
+msgstr "联机文件没有可用的签名"
 
 #: crates/fg-views/src/properties/signatures.rs
 msgid "Valid"
-msgstr ""
+msgstr "有效"
 
 #: crates/fg-views/src/properties/signatures.rs
 msgid "Not valid"
-msgstr ""
+msgstr "无效"
 
 #: crates/fg-views/src/properties/signatures.rs
 msgid "Signed through a Windows catalog"
-msgstr ""
+msgstr "通过 Windows 目录签名"
 
 #: crates/fg-views/src/properties/signatures.rs
 msgid "Version"
-msgstr ""
+msgstr "版本"
 
 #: crates/fg-views/src/properties/signatures.rs
 msgid "Issued by"
-msgstr ""
+msgstr "颁发者"
 
 #: crates/fg-views/src/properties/signatures.rs
 msgid "Issued to"
-msgstr ""
+msgstr "颁发给"
 
 #: crates/fg-views/src/properties/signatures.rs
 msgid "Valid from"
-msgstr ""
+msgstr "有效期从"
 
 #: crates/fg-views/src/properties/signatures.rs
 msgid "Valid to"
-msgstr ""
+msgstr "有效期至"
 
 #: crates/fg-views/src/properties/signatures.rs
 msgid "No signature found"
-msgstr ""
+msgstr "未找到签名"
 
 #: crates/fg-views/src/properties/signatures.rs
 #: crates/fg-views/src/properties/window.rs
 msgid "Signatures"
-msgstr ""
+msgstr "签名"
 
 #: crates/fg-views/src/properties/streams.rs
 msgid "Delete the data stream"
-msgstr ""
+msgstr "删除数据流"
 
 #: crates/fg-views/src/properties/streams.rs
 msgid ""
 "“{name}” is deleted at once, and Undo doesn't bring it back. The file itself "
 "stays."
-msgstr ""
+msgstr "“{name}”会立即删除，且撤销无法恢复。文件本身会保留。"
 
 #: crates/fg-views/src/properties/streams.rs
 msgid "Windows notes here that the file came from the internet."
-msgstr ""
+msgstr "Windows 在此记录该文件来自互联网。"
 
 #: crates/fg-views/src/properties/streams.rs
 msgid "This file has no data streams any more."
-msgstr ""
+msgstr "此文件已没有数据流。"
 
 #: crates/fg-views/src/properties/streams.rs
 #: crates/fg-views/src/properties/window.rs
 msgid "Data streams"
-msgstr ""
+msgstr "数据流"
 
 #: crates/fg-views/src/properties/window.rs
 msgid "Error"
-msgstr ""
+msgstr "错误"
 
 #: crates/fg-views/src/properties/window.rs
 msgid "There was a problem saving some properties."
-msgstr ""
+msgstr "保存某些属性时出现问题。"
 
 #: crates/fg-views/src/properties/window.rs
 msgid "{page}, not saved yet"
-msgstr ""
+msgstr "{page}，尚未保存"
 
 #: crates/fg-views/src/properties/window.rs
 msgid "Not everything could be saved"
-msgstr ""
+msgstr "并非所有内容都已保存"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid "Other keys…"
-msgstr ""
+msgstr "其他按键…"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid "Another program has {shortcut}. Choose other keys."
-msgstr ""
+msgstr "{shortcut} 已被另一个程序占用。请选择其他按键。"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid ""
 "These keys open a small window over any program that finds files on every "
 "drive"
-msgstr ""
+msgstr "按下这些键会在任何程序上方打开一个小窗口，可查找每个驱动器上的文件"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid "Keys for quick search"
-msgstr ""
+msgstr "快速搜索的按键"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid ""
 "These won't do. Hold Ctrl and Alt, or the Windows key, with a letter, a "
 "digit, Space or a function key."
-msgstr ""
+msgstr "这些不行。请按住 Ctrl 和 Alt 或 Windows 键，再加一个字母、数字、空格或功能键。"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid "Other programs need these keys, and would lose them."
-msgstr ""
+msgstr "其他程序需要这些按键，否则将无法使用。"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid "Press the keys now, all at once."
-msgstr ""
+msgstr "请立即同时按下所有按键。"
 
 #: crates/fg-views/src/settings/advanced.rs
 msgid "Use “gfiles” in the terminal"
-msgstr ""
+msgstr "在终端中使用“gfiles”"
 
 #: crates/fg-views/src/settings/advanced.rs
 msgid ""
 "Terminals that you open from then on know the command. “gfiles --help” says "
 "what it does"
-msgstr ""
+msgstr "此后打开的终端会识别该命令。“gfiles --help”会说明其用途"
 
 #: crates/fg-views/src/settings/advanced.rs
 msgid "Win+E opens GFiles even when it isn't running"
-msgstr ""
+msgstr "即使 GFiles 未运行，Win+E 也会打开它"
 
 #: crates/fg-views/src/settings/advanced.rs
 msgid "A small helper starts with Windows and waits for the key"
-msgstr ""
+msgstr "一个小助手程序会随 Windows 启动并等待该按键"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "What of the desktop shows through the window. Windows 10 shows nothing"
-msgstr ""
+msgstr "桌面透过窗口显示多少。Windows 10 不会显示"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "New theme…"
-msgstr ""
+msgstr "新建主题…"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Take in a theme…"
-msgstr ""
+msgstr "导入主题…"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Change this theme…"
-msgstr ""
+msgstr "更改此主题…"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Save this theme as a file…"
-msgstr ""
+msgstr "将此主题保存为文件…"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Remove this theme"
-msgstr ""
+msgstr "移除此主题"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "A color over the window, or a theme with one for each part of it"
-msgstr ""
+msgstr "覆盖整个窗口的一种颜色，或为窗口各部分分别设置颜色的主题"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Make themes of your own, or take them from a file"
-msgstr ""
+msgstr "创建自己的主题，或从文件导入"
 
 #: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
 msgid "Themes"
-msgstr ""
+msgstr "主题"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Show toolbar"
-msgstr ""
+msgstr "显示工具栏"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Show status bar"
-msgstr ""
+msgstr "显示状态栏"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "What the status bar says of a folder"
-msgstr ""
+msgstr "状态栏显示的文件夹信息"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
-msgstr ""
+msgstr "显示标签页操作按钮"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for the Shelf"
-msgstr ""
+msgstr "显示暂存架按钮"
 
 #: crates/fg-views/src/settings/appearance.rs
 msgid "The Shelf keeps files of any folder at hand, at the end of the window"
-msgstr ""
+msgstr "暂存架位于窗口边缘，方便你随时取用任意文件夹中的文件"
 
 #: crates/fg-views/src/settings/commands.rs
 msgid "Without a key"
-msgstr ""
+msgstr "没有按键"
 
 #: crates/fg-views/src/settings/commands.rs
 msgid "Change the keys for “{name}”"
-msgstr ""
+msgstr "更改“{name}”的按键"
 
 #: crates/fg-views/src/settings/commands.rs
 msgid "Restore all keys"
-msgstr ""
+msgstr "恢复所有按键"
 
 #: crates/fg-views/src/settings/commands.rs
 msgid ""
 "Give every command its first keys back? The ones you chose are gone then."
-msgstr ""
+msgstr "将每个命令恢复为最初的按键？你选择的按键将会丢失。"
 
 #: crates/fg-views/src/settings/commands.rs
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "No command has “{words}” in it"
-msgstr ""
+msgstr "没有包含“{words}”的命令"
 
 #: crates/fg-views/src/settings/commands.rs crates/fg-views/src/settings/mod.rs
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "Find a command"
-msgstr ""
+msgstr "查找命令"
 
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "Git {version} is installed."
-msgstr ""
+msgstr "已安装 Git {version}。"
 
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "Git isn't installed. GFiles uses the one from git-scm.com."
-msgstr ""
+msgstr "未安装 Git。GFiles 使用来自 git-scm.com 的 Git。"
 
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "Looking for Git…"
-msgstr ""
+msgstr "正在查找 Git…"
 
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "Show Git in repositories"
-msgstr ""
+msgstr "在仓库中显示 Git"
 
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "The button is at the end of the status bar"
-msgstr ""
+msgstr "按钮位于状态栏末尾"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "As in Windows (1 KB is 1024 bytes)"
-msgstr ""
+msgstr "与 Windows 相同（1 KB 为 1024 字节）"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Binary (1 KiB is 1024 bytes)"
-msgstr ""
+msgstr "二进制（1 KiB 为 1024 字节）"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Decimal (1 KB is 1000 bytes)"
-msgstr ""
+msgstr "十进制（1 KB 为 1000 字节）"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Change…"
-msgstr ""
+msgstr "更改…"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Add alias…"
-msgstr ""
+msgstr "添加别名…"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Type @ and the name in the address bar to go to the folder"
-msgstr ""
+msgstr "在地址栏中输入 @ 和名称即可转到该文件夹"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Short names for folders, such as @documents"
-msgstr ""
+msgstr "文件夹的短名称，例如 @documents"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Ctrl and Shift still select"
-msgstr ""
+msgstr "Ctrl 和 Shift 仍可用于选择"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Also on the item the pointer is on"
-msgstr ""
+msgstr "也包括指针所在的项目"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Once the pointer has rested on one for a second"
-msgstr ""
+msgstr "指针在项目上停留一秒后"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "The list scrolls to it"
-msgstr ""
+msgstr "列表会滚动到它"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Files and folders that Windows marks as hidden"
-msgstr ""
+msgstr "Windows 标记为隐藏的文件和文件夹"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Hidden files that Windows itself needs, such as desktop.ini"
-msgstr ""
+msgstr "Windows 自身需要的隐藏文件，例如 desktop.ini"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Files and folders such as .gitignore and .config"
-msgstr ""
+msgstr ".gitignore 和 .config 之类的文件和文件夹"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Without them the whole name is in the tooltip and in the rename box"
-msgstr ""
+msgstr "关闭后，完整名称会显示在工具提示和重命名框中"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "When a file is renamed in the list or among the tiles"
-msgstr ""
+msgstr "在列表或磁贴中重命名文件时"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"
-msgstr ""
+msgstr "它们可区分颜色相同的颜色标签"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Pictures and videos show a small one in place of their type's icon"
-msgstr ""
+msgstr "图片和视频显示小图，代替其类型的图标"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "Show what is in the folder over the list"
-msgstr ""
+msgstr "在列表上方显示文件夹中的内容"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid ""
 "Its name, what it holds, and a button for each kind that shows only that"
-msgstr ""
+msgstr "其名称、所含内容，以及每种类型的按钮，点击后只显示该类型"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Same as Windows"
-msgstr ""
+msgstr "与 Windows 相同"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "{app} speaks it after a restart"
-msgstr ""
+msgstr "{app} 重启后会使用该语言"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Add page"
-msgstr ""
+msgstr "添加页面"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "On startup"
-msgstr ""
+msgstr "启动时"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Open a new tab"
-msgstr ""
+msgstr "打开新标签页"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Continue where you left off"
-msgstr ""
+msgstr "从上次离开的地方继续"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Open a specific page or pages"
-msgstr ""
+msgstr "打开特定页面"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Each opens in a tab"
-msgstr ""
+msgstr "每个页面在一个标签页中打开"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "The first tab shows"
-msgstr ""
+msgstr "第一个标签页显示"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "At a start with no other tabs to open"
-msgstr ""
+msgstr "启动时没有其他标签页要打开的情况下"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "In a window with room for them"
-msgstr ""
+msgstr "在空间足够的窗口中"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Today, yesterday, then the date"
-msgstr ""
+msgstr "今天、昨天，然后是日期"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Relative"
-msgstr ""
+msgstr "相对"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Universal"
-msgstr ""
+msgstr "通用"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "For example: {date}"
-msgstr ""
+msgstr "例如：{date}"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Pin to Start"
-msgstr ""
+msgstr "固定到“开始”屏幕"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Protect with a password"
-msgstr ""
+msgstr "用密码保护"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Customize the context menu"
-msgstr ""
+msgstr "自定义右键菜单"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Only the menu changes, keys and commands stay"
-msgstr ""
+msgstr "只更改菜单，按键和命令保持不变"
 
 #: crates/fg-views/src/settings/general.rs
 msgid ""
 "Combine PDFs, change their pages, make them smaller or give them a password, "
 "from their menu"
-msgstr ""
+msgstr "通过 PDF 的菜单合并 PDF、更改页面、缩小或设置密码"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "What the home page shows"
-msgstr ""
+msgstr "主页显示的内容"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "The sections it has"
-msgstr ""
+msgstr "它包含的分区"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Otherwise it opens in the background"
-msgstr ""
+msgstr "否则会在后台打开"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""
 "For every folder where you haven't chosen others with a right-click on the "
 "list's header. Folders of pictures, videos or music begin with columns that "
 "suit them."
-msgstr ""
+msgstr "适用于你没有通过右键单击列表标题选择其他列的每个文件夹。图片、视频或音乐文件夹一开始就使用适合它们的列。"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "What the list shows beside the name"
-msgstr ""
+msgstr "列表在名称旁显示的内容"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""
 "Side by side, each whole and in its own shape. Off, they are shown as a grid."
-msgstr ""
+msgstr "并排显示，每个都完整并保持自身形状。关闭后以网格显示。"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""
 "How a folder opens that has no layout of its own yet. Adaptive shows "
 "pictures, videos and music as a grid and other files with their details."
-msgstr ""
+msgstr "没有自己布局的文件夹如何打开。自适应会以网格显示图片、视频和音乐，以详情显示其他文件。"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""
 "All folders share one layout. To choose a default for new ones, turn off the "
 "sync above."
-msgstr ""
+msgstr "所有文件夹共用一个布局。要为新文件夹选择默认布局，请关闭上方的同步。"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Usual, with the newest dates first"
-msgstr ""
+msgstr "常规，日期最新的在前"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Compact"
-msgstr ""
+msgstr "紧凑"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Sync layout and sorting preferences across folders"
-msgstr ""
+msgstr "在文件夹之间同步布局和排序偏好"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""
 "Off, each folder keeps its columns, its sorting, its groups and its layout "
 "as you last set them there"
-msgstr ""
+msgstr "关闭后，每个文件夹会保留你上次在其中设置的列、排序、分组和布局"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Sort in descending order"
-msgstr ""
+msgstr "按降序排序"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""
 "Each time a folder opens. A column you drag to another width keeps it until "
 "you leave the folder."
-msgstr ""
+msgstr "每次打开文件夹时。拖动调整过宽度的列会保持该宽度，直到你离开该文件夹。"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Row height"
-msgstr ""
+msgstr "行高"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Show the info pane"
-msgstr ""
+msgstr "显示信息窗格"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Beside the files, with a preview and the details of what is selected"
-msgstr ""
+msgstr "位于文件旁边，含选中项的预览和详情"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""
 "For files that GFiles can't show itself, such as older Office documents and "
 "fonts"
-msgstr ""
+msgstr "适用于 GFiles 自身无法显示的文件，例如旧版 Office 文档和字体"
 
 #: crates/fg-views/src/settings/mod.rs
 msgid "Dev tools"
-msgstr ""
+msgstr "开发工具"
 
 #: crates/fg-views/src/settings/search.rs
 msgid "Quick search also finds"
-msgstr ""
+msgstr "快速搜索还会查找"
 
 #: crates/fg-views/src/settings/search.rs
 msgid ""
 "Before the files, up to three of each. What you start more often comes first"
-msgstr ""
+msgstr "显示在文件之前，每种最多三个。你更常启动的排在前面"
 
 #: crates/fg-views/src/settings/search.rs
 msgid "Read the drives while GFiles runs"
-msgstr ""
+msgstr "GFiles 运行时读取驱动器"
 
 #: crates/fg-views/src/settings/search.rs
 msgid ""
 "Search as you type and folder sizes on NTFS drives, without a service or "
 "administrator rights. If an installed GFiles runs its service on this PC, "
 "that is used"
-msgstr ""
+msgstr "在 NTFS 驱动器上边输入边搜索并显示文件夹大小，无需服务或管理员权限。如果此电脑上已安装的 GFiles 运行着其服务，则使用该服务"
 
 #: crates/fg-views/src/settings/search.rs
 msgid "Keep it for the next start"
-msgstr ""
+msgstr "保留到下次启动"
 
 #: crates/fg-views/src/settings/search.rs
 msgid ""
 "In the folder of this copy, with the names of all files on the drives. Leave "
 "it off for a stick that you use on other PCs"
-msgstr ""
+msgstr "保存在此副本的文件夹中，包含驱动器上所有文件的名称。如果是在其他电脑上使用的 U 盘，请保持关闭"
 
 #: crates/fg-views/src/settings/search.rs
 msgid "Those of the Start menu. Ctrl+Shift+Enter starts one as administrator"
-msgstr ""
+msgstr "“开始”菜单中的应用。Ctrl+Shift+Enter 以管理员身份启动"
 
 #: crates/fg-views/src/settings/search.rs
 msgid "Windows settings"
-msgstr ""
+msgstr "Windows 设置"
 
 #: crates/fg-views/src/settings/search.rs
 msgid "Pages of Settings and tasks of the Control Panel"
-msgstr ""
+msgstr "“设置”中的页面和控制面板中的任务"
 
 #: crates/fg-views/src/settings/search.rs
 msgid "Bookmarks"
-msgstr ""
+msgstr "书签"
 
 #: crates/fg-views/src/settings/search.rs
 msgid ""
 "Of Edge, Chrome, Brave, Vivaldi and Firefox. GFiles reads nothing else of a "
 "browser and keeps nothing of it"
-msgstr ""
+msgstr "来自 Edge、Chrome、Brave、Vivaldi 和 Firefox。GFiles 不读取浏览器的其他内容，也不保存其中任何内容"
 
 #: crates/fg-views/src/settings/search.rs
 msgid "Sums"
-msgstr ""
+msgstr "计算"
 
 #: crates/fg-views/src/settings/search.rs
 msgid ""
 "Works out what you type, such as 12*4, 15% of 80 or 3 GB in MB. Enter copies "
 "the result"
-msgstr ""
+msgstr "计算你输入的内容，例如 12*4、15% of 80 或 3 GB in MB。按 Enter 复制结果"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Copy everything here"
-msgstr ""
+msgstr "全部复制到此处"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Move everything here"
-msgstr ""
+msgstr "全部移动到此处"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Compress everything"
-msgstr ""
+msgstr "全部压缩"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Rename everything together…"
-msgstr ""
+msgstr "全部一起重命名…"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Compare the two"
-msgstr ""
+msgstr "比较这两个"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Clear the Shelf"
-msgstr ""
+msgstr "清空暂存架"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Open parent folder"
-msgstr ""
+msgstr "打开上级文件夹"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Remove from the Shelf"
-msgstr ""
+msgstr "从暂存架移除"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Drag files or folders here to use them across tabs"
-msgstr ""
+msgstr "将文件或文件夹拖到此处，以便跨标签页使用"
 
 #: crates/fg-views/src/shelf.rs
 msgid "With everything…"
-msgstr ""
+msgstr "对全部内容…"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Clear the Shelf: the files stay where they are"
-msgstr ""
+msgstr "清空暂存架：文件保留在原处"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Shelf, empty"
-msgstr ""
+msgstr "暂存架，空"
 
 #: crates/fg-views/src/shelf.rs
 msgid "Shelf ({n})"
-msgstr ""
+msgstr "暂存架（{n}）"
 
 #. the button that closes a folder with a password, so that it takes the password again.
 #: crates/fg-views/src/sidebar/menu.rs
 msgid "Lock"
-msgstr ""
+msgstr "锁定"
 
 #: crates/fg-views/src/sidebar/menu.rs
 msgid "Change password…"
-msgstr ""
+msgstr "更改密码…"
 
 #: crates/fg-views/src/sidebar/menu.rs
 msgid "Remove protection…"
-msgstr ""
+msgstr "移除保护…"
 
 #: crates/fg-views/src/sidebar/menu.rs
 msgid "Edit connection…"
-msgstr ""
+msgstr "编辑连接…"
 
 #: crates/fg-views/src/sidebar/menu.rs
 msgid "Remove connection…"
-msgstr ""
+msgstr "移除连接…"
 
 #: crates/fg-views/src/sidebar/menu.rs
 msgid "Hide {section}"
-msgstr ""
+msgstr "隐藏 {section}"
 
 #: crates/fg-views/src/sidebar/menu.rs
 msgid "Usual order of the sections"
-msgstr ""
+msgstr "分区的常规顺序"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "{query} in {place}"
-msgstr ""
+msgstr "{place} 中的 {query}"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "It didn't work"
-msgstr ""
+msgstr "未成功"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Connected"
-msgstr ""
+msgstr "已连接"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Not connected"
-msgstr ""
+msgstr "未连接"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Unlocked"
-msgstr ""
+msgstr "已解锁"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Not signed in"
-msgstr ""
+msgstr "未登录"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Used before in this program"
-msgstr ""
+msgstr "此前在此程序中使用过"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Libraries"
-msgstr ""
+msgstr "库"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Cloud drives"
-msgstr ""
+msgstr "云驱动器"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "WSL"
-msgstr ""
+msgstr "WSL"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Resize the sidebar"
-msgstr ""
+msgstr "调整侧边栏的大小"
 
 #: crates/fg-views/src/sort_menu.rs
 msgid "Clear selection"
-msgstr ""
+msgstr "清除选择"
 
 #: crates/fg-views/src/sources.rs
 msgid "OneDrive isn't installed any more."
-msgstr ""
+msgstr "OneDrive 已不再安装。"
 
 #: crates/fg-views/src/tab_bar.rs
 msgid "Tab actions"
-msgstr ""
+msgstr "标签页操作"
 
 #: crates/fg-views/src/tab_bar.rs
 msgid "Profile: {name}"
-msgstr ""
+msgstr "配置文件：{name}"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
-msgstr ""
+msgstr "取消固定标签页"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin tab"
-msgstr ""
+msgstr "固定标签页"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Rename tab…"
-msgstr ""
+msgstr "重命名标签页…"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Move tab to a new window"
-msgstr ""
+msgstr "将标签页移到新窗口"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
-msgstr ""
+msgstr "将组固定到侧边栏"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"
-msgstr ""
+msgstr "关闭左侧标签页"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the right"
-msgstr ""
+msgstr "关闭右侧标签页"
 
 #: crates/fg-views/src/tab_search.rs
 msgid "Name or path"
-msgstr ""
+msgstr "名称或路径"
 
 #: crates/fg-views/src/tab_search.rs
 msgid "Search tabs"
-msgstr ""
+msgstr "搜索标签页"
 
 #: crates/fg-views/src/tab_search.rs
 msgid "No tab matches"
-msgstr ""
+msgstr "没有匹配的标签页"
 
 #: crates/fg-views/src/themes.rs
 msgid "Mica Alt"
-msgstr ""
+msgstr "Mica Alt"
 
 #: crates/fg-views/src/themes.rs
 msgid "Acrylic"
-msgstr ""
+msgstr "亚克力"
 
 #: crates/fg-views/src/themes.rs
 msgid "Thin acrylic"
-msgstr ""
+msgstr "薄亚克力"
 
 #: crates/fg-views/src/themes.rs
 msgid "Window"
-msgstr ""
+msgstr "窗口"
 
 #: crates/fg-views/src/themes.rs
 msgid "Address bar and the tab in front"
-msgstr ""
+msgstr "地址栏和当前标签页"
 
 #: crates/fg-views/src/themes.rs
 msgid "Files in the other panes"
-msgstr ""
+msgstr "其他窗格中的文件"
 
 #: crates/fg-views/src/themes.rs
 msgid "Info pane and Shelf"
-msgstr ""
+msgstr "信息窗格和暂存架"
 
 #: crates/fg-views/src/themes.rs
 msgid "My theme"
-msgstr ""
+msgstr "我的主题"
 
 #: crates/fg-views/src/themes.rs
 msgid "This file is no theme of {app}"
-msgstr ""
+msgstr "此文件不是 {app} 的主题"
 
 #: crates/fg-views/src/themes.rs
 msgid "There are no colors in it"
-msgstr ""
+msgstr "其中没有颜色"
 
 #: crates/fg-views/src/themes.rs
 msgid "Take in a theme"
-msgstr ""
+msgstr "导入主题"
 
 #: crates/fg-views/src/themes.rs
 msgid "Couldn't take in the theme"
-msgstr ""
+msgstr "无法导入主题"
 
 #: crates/fg-views/src/themes.rs
 msgid "Save the theme as a file"
-msgstr ""
+msgstr "将主题保存为文件"
 
 #: crates/fg-views/src/themes.rs
 msgid "Couldn't save the theme"
-msgstr ""
+msgstr "无法保存主题"
 
 #: crates/fg-views/src/themes.rs
 msgid "Change theme"
-msgstr ""
+msgstr "更改主题"
 
 #: crates/fg-views/src/themes.rs
 msgid "New theme"
-msgstr ""
+msgstr "新建主题"
 
 #: crates/fg-views/src/themes.rs
 msgid ""
 "#RRGGBB, or #AARRGGBB with how much of it covers what is behind, from 00 to "
 "FF"
-msgstr ""
+msgstr "#RRGGBB，或 #AARRGGBB，其中 AA 表示遮盖背后内容的程度，从 00 到 FF"
 
 #: crates/fg-views/src/themes.rs
 msgid "Some text will be hard to read on these colors"
-msgstr ""
+msgstr "某些文本在这些颜色上会难以阅读"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "Customize toolbar"
-msgstr ""
+msgstr "自定义工具栏"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "Line between buttons"
-msgstr ""
+msgstr "按钮之间的分隔线"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "{name} (menu)"
-msgstr ""
+msgstr "{name}（菜单）"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "Buttons for: {name}"
-msgstr ""
+msgstr "按钮用于：{name}"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "These are in the toolbar all the time."
-msgstr ""
+msgstr "这些始终在工具栏中。"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "These come after the others in the Recycle Bin."
-msgstr ""
+msgstr "在回收站中，这些显示在其他按钮之后。"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "These come after the others when nothing special is selected."
-msgstr ""
+msgstr "没有选中特殊内容时，这些显示在其他按钮之后。"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "These come after the others when such files are selected."
-msgstr ""
+msgstr "选中此类文件时，这些显示在其他按钮之后。"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "Add {name}"
-msgstr ""
+msgstr "添加 {name}"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "All commands"
-msgstr ""
+msgstr "所有命令"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "Show the picture of {name}"
-msgstr ""
+msgstr "显示 {name} 的图标"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "Show the name of {name}"
-msgstr ""
+msgstr "显示 {name} 的名称"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "Move {name} up"
-msgstr ""
+msgstr "上移 {name}"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "Move {name} down"
-msgstr ""
+msgstr "下移 {name}"
 
 #: crates/fg-views/src/toolbar/dialog.rs
 msgid "Nothing yet. Add something from the list beside this."
-msgstr ""
+msgstr "尚无内容。请从旁边的列表中添加。"
 
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Set as"
-msgstr ""
+msgstr "设为"
 
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Scripts"
-msgstr ""
+msgstr "脚本"
 
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "PowerShell scripts"
-msgstr ""
+msgstr "PowerShell 脚本"
 
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Music and videos"
-msgstr ""
+msgstr "音乐和视频"
 
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Drivers"
-msgstr ""
+msgstr "驱动程序"
 
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Certificates"
-msgstr ""
+msgstr "证书"
 
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Everything else"
-msgstr ""
+msgstr "其他所有内容"
 
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
-msgstr ""
+msgstr "始终存在"

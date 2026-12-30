@@ -359,7 +359,7 @@ msgstr "安装"
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/locked/new.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "Continue"
-msgstr ""
+msgstr "继续"
 
 #: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/keys/dialog.rs
 #: crates/glint-views/src/components/copy_queue/job.rs
@@ -390,7 +390,7 @@ msgstr "保存"
 #: crates/fg-views/src/settings/general.rs
 #: crates/glint-views/src/notices/undo.rs
 msgid "Convert"
-msgstr ""
+msgstr "转换"
 
 #: crates/fg-shell/src/file_actions/extract.rs
 #: crates/fg-shell/src/file_actions/new_item.rs crates/fg-views/src/aliases.rs
@@ -414,7 +414,7 @@ msgstr "选择文件夹…"
 #: crates/fg-shell/src/file_actions/rows.rs crates/fg-views/src/toolbar/mod.rs
 #: crates/glint-views/src/notices/undo.rs
 msgid "Extract"
-msgstr ""
+msgstr "解压"
 
 #. the name a new folder is given on the disk, as File Explorer names it.
 #: crates/fg-shell/src/file_actions/mod.rs
@@ -731,31 +731,31 @@ msgstr "文件夹优先"
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Files first"
-msgstr ""
+msgstr "文件优先"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Files and folders together"
-msgstr ""
+msgstr "文件和文件夹混排"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Year"
-msgstr ""
+msgstr "年"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Month"
-msgstr ""
+msgstr "月"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Day"
-msgstr ""
+msgstr "日"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/properties/compatibility.rs
@@ -948,7 +948,7 @@ msgstr "已删除"
 #: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
 #: crates/glint-views/src/notices/undo.rs
 msgid "Sync"
-msgstr ""
+msgstr "同步"
 
 #: crates/fg-shell/src/git/mod.rs
 #: crates/fg-views/src/properties/security/advanced.rs
@@ -968,7 +968,7 @@ msgstr "在 {app} 中打开"
 #: crates/fg-shell/src/git/switching.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "Discard"
-msgstr ""
+msgstr "放弃"
 
 #: crates/fg-shell/src/kept.rs crates/fg-shell/src/notices.rs
 #: crates/glint-ui/src/about.rs crates/glint-ui/src/startup.rs
@@ -1031,7 +1031,7 @@ msgstr "列表"
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/layout_menu.rs
 #: crates/glint-views/src/components/menus/folder.rs
 msgid "Cards"
-msgstr ""
+msgstr "卡片"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/layout_menu.rs
 #: crates/glint-kit/src/actions.rs crates/glint-model/src/wallpaper.rs
@@ -1049,7 +1049,7 @@ msgstr "树"
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/layout_menu.rs
 #: crates/glint-views/src/components/menus/folder.rs
 msgid "Photos"
-msgstr ""
+msgstr "照片"
 
 #: crates/fg-shell/src/keys.rs
 #: crates/glint-views/src/components/disk_usage/words.rs
@@ -1241,24 +1241,24 @@ msgstr "在回收站中"
 msgid ""
 "Only a zip, a 7z or a tar can be changed, and none that is split or in "
 "another archive. To change something, copy it out first."
-msgstr ""
+msgstr "只有 zip、7z 或 tar 可以更改，分卷的或位于其他压缩包中的不行。要更改内容，请先将其复制出来。"
 
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/menus/item.rs
 msgid "This archive can't be changed"
-msgstr ""
+msgstr "无法更改此压缩包"
 
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
 msgid ""
 "In an archive you can add files, make folders, delete, and rename one item "
 "at a time. For anything else, copy it out first."
-msgstr ""
+msgstr "在压缩包中，你可以添加文件、新建文件夹、删除，以及一次重命名一个项目。其他操作请先将内容复制出来。"
 
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/menus/item.rs
 #: crates/glint-views/src/components/menus/mod.rs
 msgid "Not possible inside an archive"
-msgstr ""
+msgstr "在压缩包内无法执行"
 
 #. the items are on a phone, a camera or a player that is plugged in.
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
@@ -1461,7 +1461,7 @@ msgstr "{name}：{reason}"
 
 #: crates/fg-shell/src/rules/mod.rs crates/glint-views/src/notices.rs
 msgid "Tidied {what} by your rules"
-msgstr ""
+msgstr "已按你的规则整理 {what}"
 
 #: crates/fg-shell/src/rules/words.rs
 #: crates/fg-views/src/properties/customize.rs
@@ -2168,30 +2168,30 @@ msgstr "{name} 已停止，退出代码为 {code}"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "Only zip, 7z and tar archives can be changed"
-msgstr ""
+msgstr "只有 zip、7z 和 tar 压缩包可以更改"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "An archive in parts can't be changed"
-msgstr ""
+msgstr "分卷压缩包无法更改"
 
 #: crates/glint-core/src/archive/add.rs
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Windows doesn't take this name."
-msgstr ""
+msgstr "Windows 不接受此名称。"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "“{name}” is in the archive already"
-msgstr ""
+msgstr "压缩包中已有“{name}”"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
 "The archive has a folder where this file would go, or a file where the "
 "folder would"
-msgstr ""
+msgstr "压缩包中，此文件要放的位置是一个文件夹，或文件夹要放的位置是一个文件"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "“{name}” in the archive is only a link to a file that would go"
-msgstr ""
+msgstr "压缩包中的“{name}”只是一个链接，指向将被删除的文件"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "The archive is read-only"
@@ -2202,37 +2202,31 @@ msgid "An archive can't be added to itself"
 msgstr "压缩包不能添加到自身"
 
 #: crates/glint-core/src/archive/add.rs
-#, fuzzy
-#| msgid ""
-#| "The archive lists two files under one name, so adding to it would lose one"
 msgid ""
 "The archive lists two files under one name, so changing it would lose one"
-msgstr "压缩包中有两个文件同名，向其添加内容会丢失其中一个"
+msgstr "压缩包中有两个文件同名，更改它会丢失其中一个"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "The archive's marks file is too big, so the archive was left as it was"
-msgstr ""
+msgstr "压缩包的标记文件太大，因此压缩包保持原样"
 
 #: crates/glint-core/src/archive/add.rs
-#, fuzzy
-#| msgid ""
-#| "The archive's marks file isn't text Glint can read, so nothing was added"
 msgid ""
 "The archive's marks file isn't text Glint can read, so the archive was left "
 "as it was"
-msgstr "压缩包的标记文件不是 Glint 能读取的文本，因此未添加任何内容"
+msgstr "压缩包的标记文件不是 Glint 能读取的文本，因此压缩包保持原样"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
 "The archive has more than one “{name}”, spelled in different ways. Windows "
 "can't tell them apart, so nothing was changed"
-msgstr ""
+msgstr "压缩包中有多个写法不同的“{name}”。Windows 无法区分它们，因此未做任何更改"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
 "There is more in this file than the archive that you see, and a change would "
 "lose it"
-msgstr ""
+msgstr "此文件中除了你看到的压缩包还有其他内容，更改会丢失这些内容"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
@@ -2242,7 +2236,7 @@ msgstr "新压缩包回读的内容与写入的不一致，因此压缩包保持
 
 #: crates/glint-core/src/archive/add.rs
 msgid "Another program changed the archive meanwhile, so it was left as it was"
-msgstr ""
+msgstr "其间另一个程序更改了压缩包，因此它保持原样"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "The new archive couldn't take the old one's place: {error}"
@@ -2258,7 +2252,7 @@ msgstr "压缩程序出错"
 
 #: crates/glint-core/src/archive/compress.rs
 msgid "That would be more than {count} files. Choose a bigger size for each."
-msgstr ""
+msgstr "这将超过 {count} 个文件。请为每个分卷选择更大的大小。"
 
 #: crates/glint-core/src/archive/compress.rs
 msgid "Couldn't read “{path}”: {error}"
@@ -2552,7 +2546,7 @@ msgstr "该密码无法打开它。"
 msgid ""
 "This would put a readable copy on the disk, and the archive is in a folder "
 "with a password. Extract it there instead."
-msgstr ""
+msgstr "这会在磁盘上留下可读的副本，而压缩包位于有密码的文件夹中。请改为在那里解压。"
 
 #: crates/glint-core/src/archive/mod.rs
 msgid "It's compressed with {method}, which Glint can't read."
@@ -2618,19 +2612,19 @@ msgstr "Glint 无法启动读取 RAR 压缩包的进程：{error}"
 msgid ""
 "Glint can't read it: it's split into several files, and one is damaged or "
 "missing. The next would be “{part}”."
-msgstr ""
+msgstr "Glint 无法读取它：它被拆分为多个文件，其中一个已损坏或缺失。下一个应为“{part}”。"
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
 "Glint can't read it: it's split into several files, and “{part}” isn't as "
 "big as those before it. It isn't complete, or belongs to another archive."
-msgstr ""
+msgstr "Glint 无法读取它：它被拆分为多个文件，而“{part}”没有前面的文件那么大。它不完整，或属于另一个压缩包。"
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
 "An archive in parts can't be opened inside another archive. Copy all its "
 "parts out first."
-msgstr ""
+msgstr "无法在另一个压缩包内打开分卷压缩包。请先将其所有分卷复制出来。"
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
@@ -3315,7 +3309,7 @@ msgstr "FFmpeg 在其中找不到视频或音频"
 msgid ""
 "A copy that plays would leave its protected folder. Open the video in a "
 "player."
-msgstr ""
+msgstr "可播放的副本会离开受保护的文件夹。请在播放器中打开该视频。"
 
 #: crates/glint-core/src/newmenu.rs
 msgid "Windows doesn't make this kind of file any more."
@@ -3361,7 +3355,7 @@ msgstr "那里空间不足：需要 {need}，可用 {free}"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "Its copy was changed since, so both stay as they are"
-msgstr ""
+msgstr "其副本此后已更改，因此两者都保持原样"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "Every numbered name is taken too, so it wasn't copied"
@@ -3373,27 +3367,27 @@ msgstr "复制线程意外失败"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "The original isn't there any more, so only its copy is left"
-msgstr ""
+msgstr "原件已不在那里，因此只剩下副本"
 
 #: crates/glint-core/src/queue/run.rs
 msgid ""
 "It was changed while it was moved: the original stays, and there is a copy"
-msgstr ""
+msgstr "它在移动过程中被更改：原件保留，并且有一个副本"
 
 #: crates/glint-core/src/queue/run.rs
 msgid ""
 "Windows can't tell the original from the copy that took its place, so both "
 "stay"
-msgstr ""
+msgstr "Windows 无法区分原件和取代它的副本，因此两者都保留"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "Its copy isn't there any more, so the original stays"
-msgstr ""
+msgstr "其副本已不在那里，因此原件保留"
 
 #: crates/glint-core/src/queue/run.rs
 msgid ""
 "This folder can't be reached any more, so the originals that are left stay"
-msgstr ""
+msgstr "已无法访问此文件夹，因此剩余的原件保留"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "Copied, but the original couldn't go: {error}"
@@ -3401,11 +3395,11 @@ msgstr "已复制，但无法移除原件：{error}"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "It is there already: both paths lead to the same item"
-msgstr ""
+msgstr "它已经在那里：两个路径指向同一个项目"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "The copy differs from its original, so the file here wasn't replaced"
-msgstr ""
+msgstr "副本与原件不同，因此未替换此处的文件"
 
 #: crates/glint-core/src/queue/run.rs crates/glint-core/src/shell/error.rs
 msgid ""
@@ -3432,13 +3426,13 @@ msgstr "此账户不能更改“{path}”（Windows 自己的复制会请求所�
 
 #: crates/glint-core/src/queue.rs
 msgid "“{path}” isn't there. Connect its drive, then continue."
-msgstr ""
+msgstr "“{path}”不在那里。请连接其驱动器，然后继续。"
 
 #: crates/glint-core/src/queue.rs
 msgid ""
 "Another drive is at “{path}” now. Connect the one the copy began on, then "
 "continue."
-msgstr ""
+msgstr "“{path}”现在是另一个驱动器。请连接开始复制时的驱动器，然后继续。"
 
 #: crates/glint-core/src/queue.rs
 msgid "That job isn't in the queue any more"
@@ -3450,7 +3444,7 @@ msgstr "内存不足"
 
 #: crates/glint-core/src/queue.rs
 msgid "The file there was changed meanwhile, so it wasn't replaced"
-msgstr ""
+msgstr "那里的文件其间已更改，因此未被替换"
 
 #: crates/glint-core/src/queue.rs
 msgid "Copied, but its marks didn't come along: {why}"
@@ -3462,7 +3456,7 @@ msgstr "已移动，但其标记未随之带过去：{why}"
 
 #: crates/glint-core/src/queue.rs
 msgid "Files are being copied or packed"
-msgstr ""
+msgstr "正在复制或打包文件"
 
 #: crates/glint-core/src/remote/smb.rs
 msgid ""
@@ -3615,7 +3609,7 @@ msgstr "早期版本为只读：请从中复制出你需要的内容"
 msgid ""
 "The name “{name}” ends in a dot or a space. Windows can't copy, move or "
 "delete such an item: rename it first."
-msgstr ""
+msgstr "名称“{name}”以句点或空格结尾。Windows 无法复制、移动或删除这样的项目：请先重命名。"
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Another app is using the clipboard. Try again."
@@ -3659,7 +3653,7 @@ msgstr "命令提示符无法在网络文件夹中启动。请在命令中加入
 msgid ""
 "Command Prompt can't start in a network folder. Map the folder to a drive "
 "letter first."
-msgstr ""
+msgstr "命令提示符无法在网络文件夹中启动。请先将该文件夹映射到驱动器号。"
 
 #: crates/glint-core/src/shell/error.rs
 msgid ""
@@ -3685,15 +3679,15 @@ msgstr "Glint 正从此驱动器运行。请退出 Glint，然后在文件资源
 msgid ""
 "Files are still being copied from or to this drive. Try again once they are "
 "done, or cancel the copy."
-msgstr ""
+msgstr "仍有文件正在从此驱动器复制出或复制到此驱动器。请在完成后重试，或取消复制。"
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Windows can't eject this drive"
-msgstr ""
+msgstr "Windows 无法弹出此驱动器"
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Files on it are still open. Close them and try again."
-msgstr ""
+msgstr "其中仍有文件处于打开状态。请关闭它们，然后重试。"
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Windows didn't eject it: something on it may still be open"
@@ -3961,14 +3955,14 @@ msgstr "预览和缩略图中的 EPS 图稿，例如 Illustrator 的图稿"
 #: crates/glint-core/src/tools.rs
 msgid ""
 "Converting documents: Word, OpenDocument, HTML, Markdown, EPUB and others"
-msgstr ""
+msgstr "转换文档：Word、OpenDocument、HTML、Markdown、EPUB 等"
 
 #. what Glint uses a program for, under its name in Settings → Tools.
 #: crates/glint-core/src/tools.rs
 msgid ""
 "Servers and clouds opened like a drive: SFTP, FTP, WebDAV, Google Drive, "
 "OneDrive and Dropbox"
-msgstr ""
+msgstr "像驱动器一样打开的服务器和云：SFTP、FTP、WebDAV、Google Drive、OneDrive 和 Dropbox"
 
 #: crates/glint-core/src/verbs.rs
 msgid "Only a copy installed with the setup program or Scoop can do this."
@@ -4008,7 +4002,7 @@ msgstr "无法移除流“:{name}”：{error}"
 
 #: crates/glint-explorer/src/explorer/change_archive.rs
 msgid "An archive can't go into itself, nor can a folder that it is in"
-msgstr ""
+msgstr "压缩包不能放入自身，它所在的文件夹也不能"
 
 #. the name a new text file is given on the disk, before its ".txt", as File Explorer names it.
 #: crates/glint-explorer/src/explorer/create.rs
@@ -4021,7 +4015,7 @@ msgstr "Glint 没有可用来询问的窗口"
 
 #: crates/glint-explorer/src/explorer/errors.rs
 msgid "Folders with something in them stay."
-msgstr ""
+msgstr "非空文件夹会保留。"
 
 #: crates/glint-explorer/src/explorer/errors.rs
 msgid "Glint's window has closed"
@@ -4130,7 +4124,7 @@ msgstr "另外 {n} 个"
 
 #: crates/glint-explorer/src/explorer/shift.rs
 msgid "{name} and {others}: {reason}"
-msgstr ""
+msgstr "{name} 和 {others}：{reason}"
 
 #: crates/glint-explorer/src/explorer/types.rs
 #: crates/glint-model/src/sidebar.rs
@@ -4158,7 +4152,7 @@ msgstr "图库"
 
 #: crates/glint-explorer/src/explorer/undo.rs
 msgid "Not everything was done again."
-msgstr ""
+msgstr "并非所有操作都已重做。"
 
 #: crates/glint-explorer/src/platform/dragdrop.rs
 #: crates/glint-views/src/notices.rs
@@ -4560,7 +4554,7 @@ msgstr "注释"
 
 #: crates/glint-model/src/columns.rs
 msgid "Date created"
-msgstr ""
+msgstr "创建日期"
 
 #: crates/glint-model/src/columns.rs
 #: crates/glint-views/src/components/preview/data/draw.rs
@@ -4570,7 +4564,7 @@ msgstr "路径"
 
 #: crates/glint-model/src/columns.rs
 msgid "Original location"
-msgstr ""
+msgstr "原位置"
 
 #: crates/glint-model/src/columns.rs
 #: crates/glint-views/src/components/file_grid/header.rs
@@ -4580,7 +4574,7 @@ msgstr "删除日期"
 
 #: crates/glint-model/src/columns.rs
 msgid "Status"
-msgstr ""
+msgstr "状态"
 
 #: crates/glint-model/src/columns.rs
 msgid "Any folder"
@@ -4728,15 +4722,15 @@ msgstr "文件夹"
 
 #: crates/glint-model/src/format.rs
 msgid "Now"
-msgstr ""
+msgstr "现在"
 
 #: crates/glint-model/src/format.rs
 msgid "{n} second ago"
-msgstr ""
+msgstr "{n} 秒前"
 
 #: crates/glint-model/src/format.rs
 msgid "{n} seconds ago"
-msgstr ""
+msgstr "{n} 秒前"
 
 #. a count of one: {n} is 1
 #: crates/glint-model/src/format.rs
@@ -4809,15 +4803,15 @@ msgstr "未知"
 
 #: crates/glint-model/src/groups/columns.rs
 msgid "Not synced"
-msgstr ""
+msgstr "未同步"
 
 #: crates/glint-model/src/groups/columns.rs
 msgid "No tag"
-msgstr ""
+msgstr "无标签"
 
 #: crates/glint-model/src/groups/columns.rs
 msgid "Not specified"
-msgstr ""
+msgstr "未指定"
 
 #: crates/glint-model/src/groups/columns.rs
 #: crates/glint-views/src/components/file_grid/tile.rs
@@ -5341,7 +5335,7 @@ msgstr "Microsoft Store 会保持 Glint 更新"
 
 #: crates/glint-updater/src/rows.rs
 msgid "This version doesn't look for updates yet"
-msgstr ""
+msgstr "此版本尚不会检查更新"
 
 #: crates/glint-updater/src/rows.rs
 msgid "Updates are off in a debug build"
@@ -6130,7 +6124,7 @@ msgstr "按 {name} 排序"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group by {name}"
-msgstr ""
+msgstr "按 {name} 分组"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs
@@ -6144,19 +6138,19 @@ msgstr "按降序排序"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort the other way round"
-msgstr ""
+msgstr "反转排序"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort folders first"
-msgstr ""
+msgstr "文件夹排在前面"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort files first"
-msgstr ""
+msgstr "文件排在前面"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort files and folders together"
-msgstr ""
+msgstr "文件和文件夹一起排序"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs
@@ -6165,49 +6159,49 @@ msgstr "分组方式：无（列表中无标题）"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Groups in ascending order"
-msgstr ""
+msgstr "分组按升序"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Groups in descending order"
-msgstr ""
+msgstr "分组按降序"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Collapse all groups"
-msgstr ""
+msgstr "折叠所有分组"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Expand all groups"
-msgstr ""
+msgstr "展开所有分组"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Groups the other way round"
-msgstr ""
+msgstr "反转分组顺序"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group dates by year"
-msgstr ""
+msgstr "按年对日期分组"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group dates by month"
-msgstr ""
+msgstr "按月对日期分组"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group dates by day"
-msgstr ""
+msgstr "按日对日期分组"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Switch between groups by year, month and day"
-msgstr ""
+msgstr "在按年、月、日分组之间切换"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/file_list/cells/values.rs
 msgid "Expand group"
-msgstr ""
+msgstr "展开分组"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/file_list/cells/values.rs
 msgid "Collapse group"
-msgstr ""
+msgstr "折叠分组"
 
 #: crates/glint-views/src/components/basket_drawer.rs
 msgid "{name}, folder"
@@ -6464,6 +6458,8 @@ msgid ""
 "that isn't split or in another archive. Copy (Ctrl+C), copy to the other "
 "pane or drag items to get them out."
 msgstr ""
+"无法更改此压缩包中的内容：只有 zip、7z 或 tar "
+"可以更改，且不能是分卷的或位于其他压缩包中的。要取出项目，请复制（Ctrl+C）、复制到另一窗格或拖出。"
 
 #: crates/glint-views/src/components/command_bar/groups.rs
 msgid "Tile size: {size} (Ctrl+wheel, Ctrl+= and Ctrl+- in the grid)"
@@ -6749,7 +6745,7 @@ msgstr "{n} 个更旧"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "{n} not compared"
-msgstr ""
+msgstr "{n} 项未比较"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "All match"
@@ -6850,7 +6846,7 @@ msgstr "选择此窗格中所有不同的项目"
 msgid ""
 "“{name}” is open in one pane only. Open it in the other one too, or this "
 "would copy to the wrong folder."
-msgstr ""
+msgstr "“{name}”只在一个窗格中打开。请在另一个窗格中也打开它，否则会复制到错误的文件夹。"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "Copy what's missing or newer here, in subfolders too, to the other pane"
@@ -6886,11 +6882,11 @@ msgstr "询问你"
 
 #: crates/glint-views/src/components/copy_queue/job.rs
 msgid "Windows is doing it"
-msgstr ""
+msgstr "正由 Windows 处理"
 
 #: crates/glint-views/src/components/copy_queue/job.rs
 msgid "Interrupted"
-msgstr ""
+msgstr "已中断"
 
 #: crates/glint-views/src/components/copy_queue/job.rs
 msgid "Failed"
@@ -7079,11 +7075,11 @@ msgstr "任务"
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid ""
 "It was cut off when the app ended. What is copied already isn't copied again."
-msgstr ""
+msgstr "应用结束时它被中断。已复制的内容不会再次复制。"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "What's copied stays, a file half-copied goes"
-msgstr ""
+msgstr "已复制的内容保留，复制到一半的文件会删除"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -7094,7 +7090,7 @@ msgstr "替换它"
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Replace if newer"
-msgstr ""
+msgstr "如果较新则替换"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -7108,12 +7104,12 @@ msgstr "其余也如此"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "Try again with Windows"
-msgstr ""
+msgstr "用 Windows 重试"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid ""
 "Windows' own copy asks for the rights it needs, and says what is in the way"
-msgstr ""
+msgstr "Windows 自带的复制会请求所需权限，并说明是什么造成了阻碍"
 
 #: crates/glint-views/src/components/disk_usage/colors.rs
 msgid "New since the mark"
@@ -7460,19 +7456,19 @@ msgstr "{title} 的磁盘占用：{items}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Modified: {date}"
-msgstr ""
+msgstr "修改日期：{date}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Dimensions: {size}"
-msgstr ""
+msgstr "尺寸：{size}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Duration: {time}"
-msgstr ""
+msgstr "时长：{time}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Version: {version}"
-msgstr ""
+msgstr "版本：{version}"
 
 #: crates/glint-views/src/components/file_grid/empty.rs
 #: crates/glint-views/src/components/file_list/states.rs
@@ -7663,11 +7659,11 @@ msgstr "用于图库的文件夹"
 
 #: crates/glint-views/src/components/file_list/branch.rs
 msgid "Collapse"
-msgstr ""
+msgstr "折叠"
 
 #: crates/glint-views/src/components/file_list/branch.rs
 msgid "Expand"
-msgstr ""
+msgstr "展开"
 
 #: crates/glint-views/src/components/file_list/calm.rs
 msgid "No files of this kind"
@@ -7810,15 +7806,15 @@ msgstr "右键设置要显示的列和排序依据"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "level {number}"
-msgstr ""
+msgstr "级别 {number}"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "Shift+click: sort by it as well"
-msgstr ""
+msgstr "Shift+单击：同时按此列排序"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "double-click: as wide as what is in it"
-msgstr ""
+msgstr "双击：调整到内容的宽度"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "double-click: as it was"
@@ -7830,16 +7826,16 @@ msgstr "{name} 列宽"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "More columns…"
-msgstr ""
+msgstr "更多列…"
 
 #: crates/glint-views/src/components/file_list/header.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Fit all columns"
-msgstr ""
+msgstr "调整所有列的宽度"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "Usual widths"
-msgstr ""
+msgstr "常规宽度"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "Like other folders again"
@@ -8080,7 +8076,7 @@ msgstr ""
 
 #: crates/glint-views/src/components/file_list/states.rs
 msgid "No differences found"
-msgstr ""
+msgstr "未发现差异"
 
 #: crates/glint-views/src/components/file_list/states.rs
 msgid "The item matches the other pane."
@@ -8099,42 +8095,42 @@ msgstr "此窗格没有差异"
 msgid ""
 "{n} folder wasn't compared: “Subfolders too” leaves out links and the "
 "folders that searches skip."
-msgstr ""
+msgstr "{n} 个文件夹未比较：“也包含子文件夹”会排除链接和搜索时跳过的文件夹。"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/components/file_list/states.rs
 msgid ""
 "{n} folders weren't compared: “Subfolders too” leaves out links and the "
 "folders that searches skip."
-msgstr ""
+msgstr "{n} 个文件夹未比较：“也包含子文件夹”会排除链接和搜索时跳过的文件夹。"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/components/file_list/states.rs
 msgid ""
 "{n} folder wasn't compared, as its size isn't known here or there. “Folder "
 "sizes” measures it."
-msgstr ""
+msgstr "{n} 个文件夹未比较，因为此处或另一侧的大小未知。“文件夹大小”可以计算它。"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/components/file_list/states.rs
 msgid ""
 "{n} folders weren't compared, as their sizes aren't known here or there. "
 "“Folder sizes” measures them."
-msgstr ""
+msgstr "{n} 个文件夹未比较，因为此处或另一侧的大小未知。“文件夹大小”可以计算它们。"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/components/file_list/states.rs
 msgid ""
 "{n} folder wasn't compared, as its size isn't known here or there. "
 "“Subfolders too” looks inside it."
-msgstr ""
+msgstr "{n} 个文件夹未比较，因为此处或另一侧的大小未知。“也包含子文件夹”会查看其内容。"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/components/file_list/states.rs
 msgid ""
 "{n} folders weren't compared, as their sizes aren't known here or there. "
 "“Subfolders too” looks inside them."
-msgstr ""
+msgstr "{n} 个文件夹未比较，因为此处或另一侧的大小未知。“也包含子文件夹”会查看其内容。"
 
 #: crates/glint-views/src/components/file_list/states.rs
 msgid "Skipped: {names}."
@@ -8231,7 +8227,7 @@ msgstr "项目"
 
 #: crates/glint-views/src/components/hop/mod.rs
 msgid "button"
-msgstr ""
+msgstr "按钮"
 
 #: crates/glint-views/src/components/hop/mod.rs
 msgid "{hint}: {name}"
@@ -8295,7 +8291,7 @@ msgstr "星形"
 
 #: crates/glint-views/src/components/menus/folder.rs
 msgid "Open the archive to change what is in it"
-msgstr ""
+msgstr "打开压缩包以更改其中的内容"
 
 #: crates/glint-views/src/components/menus/folder.rs
 #: crates/glint-views/src/components/menus/item.rs
@@ -8689,7 +8685,7 @@ msgstr "复制到另一窗格中的“{name}”"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "What goes into an archive is copied"
-msgstr ""
+msgstr "放入压缩包的内容都是复制的"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "Move to “{name}” in the other pane"
@@ -8709,7 +8705,7 @@ msgstr "7z 文件"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "tar.gz file"
-msgstr ""
+msgstr "tar.gz 文件"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "tar.zst file"
@@ -8717,7 +8713,7 @@ msgstr "tar.zst 文件"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "With options…"
-msgstr ""
+msgstr "使用选项…"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -8812,11 +8808,11 @@ msgstr "清理不会查看 Windows 自己的文件夹或回收站"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Create shortcut here"
-msgstr ""
+msgstr "在此处创建快捷方式"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Create shortcuts here"
-msgstr ""
+msgstr "在此处创建快捷方式"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Item menu"
@@ -8828,11 +8824,11 @@ msgstr "文件夹菜单"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Group menu"
-msgstr ""
+msgstr "组菜单"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Drop menu"
-msgstr ""
+msgstr "拖放菜单"
 
 #: crates/glint-views/src/components/menus/opening.rs
 #: crates/glint-views/src/components/menus/windows.rs
@@ -8974,7 +8970,7 @@ msgstr "彻底删除选中项"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as details"
-msgstr ""
+msgstr "以详情显示"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as a list"
@@ -8982,15 +8978,15 @@ msgstr "以列表显示"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as cards"
-msgstr ""
+msgstr "以卡片显示"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as photos, side by side"
-msgstr ""
+msgstr "以并排照片显示"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as a tree"
-msgstr ""
+msgstr "以树形显示"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as a grid, with thumbnails"
@@ -9002,7 +8998,7 @@ msgstr "以分栏显示"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Choose columns…"
-msgstr ""
+msgstr "选择列…"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Zoom in: larger tiles"
@@ -9288,7 +9284,7 @@ msgstr "{scope} 及其子文件夹中的每个文件"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "“{text}”"
-msgstr ""
+msgstr "“{text}”"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Results for {query} in {scope}"
@@ -9533,15 +9529,15 @@ msgstr "扩展名"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As the extension for it shows it"
-msgstr ""
+msgstr "按对应扩展的方式显示"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "Built in"
-msgstr ""
+msgstr "内置"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As it is shown without the extension"
-msgstr ""
+msgstr "按没有该扩展时的方式显示"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "Rendered"
@@ -10088,11 +10084,11 @@ msgstr "在浏览器中打开"
 
 #: crates/glint-views/src/components/preview/markdown/trail.rs
 msgid "{address}… and {count} more characters"
-msgstr ""
+msgstr "{address}…，另有 {count} 个字符"
 
 #: crates/glint-views/src/components/preview/markdown/trail.rs
 msgid "Open this address?"
-msgstr ""
+msgstr "打开此地址？"
 
 #. {name} is the document with the link that was followed.
 #: crates/glint-views/src/components/preview/markdown/trail.rs
@@ -11026,7 +11022,7 @@ msgstr "强调色"
 
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "The color of the logo, or the color chosen in Windows"
-msgstr ""
+msgstr "徽标的颜色，或在 Windows 中选择的颜色"
 
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Glint's pink, or the color chosen in Windows"
@@ -11489,6 +11485,8 @@ msgid ""
 "administrator, cloud files, links and encrypted files are left to Windows. "
 "Off, Windows does all of it"
 msgstr ""
+"Glint 自行复制文件，在驱动器允许时同时复制多个，耗时较长时显示自己的面板。需要管理员的文件夹、云文件、链接和加密文件交由 Windows "
+"处理。关闭后，全部由 Windows 处理"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -11502,6 +11500,7 @@ msgid ""
 "you send there is checked as below. Paste with the copy queue is in the "
 "folder's menu either way"
 msgstr ""
+"你粘贴、拖放或复制到另一窗格的所有内容都经过复制队列，小文件也不例外，并保留在其列表中直到你清除。关闭时，只有发送到那里的内容才会按下面的设置检查。无论如何，文件夹菜单中都有“用复制队列粘贴”"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -11521,22 +11520,22 @@ msgstr "复制和移动"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid "No limit"
-msgstr ""
+msgstr "无限制"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid "{n} MB/s"
-msgstr ""
+msgstr "{n} MB/秒"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Speed limit"
-msgstr ""
+msgstr "速度限制"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid ""
 "For when a copy slows down your network or your other programs. What Windows "
 "copies isn't limited"
-msgstr ""
+msgstr "适用于复制拖慢网络或其他程序时。由 Windows 复制的内容不受限制"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid "Deleting permanently (Shift+Del) always asks"
@@ -11949,16 +11948,16 @@ msgstr "关闭"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Turn both on"
-msgstr ""
+msgstr "两者都开启"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Win+E only works while Glint is running"
-msgstr ""
+msgstr "Win+E 仅在 Glint 运行时有效"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
 "Keep running in the tray and Start with Windows make it work at any time"
-msgstr ""
+msgstr "“在托盘中保持运行”和“随 Windows 启动”可让它随时可用"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Couldn't change File Explorer's settings"
@@ -11980,7 +11979,7 @@ msgstr "需要 Glint 通过其安装程序或 Scoop 安装"
 msgid ""
 "Folders and Win+E open here, and Glint waits in the tray from when you sign "
 "in"
-msgstr ""
+msgstr "文件夹和 Win+E 在此打开，Glint 从你登录起就在托盘中等待"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
@@ -14413,7 +14412,7 @@ msgstr "找到"
 #: crates/glint-views/src/dialogs/cleanup/dialog/lines.rs
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "{size} to free"
-msgstr ""
+msgstr "可释放 {size}"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/lines.rs
 msgid "{n} chosen"
@@ -14463,7 +14462,7 @@ msgstr "正在测量大小…"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/notices.rs
 msgid "Comparing contents…"
-msgstr ""
+msgstr "正在比较内容…"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/notices.rs
 msgid "Finishing…"
@@ -14505,17 +14504,17 @@ msgstr "无法检查已移到回收站的内容"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "One of the identical files always stays."
-msgstr ""
+msgstr "相同的文件中始终会保留一个。"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "{n} file stays: one of its group has changed since the search."
-msgstr ""
+msgstr "保留 {n} 个文件：其分组中有文件自搜索后已更改。"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "{n} files stay: one of their group has changed since the search."
-msgstr ""
+msgstr "保留 {n} 个文件：其分组中有文件自搜索后已更改。"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "Clean up can only look in a folder on a disk"
@@ -14539,7 +14538,7 @@ msgstr "清理 {folder}"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "GFiles doesn't compare files in folders with a password or on a server."
-msgstr ""
+msgstr "GFiles 不会比较有密码的文件夹中或服务器上的文件。"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Developer junk"
@@ -14559,7 +14558,7 @@ msgstr "大文件"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Duplicate files"
-msgstr ""
+msgstr "重复文件"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
@@ -14590,7 +14589,7 @@ msgid ""
 "Files with the same content, whatever their names. One of each always stays. "
 "Hidden folders, programs' own folders and files that are only online are "
 "left out."
-msgstr ""
+msgstr "内容相同的文件，无论名称如何。每组始终保留一个。隐藏文件夹、程序自己的文件夹和仅联机可用的文件会被排除。"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
@@ -14612,7 +14611,7 @@ msgstr "上次更改"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Keep:"
-msgstr ""
+msgstr "保留："
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "{size} left behind"
@@ -14624,7 +14623,7 @@ msgstr "大文件中的 {size}"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "{size} in duplicates"
-msgstr ""
+msgstr "重复文件占 {size}"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "No developer junk here"
@@ -14644,7 +14643,7 @@ msgstr "此处无大小为 {size} 或更大的文件"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "No duplicate files here"
-msgstr ""
+msgstr "此处没有重复文件"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Select untouched for 30 days"
@@ -14660,15 +14659,15 @@ msgstr "选择一年未改动的"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Oldest"
-msgstr ""
+msgstr "最旧"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Newest"
-msgstr ""
+msgstr "最新"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Shortest path"
-msgstr ""
+msgstr "最短路径"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose everything listed"
@@ -14690,15 +14689,15 @@ msgstr "仅选择一年内未改动的文件"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose all of each group but the oldest file"
-msgstr ""
+msgstr "选择每组中除最旧文件外的所有文件"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose all of each group but the newest file"
-msgstr ""
+msgstr "选择每组中除最新文件外的所有文件"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose all of each group but the file with the shortest path"
-msgstr ""
+msgstr "选择每组中除路径最短的文件外的所有文件"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "the index"
@@ -15154,15 +15153,15 @@ msgstr "再次输入密码"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "The names of the files are hidden too."
-msgstr ""
+msgstr "文件名也会被隐藏。"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "The names of the files can still be read."
-msgstr ""
+msgstr "文件名仍可读取。"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Password (optional)"
-msgstr ""
+msgstr "密码（可选）"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "The two aren't the same."
@@ -15172,7 +15171,7 @@ msgstr "两者不相同。"
 msgid ""
 "Other programs can't open a zip whose password has letters like ä or é. "
 "Leave them out, or choose 7z."
-msgstr ""
+msgstr "如果 zip 的密码含有 ä 或 é 这类字母，其他程序将无法打开它。请避免使用，或选择 7z。"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid ""
@@ -15182,29 +15181,29 @@ msgstr "AES-256。Glint 不保留密码：没有它，压缩包中的任何内�
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Split into parts"
-msgstr ""
+msgstr "拆分为分卷"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "One file"
-msgstr ""
+msgstr "单个文件"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Own size"
-msgstr ""
+msgstr "自定义大小"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Size of a part in MB"
-msgstr ""
+msgstr "分卷大小（MB）"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Type a whole number of MB."
-msgstr ""
+msgstr "请输入整数（MB）。"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid ""
 "All parts are needed to open the archive. GFiles and 7-Zip open it from the "
 "first one, File Explorer doesn't."
-msgstr ""
+msgstr "打开压缩包需要所有分卷。GFiles 和 7-Zip 可从第一个分卷打开它，文件资源管理器不行。"
 
 #: crates/glint-views/src/dialogs/compress.rs
 #: crates/glint-views/src/dialogs/marks_export.rs
@@ -15213,23 +15212,23 @@ msgstr "格式"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Packed"
-msgstr ""
+msgstr "压缩级别"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Fast"
-msgstr ""
+msgstr "快速"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Normal"
-msgstr ""
+msgstr "标准"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress with options"
-msgstr ""
+msgstr "使用选项压缩"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "A tar can't have a password. The one you typed is left out."
-msgstr ""
+msgstr "tar 不能有密码。你输入的密码不会使用。"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress"
@@ -15237,11 +15236,11 @@ msgstr "压缩"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress “{name}”"
-msgstr ""
+msgstr "压缩“{name}”"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress {what}"
-msgstr ""
+msgstr "压缩 {what}"
 
 #: crates/glint-views/src/dialogs/history/chrome.rs
 #: crates/glint-views/src/dialogs/history.rs
@@ -15403,33 +15402,33 @@ msgstr "在即时搜索覆盖的驱动器上被重命名、移动和删除的内
 msgid ""
 "Delete “{name}” from “{archive}”? An archive has no Recycle Bin, so this "
 "can't be undone."
-msgstr ""
+msgstr "从“{archive}”中删除“{name}”？压缩包没有回收站，因此无法撤销。"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid ""
 "Delete {what} from “{archive}”? An archive has no Recycle Bin, so this can't "
 "be undone."
-msgstr ""
+msgstr "从“{archive}”中删除 {what}？压缩包没有回收站，因此无法撤销。"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Delete from the archive"
-msgstr ""
+msgstr "从压缩包中删除"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Delete permanently"
-msgstr ""
+msgstr "彻底删除"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid ""
 "“{name}” is in “{archive}” already. If you replace it, the one there is gone "
 "for good."
-msgstr ""
+msgstr "“{archive}”中已有“{name}”。如果替换，那里的文件将彻底消失。"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid ""
 "{names} are in “{archive}” already. If you replace them, the ones there are "
 "gone for good."
-msgstr ""
+msgstr "“{archive}”中已有 {names}。如果替换，那里的项目将彻底消失。"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/notices.rs
@@ -15443,7 +15442,7 @@ msgstr "替换这些项目"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Copy into the archive"
-msgstr ""
+msgstr "复制到压缩包"
 
 #: crates/glint-views/src/dialogs/marks_export.rs
 msgid "Export marks"
@@ -16484,12 +16483,12 @@ msgstr "已撤销新建文件夹“{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the creation of {n} folder"
-msgstr ""
+msgstr "已撤销创建 {n} 个文件夹"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the creation of {n} folders"
-msgstr ""
+msgstr "已撤销创建 {n} 个文件夹"
 
 #. said once Undo (Ctrl+Z) has taken back what was done. {n} is a count of items or files, {name} a file's or folder's name.
 #: crates/glint-views/src/notices/undo.rs
@@ -16514,12 +16513,12 @@ msgstr "已撤销压缩为“{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the conversion of {n} file"
-msgstr ""
+msgstr "已撤销转换 {n} 个文件"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the conversion of {n} files"
-msgstr ""
+msgstr "已撤销转换 {n} 个文件"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -16544,12 +16543,12 @@ msgstr "已撤销重命名 {n} 个项目"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the tidying of {n} file"
-msgstr ""
+msgstr "已撤销整理 {n} 个文件"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the tidying of {n} files"
-msgstr ""
+msgstr "已撤销整理 {n} 个文件"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -16671,12 +16670,12 @@ msgstr "无法撤销新建文件夹“{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the creation of {n} folder"
-msgstr ""
+msgstr "无法撤销创建 {n} 个文件夹"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the creation of {n} folders"
-msgstr ""
+msgstr "无法撤销创建 {n} 个文件夹"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the new file “{name}”"
@@ -16697,12 +16696,12 @@ msgstr "无法撤销压缩为“{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the conversion of {n} file"
-msgstr ""
+msgstr "无法撤销转换 {n} 个文件"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the conversion of {n} files"
-msgstr ""
+msgstr "无法撤销转换 {n} 个文件"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -16727,12 +16726,12 @@ msgstr "无法撤销重命名 {n} 个项目"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the tidying of {n} file"
-msgstr ""
+msgstr "无法撤销整理 {n} 个文件"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the tidying of {n} files"
-msgstr ""
+msgstr "无法撤销整理 {n} 个文件"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -16790,15 +16789,15 @@ msgstr "无法撤销颜色标签的导入"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "New folders"
-msgstr ""
+msgstr "新建多个文件夹"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "New file"
-msgstr ""
+msgstr "新建文件"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "{step} ({what})"
-msgstr ""
+msgstr "{step}（{what}）"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -16865,12 +16864,12 @@ msgstr "正在撤销新建文件夹“{name}”…"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the creation of {n} folder…"
-msgstr ""
+msgstr "正在撤销创建 {n} 个文件夹…"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the creation of {n} folders…"
-msgstr ""
+msgstr "正在撤销创建 {n} 个文件夹…"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the new file “{name}”…"
@@ -16891,12 +16890,12 @@ msgstr "正在撤销压缩为“{name}”…"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the conversion of {n} file…"
-msgstr ""
+msgstr "正在撤销转换 {n} 个文件…"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the conversion of {n} files…"
-msgstr ""
+msgstr "正在撤销转换 {n} 个文件…"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -16921,12 +16920,12 @@ msgstr "正在撤销重命名 {n} 个项目…"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the tidying of {n} file…"
-msgstr ""
+msgstr "正在撤销整理 {n} 个文件…"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the tidying of {n} files…"
-msgstr ""
+msgstr "正在撤销整理 {n} 个文件…"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17050,12 +17049,12 @@ msgstr "撤销新建文件夹“{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the creation of {n} folder"
-msgstr ""
+msgstr "撤销创建 {n} 个文件夹"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the creation of {n} folders"
-msgstr ""
+msgstr "撤销创建 {n} 个文件夹"
 
 #. a command that takes back what was done (Ctrl+Z). {n} is a count of items or files, {name} a file's or folder's name.
 #: crates/glint-views/src/notices/undo.rs
@@ -17080,12 +17079,12 @@ msgstr "撤销压缩为“{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the conversion of {n} file"
-msgstr ""
+msgstr "撤销转换 {n} 个文件"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the conversion of {n} files"
-msgstr ""
+msgstr "撤销转换 {n} 个文件"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17110,12 +17109,12 @@ msgstr "撤销重命名 {n} 个项目"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the tidying of {n} file"
-msgstr ""
+msgstr "撤销整理 {n} 个文件"
 
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the tidying of {n} files"
-msgstr ""
+msgstr "撤销整理 {n} 个文件"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17195,7 +17194,7 @@ msgstr "无法在 {device} 上执行此操作"
 msgid ""
 "The archive in the other pane can't be changed: open a folder there to copy "
 "into"
-msgstr ""
+msgstr "无法更改另一窗格中的压缩包：请在那里打开一个文件夹作为复制目标"
 
 #: crates/glint-views/src/notices.rs
 msgid ""
@@ -17225,15 +17224,15 @@ msgstr "已恢复 {what}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Done again: {step}"
-msgstr ""
+msgstr "已重做：{step}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't redo: {step}"
-msgstr ""
+msgstr "无法重做：{step}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Nothing to redo"
-msgstr ""
+msgstr "没有可重做的操作"
 
 #: crates/glint-views/src/notices.rs
 msgid "Cut {what}"
@@ -17395,7 +17394,7 @@ msgstr "正在恢复 {what}…"
 
 #: crates/glint-views/src/notices.rs
 msgid "Doing again: {step}…"
-msgstr ""
+msgstr "正在重做：{step}…"
 
 #: crates/glint-views/src/notices.rs
 msgid "Delete “{name}” for good? It can't be restored afterwards."
@@ -17407,7 +17406,7 @@ msgstr "彻底删除 {what}？此后无法恢复。"
 
 #: crates/glint-views/src/notices.rs
 msgid "Move “{name}” to the Recycle Bin?"
-msgstr ""
+msgstr "将“{name}”移到回收站？"
 
 #: crates/glint-views/src/notices.rs
 msgid ""
@@ -17488,11 +17487,11 @@ msgstr "正在将 {what} 添加到“{archive}”"
 
 #: crates/glint-views/src/notices.rs
 msgid "Changing “{name}”"
-msgstr ""
+msgstr "正在更改“{name}”"
 
 #: crates/glint-views/src/notices.rs
 msgid "Reading “{name}”"
-msgstr ""
+msgstr "正在读取“{name}”"
 
 #: crates/glint-views/src/notices.rs
 msgid "Extracting “{name}”"
@@ -17512,11 +17511,11 @@ msgstr "正在从压缩包解压 {what}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Converting “{name}”"
-msgstr ""
+msgstr "正在转换“{name}”"
 
 #: crates/glint-views/src/notices.rs
 msgid "Converting {what}"
-msgstr ""
+msgstr "正在转换 {what}"
 
 #. files that were copied in Outlook or in a Remote Desktop window, before they are pasted.
 #: crates/glint-views/src/notices.rs
@@ -17558,7 +17557,7 @@ msgstr "无法将 {what} 添加到“{archive}”"
 
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't change “{name}”"
-msgstr ""
+msgstr "无法更改“{name}”"
 
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't extract “{name}”"

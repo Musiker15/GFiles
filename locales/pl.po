@@ -365,7 +365,7 @@ msgstr "Zainstaluj"
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/locked/new.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "Continue"
-msgstr ""
+msgstr "Kontynuuj"
 
 #: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/keys/dialog.rs
 #: crates/glint-views/src/components/copy_queue/job.rs
@@ -396,7 +396,7 @@ msgstr "Zapisz"
 #: crates/fg-views/src/settings/general.rs
 #: crates/glint-views/src/notices/undo.rs
 msgid "Convert"
-msgstr ""
+msgstr "Konwertuj"
 
 #: crates/fg-shell/src/file_actions/extract.rs
 #: crates/fg-shell/src/file_actions/new_item.rs crates/fg-views/src/aliases.rs
@@ -420,7 +420,7 @@ msgstr "Wybierz folder…"
 #: crates/fg-shell/src/file_actions/rows.rs crates/fg-views/src/toolbar/mod.rs
 #: crates/glint-views/src/notices/undo.rs
 msgid "Extract"
-msgstr ""
+msgstr "Wypakuj"
 
 #. the name a new folder is given on the disk, as File Explorer names it.
 #: crates/fg-shell/src/file_actions/mod.rs
@@ -749,31 +749,31 @@ msgstr "Najpierw foldery"
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Files first"
-msgstr ""
+msgstr "Najpierw pliki"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Files and folders together"
-msgstr ""
+msgstr "Pliki i foldery razem"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Year"
-msgstr ""
+msgstr "Rok"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Month"
-msgstr ""
+msgstr "Miesiąc"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/arrange.rs
 msgid "Day"
-msgstr ""
+msgstr "Dzień"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/properties/compatibility.rs
@@ -978,7 +978,7 @@ msgstr "Usunięto"
 #: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
 #: crates/glint-views/src/notices/undo.rs
 msgid "Sync"
-msgstr ""
+msgstr "Synchronizuj"
 
 #: crates/fg-shell/src/git/mod.rs
 #: crates/fg-views/src/properties/security/advanced.rs
@@ -998,7 +998,7 @@ msgstr "Otwórz w {app}"
 #: crates/fg-shell/src/git/switching.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "Discard"
-msgstr ""
+msgstr "Odrzuć"
 
 #: crates/fg-shell/src/kept.rs crates/fg-shell/src/notices.rs
 #: crates/glint-ui/src/about.rs crates/glint-ui/src/startup.rs
@@ -1063,7 +1063,7 @@ msgstr "Lista"
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/layout_menu.rs
 #: crates/glint-views/src/components/menus/folder.rs
 msgid "Cards"
-msgstr ""
+msgstr "Karty informacyjne"
 
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/layout_menu.rs
 #: crates/glint-kit/src/actions.rs crates/glint-model/src/wallpaper.rs
@@ -1081,7 +1081,7 @@ msgstr "Drzewo"
 #: crates/fg-shell/src/keys.rs crates/fg-views/src/layout_menu.rs
 #: crates/glint-views/src/components/menus/folder.rs
 msgid "Photos"
-msgstr ""
+msgstr "Zdjęcia"
 
 #: crates/fg-shell/src/keys.rs
 #: crates/glint-views/src/components/disk_usage/words.rs
@@ -1279,23 +1279,28 @@ msgid ""
 "Only a zip, a 7z or a tar can be changed, and none that is split or in "
 "another archive. To change something, copy it out first."
 msgstr ""
+"Zmieniać można tylko pliki zip, 7z i tar, które nie są podzielone ani "
+"umieszczone w innym archiwum. Aby coś zmienić, najpierw skopiuj to na "
+"zewnątrz."
 
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/menus/item.rs
 msgid "This archive can't be changed"
-msgstr ""
+msgstr "Tego archiwum nie można zmienić"
 
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
 msgid ""
 "In an archive you can add files, make folders, delete, and rename one item "
 "at a time. For anything else, copy it out first."
 msgstr ""
+"W archiwum można dodawać pliki, tworzyć foldery, usuwać elementy i zmieniać "
+"nazwy pojedynczo. Do wszystkiego innego najpierw skopiuj je na zewnątrz."
 
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/menus/item.rs
 #: crates/glint-views/src/components/menus/mod.rs
 msgid "Not possible inside an archive"
-msgstr ""
+msgstr "Niemożliwe wewnątrz archiwum"
 
 #. the items are on a phone, a camera or a player that is plugged in.
 #: crates/fg-shell/src/notices.rs crates/glint-ui/src/startup/toasts.rs
@@ -1506,7 +1511,7 @@ msgstr "{name}: {reason}"
 
 #: crates/fg-shell/src/rules/mod.rs crates/glint-views/src/notices.rs
 msgid "Tidied {what} by your rules"
-msgstr ""
+msgstr "Uporządkowano według Twoich reguł: {what}"
 
 #: crates/fg-shell/src/rules/words.rs
 #: crates/fg-views/src/properties/customize.rs
@@ -2219,30 +2224,31 @@ msgstr "Działanie {name} zostało zakończone z kodem wyjścia {code}"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "Only zip, 7z and tar archives can be changed"
-msgstr ""
+msgstr "Zmieniać można tylko archiwa zip, 7z i tar"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "An archive in parts can't be changed"
-msgstr ""
+msgstr "Archiwum podzielonego na części nie można zmienić"
 
 #: crates/glint-core/src/archive/add.rs
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Windows doesn't take this name."
-msgstr ""
+msgstr "System Windows nie przyjmuje tej nazwy."
 
 #: crates/glint-core/src/archive/add.rs
 msgid "“{name}” is in the archive already"
-msgstr ""
+msgstr "„{name}” już jest w archiwum"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
 "The archive has a folder where this file would go, or a file where the "
 "folder would"
 msgstr ""
+"W archiwum w miejscu tego pliku jest folder albo w miejscu folderu jest plik"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "“{name}” in the archive is only a link to a file that would go"
-msgstr ""
+msgstr "„{name}” w archiwum to tylko łącze do pliku, który zostałby usunięty"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "The archive is read-only"
@@ -2253,41 +2259,39 @@ msgid "An archive can't be added to itself"
 msgstr "Nie można dodać archiwum do samego siebie"
 
 #: crates/glint-core/src/archive/add.rs
-#, fuzzy
-#| msgid ""
-#| "The archive lists two files under one name, so adding to it would lose one"
 msgid ""
 "The archive lists two files under one name, so changing it would lose one"
 msgstr ""
-"Archiwum zawiera dwa pliki o tej samej nazwie, więc dodanie plików "
-"spowodowałoby utratę jednego z nich"
+"Archiwum zawiera dwa pliki o tej samej nazwie, więc przy zmianie jeden z "
+"nich by przepadł"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "The archive's marks file is too big, so the archive was left as it was"
 msgstr ""
+"Plik oznaczeń archiwum jest za duży, więc archiwum pozostawiono bez zmian"
 
 #: crates/glint-core/src/archive/add.rs
-#, fuzzy
-#| msgid ""
-#| "The archive's marks file isn't text Glint can read, so nothing was added"
 msgid ""
 "The archive's marks file isn't text Glint can read, so the archive was left "
 "as it was"
 msgstr ""
-"Plik oznaczeń w archiwum nie jest tekstem, który Glint może odczytać, więc "
-"nic nie dodano"
+"Plik oznaczeń archiwum nie jest tekstem, który Glint potrafi odczytać, więc "
+"archiwum pozostawiono bez zmian"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
 "The archive has more than one “{name}”, spelled in different ways. Windows "
 "can't tell them apart, so nothing was changed"
 msgstr ""
+"Archiwum zawiera kilka elementów „{name}” o różnej pisowni. System Windows "
+"ich nie rozróżnia, więc niczego nie zmieniono"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
 "There is more in this file than the archive that you see, and a change would "
 "lose it"
 msgstr ""
+"W tym pliku jest coś więcej niż widoczne archiwum, a zmiana by to usunęła"
 
 #: crates/glint-core/src/archive/add.rs
 msgid ""
@@ -2300,6 +2304,7 @@ msgstr ""
 #: crates/glint-core/src/archive/add.rs
 msgid "Another program changed the archive meanwhile, so it was left as it was"
 msgstr ""
+"W międzyczasie archiwum zmienił inny program, więc pozostawiono je bez zmian"
 
 #: crates/glint-core/src/archive/add.rs
 msgid "The new archive couldn't take the old one's place: {error}"
@@ -2315,7 +2320,7 @@ msgstr "kompresor napotkał błąd"
 
 #: crates/glint-core/src/archive/compress.rs
 msgid "That would be more than {count} files. Choose a bigger size for each."
-msgstr ""
+msgstr "Powstałoby więcej plików niż {count}. Wybierz większy rozmiar części."
 
 #: crates/glint-core/src/archive/compress.rs
 msgid "Couldn't read “{path}”: {error}"
@@ -2615,6 +2620,8 @@ msgid ""
 "This would put a readable copy on the disk, and the archive is in a folder "
 "with a password. Extract it there instead."
 msgstr ""
+"Na dysku powstałaby niezabezpieczona kopia, a archiwum jest w folderze z "
+"hasłem. Wypakuj je tam."
 
 #: crates/glint-core/src/archive/mod.rs
 msgid "It's compressed with {method}, which Glint can't read."
@@ -2698,18 +2705,24 @@ msgid ""
 "Glint can't read it: it's split into several files, and one is damaged or "
 "missing. The next would be “{part}”."
 msgstr ""
+"Glint nie może go odczytać: jest podzielone na kilka plików, a jeden z nich "
+"jest uszkodzony lub go brakuje. Następny powinien być „{part}”."
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
 "Glint can't read it: it's split into several files, and “{part}” isn't as "
 "big as those before it. It isn't complete, or belongs to another archive."
 msgstr ""
+"Glint nie może go odczytać: jest podzielone na kilka plików, a „{part}” jest "
+"mniejszy od poprzednich. Jest niekompletny lub należy do innego archiwum."
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
 "An archive in parts can't be opened inside another archive. Copy all its "
 "parts out first."
 msgstr ""
+"Archiwum podzielonego na części nie można otworzyć wewnątrz innego archiwum. "
+"Najpierw skopiuj na zewnątrz wszystkie jego części."
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
@@ -3484,6 +3497,8 @@ msgid ""
 "A copy that plays would leave its protected folder. Open the video in a "
 "player."
 msgstr ""
+"Kopia do odtwarzania znalazłaby się poza chronionym folderem. Otwórz wideo w "
+"odtwarzaczu."
 
 #: crates/glint-core/src/newmenu.rs
 msgid "Windows doesn't make this kind of file any more."
@@ -3533,7 +3548,7 @@ msgstr ""
 
 #: crates/glint-core/src/queue/run.rs
 msgid "Its copy was changed since, so both stay as they are"
-msgstr ""
+msgstr "Kopia zmieniła się od tego czasu, więc obie pozostają bez zmian"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "Every numbered name is taken too, so it wasn't copied"
@@ -3545,27 +3560,30 @@ msgstr "Wątek kopiowania zakończył się nieoczekiwanie błędem"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "The original isn't there any more, so only its copy is left"
-msgstr ""
+msgstr "Oryginału już nie ma, została tylko jego kopia"
 
 #: crates/glint-core/src/queue/run.rs
 msgid ""
 "It was changed while it was moved: the original stays, and there is a copy"
 msgstr ""
+"Plik zmienił się podczas przenoszenia: oryginał pozostaje i jest też kopia"
 
 #: crates/glint-core/src/queue/run.rs
 msgid ""
 "Windows can't tell the original from the copy that took its place, so both "
 "stay"
 msgstr ""
+"System Windows nie odróżnia oryginału od kopii, która zajęła jego miejsce, "
+"więc pozostają oba"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "Its copy isn't there any more, so the original stays"
-msgstr ""
+msgstr "Kopii już nie ma, więc oryginał pozostaje"
 
 #: crates/glint-core/src/queue/run.rs
 msgid ""
 "This folder can't be reached any more, so the originals that are left stay"
-msgstr ""
+msgstr "Ten folder jest już niedostępny, więc pozostałe oryginały zostają"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "Copied, but the original couldn't go: {error}"
@@ -3573,11 +3591,11 @@ msgstr "Skopiowano, ale nie udało się usunąć oryginału: {error}"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "It is there already: both paths lead to the same item"
-msgstr ""
+msgstr "Ten element już tam jest: obie ścieżki prowadzą do tego samego"
 
 #: crates/glint-core/src/queue/run.rs
 msgid "The copy differs from its original, so the file here wasn't replaced"
-msgstr ""
+msgstr "Kopia różni się od oryginału, więc tutejszy plik nie został zastąpiony"
 
 #: crates/glint-core/src/queue/run.rs crates/glint-core/src/shell/error.rs
 msgid ""
@@ -3607,13 +3625,15 @@ msgstr ""
 
 #: crates/glint-core/src/queue.rs
 msgid "“{path}” isn't there. Connect its drive, then continue."
-msgstr ""
+msgstr "Nie ma „{path}”. Podłącz odpowiedni dysk i kontynuuj."
 
 #: crates/glint-core/src/queue.rs
 msgid ""
 "Another drive is at “{path}” now. Connect the one the copy began on, then "
 "continue."
 msgstr ""
+"Pod ścieżką „{path}” jest teraz inny dysk. Podłącz ten, na którym rozpoczęto "
+"kopiowanie, i kontynuuj."
 
 #: crates/glint-core/src/queue.rs
 msgid "That job isn't in the queue any more"
@@ -3625,7 +3645,7 @@ msgstr "Brak pamięci"
 
 #: crates/glint-core/src/queue.rs
 msgid "The file there was changed meanwhile, so it wasn't replaced"
-msgstr ""
+msgstr "Plik tam zmienił się w międzyczasie, więc nie został zastąpiony"
 
 #: crates/glint-core/src/queue.rs
 msgid "Copied, but its marks didn't come along: {why}"
@@ -3637,7 +3657,7 @@ msgstr "Przeniesiono, ale nie udało się przenieść oznaczeń: {why}"
 
 #: crates/glint-core/src/queue.rs
 msgid "Files are being copied or packed"
-msgstr ""
+msgstr "Trwa kopiowanie lub pakowanie plików"
 
 #: crates/glint-core/src/remote/smb.rs
 msgid ""
@@ -3816,6 +3836,8 @@ msgid ""
 "The name “{name}” ends in a dot or a space. Windows can't copy, move or "
 "delete such an item: rename it first."
 msgstr ""
+"Nazwa „{name}” kończy się kropką lub spacją. System Windows nie może "
+"kopiować, przenosić ani usuwać takich elementów: najpierw zmień nazwę."
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Another app is using the clipboard. Try again."
@@ -3865,6 +3887,8 @@ msgid ""
 "Command Prompt can't start in a network folder. Map the folder to a drive "
 "letter first."
 msgstr ""
+"Wiersza polecenia nie można uruchomić w folderze sieciowym. Najpierw zmapuj "
+"folder na literę dysku."
 
 #: crates/glint-core/src/shell/error.rs
 msgid ""
@@ -3895,14 +3919,17 @@ msgid ""
 "Files are still being copied from or to this drive. Try again once they are "
 "done, or cancel the copy."
 msgstr ""
+"Trwa jeszcze kopiowanie plików z tego dysku lub na niego. Spróbuj ponownie "
+"po zakończeniu albo anuluj kopiowanie."
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Windows can't eject this drive"
-msgstr ""
+msgstr "System Windows nie może wysunąć tego dysku"
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Files on it are still open. Close them and try again."
 msgstr ""
+"Znajdujące się na nim pliki są nadal otwarte. Zamknij je i spróbuj ponownie."
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Windows didn't eject it: something on it may still be open"
@@ -4197,6 +4224,7 @@ msgstr ""
 msgid ""
 "Converting documents: Word, OpenDocument, HTML, Markdown, EPUB and others"
 msgstr ""
+"Konwertowanie dokumentów: Word, OpenDocument, HTML, Markdown, EPUB i inne"
 
 #. what Glint uses a program for, under its name in Settings → Tools.
 #: crates/glint-core/src/tools.rs
@@ -4204,6 +4232,8 @@ msgid ""
 "Servers and clouds opened like a drive: SFTP, FTP, WebDAV, Google Drive, "
 "OneDrive and Dropbox"
 msgstr ""
+"Serwery i chmury otwierane jak dysk: SFTP, FTP, WebDAV, Google Drive, "
+"OneDrive i Dropbox"
 
 #: crates/glint-core/src/verbs.rs
 msgid "Only a copy installed with the setup program or Scoop can do this."
@@ -4245,6 +4275,8 @@ msgstr "Nie można usunąć strumienia „:{name}”: {error}"
 #: crates/glint-explorer/src/explorer/change_archive.rs
 msgid "An archive can't go into itself, nor can a folder that it is in"
 msgstr ""
+"Archiwum nie można umieścić w nim samym, podobnie jak folderu, w którym się "
+"znajduje"
 
 #. the name a new text file is given on the disk, before its ".txt", as File Explorer names it.
 #: crates/glint-explorer/src/explorer/create.rs
@@ -4257,7 +4289,7 @@ msgstr "Glint nie ma okna, w którym mógłby zapytać"
 
 #: crates/glint-explorer/src/explorer/errors.rs
 msgid "Folders with something in them stay."
-msgstr ""
+msgstr "Foldery, które nie są puste, pozostają."
 
 #: crates/glint-explorer/src/explorer/errors.rs
 msgid "Glint's window has closed"
@@ -4395,7 +4427,7 @@ msgstr "{n} inne"
 
 #: crates/glint-explorer/src/explorer/shift.rs
 msgid "{name} and {others}: {reason}"
-msgstr ""
+msgstr "{name} i {others}: {reason}"
 
 #: crates/glint-explorer/src/explorer/types.rs
 #: crates/glint-model/src/sidebar.rs
@@ -4423,7 +4455,7 @@ msgstr "Galeria"
 
 #: crates/glint-explorer/src/explorer/undo.rs
 msgid "Not everything was done again."
-msgstr ""
+msgstr "Nie wszystko udało się ponowić."
 
 #: crates/glint-explorer/src/platform/dragdrop.rs
 #: crates/glint-views/src/notices.rs
@@ -4846,7 +4878,7 @@ msgstr "Komentarz"
 
 #: crates/glint-model/src/columns.rs
 msgid "Date created"
-msgstr ""
+msgstr "Data utworzenia"
 
 #: crates/glint-model/src/columns.rs
 #: crates/glint-views/src/components/preview/data/draw.rs
@@ -4856,7 +4888,7 @@ msgstr "Ścieżka"
 
 #: crates/glint-model/src/columns.rs
 msgid "Original location"
-msgstr ""
+msgstr "Oryginalna lokalizacja"
 
 #: crates/glint-model/src/columns.rs
 #: crates/glint-views/src/components/file_grid/header.rs
@@ -4866,7 +4898,7 @@ msgstr "Data usunięcia"
 
 #: crates/glint-model/src/columns.rs
 msgid "Status"
-msgstr ""
+msgstr "Stan"
 
 #: crates/glint-model/src/columns.rs
 msgid "Any folder"
@@ -5014,15 +5046,15 @@ msgstr "Folder plików"
 
 #: crates/glint-model/src/format.rs
 msgid "Now"
-msgstr ""
+msgstr "Teraz"
 
 #: crates/glint-model/src/format.rs
 msgid "{n} second ago"
-msgstr ""
+msgstr "{n} sekundę temu"
 
 #: crates/glint-model/src/format.rs
 msgid "{n} seconds ago"
-msgstr ""
+msgstr "{n} sekund temu"
 
 #. a count of one: {n} is 1
 #: crates/glint-model/src/format.rs
@@ -5113,15 +5145,15 @@ msgstr "Nieznany"
 
 #: crates/glint-model/src/groups/columns.rs
 msgid "Not synced"
-msgstr ""
+msgstr "Niezsynchronizowane"
 
 #: crates/glint-model/src/groups/columns.rs
 msgid "No tag"
-msgstr ""
+msgstr "Bez tagu"
 
 #: crates/glint-model/src/groups/columns.rs
 msgid "Not specified"
-msgstr ""
+msgstr "Nieokreślone"
 
 #: crates/glint-model/src/groups/columns.rs
 #: crates/glint-views/src/components/file_grid/tile.rs
@@ -5676,7 +5708,7 @@ msgstr "Microsoft Store automatycznie aktualizuje Glint"
 
 #: crates/glint-updater/src/rows.rs
 msgid "This version doesn't look for updates yet"
-msgstr ""
+msgstr "Ta wersja jeszcze nie szuka aktualizacji"
 
 #: crates/glint-updater/src/rows.rs
 msgid "Updates are off in a debug build"
@@ -6506,7 +6538,7 @@ msgstr "Sortuj według: {name}"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group by {name}"
-msgstr ""
+msgstr "Grupuj według: {name}"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs
@@ -6520,19 +6552,19 @@ msgstr "Sortuj malejąco"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort the other way round"
-msgstr ""
+msgstr "Sortuj w odwrotnej kolejności"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort folders first"
-msgstr ""
+msgstr "Sortuj: najpierw foldery"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort files first"
-msgstr ""
+msgstr "Sortuj: najpierw pliki"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Sort files and folders together"
-msgstr ""
+msgstr "Sortuj pliki i foldery razem"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs
@@ -6541,49 +6573,49 @@ msgstr "Grupuj według: brak (bez nagłówków na liście)"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Groups in ascending order"
-msgstr ""
+msgstr "Grupy rosnąco"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Groups in descending order"
-msgstr ""
+msgstr "Grupy malejąco"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Collapse all groups"
-msgstr ""
+msgstr "Zwiń wszystkie grupy"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Expand all groups"
-msgstr ""
+msgstr "Rozwiń wszystkie grupy"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Groups the other way round"
-msgstr ""
+msgstr "Grupy w odwrotnej kolejności"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group dates by year"
-msgstr ""
+msgstr "Grupuj daty według roku"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group dates by month"
-msgstr ""
+msgstr "Grupuj daty według miesiąca"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Group dates by day"
-msgstr ""
+msgstr "Grupuj daty według dnia"
 
 #: crates/glint-views/src/components/arrange.rs
 msgid "Switch between groups by year, month and day"
-msgstr ""
+msgstr "Przełącz grupy: według roku, miesiąca lub dnia"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/file_list/cells/values.rs
 msgid "Expand group"
-msgstr ""
+msgstr "Rozwiń grupę"
 
 #: crates/glint-views/src/components/arrange.rs
 #: crates/glint-views/src/components/file_list/cells/values.rs
 msgid "Collapse group"
-msgstr ""
+msgstr "Zwiń grupę"
 
 #: crates/glint-views/src/components/basket_drawer.rs
 msgid "{name}, folder"
@@ -6851,6 +6883,10 @@ msgid ""
 "that isn't split or in another archive. Copy (Ctrl+C), copy to the other "
 "pane or drag items to get them out."
 msgstr ""
+"Zawartości tego archiwum nie można zmienić: jest to możliwe tylko w plikach "
+"zip, 7z i tar, które nie są podzielone ani umieszczone w innym archiwum. Aby "
+"wydobyć elementy, skopiuj je (Ctrl+C), skopiuj do drugiego panelu lub "
+"przeciągnij."
 
 #: crates/glint-views/src/components/command_bar/groups.rs
 msgid "Tile size: {size} (Ctrl+wheel, Ctrl+= and Ctrl+- in the grid)"
@@ -7158,7 +7194,7 @@ msgstr "Starsze: {n}"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "{n} not compared"
-msgstr ""
+msgstr "Nieporównane: {n}"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "All match"
@@ -7262,6 +7298,8 @@ msgid ""
 "“{name}” is open in one pane only. Open it in the other one too, or this "
 "would copy to the wrong folder."
 msgstr ""
+"Folder „{name}” jest otwarty tylko w jednym panelu. Otwórz go także w "
+"drugim, bo inaczej pliki trafią do niewłaściwego folderu."
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "Copy what's missing or newer here, in subfolders too, to the other pane"
@@ -7299,11 +7337,11 @@ msgstr "Czeka na odpowiedź"
 
 #: crates/glint-views/src/components/copy_queue/job.rs
 msgid "Windows is doing it"
-msgstr ""
+msgstr "Zajmuje się tym system Windows"
 
 #: crates/glint-views/src/components/copy_queue/job.rs
 msgid "Interrupted"
-msgstr ""
+msgstr "Przerwano"
 
 #: crates/glint-views/src/components/copy_queue/job.rs
 msgid "Failed"
@@ -7494,10 +7532,12 @@ msgstr "Zadania"
 msgid ""
 "It was cut off when the app ended. What is copied already isn't copied again."
 msgstr ""
+"Kopiowanie przerwało zamknięcie aplikacji. To, co już skopiowano, nie będzie "
+"kopiowane ponownie."
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "What's copied stays, a file half-copied goes"
-msgstr ""
+msgstr "Skopiowane elementy zostają, plik skopiowany częściowo jest usuwany"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -7508,7 +7548,7 @@ msgstr "Zamień"
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Replace if newer"
-msgstr ""
+msgstr "Zastąp, jeśli nowszy"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -7522,12 +7562,14 @@ msgstr "Dla pozostałych też"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "Try again with Windows"
-msgstr ""
+msgstr "Ponów za pomocą systemu Windows"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid ""
 "Windows' own copy asks for the rights it needs, and says what is in the way"
 msgstr ""
+"Kopiowanie systemu Windows prosi o potrzebne uprawnienia i informuje, co "
+"przeszkadza"
 
 #: crates/glint-views/src/components/disk_usage/colors.rs
 msgid "New since the mark"
@@ -7904,19 +7946,19 @@ msgstr "Użycie dysku ({title}): {items}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Modified: {date}"
-msgstr ""
+msgstr "Zmodyfikowano: {date}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Dimensions: {size}"
-msgstr ""
+msgstr "Wymiary: {size}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Duration: {time}"
-msgstr ""
+msgstr "Czas trwania: {time}"
 
 #: crates/glint-views/src/components/file_grid/cards.rs
 msgid "Version: {version}"
-msgstr ""
+msgstr "Wersja: {version}"
 
 #: crates/glint-views/src/components/file_grid/empty.rs
 #: crates/glint-views/src/components/file_list/states.rs
@@ -8113,11 +8155,11 @@ msgstr "Folder do galerii"
 
 #: crates/glint-views/src/components/file_list/branch.rs
 msgid "Collapse"
-msgstr ""
+msgstr "Zwiń"
 
 #: crates/glint-views/src/components/file_list/branch.rs
 msgid "Expand"
-msgstr ""
+msgstr "Rozwiń"
 
 #: crates/glint-views/src/components/file_list/calm.rs
 msgid "No files of this kind"
@@ -8277,15 +8319,15 @@ msgstr ""
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "level {number}"
-msgstr ""
+msgstr "poziom {number}"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "Shift+click: sort by it as well"
-msgstr ""
+msgstr "Shift+kliknięcie: sortuj także według tej kolumny"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "double-click: as wide as what is in it"
-msgstr ""
+msgstr "podwójne kliknięcie: szerokość według zawartości"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "double-click: as it was"
@@ -8297,16 +8339,16 @@ msgstr "Szerokość kolumny: {name}"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "More columns…"
-msgstr ""
+msgstr "Więcej kolumn…"
 
 #: crates/glint-views/src/components/file_list/header.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Fit all columns"
-msgstr ""
+msgstr "Dopasuj wszystkie kolumny"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "Usual widths"
-msgstr ""
+msgstr "Zwykłe szerokości"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "Like other folders again"
@@ -8591,7 +8633,7 @@ msgstr ""
 
 #: crates/glint-views/src/components/file_list/states.rs
 msgid "No differences found"
-msgstr ""
+msgstr "Nie znaleziono różnic"
 
 #: crates/glint-views/src/components/file_list/states.rs
 msgid "The item matches the other pane."
@@ -8611,6 +8653,8 @@ msgid ""
 "{n} folder wasn't compared: “Subfolders too” leaves out links and the "
 "folders that searches skip."
 msgstr ""
+"Nie porównano {n} folderu: „Także podfoldery” pomija łącza i foldery "
+"pomijane przez wyszukiwanie."
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
@@ -8619,6 +8663,8 @@ msgid ""
 "{n} folders weren't compared: “Subfolders too” leaves out links and the "
 "folders that searches skip."
 msgstr ""
+"Nie porównano {n} folderów: „Także podfoldery” pomija łącza i foldery "
+"pomijane przez wyszukiwanie."
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
@@ -8626,6 +8672,8 @@ msgid ""
 "{n} folders weren't compared: “Subfolders too” leaves out links and the "
 "folders that searches skip."
 msgstr ""
+"Nie porównano {n} folderów: „Także podfoldery” pomija łącza i foldery "
+"pomijane przez wyszukiwanie."
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/components/file_list/states.rs
@@ -8633,6 +8681,8 @@ msgid ""
 "{n} folder wasn't compared, as its size isn't known here or there. “Folder "
 "sizes” measures it."
 msgstr ""
+"Nie porównano {n} folderu, bo jego rozmiar tu lub tam jest nieznany. Zmierzy "
+"go polecenie „Rozmiary folderów”."
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
@@ -8641,6 +8691,8 @@ msgid ""
 "{n} folders weren't compared, as their sizes aren't known here or there. "
 "“Folder sizes” measures them."
 msgstr ""
+"Nie porównano {n} folderów, bo ich rozmiary tu lub tam są nieznane. Zmierzy "
+"je polecenie „Rozmiary folderów”."
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
@@ -8648,6 +8700,8 @@ msgid ""
 "{n} folders weren't compared, as their sizes aren't known here or there. "
 "“Folder sizes” measures them."
 msgstr ""
+"Nie porównano {n} folderów, bo ich rozmiary tu lub tam są nieznane. Zmierzy "
+"je polecenie „Rozmiary folderów”."
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/components/file_list/states.rs
@@ -8655,6 +8709,8 @@ msgid ""
 "{n} folder wasn't compared, as its size isn't known here or there. "
 "“Subfolders too” looks inside it."
 msgstr ""
+"Nie porównano {n} folderu, bo jego rozmiar tu lub tam jest nieznany. „Także "
+"podfoldery” zagląda do środka."
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
@@ -8663,6 +8719,8 @@ msgid ""
 "{n} folders weren't compared, as their sizes aren't known here or there. "
 "“Subfolders too” looks inside them."
 msgstr ""
+"Nie porównano {n} folderów, bo ich rozmiary tu lub tam są nieznane. „Także "
+"podfoldery” zagląda do środka."
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
@@ -8670,6 +8728,8 @@ msgid ""
 "{n} folders weren't compared, as their sizes aren't known here or there. "
 "“Subfolders too” looks inside them."
 msgstr ""
+"Nie porównano {n} folderów, bo ich rozmiary tu lub tam są nieznane. „Także "
+"podfoldery” zagląda do środka."
 
 #: crates/glint-views/src/components/file_list/states.rs
 msgid "Skipped: {names}."
@@ -8766,7 +8826,7 @@ msgstr "element"
 
 #: crates/glint-views/src/components/hop/mod.rs
 msgid "button"
-msgstr ""
+msgstr "przycisk"
 
 #: crates/glint-views/src/components/hop/mod.rs
 msgid "{hint}: {name}"
@@ -8834,7 +8894,7 @@ msgstr "Gwiazdka"
 
 #: crates/glint-views/src/components/menus/folder.rs
 msgid "Open the archive to change what is in it"
-msgstr ""
+msgstr "Otwórz archiwum, aby zmienić jego zawartość"
 
 #: crates/glint-views/src/components/menus/folder.rs
 #: crates/glint-views/src/components/menus/item.rs
@@ -9254,7 +9314,7 @@ msgstr "Kopiuj do „{name}” w drugim panelu"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "What goes into an archive is copied"
-msgstr ""
+msgstr "Elementy są do archiwum kopiowane"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "Move to “{name}” in the other pane"
@@ -9274,7 +9334,7 @@ msgstr "Plik 7z"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "tar.gz file"
-msgstr ""
+msgstr "Plik tar.gz"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "tar.zst file"
@@ -9282,7 +9342,7 @@ msgstr "Plik tar.zst"
 
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "With options…"
-msgstr ""
+msgstr "Z opcjami…"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -9383,11 +9443,11 @@ msgstr "Oczyszczanie nie przeszukuje folderu systemu Windows ani Kosza"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Create shortcut here"
-msgstr ""
+msgstr "Utwórz skrót tutaj"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Create shortcuts here"
-msgstr ""
+msgstr "Utwórz skróty tutaj"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Item menu"
@@ -9399,11 +9459,11 @@ msgstr "Menu folderu"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Group menu"
-msgstr ""
+msgstr "Menu grupy"
 
 #: crates/glint-views/src/components/menus/opening.rs
 msgid "Drop menu"
-msgstr ""
+msgstr "Menu upuszczania"
 
 #: crates/glint-views/src/components/menus/opening.rs
 #: crates/glint-views/src/components/menus/windows.rs
@@ -9548,7 +9608,7 @@ msgstr "Usuń zaznaczenie na stałe"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as details"
-msgstr ""
+msgstr "Pokaż szczegółowo"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as a list"
@@ -9556,15 +9616,15 @@ msgstr "Pokaż jako listę"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as cards"
-msgstr ""
+msgstr "Pokaż jako karty informacyjne"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as photos, side by side"
-msgstr ""
+msgstr "Pokaż jako zdjęcia, obok siebie"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as a tree"
-msgstr ""
+msgstr "Pokaż jako drzewo"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Show as a grid, with thumbnails"
@@ -9576,7 +9636,7 @@ msgstr "Pokaż w kolumnach"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Choose columns…"
-msgstr ""
+msgstr "Wybierz kolumny…"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Zoom in: larger tiles"
@@ -9871,7 +9931,7 @@ msgstr "Wszystkie pliki — {scope} i podfoldery"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "“{text}”"
-msgstr ""
+msgstr "„{text}”"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Results for {query} in {scope}"
@@ -10149,15 +10209,15 @@ msgstr "Rozszerzenie"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As the extension for it shows it"
-msgstr ""
+msgstr "Tak, jak pokazuje go rozszerzenie dla tego typu"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "Built in"
-msgstr ""
+msgstr "Wbudowany"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As it is shown without the extension"
-msgstr ""
+msgstr "Tak, jak jest pokazywany bez rozszerzenia"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "Rendered"
@@ -10716,11 +10776,11 @@ msgstr "Otwórz w przeglądarce"
 
 #: crates/glint-views/src/components/preview/markdown/trail.rs
 msgid "{address}… and {count} more characters"
-msgstr ""
+msgstr "{address}… i jeszcze znaków: {count}"
 
 #: crates/glint-views/src/components/preview/markdown/trail.rs
 msgid "Open this address?"
-msgstr ""
+msgstr "Otworzyć ten adres?"
 
 #. {name} is the document with the link that was followed.
 #: crates/glint-views/src/components/preview/markdown/trail.rs
@@ -11726,7 +11786,7 @@ msgstr "Kolor wiodący"
 
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "The color of the logo, or the color chosen in Windows"
-msgstr ""
+msgstr "Kolor logo lub kolor wybrany w systemie Windows"
 
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Glint's pink, or the color chosen in Windows"
@@ -12242,6 +12302,10 @@ msgid ""
 "administrator, cloud files, links and encrypted files are left to Windows. "
 "Off, Windows does all of it"
 msgstr ""
+"Glint sam kopiuje pliki, po kilka naraz, jeśli dyski na to pozwalają, i "
+"pokazuje własny panel, gdy trwa to dłużej. Foldery wymagające "
+"administratora, pliki w chmurze, łącza i pliki zaszyfrowane pozostawia "
+"systemowi Windows. Po wyłączeniu wszystkim zajmuje się Windows"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -12255,6 +12319,10 @@ msgid ""
 "you send there is checked as below. Paste with the copy queue is in the "
 "folder's menu either way"
 msgstr ""
+"Wszystko, co wklejasz, upuszczasz lub kopiujesz do drugiego panelu, "
+"przechodzi przez kolejkę kopiowania, także drobne kopie, i pozostaje na jej "
+"liście, aż ją wyczyścisz. Poniższa weryfikacja dotyczy tylko tego, co tam "
+"trafi. „Wklej przez kolejkę kopiowania” i tak jest w menu folderu"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -12277,22 +12345,24 @@ msgstr "Kopiowanie i przenoszenie"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid "No limit"
-msgstr ""
+msgstr "Bez limitu"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid "{n} MB/s"
-msgstr ""
+msgstr "{n} MB/s"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Speed limit"
-msgstr ""
+msgstr "Limit szybkości"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid ""
 "For when a copy slows down your network or your other programs. What Windows "
 "copies isn't limited"
 msgstr ""
+"Na wypadek, gdy kopiowanie spowalnia sieć lub inne programy. Tego, co "
+"kopiuje Windows, limit nie obejmuje"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid "Deleting permanently (Shift+Del) always asks"
@@ -12753,16 +12823,18 @@ msgstr "Wyłącz"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Turn both on"
-msgstr ""
+msgstr "Włącz oba"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Win+E only works while Glint is running"
-msgstr ""
+msgstr "Win+E działa tylko wtedy, gdy Glint jest uruchomiony"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
 "Keep running in the tray and Start with Windows make it work at any time"
 msgstr ""
+"Dzięki opcjom „Działaj w zasobniku systemowym” i „Uruchamiaj z systemem "
+"Windows” działa zawsze"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Couldn't change File Explorer's settings"
@@ -12786,6 +12858,8 @@ msgid ""
 "Folders and Win+E open here, and Glint waits in the tray from when you sign "
 "in"
 msgstr ""
+"Foldery i Win+E otwierają się tutaj, a Glint czeka w zasobniku systemowym od "
+"chwili zalogowania"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
@@ -15435,7 +15509,7 @@ msgstr "Znaleziono"
 #: crates/glint-views/src/dialogs/cleanup/dialog/lines.rs
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "{size} to free"
-msgstr ""
+msgstr "Do zwolnienia: {size}"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/lines.rs
 msgid "{n} chosen"
@@ -15491,7 +15565,7 @@ msgstr "Obliczanie rozmiarów…"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/notices.rs
 msgid "Comparing contents…"
-msgstr ""
+msgstr "Porównywanie zawartości…"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/notices.rs
 msgid "Finishing…"
@@ -15539,23 +15613,29 @@ msgstr "Nie udało się sprawdzić, co trafiło do Kosza"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "One of the identical files always stays."
-msgstr ""
+msgstr "Jeden z identycznych plików zawsze pozostaje."
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "{n} file stays: one of its group has changed since the search."
 msgstr ""
+"{n} plik pozostaje: jeden z plików jego grupy zmienił się od czasu "
+"wyszukiwania."
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "{n} files stay: one of their group has changed since the search."
 msgstr ""
+"{n} plików pozostaje: jeden z plików ich grupy zmienił się od czasu "
+"wyszukiwania."
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "{n} files stay: one of their group has changed since the search."
 msgstr ""
+"{n} pliki pozostają: jeden z plików ich grupy zmienił się od czasu "
+"wyszukiwania."
 
 #: crates/glint-views/src/dialogs/cleanup/dialog.rs
 msgid "Clean up can only look in a folder on a disk"
@@ -15579,7 +15659,7 @@ msgstr "Oczyść {folder}"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "GFiles doesn't compare files in folders with a password or on a server."
-msgstr ""
+msgstr "GFiles nie porównuje plików w folderach z hasłem ani na serwerach."
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Developer junk"
@@ -15599,7 +15679,7 @@ msgstr "Duże pliki"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Duplicate files"
-msgstr ""
+msgstr "Duplikaty plików"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
@@ -15639,6 +15719,9 @@ msgid ""
 "Hidden folders, programs' own folders and files that are only online are "
 "left out."
 msgstr ""
+"Pliki o tej samej zawartości, niezależnie od nazw. Po jednym z każdych "
+"zawsze pozostaje. Ukryte foldery, foldery programów i pliki dostępne tylko "
+"online są pomijane."
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
@@ -15668,7 +15751,7 @@ msgstr "Ostatnia zmiana"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Keep:"
-msgstr ""
+msgstr "Zachowaj:"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "{size} left behind"
@@ -15680,7 +15763,7 @@ msgstr "{size} w dużych plikach"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "{size} in duplicates"
-msgstr ""
+msgstr "{size} w duplikatach"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "No developer junk here"
@@ -15700,7 +15783,7 @@ msgstr "Brak plików o rozmiarze {size} lub większym"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "No duplicate files here"
-msgstr ""
+msgstr "Nie ma tu duplikatów plików"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Select untouched for 30 days"
@@ -15716,15 +15799,15 @@ msgstr "Zaznacz niezmieniane przez rok"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Oldest"
-msgstr ""
+msgstr "Najstarszy"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Newest"
-msgstr ""
+msgstr "Najnowszy"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Shortest path"
-msgstr ""
+msgstr "Najkrótsza ścieżka"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose everything listed"
@@ -15748,15 +15831,16 @@ msgstr "Tylko pliki niezmieniane przez rok"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose all of each group but the oldest file"
-msgstr ""
+msgstr "Wybierz w każdej grupie wszystkie pliki oprócz najstarszego"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose all of each group but the newest file"
-msgstr ""
+msgstr "Wybierz w każdej grupie wszystkie pliki oprócz najnowszego"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "Choose all of each group but the file with the shortest path"
 msgstr ""
+"Wybierz w każdej grupie wszystkie pliki oprócz tego z najkrótszą ścieżką"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid "the index"
@@ -16230,15 +16314,15 @@ msgstr "Powtórz hasło"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "The names of the files are hidden too."
-msgstr ""
+msgstr "Nazwy plików też są ukryte."
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "The names of the files can still be read."
-msgstr ""
+msgstr "Nazwy plików nadal można odczytać."
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Password (optional)"
-msgstr ""
+msgstr "Hasło (opcjonalnie)"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "The two aren't the same."
@@ -16249,6 +16333,8 @@ msgid ""
 "Other programs can't open a zip whose password has letters like ä or é. "
 "Leave them out, or choose 7z."
 msgstr ""
+"Inne programy nie otworzą pliku zip, którego hasło zawiera litery takie jak "
+"ä lub é. Pomiń je albo wybierz 7z."
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid ""
@@ -16260,29 +16346,31 @@ msgstr ""
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Split into parts"
-msgstr ""
+msgstr "Podziel na części"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "One file"
-msgstr ""
+msgstr "Jeden plik"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Own size"
-msgstr ""
+msgstr "Własny rozmiar"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Size of a part in MB"
-msgstr ""
+msgstr "Rozmiar części w MB"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Type a whole number of MB."
-msgstr ""
+msgstr "Wpisz całkowitą liczbę MB."
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid ""
 "All parts are needed to open the archive. GFiles and 7-Zip open it from the "
 "first one, File Explorer doesn't."
 msgstr ""
+"Do otwarcia archiwum potrzebne są wszystkie części. GFiles i 7-Zip otwierają "
+"je od pierwszej, Eksplorator plików nie."
 
 #: crates/glint-views/src/dialogs/compress.rs
 #: crates/glint-views/src/dialogs/marks_export.rs
@@ -16291,23 +16379,23 @@ msgstr "Format"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Packed"
-msgstr ""
+msgstr "Kompresja"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Fast"
-msgstr ""
+msgstr "Szybka"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Normal"
-msgstr ""
+msgstr "Normalna"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress with options"
-msgstr ""
+msgstr "Kompresuj z opcjami"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "A tar can't have a password. The one you typed is left out."
-msgstr ""
+msgstr "Archiwum tar nie może mieć hasła. Wpisane hasło zostanie pominięte."
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress"
@@ -16315,11 +16403,11 @@ msgstr "Spakuj"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress “{name}”"
-msgstr ""
+msgstr "Kompresuj „{name}”"
 
 #: crates/glint-views/src/dialogs/compress.rs
 msgid "Compress {what}"
-msgstr ""
+msgstr "Kompresuj: {what}"
 
 #: crates/glint-views/src/dialogs/history/chrome.rs
 #: crates/glint-views/src/dialogs/history.rs
@@ -16497,32 +16585,39 @@ msgid ""
 "Delete “{name}” from “{archive}”? An archive has no Recycle Bin, so this "
 "can't be undone."
 msgstr ""
+"Usunąć „{name}” z „{archive}”? Archiwum nie ma Kosza, więc nie można tego "
+"cofnąć."
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid ""
 "Delete {what} from “{archive}”? An archive has no Recycle Bin, so this can't "
 "be undone."
 msgstr ""
+"Usunąć z „{archive}”: {what}? Archiwum nie ma Kosza, więc nie można tego "
+"cofnąć."
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Delete from the archive"
-msgstr ""
+msgstr "Usuń z archiwum"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Delete permanently"
-msgstr ""
+msgstr "Usuń trwale"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid ""
 "“{name}” is in “{archive}” already. If you replace it, the one there is gone "
 "for good."
 msgstr ""
+"„{name}” już jest w „{archive}”. Jeśli go zastąpisz, obecny przepadnie na "
+"dobre."
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid ""
 "{names} are in “{archive}” already. If you replace them, the ones there are "
 "gone for good."
 msgstr ""
+"W „{archive}” już są: {names}. Jeśli je zastąpisz, obecne przepadną na dobre."
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/notices.rs
@@ -16536,7 +16631,7 @@ msgstr "Zamień je"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Copy into the archive"
-msgstr ""
+msgstr "Kopiuj do archiwum"
 
 #: crates/glint-views/src/dialogs/marks_export.rs
 msgid "Export marks"
@@ -17695,18 +17790,18 @@ msgstr "Cofnięto utworzenie folderu „{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the creation of {n} folder"
-msgstr ""
+msgstr "Cofnięto utworzenie {n} folderu"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the creation of {n} folders"
-msgstr ""
+msgstr "Cofnięto utworzenie {n} folderów"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Undid the creation of {n} folders"
-msgstr ""
+msgstr "Cofnięto utworzenie {n} folderów"
 
 #. said once Undo (Ctrl+Z) has taken back what was done. {n} is a count of items or files, {name} a file's or folder's name.
 #: crates/glint-views/src/notices/undo.rs
@@ -17731,18 +17826,18 @@ msgstr "Cofnięto spakowanie do „{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the conversion of {n} file"
-msgstr ""
+msgstr "Cofnięto konwersję {n} pliku"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the conversion of {n} files"
-msgstr ""
+msgstr "Cofnięto konwersję {n} plików"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Undid the conversion of {n} files"
-msgstr ""
+msgstr "Cofnięto konwersję {n} plików"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17779,18 +17874,18 @@ msgstr "Cofnięto zmianę nazw {n} elementów"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the tidying of {n} file"
-msgstr ""
+msgstr "Cofnięto uporządkowanie {n} pliku"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the tidying of {n} files"
-msgstr ""
+msgstr "Cofnięto uporządkowanie {n} plików"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Undid the tidying of {n} files"
-msgstr ""
+msgstr "Cofnięto uporządkowanie {n} plików"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -17972,18 +18067,18 @@ msgstr "Nie udało się cofnąć utworzenia folderu „{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the creation of {n} folder"
-msgstr ""
+msgstr "Nie udało się cofnąć utworzenia {n} folderu"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the creation of {n} folders"
-msgstr ""
+msgstr "Nie udało się cofnąć utworzenia {n} folderów"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Couldn't undo the creation of {n} folders"
-msgstr ""
+msgstr "Nie udało się cofnąć utworzenia {n} folderów"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the new file “{name}”"
@@ -18004,18 +18099,18 @@ msgstr "Nie udało się cofnąć spakowania do „{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the conversion of {n} file"
-msgstr ""
+msgstr "Nie udało się cofnąć konwersji {n} pliku"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the conversion of {n} files"
-msgstr ""
+msgstr "Nie udało się cofnąć konwersji {n} plików"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Couldn't undo the conversion of {n} files"
-msgstr ""
+msgstr "Nie udało się cofnąć konwersji {n} plików"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -18052,18 +18147,18 @@ msgstr "Nie udało się cofnąć zmiany nazw {n} elementów"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the tidying of {n} file"
-msgstr ""
+msgstr "Nie udało się cofnąć uporządkowania {n} pliku"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the tidying of {n} files"
-msgstr ""
+msgstr "Nie udało się cofnąć uporządkowania {n} plików"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Couldn't undo the tidying of {n} files"
-msgstr ""
+msgstr "Nie udało się cofnąć uporządkowania {n} plików"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -18151,15 +18246,15 @@ msgstr "Nie udało się cofnąć importu etykiet"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "New folders"
-msgstr ""
+msgstr "Nowe foldery"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "New file"
-msgstr ""
+msgstr "Nowy plik"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "{step} ({what})"
-msgstr ""
+msgstr "{step} ({what})"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -18256,18 +18351,18 @@ msgstr "Cofanie utworzenia folderu „{name}”…"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the creation of {n} folder…"
-msgstr ""
+msgstr "Cofanie utworzenia {n} folderu…"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the creation of {n} folders…"
-msgstr ""
+msgstr "Cofanie utworzenia {n} folderów…"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Undoing the creation of {n} folders…"
-msgstr ""
+msgstr "Cofanie utworzenia {n} folderów…"
 
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the new file “{name}”…"
@@ -18288,18 +18383,18 @@ msgstr "Cofanie kompresji do „{name}”…"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the conversion of {n} file…"
-msgstr ""
+msgstr "Cofanie konwersji {n} pliku…"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the conversion of {n} files…"
-msgstr ""
+msgstr "Cofanie konwersji {n} plików…"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Undoing the conversion of {n} files…"
-msgstr ""
+msgstr "Cofanie konwersji {n} plików…"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -18336,18 +18431,18 @@ msgstr "Cofanie zmiany nazw {n} elementów…"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the tidying of {n} file…"
-msgstr ""
+msgstr "Cofanie uporządkowania {n} pliku…"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the tidying of {n} files…"
-msgstr ""
+msgstr "Cofanie uporządkowania {n} plików…"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Undoing the tidying of {n} files…"
-msgstr ""
+msgstr "Cofanie uporządkowania {n} plików…"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -18531,18 +18626,18 @@ msgstr "Cofnij utworzenie folderu „{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the creation of {n} folder"
-msgstr ""
+msgstr "Cofnij utworzenie {n} folderu"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the creation of {n} folders"
-msgstr ""
+msgstr "Cofnij utworzenie {n} folderów"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Undo the creation of {n} folders"
-msgstr ""
+msgstr "Cofnij utworzenie {n} folderów"
 
 #. a command that takes back what was done (Ctrl+Z). {n} is a count of items or files, {name} a file's or folder's name.
 #: crates/glint-views/src/notices/undo.rs
@@ -18567,18 +18662,18 @@ msgstr "Cofnij kompresję do „{name}”"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the conversion of {n} file"
-msgstr ""
+msgstr "Cofnij konwersję {n} pliku"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the conversion of {n} files"
-msgstr ""
+msgstr "Cofnij konwersję {n} plików"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Undo the conversion of {n} files"
-msgstr ""
+msgstr "Cofnij konwersję {n} plików"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -18615,18 +18710,18 @@ msgstr "Cofnij zmianę nazw {n} elementów"
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the tidying of {n} file"
-msgstr ""
+msgstr "Cofnij uporządkowanie {n} pliku"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the tidying of {n} files"
-msgstr ""
+msgstr "Cofnij uporządkowanie {n} plików"
 
 #. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
 msgctxt "few"
 msgid "Undo the tidying of {n} files"
-msgstr ""
+msgstr "Cofnij uporządkowanie {n} plików"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -18737,6 +18832,8 @@ msgid ""
 "The archive in the other pane can't be changed: open a folder there to copy "
 "into"
 msgstr ""
+"Archiwum w drugim panelu nie można zmienić: otwórz tam folder, do którego "
+"chcesz kopiować"
 
 #: crates/glint-views/src/notices.rs
 msgid ""
@@ -18768,15 +18865,15 @@ msgstr "Przywrócono {what}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Done again: {step}"
-msgstr ""
+msgstr "Ponowiono: {step}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't redo: {step}"
-msgstr ""
+msgstr "Nie udało się ponowić: {step}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Nothing to redo"
-msgstr ""
+msgstr "Nie ma czego ponowić"
 
 #: crates/glint-views/src/notices.rs
 msgid "Cut {what}"
@@ -18956,7 +19053,7 @@ msgstr "Przywracanie: {what}…"
 
 #: crates/glint-views/src/notices.rs
 msgid "Doing again: {step}…"
-msgstr ""
+msgstr "Ponawianie: {step}…"
 
 #: crates/glint-views/src/notices.rs
 msgid "Delete “{name}” for good? It can't be restored afterwards."
@@ -18968,7 +19065,7 @@ msgstr "Usunąć trwale {what}? Nie będzie można ich później przywrócić."
 
 #: crates/glint-views/src/notices.rs
 msgid "Move “{name}” to the Recycle Bin?"
-msgstr ""
+msgstr "Przenieść „{name}” do Kosza?"
 
 #: crates/glint-views/src/notices.rs
 msgid ""
@@ -19060,11 +19157,11 @@ msgstr "Dodawanie do „{archive}”: {what}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Changing “{name}”"
-msgstr ""
+msgstr "Zmienianie „{name}”"
 
 #: crates/glint-views/src/notices.rs
 msgid "Reading “{name}”"
-msgstr ""
+msgstr "Odczytywanie „{name}”"
 
 #: crates/glint-views/src/notices.rs
 msgid "Extracting “{name}”"
@@ -19084,11 +19181,11 @@ msgstr "Wypakowywanie z archiwum: {what}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Converting “{name}”"
-msgstr ""
+msgstr "Konwertowanie „{name}”"
 
 #: crates/glint-views/src/notices.rs
 msgid "Converting {what}"
-msgstr ""
+msgstr "Konwertowanie: {what}"
 
 #. files that were copied in Outlook or in a Remote Desktop window, before they are pasted.
 #: crates/glint-views/src/notices.rs
@@ -19130,7 +19227,7 @@ msgstr "Nie udało się dodać do „{archive}”: {what}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't change “{name}”"
-msgstr ""
+msgstr "Nie udało się zmienić „{name}”"
 
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't extract “{name}”"
