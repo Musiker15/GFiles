@@ -73,6 +73,9 @@ pub enum Error {
     /// The sheet has more fields than a CSV file may hold, counted as its lines are written.
     #[error("{}", said(english!("This sheet has too many fields, so it can't be saved as a CSV file."), &[]))]
     TooManyFields,
+    /// The process that reads databases wasn't started, ended on it or couldn't read it.
+    #[error(transparent)]
+    Database(#[from] crate::doctext::WorkerError),
     /// The `.xlsx` reader failed.
     #[error("{}", unreadable(.0))]
     Xlsx(XlsxError),
@@ -133,6 +136,10 @@ pub struct SheetPreview {
     pub sheets: Vec<String>,
     /// The index in `sheets` of the sheet shown.
     pub sheet: usize,
+    /// How many rows each of them has, if they are tables of a database. None for one that would take too long to count.
+    pub counts: Vec<Option<u64>>,
+    /// A program has the database open, and may have written to it what isn't seen here yet.
+    pub is_used: bool,
 }
 
 /// A spreadsheet's sheet (the first one not hidden, unless `sheet` says which), as a table.
@@ -817,6 +824,8 @@ fn workbook_preview(path: &Path, ext: &str, sheet: Option<usize>) -> Result<Shee
         table: grid.table(book.format(), (rows, columns)),
         sheets,
         sheet: at,
+        counts: Vec::new(),
+        is_used: false,
     })
 }
 

@@ -333,8 +333,30 @@ fn uri_of(path: &Path) -> String {
     uri
 }
 
+/// Databases for tests.
+#[cfg(any(test, feature = "test-support"))]
+pub mod testing {
+    use super::{ControlFlow, Database, Duration, Path};
+
+    /// A database at `path` that is open to be written to, with what each of `sql` makes in it.
+    ///
+    /// # Panics
+    ///
+    /// When `SQLite` can't do it.
+    pub fn make(path: &Path, sql: &[&str]) -> Database {
+        // `SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE`
+        let database = Database::open_as(path.to_str().expect("a path in Unicode"), 0x02 | 0x04).expect("a database");
+        for sql in sql {
+            let done = database.read(sql, Duration::from_secs(30), |_| ControlFlow::Continue(()));
+            done.expect(sql);
+        }
+        database
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::testing::make as made;
     use super::*;
     use std::path::PathBuf;
 
@@ -356,16 +378,6 @@ mod tests {
     }
 
     const LONG: Duration = Duration::from_secs(30);
-
-    /// A database at `path` that can be written to, with what `sql` makes in it.
-    fn made(path: &Path, sql: &[&str]) -> Database {
-        // `SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE`
-        let database = Database::open_as(path.to_str().expect("a path in Unicode"), 0x02 | 0x04).expect("a database");
-        for sql in sql {
-            database.read(sql, LONG, |_| ControlFlow::Continue(())).expect(sql);
-        }
-        database
-    }
 
     fn rows(database: &Database, sql: &str) -> Vec<Vec<Value>> {
         let mut rows = Vec::new();

@@ -154,6 +154,16 @@ impl Line {
         self.gap = if self.gap < Gap::Break { Gap::Break } else { Gap::Breaks };
     }
 
+    /// Has what comes next on another line, if it isn't yet.
+    pub(super) fn push_end(&mut self) {
+        self.gap = self.gap.max(Gap::Break);
+    }
+
+    /// How long it is by now, in bytes.
+    pub(super) fn len(&self) -> usize {
+        self.text.len()
+    }
+
     /// Adds what is Markdown already, on a line of its own.
     pub(super) fn push_line(&mut self, markdown: &str) {
         if !markdown.is_empty() {
@@ -311,6 +321,12 @@ pub(super) enum Block {
     Item(usize, Marker, String),
     /// The cells of a table's rows. The first one has the names of its columns.
     Table(Vec<Vec<String>>),
+    /// What someone else wrote.
+    Quote(Vec<Block>),
+    /// Text that keeps its lines and spaces, in a language if that is known. It isn't Markdown.
+    Code(String, String),
+    /// Markdown as someone wrote it.
+    Written(String),
     /// A line across.
     Rule,
 }
@@ -338,7 +354,13 @@ impl Block {
                 let rows: Vec<_> = rows.iter().map(|row| row.join("\u{2003}")).collect();
                 rows.join("<br>")
             }
-            Block::Rule => String::new(),
+            Block::Quote(blocks) => one_line(blocks),
+            Block::Code(_, text) => {
+                let mut line = Line::default();
+                line.push(&text, Look::PLAIN);
+                line.finish()
+            }
+            Block::Written(_) | Block::Rule => String::new(),
         }
     }
 }
@@ -412,6 +434,35 @@ fn paragraph(text: &str) -> Cow<'_, str> {
     }
 }
 
+/// What goes before and after `text` for it to be taken as it is.
+fn fence_for(text: &str) -> String {
+    let longest = text.split(|c| c != '`').map(str::len).max().unwrap_or_default();
+    "`".repeat((longest + 1).max(3))
+}
+
+/// `text`, which is Markdown, with an end to the code in it that has none: what comes after it isn't code too.
+fn closed(text: &str) -> Cow<'_, str> {
+    let mut open: Option<&str> = None;
+    for line in text.lines() {
+        let line = line.trim();
+        let sign = if line.starts_with("```") { '`' } else { '~' };
+        let length = line.len() - line.trim_start_matches(sign).len();
+        if length < 3 {
+            continue;
+        }
+        let (fence, rest) = line.split_at(length);
+        match open {
+            Some(before) if fence.starts_with(before) && rest.is_empty() => open = None,
+            None if sign == '~' || !rest.contains('`') => open = Some(fence),
+            _ => {}
+        }
+    }
+    match open {
+        Some(fence) => format!("{text}\n{fence}").into(),
+        None => text.into(),
+    }
+}
+
 /// A row of a table with `cells`.
 fn table_row<'a>(cells: impl Iterator<Item = &'a str>) -> String {
     let mut row = "|".to_owned();
@@ -480,11 +531,32 @@ impl Markdown {
                 self.add("\n\n", &paragraph(&text));
             }
             Block::Table(rows) => self.push_table(&rows),
+            Block::Quote(blocks) => self.push_quote(blocks),
+            Block::Code(language, text) if !text.trim().is_empty() => {
+                let fence = fence_for(&text);
+                let text = text.trim_matches('\n');
+                self.add("\n\n", &format!("{fence}{language}\n{text}\n{fence}"));
+            }
+            Block::Written(text) if !text.trim().is_empty() => {
+                self.add("\n\n", &closed(text.trim_matches('\n')));
+            }
             Block::Rule if !self.text.is_empty() => {
                 self.add("\n\n", "---");
             }
             _ => {}
         }
+    }
+
+    fn push_quote(&mut self, blocks: Vec<Block>) {
+        let mut inner = Self::new(self.most.saturating_sub(self.text.len()));
+        for block in blocks {
+            inner.push(block);
+        }
+        if !inner.text.is_empty() {
+            let lines: Vec<_> = inner.text.lines().map(|line| format!("> {line}")).collect();
+            self.add("\n\n", &lines.join("\n"));
+        }
+        self.more |= inner.more;
     }
 
     /// Adds the text of the note `number`. There is as much room for all the notes as for the rest, since the signs
@@ -504,6 +576,7 @@ impl Markdown {
         Reading {
             text: self.text,
             more: self.more,
+            ..Reading::default()
         }
     }
 

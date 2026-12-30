@@ -2,12 +2,17 @@
 //! on its standard input (a line of JSON: a document's path, and the language to say why it can't be read in) and
 //! answers each with a line of JSON.
 
+use super::database::{self, Opened};
+use super::formats::MAX_PART;
 use super::pdf::Pdf;
-use super::reading::{self, Reading};
+use super::reading::{self, Attachment, Reading};
 use super::search::current;
 use super::{Error, Lines, MAX_FILE, read};
+use crate::archive::extract::{Extraction, check_space, inside, new_folder};
 use crate::host::async_runtime::spawn_blocking;
 use crate::said;
+use crate::sheet::SheetPreview;
+use crate::xray::{DownloadMark, INTERNET};
 use glint_model::english;
 use glint_model::i18n::{self, Language, speaking};
 use glint_model::page_text::PageText;
@@ -48,6 +53,15 @@ struct Ask {
     /// Asks for the document as Markdown, in place of its lines.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     as_markdown: bool,
+    /// Asks for this part of the document, a file in a mail or a picture in a notebook, to be written into the file at
+    /// `into`, which is there and is empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    part: Option<(String, PathBuf)>,
+    /// Asks for the tables of a database, and for the rows of the one that `table` says, or of its first one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    is_database: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    table: Option<usize>,
     /// What opens that PDF if it is locked, encrypted for the person's own programs (`Secret::to_hand_over`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     password: Option<Vec<u8>>,
@@ -64,6 +78,9 @@ impl Ask {
             path_wide: Some(path.as_os_str().encode_wide().collect()),
             page: None,
             as_markdown: false,
+            part: None,
+            is_database: false,
+            table: None,
             password: None,
             language: i18n::current().code().to_string(),
         }
@@ -87,6 +104,8 @@ struct Answer {
     page: PageText,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     reading: Option<Reading>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    database: Option<Opened>,
     #[serde(default)]
     error: Option<String>,
 }
@@ -131,6 +150,19 @@ fn answer(line: &str, open: &mut Option<(PathBuf, Pdf)>) -> Answer {
         .map_err(|e| e.to_string())
         .and_then(|ask| {
             let language = Language::from_code(&ask.language).unwrap_or(Language::En);
+            if let Some((part, into)) = &ask.part {
+                return write_part(&ask.path(), part, into)
+                    .map(|()| Answer::default())
+                    .map_err(|error| speaking(language, || error.to_string()));
+            }
+            if ask.is_database {
+                return database::read(&ask.path(), ask.table)
+                    .map(|database| Answer {
+                        database: Some(database),
+                        ..Answer::default()
+                    })
+                    .map_err(|error| error.to_string());
+            }
             let answer = match ask.page {
                 // Some words of it are Glint's own.
                 None if ask.as_markdown => speaking(language, || reading::read(&ask.path())).map(|reading| Answer {
@@ -228,6 +260,106 @@ pub async fn read_markdown(path: PathBuf, goes_on: impl Fn() -> bool + Send + 's
         Ok(reader.answer(goes_on)?.reading.unwrap_or_default())
     });
     reading.await?
+}
+
+/// Reads the first rows of the table `at` of the database at `path`, or of its first one, and what other tables there are.
+/// A worker process reads it, so a hostile database doesn't put the app at risk. `goes_on` is asked all the while, and the
+/// reading ends when it says no.
+///
+/// # Errors
+///
+/// When a worker can't be started, can't read it, ended on it, took too long or was told to stop.
+pub async fn read_database(
+    path: PathBuf,
+    at: Option<usize>,
+    goes_on: impl Fn() -> bool + Send + 'static,
+) -> Result<SheetPreview, WorkerError> {
+    let reading = spawn_blocking(move || {
+        let mut reader = Reader::start().map_err(WorkerError::Start)?;
+        reader.ask(&Ask {
+            is_database: true,
+            table: at,
+            ..Ask::new(&path)
+        })?;
+        let database = reader.answer(goes_on)?.database;
+        Ok(database.ok_or(WorkerError::Ended)?.into_preview())
+    });
+    reading.await.map_err(|_| WorkerError::Ended)?
+}
+
+/// Writes the `part` of the document at `path` into the file at `into`, which is there and is empty: it was marked as one
+/// from the internet before, and that goes when a file is made anew.
+///
+/// # Errors
+///
+/// When the document can't be read or has no such part, or the file can't be written.
+fn write_part(path: &Path, part: &str, into: &Path) -> Result<(), Error> {
+    let bytes = reading::part(path, part)?;
+    std::fs::OpenOptions::new().write(true).open(into)?.write_all(&bytes)?;
+    Ok(())
+}
+
+/// Has a worker write the `part` of the document at `path` into the file at `into`.
+///
+/// # Errors
+///
+/// When a worker can't be started or can't do it.
+fn have_written(path: &Path, part: &str, into: &Path, goes_on: impl Fn() -> bool) -> Result<(), Error> {
+    let mut reader = Reader::start().map_err(WorkerError::Start)?;
+    reader.ask(&Ask {
+        part: Some((part.to_owned(), into.to_path_buf())),
+        ..Ask::new(path)
+    })?;
+    reader.answer(goes_on)?;
+    Ok(())
+}
+
+/// The picture that is `part` of the document at `path`, as it is in a file of its own.
+///
+/// # Errors
+///
+/// When the document can't be read, or has no such part or one that is too big.
+pub fn picture(path: &Path, part: &str) -> Result<Vec<u8>, Error> {
+    if !reading::is_taken_apart(path) {
+        return reading::picture(path, part);
+    }
+    let folder = new_folder(Extraction::Open)?;
+    let file = folder.join("picture");
+    let read = std::fs::File::create(&file)
+        .map_err(Error::from)
+        .and_then(|_| have_written(path, part, &file, || true))
+        .and_then(|()| {
+            if std::fs::metadata(&file)?.len() > MAX_PART {
+                return Err(Error::TooBig);
+            }
+            Ok(std::fs::read(&file)?)
+        });
+    let _ = std::fs::remove_dir_all(&folder);
+    read
+}
+
+/// A temporary copy of `attachment`, a file in the mail at `path`, to open or to drag somewhere. It is read-only, since
+/// changes to it can't go back, and marked as one from the internet, so that Windows asks before it runs. It goes when the
+/// app closes.
+///
+/// # Errors
+///
+/// When the mail can't be read or doesn't have it any more, or the copy can't be made.
+pub async fn save_attachment(path: PathBuf, attachment: Attachment) -> Result<PathBuf, Error> {
+    let saving = spawn_blocking(move || {
+        let folder = new_folder(Extraction::Open)?;
+        check_space(&folder, attachment.size)?;
+        let file = inside(&folder, &[&attachment.name])?;
+        std::fs::File::create(&file)?;
+        let mark = DownloadMark::on(&path).unwrap_or_else(|| DownloadMark::of_zone(INTERNET));
+        mark.put_on(&file)?;
+        have_written(&path, &attachment.address, &file, || true)?;
+        let mut permissions = std::fs::metadata(&file)?.permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(&file, permissions)?;
+        Ok(file)
+    });
+    saving.await?
 }
 
 /// The pages of a PDF, each read when it is asked for: what is written on it, and where. A worker process reads them, so

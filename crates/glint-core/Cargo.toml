@@ -72,6 +72,14 @@ chrono.workspace = true
 # both in the build already.
 pdf-extract = "0.12"
 quick-xml = "0.43"
+# The preview of mails: .eml files by mail-parser (safe Rust, fuzzed, no dependencies but encoding_rs), Outlook's .msg files
+# over the compound-file reader that calamine brings. What is written in HTML is read with html5ever's tokenizer: the
+# version that GPUI's text views have in the build, since another one would be in there beside it.
+mail-parser = { version = "1.1.2", features = ["full_encoding"] }
+cfb = "0.17"
+html5ever = "0.27"
+# Pictures in notebooks.
+base64 = "0.23"
 regex.workspace = true
 # Old text files in their own encodings (Arabic Windows-1256, Cyrillic, Chinese…): Firefox's detector
 # (chardetng, pure Rust) guesses which, encoding_rs (in the build already) decodes it.

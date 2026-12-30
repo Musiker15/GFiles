@@ -4,7 +4,10 @@
 //! pages isn't.
 
 mod formula;
+mod html;
+mod mail;
 mod markdown;
+mod notebook;
 mod numbers;
 mod office;
 mod open_document;
@@ -24,7 +27,8 @@ use std::path::Path;
 
 /// The documents that [`read_markdown`](super::read_markdown) reads, by their extensions.
 pub const READABLE: &[&str] = &[
-    "docx", "docm", "dotx", "dotm", "pptx", "pptm", "ppsx", "ppsm", "potx", "potm", "odt", "ott", "odp", "otp",
+    "docx", "docm", "dotx", "dotm", "pptx", "pptm", "ppsx", "ppsm", "potx", "potm", "odt", "ott", "odp", "otp", "eml",
+    "msg", "ipynb",
 ];
 /// What the address of a picture begins with that is in the document. Which part of it follows.
 pub const INSIDE: &str = "part:";
@@ -38,6 +42,23 @@ pub struct Reading {
     pub text: String,
     /// The document goes on after it.
     pub more: bool,
+    /// The files sent along with it, if it is a mail.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attachments: Vec<Attachment>,
+    /// Someone sent it, so where its links lead is shown before one is followed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_sent: bool,
+}
+
+/// A file in a mail.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Attachment {
+    /// Which part of the mail it is.
+    pub address: String,
+    /// A name that a file can have.
+    pub name: String,
+    /// How many bytes it has.
+    pub size: u64,
 }
 
 /// Whether there is something in the document at `path`, as far as that is known without a look into it.
@@ -50,6 +71,8 @@ pub(super) fn has_something(path: &Path) -> Result<bool, Error> {
         // As Office's New menu makes them.
         0 => Ok(false),
         size if size > MAX_FILE => Err(Error::TooBig),
+        // Outlook's mails are what the locked ones of Office are too.
+        _ if is_taken_apart(path) => Ok(std::fs::File::open(path).map(|_| true)?),
         _ => open_file(path).map(|_| true),
     }
 }
@@ -63,15 +86,49 @@ pub(super) fn read(path: &Path) -> Result<Reading, Error> {
     if !has_something(path)? {
         return Ok(Reading::default());
     }
+    let mut markdown = Markdown::new(MAX_MARKDOWN);
     let read = match extension(path).as_str() {
+        "eml" | "msg" => {
+            let attachments = mail::read(path, &mut markdown)?;
+            return Ok(Reading {
+                attachments,
+                is_sent: true,
+                ..markdown.finish()
+            });
+        }
+        "ipynb" => {
+            notebook::read(path, &mut markdown)?;
+            return Ok(markdown.finish());
+        }
         "docx" | "docm" | "dotx" | "dotm" => word::read,
         "pptx" | "pptm" | "ppsx" | "ppsm" | "potx" | "potm" => slides::read,
         "odt" | "ott" | "odp" | "otp" => open_document::read,
         other => return Err(Error::NotADocument(other.to_owned())),
     };
-    let mut markdown = Markdown::new(MAX_MARKDOWN);
     read(&mut open_zip(path)?, &mut markdown)?;
     Ok(markdown.finish())
+}
+
+/// Whether a part of the document at `path` is taken out of it by a worker. The rest are ZIP files, whose parts are
+/// there to be taken.
+pub(super) fn is_taken_apart(path: &Path) -> bool {
+    matches!(extension(path).as_str(), "eml" | "msg" | "ipynb")
+}
+
+/// The `part` of the mail or notebook at `path`, as it is in a file of its own.
+///
+/// # Errors
+///
+/// When the document can't be read, or has no such part.
+pub(super) fn part(path: &Path, part: &str) -> Result<Vec<u8>, Error> {
+    if std::fs::metadata(path)?.len() > MAX_FILE {
+        return Err(Error::TooBig);
+    }
+    if extension(path) == "ipynb" {
+        notebook::picture(path, part)
+    } else {
+        mail::part(path, part)
+    }
 }
 
 /// The picture that is `part` of the document at `path`, as it is in a file of its own.
@@ -79,7 +136,7 @@ pub(super) fn read(path: &Path) -> Result<Reading, Error> {
 /// # Errors
 ///
 /// When the document can't be read, or has no such part or one that is too big.
-pub fn picture(path: &Path, part: &str) -> Result<Vec<u8>, Error> {
+pub(super) fn picture(path: &Path, part: &str) -> Result<Vec<u8>, Error> {
     let mut zip = open_zip(path)?;
     let picture = zip.by_name(part).map_err(|error| Error::Part {
         member: part.to_owned(),

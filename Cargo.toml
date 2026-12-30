@@ -9,7 +9,7 @@ exclude = ["vendor", "crates/glint-index/fuzz"]
 version = "0.27.0"
 edition = "2024"
 # The oldest Rust that builds the workspace. The msrv job in .github/workflows/ci.yml checks it on every push.
-rust-version = "1.95"
+rust-version = "1.98"
 license = "MIT"
 publish = false
 
