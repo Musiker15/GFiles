@@ -48,6 +48,8 @@ impl Host for FakeHost {
 fn made(folder: &Folder, sql: &[&str]) -> (PathBuf, Connection) {
     let path = folder.path().join("shop.sqlite");
     let database = Connection::make(&path).expect("a database");
+    // The window may be writing just then.
+    database.wait_for_locks(Duration::from_secs(10));
     for sql in sql {
         database.run(sql, &[]).expect(sql);
     }
