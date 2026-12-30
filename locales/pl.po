@@ -17780,6 +17780,82 @@ msgstr "kopiuj"
 msgid "as administrator"
 msgstr "jako administrator"
 
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "No subject"
+msgstr "Brak tematu"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Pictures from the internet aren't loaded: they would tell the sender that you opened this mail."
+msgstr "Obrazy z internetu nie są wczytywane: powiedziałyby nadawcy, że ta wiadomość została otwarta."
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "From:"
+msgstr "Od:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "To:"
+msgstr "Do:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Cc:"
+msgstr "DW:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Date:"
+msgstr "Data:"
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a mail, or it is damaged."
+msgstr "To nie jest wiadomość e-mail albo jest uszkodzona."
+
+#: crates/glint-core/src/doctext.rs
+msgid "The document has changed, and it isn't in there any more."
+msgstr "Dokument się zmienił i już tego w nim nie ma."
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it reads"
+msgstr "Wiadomość tak, jak się ją czyta"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it was sent"
+msgstr "Wiadomość tak, jak została wysłana"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The notebook as it reads"
+msgstr "Notatnik tak, jak się go czyta"
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Open {name}, or drag it into a folder"
+msgstr "Otwórz {name} albo przeciągnij do folderu"
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Attachments"
+msgstr "Załączniki"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this database."
+msgstr "SQLite nie może odczytać tej bazy danych."
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "Tables"
+msgstr "Tabele"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "There is no table in it."
+msgstr "Nie ma w niej żadnej tabeli."
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "A program has this database open: its latest changes may be missing here."
+msgstr "Ta baza danych jest otwarta w programie: może tu brakować najnowszych zmian."
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this table."
+msgstr "SQLite nie może odczytać tej tabeli."
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
+msgstr "Treść tej wiadomości jest tylko w postaci tekstu sformatowanego (RTF), którego Glint nie odczytuje."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

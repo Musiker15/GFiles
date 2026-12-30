@@ -19407,6 +19407,82 @@ msgstr "نسخ"
 msgid "as administrator"
 msgstr "كمسؤول"
 
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "No subject"
+msgstr "بلا موضوع"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Pictures from the internet aren't loaded: they would tell the sender that you opened this mail."
+msgstr "لا تُحمَّل الصور من الإنترنت: فهي تُخبر المرسل بأنك فتحت هذه الرسالة."
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "From:"
+msgstr "من:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "To:"
+msgstr "إلى:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Cc:"
+msgstr "نسخة:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Date:"
+msgstr "التاريخ:"
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a mail, or it is damaged."
+msgstr "هذه ليست رسالة بريد، أو أنها تالفة."
+
+#: crates/glint-core/src/doctext.rs
+msgid "The document has changed, and it isn't in there any more."
+msgstr "تغيّر المستند ولم يعد هذا موجودًا فيه."
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it reads"
+msgstr "الرسالة كما تُقرأ"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it was sent"
+msgstr "الرسالة كما أُرسلت"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The notebook as it reads"
+msgstr "دفتر الملاحظات كما يُقرأ"
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Open {name}, or drag it into a folder"
+msgstr "افتح {name}، أو اسحبه إلى مجلد"
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Attachments"
+msgstr "المرفقات"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this database."
+msgstr "لا يستطيع SQLite قراءة قاعدة البيانات هذه."
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "Tables"
+msgstr "الجداول"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "There is no table in it."
+msgstr "لا يوجد فيها أي جدول."
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "A program has this database open: its latest changes may be missing here."
+msgstr "قاعدة البيانات هذه مفتوحة في برنامج: قد لا تظهر آخر تغييراتها هنا."
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this table."
+msgstr "يتعذّر على SQLite قراءة هذا الجدول."
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
+msgstr "نص هذا البريد متوفر فقط كنص منسّق (RTF)، ولا يقرؤه Glint."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

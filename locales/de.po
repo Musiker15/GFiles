@@ -20645,6 +20645,82 @@ msgstr "OneDrive ist noch nicht verbunden"
 msgid "Its icon in the notification area may say why."
 msgstr "Warum, sagt vielleicht das Symbol im Infobereich."
 
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "No subject"
+msgstr "Kein Betreff"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Pictures from the internet aren't loaded: they would tell the sender that you opened this mail."
+msgstr "Bilder aus dem Internet werden nicht geladen: Sie würden dem Absender verraten, dass Sie diese Mail geöffnet haben."
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "From:"
+msgstr "Von:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "To:"
+msgstr "An:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Cc:"
+msgstr "Kopie:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Date:"
+msgstr "Datum:"
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a mail, or it is damaged."
+msgstr "Das ist keine Mail, oder sie ist beschädigt."
+
+#: crates/glint-core/src/doctext.rs
+msgid "The document has changed, and it isn't in there any more."
+msgstr "Das Dokument hat sich geändert, und es ist nicht mehr darin."
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it reads"
+msgstr "Die Mail, wie man sie liest"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it was sent"
+msgstr "Die Mail, wie sie verschickt wurde"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The notebook as it reads"
+msgstr "Das Notebook, wie man es liest"
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Open {name}, or drag it into a folder"
+msgstr "{name} öffnen oder in einen Ordner ziehen"
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Attachments"
+msgstr "Anhänge"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this database."
+msgstr "SQLite kann diese Datenbank nicht lesen."
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "Tables"
+msgstr "Tabellen"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "There is no table in it."
+msgstr "Es ist keine Tabelle darin."
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "A program has this database open: its latest changes may be missing here."
+msgstr "Ein Programm hat diese Datenbank geöffnet: Die letzten Änderungen fehlen hier vielleicht."
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this table."
+msgstr "SQLite kann diese Tabelle nicht lesen."
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
+msgstr "Der Text dieser Mail liegt nur als formatierter Text (RTF) vor, den Glint nicht liest."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

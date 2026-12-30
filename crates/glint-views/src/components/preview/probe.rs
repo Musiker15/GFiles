@@ -12,8 +12,9 @@ use super::hex::HexPreview;
 use super::markdown::{Document, MarkdownPreview};
 use super::of_the_app;
 use super::previewer::{AnyPreviewer, Copyable, Previewer};
+use super::sheet::SheetPreview;
 use super::shell::ShellHost;
-use super::sources::{Fut, TEXT_BYTES, Unread, read_document, read_text};
+use super::sources::{Fut, TEXT_BYTES, Unread, read_document, read_text, sources};
 use super::states::{Waiting, empty};
 use super::text::{Extent, Start, TextPreview};
 use super::trouble::{Told, Trouble, cant_show, no_preview};
@@ -21,9 +22,11 @@ use crate::dialogs::password::PasswordForm;
 use crate::keep::Keep;
 use crate::kit::prelude::*;
 use crate::t;
+use glint_core::doctext::{self, DATABASE_BEGINS, OUTLOOK_BEGINS};
 use glint_core::fsx::TextPreview as TextRead;
 use glint_model::entries::{FileEntry, is_archived, is_off_disk};
 use gpui_kit::Task;
+use std::io::Read as _;
 
 /// What the file is read to be shown as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,6 +35,8 @@ pub enum As {
     Markdown,
     /// A document that is made into Markdown.
     Document,
+    /// A database, if it is one: other programs call their files so too.
+    Database,
     /// What the app that embeds the preview makes of it.
     App,
 }
@@ -56,6 +61,8 @@ enum Found {
     Nothing,
     Text(Start),
     Markdown(Document),
+    /// It is a database.
+    Database,
 }
 
 impl Found {
@@ -70,12 +77,47 @@ impl Found {
                 Ok(background.spawn(async move { ready() }).await)
             });
         }
+        if kind == As::Database {
+            return Self::of_database(entry, cx);
+        }
         if kind != As::Document {
             return read_text(&entry.path, TEXT_BYTES, None, move |read| Self::of(read, kind), cx);
         }
+        if entry.ext() == "msg" && entry.size > 0 {
+            // Other programs call their texts so.
+            let (begins, entry) = (begins_of(entry, OUTLOOK_BEGINS.len(), cx), entry.clone());
+            return Box::pin(cx.spawn(async move |cx| {
+                let is_outlooks = begins.await? == OUTLOOK_BEGINS;
+                let read = cx.update(|cx| {
+                    if is_outlooks {
+                        Self::of_document(&entry, cx)
+                    } else {
+                        read_text(&entry.path, TEXT_BYTES, None, |read| Self::of(read, As::Text), cx)
+                    }
+                });
+                read.await
+            }));
+        }
+        Self::of_document(entry, cx)
+    }
+
+    /// Reads `entry`, a document, as Markdown.
+    fn of_document(entry: &FileEntry, cx: &mut App) -> Fut<Result<Self, Unread>> {
         let nothing = if entry.size == 0 { Self::Empty } else { Self::Nothing };
         let ready = |file, reading| Document::converted(file, reading).map_or(nothing, Self::Markdown);
         read_document(entry, ready, cx)
+    }
+
+    /// Looks whether `entry` is a database.
+    fn of_database(entry: &FileEntry, cx: &mut App) -> Fut<Result<Self, Unread>> {
+        let begins = begins_of(entry, DATABASE_BEGINS.len(), cx);
+        Box::pin(async move {
+            Ok(match begins.await?.as_slice() {
+                [] => Self::Empty,
+                begins if begins == DATABASE_BEGINS => Self::Database,
+                _ => Self::Binary,
+            })
+        })
     }
 
     /// Readies text that was read to be shown as `kind`. It goes over the whole of it, which isn't work for the UI
@@ -93,6 +135,22 @@ impl Found {
             Found::Markdown(Document::of(read))
         }
     }
+}
+
+/// The first bytes of `entry`'s file, at most `most` of them.
+fn begins_of(entry: &FileEntry, most: usize, cx: &mut App) -> Fut<Result<Vec<u8>, Unread>> {
+    let file = sources(cx).file_of(entry);
+    let background = cx.background_executor().clone();
+    Box::pin(async move {
+        let file = file.await?;
+        let read = move || {
+            let mut begins = Vec::new();
+            std::fs::File::open(file)?.take(most as u64).read_to_end(&mut begins)?;
+            Ok::<_, std::io::Error>(begins)
+        };
+        let begins = background.spawn(async move { read() }).await;
+        Ok(begins.map_err(doctext::Error::from)?)
+    })
 }
 
 /// How the start of the file read.
@@ -228,6 +286,10 @@ impl TextProbe {
                 let view = cx.new(|cx| TextPreview::new(entry, start, window, cx).at(self.at));
                 self.shows(view, window, cx)
             }
+            Ok(Found::Database) => {
+                let view = cx.new(|cx| SheetPreview::of_database(entry, window, cx));
+                self.shows(view, window, cx)
+            }
             Ok(Found::Markdown(document)) => {
                 let by_app = self.kind == As::App;
                 let view = cx.new(|cx| {
@@ -266,6 +328,12 @@ impl Previewer for TextProbe {
 
     fn copyable(&self, window: &Window, cx: &App) -> Option<Copyable> {
         self.previewer().and_then(|previewer| previewer.copyable(window, cx))
+    }
+
+    fn copy_unread(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(previewer) = self.previewer() {
+            previewer.copy_unread(window, cx);
+        }
     }
 
     fn select_all(&mut self, window: &mut Window, cx: &mut Context<Self>) {

@@ -397,6 +397,7 @@ fn read_file(entry: &FileEntry, cx: &mut App) -> preview::sources::Fut<Result<Re
         Ok(Reading {
             text: done.markdown,
             more: done.more,
+            ..Reading::default()
         })
     })
 }

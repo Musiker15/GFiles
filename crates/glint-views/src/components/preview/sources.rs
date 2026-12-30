@@ -12,7 +12,7 @@ use crate::components::settings::{Backend, CoreBackend};
 use crate::core_bridge;
 use crate::platform::preview_host::{self, Event, Options, PreviewError, Token};
 use glint_core::archive::{self, ExtractPurpose};
-use glint_core::doctext::{self, Reading};
+use glint_core::doctext::{self, Attachment, Reading};
 use glint_core::fsx::TextPreview as TextRead;
 use glint_core::postscript;
 use glint_core::shell::QuarterTurn;
@@ -89,6 +89,9 @@ pub type ShowFn = Rc<
         Options,
     ) -> Result<(Token, async_channel::Receiver<Event>), PreviewError>,
 >;
+
+/// The copy of a file sent along with the mail at a path.
+pub type AttachmentFn = Rc<dyn Fn(&Path, &Attachment) -> Fut<Result<PathBuf, Unread>>>;
 
 /// Takes Windows' "downloaded from the internet" mark off a file, as the menus' Unblock does.
 pub type UnblockFn = Rc<dyn Fn(&Path, &mut App)>;
@@ -237,6 +240,10 @@ pub struct Sources {
     pub text: TextFn,
     /// A document as Markdown, one of those in [`doctext::READABLE`].
     pub document: Ask<Result<Reading, Unread>>,
+    /// A file sent along with a mail, copied out of it: the path of the copy.
+    pub attachment: AttachmentFn,
+    /// A copy of that copy, to be dragged somewhere: its path.
+    pub dragged: Ask<Result<PathBuf, Unread>>,
     /// What is directly inside a folder.
     pub counts: Ask<Result<Counts, CountError>>,
     /// A file in an archive or on a phone, copied out to a temp file to be shown: its path.
@@ -280,6 +287,13 @@ impl Sources {
                 )))
             }),
             document: Rc::new(read_converted),
+            attachment: Rc::new(|mail, one| {
+                Box::pin(on_core::try_run(doctext::save_attachment(
+                    mail.to_path_buf(),
+                    one.clone(),
+                )))
+            }),
+            dragged: Rc::new(|copy| Box::pin(on_core::try_run(doctext::attachment_to_drag(copy.to_path_buf())))),
             counts: Rc::new(count_folder),
             extract: Rc::new(|path| {
                 let running = on_core::try_run::<_, _, ArchiveError>(archive::archive_extract(

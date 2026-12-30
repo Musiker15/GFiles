@@ -16305,6 +16305,82 @@ msgstr "复制"
 msgid "as administrator"
 msgstr "以管理员身份"
 
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "No subject"
+msgstr "无主题"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Pictures from the internet aren't loaded: they would tell the sender that you opened this mail."
+msgstr "不会加载来自互联网的图片：它们会让发件人知道你打开了这封邮件。"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "From:"
+msgstr "发件人："
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "To:"
+msgstr "收件人："
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Cc:"
+msgstr "抄送："
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Date:"
+msgstr "日期："
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a mail, or it is damaged."
+msgstr "这不是邮件，或者它已损坏。"
+
+#: crates/glint-core/src/doctext.rs
+msgid "The document has changed, and it isn't in there any more."
+msgstr "文档已更改，其中不再有此内容。"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it reads"
+msgstr "以阅读形式显示的邮件"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it was sent"
+msgstr "以发送时的原样显示的邮件"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The notebook as it reads"
+msgstr "以阅读形式显示的笔记本"
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Open {name}, or drag it into a folder"
+msgstr "打开 {name}，或将其拖到文件夹中"
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Attachments"
+msgstr "附件"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this database."
+msgstr "SQLite 无法读取此数据库。"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "Tables"
+msgstr "表"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "There is no table in it."
+msgstr "其中没有表。"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "A program has this database open: its latest changes may be missing here."
+msgstr "有程序正打开此数据库：此处可能缺少最新的更改。"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this table."
+msgstr "SQLite 无法读取此表。"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
+msgstr "此邮件的正文仅以格式化文本 (RTF) 形式存在，Glint 无法读取。"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."
