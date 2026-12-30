@@ -43,6 +43,7 @@ pub mod restart_manager;
 pub mod security;
 pub mod shell;
 pub mod shell_windows;
+pub mod sqlite;
 pub mod subclass;
 pub mod sync;
 pub mod system_information;

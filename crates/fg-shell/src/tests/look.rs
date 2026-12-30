@@ -113,6 +113,10 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         two_panes: true,
         panes_over: true,
         pdf_tools: true,
+        quick_programs: false,
+        quick_settings: false,
+        quick_bookmarks: true,
+        quick_sums: false,
     };
     visual.update(|_, cx| choices::change(cx, |choices| choices.clone_from(&chosen)));
     wait(&mut visual, 600);

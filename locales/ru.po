@@ -18310,6 +18310,18 @@ msgstr "«{name}» доступен только в сети"
 msgid "The program that brings it to this PC isn't running."
 msgstr "Программа, которая загружает его на этот компьютер, не запущена."
 
+#: crates/glint-views/src/components/quick_search/mod.rs
+msgid "Couldn't copy it"
+msgstr "Не удалось скопировать"
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "copy"
+msgstr "копировать"
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "as administrator"
+msgstr "от имени администратора"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

@@ -13,6 +13,8 @@ use gpui_kit::test::{TestQueryExt as _, TestWindowExt};
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::cell::RefCell;
 
+mod offers;
+
 /// What the view asked of its source.
 #[derive(Default)]
 struct Log {

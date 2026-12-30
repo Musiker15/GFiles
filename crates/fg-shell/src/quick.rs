@@ -2,6 +2,9 @@
 //! (after `start_quick_search` in `glint-ui/src/startup.rs` and `startup/tray_settings.rs`). The key is off until someone
 //! chooses one; the icon in the notification area opens the window either way.
 
+pub(crate) mod finds;
+mod pages;
+
 use crate::{background, notices};
 use fg_views::quick_keys::Taken;
 use glint_explorer::explorer::{self, LaunchTarget};
@@ -32,6 +35,7 @@ pub(crate) fn target_of(path: &Path, dir: bool) -> LaunchTarget {
 /// Hears what the window asks for.
 pub(crate) fn init(cx: &mut App) {
     let hub = quick_search::init(cx);
+    finds::init(cx);
     cx.subscribe(&hub, |_, event: &QuickSearchEvent, cx| {
         if let QuickSearchEvent::Reveal { path, dir } = event {
             let target = target_of(path, *dir);
@@ -95,7 +99,10 @@ pub(crate) fn follow_key(
                 cx.refresh_windows();
                 match done {
                     // The first press then shows a window that is there.
-                    Ok(()) if wanted.is_some() && !std::mem::replace(&mut warm, true) => quick_search::warm(cx),
+                    Ok(()) if wanted.is_some() && !std::mem::replace(&mut warm, true) => {
+                        quick_search::warm(cx);
+                        finds::warm(cx);
+                    }
                     Err(error) if !silent => notices::say(
                         Notification::error(error.to_string()).title(t!("Couldn't set the quick search shortcut")),
                         cx,

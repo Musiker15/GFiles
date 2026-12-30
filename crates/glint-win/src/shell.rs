@@ -19,6 +19,7 @@ pub mod open;
 mod properties;
 pub mod recycle_bin;
 mod shortcut;
+mod startable;
 mod thumbnail_cache;
 
 #[cfg(any(test, feature = "test-support"))]
@@ -33,4 +34,5 @@ pub use known_folder::{KnownFolder, is_known_folder, known_folder};
 pub use notify::associations_changed;
 pub use properties::{Properties, PropertyKey, Shown, ShownOrder};
 pub use shortcut::Shortcut;
+pub use startable::{StartList, Startable, icon_of_startable, start_startable, startables};
 pub use thumbnail_cache::{Making, Thumbnail, ThumbnailCache};

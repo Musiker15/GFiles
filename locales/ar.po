@@ -19395,6 +19395,18 @@ msgstr "“{name}” متاح عبر الإنترنت فقط"
 msgid "The program that brings it to this PC isn't running."
 msgstr "البرنامج الذي ينزّله إلى هذا الكمبيوتر لا يعمل."
 
+#: crates/glint-views/src/components/quick_search/mod.rs
+msgid "Couldn't copy it"
+msgstr "تعذّر النسخ"
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "copy"
+msgstr "نسخ"
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "as administrator"
+msgstr "كمسؤول"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

@@ -2,28 +2,28 @@
 //!
 //! Names on every drive as you type, from the instant search index where it runs (fd where it doesn't). Enter opens,
 //! Alt+Enter shows the item in Glint ([`QuickSearchEvent::Reveal`]), Esc or a click elsewhere puts it away. Before
-//! anything is typed it offers the folders used most. [`QuickSearch`] is a GPUI view in a window of its own (`window`);
+//! anything is typed it offers the folders used most. Before the files it lists what the app offers ([`offers`]), if it
+//! does. [`QuickSearch`] is a GPUI view in a window of its own (`window`);
 //! a [`Source`] finds, opens and drags (core in the app, a fake in tests); `search` has the words and the ranking.
 //! Start-up calls [`init`], then [`warm`]; the shortcut and tray call [`toggle`]. Its keys are bound in the context
 //! `QuickSearch > Input`, not in `actions::BINDINGS`.
 
-use crate::components::file_grid::thumbnail::kind_icon_filled;
-use crate::kit::label_and_value;
 use crate::kit::prelude::*;
 use crate::{clipboard, core_bridge, persistence, state, t, theme};
 use glint_model::entries::FileEntry;
-use glint_model::file_types::kind_of;
-use glint_model::format::format_size;
 use glint_model::location::Location;
-use glint_model::paths::{into_text, parent_path};
+use glint_model::paths::into_text;
 use glint_model::plain::{Plain, plain_query_with};
 use glint_model::rank::Visit;
-use search::{USED_FOLDERS, folder_entry, mark_range, used_folders, words_of};
+use offers::{Offer, OfferEnter, offered};
+use search::{USED_FOLDERS, folder_entry, used_folders, words_of};
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
+pub mod offers;
+mod rows;
 pub mod search;
 pub mod source;
 mod window;
@@ -67,6 +67,8 @@ actions!(
         PreviousResult,
         /// Enter: open the highlighted result (a folder: in Glint, or in the dialog Quick Search was summoned over).
         OpenResult,
+        /// Ctrl+Shift+Enter: start the highlighted program as administrator.
+        OpenElevated,
         /// Alt+Enter: show the highlighted result in Glint.
         ShowInGlint,
         /// Ctrl+C with nothing selected in the box: copy the highlighted result's path.
@@ -94,6 +96,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("down", NextResult, Some(field)),
         KeyBinding::new("up", PreviousResult, Some(field)),
         KeyBinding::new("enter", OpenResult, Some(field)),
+        KeyBinding::new("ctrl-shift-enter", OpenElevated, Some(field)),
         KeyBinding::new("alt-enter", ShowInGlint, Some(field)),
         KeyBinding::new("ctrl-c", CopyPath, Some(field)),
         KeyBinding::new("tab", TakeFilters, Some(field)),
@@ -139,6 +142,17 @@ struct Heard {
     results: bool,
 }
 
+/// How a result is opened.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum How {
+    /// As usual.
+    Plainly,
+    /// Shown in Glint.
+    InGlint,
+    /// As administrator.
+    Elevated,
+}
+
 /// How the searches are going.
 #[derive(Clone, Copy, Default)]
 struct Progress {
@@ -158,6 +172,10 @@ pub struct QuickSearch {
     plain: Option<Plain>,
     /// Summoned over an Open or Save As dialog: a folder chosen goes there.
     over_dialog: bool,
+    /// What the app offers for the query, which is listed before the files.
+    offers: Vec<Offer>,
+    /// How many of them were worked out. They are the first.
+    worked_out: usize,
     /// The best results of the current query, best first.
     found: Vec<FileEntry>,
     /// The folders used most, shown before anything is typed.
@@ -171,6 +189,7 @@ pub struct QuickSearch {
     /// Numbers the searches, so an answer to an older one is dropped.
     serial: u64,
     search: Option<Task<()>>,
+    sum: Option<Task<()>>,
     copied_timer: Option<Task<()>>,
     scroll: UniformListScrollHandle,
     drag: Option<Drag>,
@@ -206,12 +225,20 @@ impl QuickSearch {
                 this.refresh_recent(cx);
             }
         }));
+        // There is more to offer than when it was asked.
+        subscriptions.push(cx.observe_global::<offers::Offered>(|this, cx| {
+            if this.offer(cx) {
+                cx.notify();
+            }
+        }));
         let mut view = Self {
             source,
             input,
             query: String::new(),
             plain: None,
             over_dialog: false,
+            offers: Vec::new(),
+            worked_out: 0,
             found: Vec::new(),
             recent: Vec::new(),
             roots: Vec::new(),
@@ -221,6 +248,7 @@ impl QuickSearch {
             copied: false,
             serial: 0,
             search: None,
+            sum: None,
             copied_timer: None,
             scroll: UniformListScrollHandle::new(),
             drag: None,
@@ -231,18 +259,72 @@ impl QuickSearch {
         view
     }
 
-    /// What the list holds: the results of the query, or before anything is typed the folders used most.
+    /// Whether anything is typed.
+    fn is_typed(&self) -> bool {
+        !self.query.trim().is_empty()
+    }
+
+    /// The files that the list holds after what is offered: the results of the query, or before anything is typed the
+    /// folders used most.
     fn shown_entries(&self) -> &[FileEntry] {
-        if self.query.trim().is_empty() {
-            &self.recent
-        } else {
-            &self.found
-        }
+        if self.is_typed() { &self.found } else { &self.recent }
+    }
+
+    /// How many rows the list has.
+    fn count(&self) -> usize {
+        self.offers.len() + self.shown_entries().len()
+    }
+
+    /// The file in `row`. None where something else is.
+    fn entry_at(&self, row: usize) -> Option<&FileEntry> {
+        self.shown_entries().get(row.checked_sub(self.offers.len())?)
     }
 
     /// The highlighted row, kept inside the list.
     fn active_row(&self) -> usize {
-        self.active.min(self.shown_entries().len().saturating_sub(1))
+        self.active.min(self.count().saturating_sub(1))
+    }
+
+    /// Asks again what is offered for the text in the box, and whether that is anything. The highlighted file stays so.
+    fn offer(&mut self, cx: &mut Context<Self>) -> bool {
+        let before = self.offers.len();
+        // Over a dialog a folder is looked for.
+        let offers = match offered(cx) {
+            Some(offering) if self.is_typed() && !self.over_dialog => offering.at_once(self.query.trim(), cx),
+            _ => Vec::new(),
+        };
+        self.offers.truncate(self.worked_out);
+        self.offers.extend(offers);
+        self.keep_active(before);
+        before > 0 || !self.offers.is_empty()
+    }
+
+    /// Keeps the highlighted file so when there were `before` offers. The first row stays the first.
+    fn keep_active(&mut self, before: usize) {
+        if self.active >= before && self.active > 0 {
+            self.active = self.active - before + self.offers.len();
+        }
+    }
+
+    /// Has what was typed worked out, if it can be. What came of the last text is gone at once.
+    fn work_out(&mut self, cx: &mut Context<Self>) {
+        self.offers.drain(..std::mem::take(&mut self.worked_out));
+        self.sum = None;
+        let Some(offering) = offered(cx).filter(|_| self.is_typed() && !self.over_dialog) else {
+            return;
+        };
+        let working = offering.worked_out(self.query.trim(), cx);
+        self.sum = Some(cx.spawn(async move |this, cx| {
+            let Some(sum) = working.await else { return };
+            this.update(cx, |this, cx| {
+                let before = this.offers.len();
+                this.offers.insert(0, sum);
+                this.worked_out = 1;
+                this.keep_active(before);
+                cx.notify();
+            })
+            .ok();
+        }));
     }
 
     /// The window has been brought up (each time): the settings and folders as the main window left them, the
@@ -266,6 +348,13 @@ impl QuickSearch {
         })
         .detach();
         self.refresh_recent(cx);
+        if let Some(offering) = offered(cx) {
+            offering.shown(cx);
+        }
+        // Over a dialog, or no longer over one.
+        self.work_out(cx);
+        self.offer(cx);
+        cx.notify();
     }
 
     fn activation_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -326,6 +415,9 @@ impl QuickSearch {
         }
         self.query = value;
         self.plain = plain_query_with(&self.query, &names);
+        self.active = 0;
+        self.work_out(cx);
+        self.offer(cx);
         self.search_after_a_pause(cx);
         cx.notify();
     }
@@ -342,7 +434,6 @@ impl QuickSearch {
             self.found.clear();
             self.outcome = Outcome::Unsaid;
             self.progress.busy = false;
-            self.active = 0;
             return;
         }
         let source = self.source.clone();
@@ -351,7 +442,6 @@ impl QuickSearch {
             cx.background_executor().timer(pause).await;
             let started = this.update(cx, |this, cx| {
                 this.progress.busy = true;
-                this.active = 0;
                 // The last search's line stays until this one ends, but not its failure: this one may not fail.
                 if matches!(this.outcome, Outcome::Failed(_)) {
                     this.outcome = Outcome::Unsaid;
@@ -456,13 +546,13 @@ impl QuickSearch {
         self.progress.busy = false;
         if !heard.results {
             self.found.clear();
-            self.active = 0;
+            self.active = self.active_row();
         }
     }
 
     /// Up and Down (clamped at the ends).
     fn move_active(&mut self, by: isize, cx: &mut Context<Self>) {
-        let len = self.shown_entries().len();
+        let len = self.count();
         if len == 0 {
             return;
         }
@@ -478,10 +568,44 @@ impl QuickSearch {
         }
     }
 
-    /// Enter and Alt+Enter on the highlighted row.
-    fn open_active(&mut self, in_glint: bool, cx: &mut Context<Self>) {
-        if let Some(entry) = self.shown_entries().get(self.active_row()).cloned() {
-            self.open(entry, in_glint, cx);
+    /// Enter, Alt+Enter and Ctrl+Shift+Enter on the highlighted row.
+    fn open_active(&mut self, how: How, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_row(self.active_row(), how, window, cx);
+    }
+
+    fn open_row(&mut self, row: usize, how: How, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(offer) = self.offers.get(row).cloned() {
+            self.take(&offer, how, window, cx);
+        } else if let Some(entry) = self.entry_at(row).cloned() {
+            self.open(entry, how == How::InGlint, cx);
+        }
+    }
+
+    /// Does with `offer` what it is there for.
+    fn take(&mut self, offer: &Offer, how: How, window: &mut Window, cx: &mut Context<Self>) {
+        if how == How::InGlint {
+            if let Some(file) = offer.file.clone() {
+                self.reveal(file, false, cx);
+            }
+            return;
+        }
+        if how == How::Elevated && !offer.elevates {
+            return;
+        }
+        match (offer.enter, &offer.copy) {
+            (OfferEnter::Copy, Some(text)) => {
+                // Back to where it is to be pasted.
+                if self.copy(text.to_string(), window, cx) {
+                    self.hide(cx);
+                }
+            }
+            (OfferEnter::Copy, None) => {}
+            (OfferEnter::Start, _) => {
+                self.hide(cx);
+                if let Some(offering) = offered(cx) {
+                    offering.start(&offer.key, how == How::Elevated, cx);
+                }
+            }
         }
     }
 
@@ -549,16 +673,19 @@ impl QuickSearch {
     /// it didn't.
     fn copy_path(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let nothing_selected = self.input.read(cx).selected_value().is_empty();
-        let Some(entry) = self.shown_entries().get(self.active_row()).filter(|_| nothing_selected) else {
+        let row = self.active_row();
+        let text = match self.offers.get(row) {
+            Some(offer) => offer.copy.as_ref().map(ToString::to_string),
+            None => self.entry_at(row).map(|entry| into_text(entry.path.clone())),
+        };
+        let Some(text) = text.filter(|_| nothing_selected) else {
             // A selection in the box is copied as usual.
             cx.propagate();
             return;
         };
-        self.copied = clipboard::copy_text(cx, into_text(entry.path.clone())).is_ok();
+        self.copied = self.copy(text, window, cx);
+        cx.notify();
         if !self.copied {
-            // No note from an earlier copy stays to say otherwise.
-            cx.notify();
-            window.push_notification(clipboard::not_copied(t!("Couldn't copy the path")), cx);
             return;
         }
         self.copied_timer = Some(cx.spawn(async move |this, cx| {
@@ -569,7 +696,20 @@ impl QuickSearch {
             })
             .ok();
         }));
-        cx.notify();
+    }
+
+    /// Puts `text` on the clipboard, and whether it is there. `window` says it when it isn't.
+    fn copy(&self, text: String, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let copied = clipboard::copy_text(cx, text).is_ok();
+        if !copied {
+            let what = if self.offers.get(self.active_row()).is_some() {
+                t!("Couldn't copy it")
+            } else {
+                t!("Couldn't copy the path")
+            };
+            window.push_notification(clipboard::not_copied(what), cx);
+        }
+        copied
     }
 
     /// The pointer moved over row `row`: it is the highlighted one, and a press that has moved far enough is
@@ -610,127 +750,18 @@ impl QuickSearch {
         let words = words_of(&self.query);
         let active = self.active_row();
         range
-            .filter_map(|row| Some((row, self.shown_entries().get(row)?.clone())))
-            .map(|(row, entry)| Self::row(row, &entry, row == active, &words, &t, cx))
-            .collect()
-    }
-
-    /// A result: its kind's icon, its name with the part that matched marked, the folder it is in, and its size.
-    fn row(
-        row: usize,
-        entry: &FileEntry,
-        active: bool,
-        words: &[String],
-        t: &theme::Tokens,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let kind = kind_of(entry);
-        let name = isolate(entry.name.clone());
-        // The isolate puts a mark before the name (and one after it): the marked range moves past the first.
-        let shift = if name.len() == entry.name.len() {
-            0
-        } else {
-            '\u{2067}'.len_utf8()
-        };
-        let marked = mark_range(&entry.name, words).map(|marked| {
-            (
-                marked.start + shift..marked.end + shift,
-                HighlightStyle {
-                    color: Some(t.primary),
-                    font_weight: Some(FontWeight::SEMIBOLD),
-                    ..Default::default()
-                },
-            )
-        });
-        // Where it is, as text to show.
-        let folder = parent_path(&into_text(entry.path.clone()));
-        let (path, down_path) = (entry.clone(), entry.path.clone());
-        row_start()
-            .id(("quick-search-row", row))
-            .role(Role::ListBoxOption)
-            .aria_label(entry.name.clone())
-            .aria_description(folder.clone())
-            .aria_selected(active)
-            .when(active, StatefulInteractiveElement::aria_active_descendant)
-            .test_support()
-            .gap(space(3.))
-            .h(space(12.))
-            .w_full()
-            .px(space(3.))
-            .rounded(theme::size::RADIUS)
-            .cursor_pointer()
-            .when(active, |row| row.bg(t.accent))
-            // The box keeps the keyboard when a result is pressed; the press may become a drag out.
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, event: &MouseDownEvent, window, _| {
-                    window.prevent_default();
-                    this.drag = Some(Drag {
-                        origin: event.position,
-                        path: down_path.clone(),
-                        started: false,
-                    });
-                }),
-            )
-            .on_mouse_move(cx.listener(move |this, event: &MouseMoveEvent, window, cx| {
-                this.row_moved(row, event, window, cx);
-            }))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(|this, _, _, _| {
-                    this.drag = None;
-                }),
-            )
-            .on_click(
-                cx.listener(move |this, event: &ClickEvent, _, cx| this.open(path.clone(), event.modifiers().alt, cx)),
-            )
-            // As tall as the two lines beside it let it be.
-            .child(kind_icon_filled(kind, (theme::rem_size(cx) * 1.5).round(), cx))
-            .child(
-                col()
-                    .flex_1()
-                    .min_w_0()
-                    .align_start()
-                    .child(
-                        div()
-                            .max_w_full()
-                            .truncate()
-                            .text_size(theme::size::SM)
-                            .child(StyledText::new(name).with_highlights(marked)),
-                    )
-                    .child(
-                        div()
-                            .max_w_full()
-                            .truncate()
-                            .text_size(theme::size::XS)
-                            .text_color(t.muted_foreground)
-                            .child(isolate(folder)),
-                    ),
-            )
-            .when(!entry.dir, |row| {
-                row.child(
-                    div()
-                        .flex_none()
-                        .text_size(theme::size::XS)
-                        .text_color(t.muted_foreground)
-                        .child(format_size(entry.size)),
-                )
+            .filter_map(|row| match self.offers.get(row) {
+                Some(offer) => Some(Self::offer_row(row, offer, row == active, &words, &t, cx)),
+                None => Some(Self::row(
+                    row,
+                    &self.entry_at(row)?.clone(),
+                    row == active,
+                    &words,
+                    &t,
+                    cx,
+                )),
             })
-            .into_any_element()
-    }
-
-    /// A key and what it does, in the footer: the key's cap, then the words. `keys` is the keystroke; `name` is
-    /// how a screen reader says it.
-    fn hint(n: usize, keys: &'static str, name: &'static str, what: SharedString) -> impl IntoElement {
-        row_start()
-            .id(("quick-search-hint", n))
-            .role(Role::Group)
-            .aria_label(label_and_value(name, &what))
-            .test_support()
-            .flex_none()
-            .gap(space(1.))
-            .children(Keystroke::parse(keys).ok().map(Kbd::new))
-            .child(what)
+            .collect()
     }
 }
 
@@ -928,17 +959,22 @@ impl QuickSearch {
 
     /// The footer: how the search went (or that the path was copied), then the keys.
     fn footer(&self, t: &theme::Tokens) -> Div {
+        let copied = if self.offers.get(self.active_row()).is_some() {
+            t!("Copied")
+        } else {
+            t!("Copied path")
+        };
         let note: AnyElement = if self.copied {
             row_start()
                 .id("quick-search-copied")
                 .role(Role::Status)
-                .aria_label(t!("Copied path"))
+                .aria_label(copied.clone())
                 .test_support()
                 .gap(space(1.))
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(t.success)
                 .child(icon(IconName::Check).size_3p5())
-                .child(t!("Copied path"))
+                .child(copied)
                 .into_any_element()
         } else if self.found.is_empty() {
             div().into_any_element()
@@ -985,27 +1021,15 @@ impl QuickSearch {
             .text_size(theme::size::XS)
             .text_color(t.muted_foreground)
             .child(div().flex_1().min_w_0().child(note))
-            .child(Self::hint(
-                0,
-                "enter",
-                "Enter",
-                if self.over_dialog {
-                    t!("open (a folder: in the dialog)")
-                } else {
-                    t!("open")
-                },
-            ))
-            .child(Self::hint(1, "alt-enter", "Alt+Enter", t!("show in Glint")))
-            .child(Self::hint(2, "ctrl-c", "Ctrl+C", t!("copy path")))
-            .child(Self::hint(3, "escape", "Esc", t!("close")))
+            .children(self.hints())
     }
 }
 
 impl Render for QuickSearch {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = theme::tokens(cx).clone();
-        let typed = !self.query.trim().is_empty();
-        let count = self.shown_entries().len();
+        let typed = self.is_typed();
+        let count = self.count();
         let header = self.header(&t);
         let plain = self.plain_filters(&t, cx);
         let results = self.results(&t, typed, count, cx);
@@ -1026,8 +1050,9 @@ impl Render for QuickSearch {
             .text_start()
             .on_action(cx.listener(|this, _: &NextResult, _, cx| this.move_active(1, cx)))
             .on_action(cx.listener(|this, _: &PreviousResult, _, cx| this.move_active(-1, cx)))
-            .on_action(cx.listener(|this, _: &OpenResult, _, cx| this.open_active(false, cx)))
-            .on_action(cx.listener(|this, _: &ShowInGlint, _, cx| this.open_active(true, cx)))
+            .on_action(cx.listener(|this, _: &OpenResult, window, cx| this.open_active(How::Plainly, window, cx)))
+            .on_action(cx.listener(|this, _: &OpenElevated, window, cx| this.open_active(How::Elevated, window, cx)))
+            .on_action(cx.listener(|this, _: &ShowInGlint, window, cx| this.open_active(How::InGlint, window, cx)))
             .on_action(cx.listener(|this, _: &CopyPath, window, cx| this.copy_path(window, cx)))
             .on_action(cx.listener(|this, _: &TakeFilters, window, cx| this.take_filters(window, cx)))
             .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.hide(cx)))

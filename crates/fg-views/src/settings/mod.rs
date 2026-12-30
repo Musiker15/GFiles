@@ -13,6 +13,7 @@ mod layout;
 mod mark;
 mod nav;
 pub(crate) mod rows;
+mod search;
 
 pub use advanced::{WinE, WinEChoice};
 pub use dev_tools::{DevTools, editor};
@@ -28,7 +29,6 @@ pub use rows::control_id;
 
 use crate::choices::Chosen;
 use crate::properties::parts::{Scrolled, follow_focus};
-use crate::quick_keys;
 use fg_theme::palette;
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
@@ -198,7 +198,7 @@ impl SettingsPage {
             Self::Folders => folders::rows(cx),
             Self::DevTools => dev_tools::rows(cx),
             Self::Advanced => advanced::rows(cx),
-            Self::Search => vec![quick_keys::row(cx)],
+            Self::Search => search::rows(cx),
             _ => Vec::new(),
         }
     }

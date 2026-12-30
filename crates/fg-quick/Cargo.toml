@@ -1,0 +1,18 @@
+[package]
+name = "fg-quick"
+description = "What quick search finds beside files: programs, Windows' settings, the browsers' bookmarks, and results of sums"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+fend-core = "1.5.9"
+glint-model = { path = "../glint-model" }
+glint-win = { path = "../glint-win" }
+serde.workspace = true
+serde_json.workspace = true
