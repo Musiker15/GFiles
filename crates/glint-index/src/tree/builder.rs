@@ -90,6 +90,14 @@ impl Builder {
         }
     }
 
+    /// Makes sure that there is a record `n`, for a drive that gets files while its folders are walked.
+    pub fn make_room(&mut self, n: u32) {
+        if self.tree.recs.len() <= n as usize {
+            // Some more than it takes, as such files come one after another.
+            self.tree.recs.resize(n as usize + 1024, Rec::default());
+        }
+    }
+
     /// Record `n`, if it's one of the records scanned: an extension record naming a base record
     /// beyond them (a damaged disk) must not make room for billions of records.
     fn slot(&mut self, n: u32) -> Option<&mut Rec> {

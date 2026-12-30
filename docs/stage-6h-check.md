@@ -133,8 +133,8 @@ Quick Look, and in archives too.
   drag out isn't. A program that is named like a document has a warning sign. With more than 50 attachments the rest is
   counted. There are no copies of a mail in a folder locked with a password, as they would be on the disk unlocked.
 - **SQLite databases** (`.db`, `.sqlite`, `.sqlite3`, `.gpkg` and a few more): each table and view with its number of rows, and
-  the first 1,000 rows as a table. One that can't be read says why, and the others are still there. GFiles only reads, and leaves no file beside it. A file that is called `.db` but is no
-  database, such as `Thumbs.db`, is shown as before.
+  the first 1,000 rows as a table. One that can't be read says why, and the others are still there. GFiles only reads, and
+  leaves no file beside it. A file that is called `.db` but is no database, such as `Thumbs.db`, is shown as before.
 - **Jupyter notebooks** (`.ipynb`): the text, the code and its output, with the pictures in it. **Tree** and **Text** are
   still there.
 
@@ -158,3 +158,28 @@ clicks, drags and links among them.
 - An attachment: open it, and drag it to the desktop and into another program.
 - The database of a program that is running.
 - A notebook with charts.
+
+## 5. Instant search for the portable GFiles
+
+**Settings → Search → Read the drives while GFiles runs**, in the portable copy only.
+[Portable GFiles](portable.md#instant-search-without-the-service) says what it does and what still needs the service.
+
+The process gets the rights of your account and no others. GFiles talks to it over a pipe with a random name that takes your
+account alone, and checks that the process it started is the one that answers. Further windows find the same pipe and check that
+it belongs to this copy's `glint-index.exe`. If the service of an installed copy starts or goes while GFiles runs, the two
+take over from each other.
+
+### Checked
+
+What it read on two PC drives was compared with the service's index and with a plain walk through the folders. The numbers of
+files and folders were the same, but for those in folders that the account can't open. The tests rename, move and delete files and
+folders while it reads and after that, close a folder to the account and open it again, and end the process.
+
+### Still to try
+
+- The portable copy on a PC without administrator rights.
+- From a stick: how long the first run takes, and whether the stick can be ejected right after GFiles is closed.
+- **Keep it for the next start**, and the start after that.
+- The portable copy started as an administrator, and by a second account of the PC.
+- A second window: search as you type has to work there too.
+- The portable copy beside an installed one with instant search on: Settings has to show the service's drives.

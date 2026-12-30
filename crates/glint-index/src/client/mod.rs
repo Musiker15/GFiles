@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 mod elevated;
+pub mod own;
 mod pool;
 mod search;
 mod watched;
@@ -71,7 +72,18 @@ pub(crate) fn trusted(owner: &str) -> bool {
 ///
 /// As [`connect_naming`].
 pub(crate) fn connect() -> Result<Handle, Error> {
-    connect_naming().map(|(pipe, _)| pipe)
+    match connect_naming() {
+        Ok((pipe, _)) => Ok(pipe),
+        // The service comes first, as it knows more. One that isn't there, or isn't for this account, leaves the
+        // drives to the app's own index, where there is one.
+        Err(why) => own::connect().map_err(|own| if matches!(own, Error::NotRunning) { why } else { own }),
+    }
+}
+
+/// Whether the service answers this account, and not only an index of the app's own.
+#[must_use]
+pub fn service_answers() -> bool {
+    connect_naming().is_ok()
 }
 
 /// Opens the pipe of the service that runs, and says which names it goes by: the current names are tried first, then

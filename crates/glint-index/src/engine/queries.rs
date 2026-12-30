@@ -141,6 +141,7 @@ impl Engine {
         Status {
             version: crate::VERSION.into(),
             volumes,
+            own: self.is_own(),
         }
     }
 
@@ -173,7 +174,9 @@ impl Engine {
         }
         let matcher = NameMatcher::from_terms(names.clone());
         let excludes = Excludes::new(&request.exclude);
-        let targets = self.plan_search(request, &matcher, out)?;
+        // Without the marks of any file, the drives are left to whoever asks, to go through file by file.
+        let blind = self.is_own() && !filters.marks().is_empty();
+        let targets = self.plan_search(request, blind, &matcher, out)?;
 
         let word = ranking_word(&names);
         // Plain words only. A wildcard or a path matches names alone.
@@ -242,6 +245,7 @@ impl Engine {
     fn plan_search(
         &self,
         request: &SearchRequest,
+        blind: bool,
         matcher: &NameMatcher,
         out: &mut dyn Write,
     ) -> io::Result<Vec<Target>> {
@@ -249,7 +253,7 @@ impl Engine {
         let (mut indexed, mut skipped) = (Vec::new(), Vec::new());
         for root in &request.roots {
             let folder = split_drive(root.as_bytes()).and_then(|(letter, rest)| {
-                let slot = self.ready_slot(letter)?;
+                let slot = self.ready_slot(letter).filter(|_| !blind)?;
                 let scope = {
                     let tree = tree_if_ready(&slot, slot.tree.read().unwrap_or_else(PoisonError::into_inner))?;
                     tree.resolve_wtf8(rest)?

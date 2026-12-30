@@ -3,6 +3,8 @@
 //! nothing runs elevated unless the user turns it on here. A portable copy only asks the service
 //! ([`can_change`]).
 
+pub mod own;
+
 use crate::fsx::Entry;
 use crate::host::Window;
 use crate::host::async_runtime::{JoinError, spawn_blocking};
@@ -43,6 +45,8 @@ pub struct IndexInfo {
     pub volumes: Vec<VolumeStatus>,
     /// Why the service can't be asked, when it can't.
     pub error: Option<String>,
+    /// It isn't the service: this copy reads the drives itself ([`own`]).
+    pub own: bool,
 }
 
 /// Whether this copy may turn the service on or off, or update it. A portable one may not: the service is installed on
@@ -104,6 +108,7 @@ pub(crate) fn info() -> IndexInfo {
             info.state = IndexState::On;
             info.version = Some(status.version);
             info.volumes = status.volumes;
+            info.own = status.own;
         }
         Err(Error::NoAccess) => info.state = IndexState::NoAccess,
         Err(Error::Untrusted(owner)) => {
@@ -202,21 +207,28 @@ pub enum HistoryError {
 /// `TooOld` when the service is from before it kept history, `Off` when instant search isn't running, `Service` for any
 /// other error from the service, and `Task` when the blocking task is cancelled or panics.
 pub async fn index_history(query: String, since: f64, max: u32) -> Result<HistoryAnswer, HistoryError> {
-    use glint_index::client::{Error, history};
     use glint_index::proto::HistoryRequest;
     spawn_blocking(move || {
-        match history(&HistoryRequest {
+        glint_index::client::history(&HistoryRequest {
             query,
             since: glint_model::num::saturating_i64(since),
             max,
-        }) {
-            Ok(answer) => Ok(answer),
-            Err(Error::Io(e)) if e.kind() == io::ErrorKind::UnexpectedEof => Err(HistoryError::TooOld),
-            Err(Error::NotRunning) => Err(HistoryError::Off),
-            Err(e) => Err(HistoryError::Service(e)),
-        }
+        })
+        .map_err(|why| no_history(why, own::answers))
     })
     .await?
+}
+
+/// Why there is no history when the index answers with `why`. `is_own` says whether it is a copy's own.
+fn no_history(why: glint_index::client::Error, is_own: impl FnOnce() -> bool) -> HistoryError {
+    use glint_index::client::Error;
+    match why {
+        Error::Io(e) if e.kind() == io::ErrorKind::UnexpectedEof => HistoryError::TooOld,
+        Error::NotRunning => HistoryError::Off,
+        // A copy's own index keeps none. It takes the service for that.
+        Error::Service(_) if is_own() => HistoryError::Off,
+        why => HistoryError::Service(why),
+    }
 }
 
 /// A hit of the index as a search result, named by the last part of its path.
@@ -500,6 +512,13 @@ pub(crate) fn answered(items: &[(PathBuf, bool)]) -> Vec<HitOf<PathBuf>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_index_of_a_copys_own_has_no_history_as_if_the_service_were_off() {
+        let refused = || glint_index::client::Error::Service("no".into());
+        assert!(matches!(no_history(refused(), || true), HistoryError::Off));
+        assert!(matches!(no_history(refused(), || false), HistoryError::Service(_)));
+    }
 
     #[test]
     fn the_update_errors_say_what_they_said_as_text() {

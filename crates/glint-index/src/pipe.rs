@@ -43,6 +43,30 @@ pub(crate) fn sddl(allowed: &[String]) -> String {
     sddl
 }
 
+/// The DACL for the pipe of an account's own index: full control for the account `sid`, whose process also makes the
+/// pipe's instances, and nothing for anyone else. An index with an administrator's rights (`elevated`) sees more than
+/// the account's other programs may, so only those with the same rights can ask it.
+pub(crate) fn sddl_own(sid: &str, elevated: bool) -> String {
+    let label = if elevated { "S:(ML;;NRNW;;;HI)" } else { "" };
+    format!("D:P(A;;GA;;;{sid}){label}")
+}
+
+/// Whether an index of the account's own can't answer `request`: it holds no marks and no history, it doesn't see
+/// into folders the account may not open, and there is no service to claim or update.
+fn is_beyond_own(request: &Request) -> bool {
+    match request {
+        Request::Status | Request::Search { .. } | Request::Sizes { .. } | Request::Usage { .. } => false,
+        Request::List { .. }
+        | Request::History(_)
+        | Request::Claim
+        | Request::Tags
+        | Request::Marks { .. }
+        | Request::MarksIn { .. }
+        | Request::Snapshots
+        | Request::Update { .. } => true,
+    }
+}
+
 /// Reads and writes a pipe handle as a byte stream.
 pub(crate) struct PipeIo<'a>(pub &'a Handle);
 
@@ -874,6 +898,11 @@ fn answer_connection(
         };
         let mut close_after = false;
         let result = match request {
+            beyond if engine.is_own() && is_beyond_own(&beyond) => {
+                // What follows an update isn't read.
+                close_after = matches!(beyond, Request::Update { .. });
+                proto::write_message(&mut io, &Message::error(&"This index doesn't know that"))
+            }
             Request::Status => proto::write_message(&mut io, &Message::Status(engine.status())),
             Request::Search { search, wtf8 } => {
                 let gone = ClientGone::new(&pipe);
@@ -1168,6 +1197,33 @@ mod tests {
         ]);
         let server = serve_on(&name, engine, &dacl, None).unwrap();
         (name, server)
+    }
+
+    #[test]
+    fn an_index_of_the_accounts_own_is_for_that_account_alone() {
+        assert_eq!(sddl_own("S-1-5-21-7", false), "D:P(A;;GA;;;S-1-5-21-7)");
+        assert_eq!(sddl_own("S-1-5-21-7", true), "D:P(A;;GA;;;S-1-5-21-7)S:(ML;;NRNW;;;HI)");
+        // With the rights that this test has.
+        let (name, me) = (test_pipe("own"), win::current_user_sid().unwrap());
+        let nowhere = std::env::temp_dir().join("glint-index-own-pipe");
+        let engine = Engine::start_with(nowhere, Some(vec![]), false, crate::engine::Rights::Own { keep: false });
+        let server = serve_on(&name, engine.clone(), &sddl_own(&me, win::is_elevated()), None).unwrap();
+        let pipe = || client::connect_to(&name, &|_: &str| true).unwrap();
+        assert!(client::status_on(pipe()).unwrap().own);
+        // What it can't know it says.
+        let beyond = [
+            client::marks_on(&pipe(), false, &[]).err(),
+            client::marks_in_on(&pipe(), r"C:\").err(),
+            client::list_on(pipe(), r"C:\").err(),
+        ];
+        for error in beyond {
+            assert!(
+                matches!(&error, Some(Error::Service(why)) if why.contains("doesn't know")),
+                "{error:?}"
+            );
+        }
+        server.stop();
+        engine.stop();
     }
 
     /// The unprotected name is tried only when the protected one can't be served.

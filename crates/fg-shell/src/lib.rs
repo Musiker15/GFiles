@@ -33,6 +33,7 @@ mod look;
 mod menu;
 mod network_drive;
 mod notices;
+mod own_index;
 mod pairs;
 mod pane;
 mod parts;
@@ -536,6 +537,9 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     };
     let listed = first_folders(targets, cx);
     // The first window's end is this one's too, once what is copied here is done.
+    if let Some(first) = secondary::current().and_then(|window| window.main) {
+        glint_core::index::own::of(first);
+    }
     secondary::follow_main_process(cx, |cx| fg_views::closing::once_idle(cx, |cx| cx.quit()));
     let shown = show_first(tray, listed, show, cx);
     launches::wait(cx);

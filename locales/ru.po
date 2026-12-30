@@ -18398,6 +18398,23 @@ msgstr "SQLite не может прочитать эту таблицу."
 msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
 msgstr "Текст этого письма есть только в виде форматированного текста (RTF), который Glint не читает."
 
+#: crates/glint-core/src/index/own.rs
+msgid "The index is still being saved. Try again in a moment."
+msgstr "Индекс ещё сохраняется. Повторите попытку чуть позже."
+
+#. where a drive's index came from: "{volume} {memory} in memory, built from {source} in {time}"
+#: crates/glint-views/src/components/settings/instant.rs
+msgid "its folders"
+msgstr "его папок"
+
+#: crates/glint-views/src/components/settings/instant.rs
+msgid "This copy reads your NTFS drives itself, with what your account may open, and keeps up with what changes while it runs. What was renamed, moved or deleted, what grew, and tags across whole drives need the service of an installed Glint."
+msgstr "Эта копия сама читает диски NTFS в пределах того, что может открыть ваша учётная запись, и следит за изменениями, пока работает. Для сведений о переименованном, перемещённом и удалённом, о росте и для тегов на целых дисках нужна служба установленного Glint."
+
+#: crates/glint-core/src/index/own.rs
+msgid "The program that reads the drives ended by itself."
+msgstr "Программа, которая читает диски, завершилась сама."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

@@ -18,10 +18,38 @@ A portable copy changes nothing on the PC. That is why these are switched off in
 
 - `Win+E`, opening folders, and the entry in File Explorer's menu
 - starting with Windows
-- turning the service for instant search on or off. It uses the service if an installed GFiles or Glint turned it on.
+- turning the service for instant search on or off. It uses the service if an installed GFiles or Glint turned it on, and can [read the drives itself](#instant-search-without-the-service)
+  otherwise.
 
 It runs beside an installed GFiles, and neither reads the settings of the other. If you open the same portable folder
 twice, for example over the network from two PCs, only the first one saves.
+
+## Instant search without the service
+
+An installed GFiles has a service that reads the drives, which takes an administrator once. A portable copy can read them
+itself: **Settings → Search → Read the drives while GFiles runs**. It is off until you switch it on. If the service of an
+installed copy runs on the PC, that one is used, as it knows more.
+
+A second process, `glint-index.exe` from the same folder, goes through your fixed NTFS drives once, in the background and
+with low priority. After that it follows the change journal that Windows keeps, and it ends with GFiles. Until it has read a
+drive, GFiles searches there as before. A drive with 2.7 million files and folders took three quarters of a minute here, and a
+million of them need about 110 MB of memory.
+
+With it you get search as you type, folder sizes and the disk usage map. These still need the service:
+
+- **Moved and deleted**, and **Growth** in the map
+- the files with a tag across a whole drive
+- what is in folders that your account can't open
+
+What it read is in memory only and gone with GFiles, so no file names of other people's PCs end up on your stick. If you use
+the copy on your own PC only, switch on **Keep it for the next start**: the names go into `data\index` then, and the next start
+only reads what changed. Each account of a PC has its own index there. Switching it off deletes them all, at the latest
+when GFiles starts the next time.
+
+It doesn't read ReFS drives, nor a drive without a change journal, as only an administrator can turn that on. It leaves out
+folders whose files are made up by another program (as with Git's virtual file system) and folders of a cloud that were never
+opened, since listing them would fetch them. If a folder is
+closed to your account while GFiles runs, search still finds what was in it until the next start.
 
 ## A newer version
 

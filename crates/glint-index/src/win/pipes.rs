@@ -1,11 +1,8 @@
 //! Named pipes.
 
-#[cfg(test)]
-use super::os_error;
-use super::{Handle, wide};
-#[cfg(test)]
+use super::{Handle, os_error, wide};
 use std::io;
-use windows::Win32::System::Pipes::{PeekNamedPipe, WaitNamedPipeW};
+use windows::Win32::System::Pipes::{GetNamedPipeServerProcessId, PeekNamedPipe, WaitNamedPipeW};
 use windows::core::PCWSTR;
 
 /// Waits up to `limit_ms` for the pipe `name` to have a free instance. It reports no result, because the caller
@@ -27,6 +24,18 @@ pub(crate) fn pipe_available(pipe: &Handle) -> windows::core::Result<u32> {
     // writes.
     unsafe { PeekNamedPipe(pipe.raw(), None, 0, None, Some(&raw mut available), None) }?;
     Ok(available)
+}
+
+/// The process that serves the other end of `pipe`.
+///
+/// # Errors
+///
+/// Any error from `GetNamedPipeServerProcessId`.
+pub(crate) fn pipe_server(pipe: &Handle) -> io::Result<u32> {
+    let mut process = 0u32;
+    // SAFETY: `pipe` is open as long as the reference lives, and `process` is a local the call writes.
+    unsafe { GetNamedPipeServerProcessId(pipe.raw(), &raw mut process) }.map_err(os_error)?;
+    Ok(process)
 }
 
 /// The only instance of a pipe that a test serves by hand, for synchronous I/O, with Windows' default security,

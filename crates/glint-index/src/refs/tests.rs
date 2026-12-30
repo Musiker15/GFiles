@@ -765,3 +765,29 @@ fn translates_refs_journal_pages_for_the_index() {
     );
     crate::remove_test_files(&path);
 }
+
+#[test]
+fn the_walk_goes_into_a_folder_of_a_cloud_and_not_into_a_link() {
+    let with = |attrs: u32, tag: u32| {
+        let mut raw = vec![0u8; 96];
+        raw[56..60].copy_from_slice(&(attrs | 0x410).to_le_bytes());
+        raw[60..64].copy_from_slice(&2u32.to_le_bytes());
+        raw[68..72].copy_from_slice(&tag.to_le_bytes());
+        raw[72] = 9;
+        raw[88] = b'a';
+        let (mut found, mut subfolders) = (Vec::new(), Vec::new());
+        entries(&raw, 1, &mut found, &mut subfolders);
+        assert_eq!(found.len(), 1);
+        subfolders
+    };
+    let entry = |tag| with(0, tag);
+    // The tags Windows gives OneDrive's folder, a junction and a symbolic link.
+    assert_eq!(entry(0x9000_701A), [9]);
+    assert_eq!(entry(0xA000_0003), []);
+    assert_eq!(entry(0xA000_000C), []);
+    // One whose files another program makes up when they are asked for (ProjFS).
+    assert_eq!(entry(0x9000_001C), []);
+    // One of a cloud that was never opened: to list it would fetch what is in it.
+    assert_eq!(with(0x0004_0000, 0x9000_701A), []);
+    assert_eq!(with(0x0040_0000, 0x9000_701A), []);
+}

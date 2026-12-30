@@ -60,6 +60,8 @@ pub struct Index {
     pub version: Option<String>,
     pub volumes: Vec<Volume>,
     pub error: Option<String>,
+    /// A portable copy's own index answers, not the service.
+    pub own: bool,
 }
 
 impl Index {
@@ -110,6 +112,7 @@ impl From<&glint_core::index::IndexInfo> for Index {
                 })
                 .collect(),
             error: info.error.clone(),
+            own: info.own,
         }
     }
 }
@@ -429,6 +432,7 @@ mod tests {
             version: Some("0.9.5".into()),
             volumes,
             error: None,
+            own: false,
         }
     }
 
@@ -455,6 +459,7 @@ mod tests {
             version: None,
             volumes: Vec::new(),
             error: None,
+            own: false,
         };
         assert!(offered(IndexState::Off).can_turn_on());
         assert!(offered(IndexState::Stopped).can_turn_on());
@@ -492,6 +497,7 @@ mod tests {
             version: None,
             volumes: vec![volume("scanning", 1, 2)],
             error: None,
+            own: false,
         };
         assert_eq!(stopped.next_poll(), None, "only a running service is asked again");
     }

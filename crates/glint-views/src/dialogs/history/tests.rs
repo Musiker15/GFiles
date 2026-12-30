@@ -66,6 +66,7 @@ impl Fake {
             version: None,
             volumes: Vec::new(),
             error: None,
+            own: false,
         };
         index::Source {
             status: Arc::new(move || {

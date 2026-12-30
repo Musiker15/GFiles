@@ -231,6 +231,10 @@ fn dir_entry(name: &str, attrs: u32, size: i64, id: u128, last: bool) -> Vec<u8>
     e[40..48].copy_from_slice(&size.to_le_bytes());
     e[56..60].copy_from_slice(&attrs.to_le_bytes());
     e[60..64].copy_from_slice(&(u32::try_from(units.len()).unwrap()).to_le_bytes());
+    if attrs & 0x400 != 0 {
+        // The tag of a junction.
+        e[68..72].copy_from_slice(&0xA000_0003u32.to_le_bytes());
+    }
     e[72..88].copy_from_slice(&id.to_le_bytes());
     e[88..88 + units.len()].copy_from_slice(&units);
     e

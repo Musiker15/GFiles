@@ -111,6 +111,7 @@ pub fn index(state: IndexState, volumes: Vec<Volume>) -> Index {
         version: None,
         volumes,
         error: None,
+        own: false,
     }
 }
 

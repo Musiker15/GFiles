@@ -43,8 +43,13 @@ pub struct Measured {
 /// What the index said to a map request.
 enum Indexed {
     /// The map, whether it was cut short, and what its items held at a mark (when asked
-    /// and known).
-    Map(Vec<UsageNode>, bool, Option<(Vec<u64>, GrowthSummary)>),
+    /// and known), or that it is a version from before such marks.
+    Map {
+        nodes: Vec<UsageNode>,
+        limited: bool,
+        growth: Option<(Vec<u64>, GrowthSummary)>,
+        growth_too_old: bool,
+    },
     /// The service runs, but is a version from before maps: it drops a request it doesn't know.
     TooOld,
     /// It doesn't run, isn't allowed, or doesn't have the folder.
@@ -66,7 +71,16 @@ fn index_usage(path: &Path, depth: u32, max_items: u32, since: Option<i64>) -> I
         max_items,
         since,
     }) {
-        Ok(map) => Indexed::Map(map.nodes, map.summary.limited, map.previous.zip(map.summary.growth)),
+        Ok(map) => {
+            let growth = map.previous.zip(map.summary.growth);
+            Indexed::Map {
+                nodes: map.nodes,
+                limited: map.summary.limited,
+                // A copy's own index has no marks either, and isn't old.
+                growth_too_old: since.is_some() && growth.is_none() && !crate::index::own::answers(),
+                growth,
+            }
+        }
         Err(Error::Io(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => Indexed::TooOld,
         Err(_) => Indexed::No,
     }
@@ -112,10 +126,14 @@ pub async fn disk_usage(
     }
     let asked = path.clone();
     let too_old = match spawn_blocking(move || index_usage(&asked, depth, max_items, since)).await? {
-        Indexed::Map(nodes, limited, growth) => {
+        Indexed::Map {
+            nodes,
+            limited,
+            growth,
+            growth_too_old,
+        } => {
             // A pdu run still going in this tab is for a map no longer wanted.
             slot.kill();
-            let growth_too_old = since.is_some() && growth.is_none();
             let elapsed = ms_since(started);
             return Ok(Measured {
                 path,

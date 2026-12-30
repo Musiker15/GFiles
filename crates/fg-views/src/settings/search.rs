@@ -8,14 +8,38 @@ use glint_kit::t;
 
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
-    vec![
+    let mut rows = vec![
         quick_keys::row(cx),
         rows::expander("quick-finds", t!("Quick search also finds"), parts(cx))
             .hint(t!(
                 "Before the files, up to three of each. What you start more often comes first"
             ))
             .sign(IconName::ListChecks),
-    ]
+    ];
+    if glint_core::index::own::can_run() {
+        rows.extend(own_index(cx));
+    }
+    rows
+}
+
+/// What a portable copy has in place of the service. The second switch is there once the first is on.
+fn own_index(cx: &App) -> Vec<Row> {
+    let drives = part("own-index", t!("Read the drives while GFiles runs"), |choices| &mut choices.own_index, cx)
+        .hint(t!(
+            "Search as you type and folder sizes on NTFS drives, without a service or administrator rights. If an installed GFiles runs its service on this PC, that is used"
+        ))
+        .sign(IconName::Zap);
+    let mut rows = vec![drives];
+    if choices(cx).own_index {
+        rows.push(
+            part("own-index-kept", t!("Keep it for the next start"), |choices| &mut choices.own_index_kept, cx)
+                .hint(t!(
+                    "In the folder of this copy, with the names of all files on the drives. Leave it off for a stick that you use on other PCs"
+                ))
+                .sign(IconName::Save),
+        );
+    }
+    rows
 }
 
 fn parts(cx: &App) -> Vec<Row> {

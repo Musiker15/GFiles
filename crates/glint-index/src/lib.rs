@@ -51,6 +51,8 @@ mod former;
 #[cfg(windows)]
 mod install;
 #[cfg(windows)]
+mod own;
+#[cfg(windows)]
 mod pipe;
 #[cfg(windows)]
 mod refs;

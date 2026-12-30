@@ -66,7 +66,11 @@ impl HistoryDialog {
         // Instant search turned on (or updated) in another view: this dialog's Off or Too old notice is stale.
         let index = shared_model(cx);
         let watching = cx.observe(&index, |this, index, cx| {
-            let on = index.read(cx).info().is_some_and(|info| info.state == IndexState::On);
+            let index = index.read(cx);
+            // A portable copy's own index has no history to read.
+            let on = index
+                .info()
+                .is_some_and(|info| info.state == IndexState::On && !info.own);
             if on
                 && this
                     .history

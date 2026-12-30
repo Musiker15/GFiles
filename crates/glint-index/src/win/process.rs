@@ -7,8 +7,9 @@ use std::sync::OnceLock;
 use windows::Win32::System::Console::SetConsoleCtrlHandler;
 use windows::Win32::System::IO::CancelSynchronousIo;
 use windows::Win32::System::Threading::{
-    GetCurrentThread, GetCurrentThreadId, OpenThread, SetThreadInformation, THREAD_POWER_THROTTLING_CURRENT_VERSION,
-    THREAD_POWER_THROTTLING_EXECUTION_SPEED, THREAD_POWER_THROTTLING_STATE, THREAD_TERMINATE, ThreadPowerThrottling,
+    GetCurrentThread, GetCurrentThreadId, OpenThread, SetThreadInformation, SetThreadPriority,
+    THREAD_MODE_BACKGROUND_BEGIN, THREAD_POWER_THROTTLING_CURRENT_VERSION, THREAD_POWER_THROTTLING_EXECUTION_SPEED,
+    THREAD_POWER_THROTTLING_STATE, THREAD_TERMINATE, ThreadPowerThrottling,
 };
 use windows::core::BOOL;
 
@@ -65,6 +66,13 @@ pub(crate) fn high_qos() {
             size,
         )
     };
+}
+
+/// Has Windows run the calling thread, until it ends, only when nothing else needs the processor or the disk.
+pub(crate) fn in_background() {
+    // It fails only for a thread that is in the background already.
+    // SAFETY: the thread's own pseudo-handle, and the mode goes by value.
+    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN) };
 }
 
 /// Sets whether Windows may run the whole process slower to save power, as EcoQoS.

@@ -326,6 +326,10 @@ pub struct Status {
     pub version: String,
     /// The state of each indexed volume.
     pub volumes: Vec<VolumeStatus>,
+    /// It isn't the service: the app reads the drives itself, with the account's rights alone. Such an index has no
+    /// marks, no history, no growth and no folders the account may not open.
+    #[serde(default)]
+    pub own: bool,
 }
 
 /// How far one volume's index has come.

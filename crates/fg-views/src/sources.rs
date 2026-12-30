@@ -316,8 +316,13 @@ fn ask_index(mut request: SearchRequest, most: usize, cancel: &Cancel) -> Marked
 
 /// The drives the index has read, `C:\\` and so on. None while it can't answer for any, or not as this version asks.
 fn ready_drives() -> Option<Vec<String>> {
-    let status = glint_index::client::status().ok()?;
-    if glint_index::update::newer(glint_index::VERSION, &status.version) {
+    drives_with_tags(glint_index::client::status().ok()?)
+}
+
+/// The drives of an index with this `status` whose tags it can name.
+fn drives_with_tags(status: glint_index::proto::Status) -> Option<Vec<String>> {
+    // A portable copy's own index knows no tags.
+    if status.own || glint_index::update::newer(glint_index::VERSION, &status.version) {
         return None;
     }
     let ready = status
@@ -424,6 +429,21 @@ fn cloud_folder(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_service_is_asked_for_tags() {
+        let status = |own| glint_index::proto::Status {
+            version: glint_index::VERSION.into(),
+            volumes: vec![glint_index::proto::VolumeStatus {
+                volume: "C:".into(),
+                state: glint_core::index::VolumeState::Ready,
+                ..Default::default()
+            }],
+            own,
+        };
+        assert_eq!(drives_with_tags(status(false)), Some(vec!["C:\\".into()]));
+        assert_eq!(drives_with_tags(status(true)), None, "a copy's own index knows none");
+    }
 
     #[test]
     fn one_read_waits_on_a_drive_and_one_more_comes_after_it() {

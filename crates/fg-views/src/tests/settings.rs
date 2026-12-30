@@ -193,6 +193,36 @@ fn search_cases() -> Vec<Case> {
     ]
 }
 
+#[gpui_kit::test]
+fn only_a_portable_copy_offers_to_read_the_drives_itself(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    let rows = |visual: &mut VisualTestContext| {
+        show(visual, &view, SettingsPage::Search);
+        let rows = visual.update(|_, cx| SettingsPage::Search.own(cx));
+        let own = rows
+            .into_iter()
+            .map(|(key, _)| key)
+            .filter(|key| key.starts_with("own-index"));
+        own.collect::<Vec<_>>()
+    };
+    assert_eq!(rows(&mut visual), [""; 0], "an installed copy has the service");
+    let _pretended = glint_core::portable::testing::as_portable(r"E:\Glint");
+    assert_eq!(rows(&mut visual), ["own-index"], "nothing is kept of what isn't read");
+    let chosen =
+        |visual: &mut VisualTestContext| visual.update(|_, cx| (choices(cx).own_index, choices(cx).own_index_kept));
+    assert_eq!(chosen(&mut visual), (false, false), "until someone wants it");
+    press(&mut visual, "own-index");
+    assert_eq!(
+        chosen(&mut visual),
+        (true, false),
+        "nothing is written down unless that is wanted too"
+    );
+    assert_eq!(rows(&mut visual), ["own-index", "own-index-kept"]);
+    press(&mut visual, "own-index-kept");
+    assert_eq!(chosen(&mut visual), (true, true));
+}
+
 fn general_cases() -> Vec<Case> {
     vec![
         (

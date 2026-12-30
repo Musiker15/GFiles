@@ -18,6 +18,7 @@ fn index_source() -> index::Source {
         version: None,
         volumes: Vec::new(),
         error: None,
+        own: false,
     };
     let (read, set) = (state.clone(), state);
     index::Source {
