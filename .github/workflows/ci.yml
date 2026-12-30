@@ -324,8 +324,21 @@ jobs:
 
       # On this machine, which is thrown away: installed, brought up to date with the app open, and taken off again.
       - name: Install it and take it off
+        timeout-minutes: 15
         shell: pwsh
         run: ./scripts/test-installer.ps1 -Setup target/ui/release/bundle/GFiles-setup.exe
+
+      # As it goes on a PC that had the one for x64: the released one, then this as its update, and back.
+      - name: Go from x64 to ARM and back
+        timeout-minutes: 15
+        if: runner.arch == 'ARM64'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern GFiles-setup.exe --dir "$env:RUNNER_TEMP\x64"
+          ./scripts/test-installer.ps1 -Setup target/ui/release/bundle/GFiles-setup.exe -Before "$env:RUNNER_TEMP\x64\GFiles-setup.exe"
 
       # Windows PowerShell, whose Appx commands the test needs.
       - name: Install the Microsoft Store's package and take it off
@@ -375,6 +388,13 @@ jobs:
       - name: Tests (glint-model, glint-query, glint-num, glint-win, glint-core, glint-index)
         if: matrix.part != 'windows'
         run: cargo test -p glint-model -p glint-query -p glint-num -p glint-win -p glint-core -p glint-index --locked --no-fail-fast
+
+      # Translated by Windows, as the copy for x64 that looks for its update.
+      - name: Tests (a program for x64 knows the processor)
+        if: ${{ !cancelled() && matrix.part != 'windows' }}
+        run: |
+          rustup target add x86_64-pc-windows-msvc
+          cargo test -p glint-win --lib --target x86_64-pc-windows-msvc --locked system_information
 
       - *servers
 

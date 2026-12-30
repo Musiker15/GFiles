@@ -92,13 +92,27 @@ terminal.
 - A release has a setup, a portable zip and a package for the Microsoft Store for ARM as well. The files for x64 keep their
   names. winget and Scoop take the one that fits the PC.
 - An installed x64 GFiles on an ARM PC takes the setup for ARM as its next update, once it is newer than 0.4.0. Folder,
-  settings, tabs and tags stay.
+  settings, tabs and tags stay. Someone who then installs the one for x64 again keeps it.
 - The setup for ARM says so on another PC and installs nothing.
 - Two places had to change in the code itself: the assembly that wipes the stack after a password, and which programs
   are downloaded ([tools](tools.md)).
 - CI runs all tests on GitHub's ARM machine after each merge, with real connections through rclone and WinFsp. It also
-  installs the setup and the Store package there.
+  installs the setup and the Store package there, and goes from the released x64 setup to the one for ARM and back.
+
+The review looked at the switch from x64, the release and the assembly. What came out and changed:
+
+- The search tools that Windows translates stay locked for a moment after they end. The setup waits for them now, and for
+  the old uninstaller when GFiles moves to another folder.
+- There was no way back to x64, as the next update would have changed it over again.
+- Starting the Packages workflow by hand for 0.4.0 failed, as that release has no setup for ARM.
+- `wipe_stack` left the 16 bytes right below the stack pointer.
+- The record of the tools a release was built with had no Clang, which compiles some of the C for ARM.
+- New tests: the processor that Windows reports, also for an x64 program on ARM, the pins of the tools for both processors,
+  and that everything in a setup is made for the processor in its name.
+
+A release for ARM hasn't been built in the release workflow yet. The next dry run does that, and compares the two builds.
 
 ### Still to try
 
+- The dry run of the release workflow, before the next release.
 - All of it on a real ARM PC, above all the graphics, right-click menus and previews of other programs, and sleep.

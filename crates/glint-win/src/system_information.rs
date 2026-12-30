@@ -78,6 +78,15 @@ mod tests {
     }
 
     #[test]
+    fn the_processor_is_the_one_that_windows_was_set_up_with() {
+        // Not the variable of this process, which is x64's where Windows translates it.
+        let environment = r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
+        let key = windows_registry::LOCAL_MACHINE.open(environment).unwrap();
+        let processor = key.get_string("PROCESSOR_ARCHITECTURE").unwrap();
+        assert_eq!(is_arm64().unwrap(), processor == "ARM64");
+    }
+
+    #[test]
     fn some_memory_is_free_while_tests_run() {
         assert!(available_memory().is_ok_and(|bytes| bytes > 1 << 20));
     }

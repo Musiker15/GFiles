@@ -81,9 +81,15 @@ jobs:
         run: |
           x64="GFiles_${VERSION}_x64-setup.exe"
           arm64="GFiles_${VERSION}_arm64-setup.exe"
-          gh release download "$TAG" --pattern "$x64" --pattern "$arm64" --pattern latest.json --dir dist
-          for installer in "$x64" "$arm64"; do node scripts/verify-update.mjs dist/latest.json "dist/$installer"; done
-          node scripts/packages.mjs "$VERSION" "dist/$x64" "dist/$arm64" --out manifests
+          gh release download "$TAG" --pattern latest.json --dir dist
+          setups=("$x64")
+          # The releases up to 0.4.0 have none for ARM.
+          if jq -e '.platforms | has("windows-aarch64")' dist/latest.json > /dev/null; then setups+=("$arm64"); fi
+          for setup in "${setups[@]}"; do
+            gh release download "$TAG" --pattern "$setup" --dir dist
+            node scripts/verify-update.mjs dist/latest.json "dist/$setup"
+          done
+          node scripts/packages.mjs "$VERSION" "${setups[@]/#/dist/}" --out manifests
 
       - name: Upload the manifests
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

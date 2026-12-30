@@ -58,20 +58,22 @@ pub fn wipe_stack() {
             out("rax") _,
         );
     }
-    // SAFETY: as above, but Windows on ARM keeps the 16 bytes below the stack pointer for itself, and has the thread's
-    // information block in x18.
+    // SAFETY: as above, but Windows on ARM keeps the 16 bytes below the stack pointer for itself, so the pointer goes
+    // down by them meanwhile, and has the thread's information block in x18.
     #[cfg(target_arch = "aarch64")]
     unsafe {
         std::arch::asm!(
             "ldr {low}, [x18, #0x10]",
+            "sub sp, sp, #16",
             "mov {end}, sp",
-            "sub {end}, {end}, #16",
             "2:",
             "cmp {low}, {end}",
             "b.hs 3f",
             "stp xzr, xzr, [{low}], #16",
             "b 2b",
             "3:",
+            "stp xzr, xzr, [sp]",
+            "add sp, sp, #16",
             low = out(reg) _,
             end = out(reg) _,
         );

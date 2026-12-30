@@ -3,6 +3,13 @@
 
 import { readFileSync } from "node:fs";
 
+/** The processor a program was made for, by the name that a release's files have. */
+export function peArchitecture(file) {
+    const b = readFileSync(file);
+    const machine = b.readUInt16LE(0) === 0x5a4d ? b.readUInt16LE(b.readUInt32LE(0x3c) + 4) : 0;
+    return { 0x8664: "x64", 0xaa64: "arm64" }[machine];
+}
+
 /** @returns {{ dll: string, delayed: boolean, functions: string[] }[]} */
 export function peImports(file) {
     const b = readFileSync(file);

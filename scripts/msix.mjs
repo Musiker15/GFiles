@@ -18,6 +18,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { join, resolve } from "node:path";
 import { APP, ARCH, TARGET, appVersion, root, targetDir } from "./lib/project.mjs";
 import { COMMAND, PROGRAMS, buildRelease } from "./lib/release-build.mjs";
+import { peArchitecture } from "./lib/pe-imports.mjs";
 import { windows10Report } from "./lib/windows-imports.mjs";
 
 const args = process.argv.slice(2);
@@ -95,6 +96,7 @@ const commandSource = [join(built, command), join(built, COMMAND.built)].find(ex
 if (!commandSource) fail(`${COMMAND.built} isn't in ${built}: build first (without --no-build)`);
 copyFileSync(commandSource, join(layout, command));
 programs.push(command);
+for (const exe of programs) if (peArchitecture(join(layout, exe)) !== ARCH) fail(`${exe} isn't made for ${ARCH}.`);
 // Windows 10 has to be able to start what's packed (scripts/lib/windows-imports.mjs).
 const imports = windows10Report(programs.map((exe) => join(layout, exe)));
 for (const warning of imports.warnings) console.log(`! ${warning}`);

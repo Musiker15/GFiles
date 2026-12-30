@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { appVersion, root } from "./lib/project.mjs";
+import { ARCH, appVersion, root } from "./lib/project.mjs";
 import { sourceDate } from "./lib/release-build.mjs";
 
 const x86 = process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)";
@@ -33,6 +33,8 @@ console.log(
             sourceDateEpoch: sourceDate().getTime() / 1000,
             rustc: says("rustc", "-vV")?.split(/\r?\n/)[0] ?? null,
             msvc: visualStudio ? newest(join(visualStudio, "VC", "Tools", "MSVC")) : null,
+            // It compiles some of the C for ARM.
+            ...(ARCH === "arm64" ? { clang: says("clang", "--version")?.split(/\r?\n/)[0] ?? null } : {}),
             windowsSdk: newest(join(x86, "Windows Kits", "10", "Lib")),
             nsis: nsis.map((program) => says(program, "-VERSION")).find(Boolean) ?? null,
             // The image of GitHub's runner, which has all of these but NSIS.

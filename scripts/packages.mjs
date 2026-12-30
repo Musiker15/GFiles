@@ -2,7 +2,7 @@
 // .github/workflows/packages.yml runs it when a release is published, and submits them.
 //
 // Usage: node scripts/packages.mjs <version> [setup.exe…] [--out <dir>]
-// It needs the setup for x64 and the one for ARM, and downloads one that isn't given from the release. The manifests land in
+// Without setups it downloads the one for x64 and the one for ARM from the release. The manifests land in
 // <out>/winget/manifests/m/Musiker15/GFiles/<version>/ (winget-pkgs' layout, ready for
 // `wingetcreate submit`) and <out>/scoop/gfiles.json; <out> defaults to
 // release/v<version>/package-manifests.
@@ -30,6 +30,8 @@ for (const arch of Object.keys(ARCHITECTURES)) {
     const name = setupName(version, arch);
     const url = `${REPO}/releases/download/v${version}/${name}`;
     const file = given.find((path) => basename(path) === name);
+    // The releases up to 0.4.0 have none for ARM.
+    if (given.length && !file && arch !== "x64") continue;
     const data = file ? readFileSync(file) : await download(url);
     setups[arch] = { name, url, sha256: createHash("sha256").update(data).digest("hex").toUpperCase() };
 }
@@ -128,14 +130,14 @@ const scoop = {
     ],
     architecture: {
         "64bit": scoopSetup("x64"),
-        arm64: scoopSetup("arm64"),
+        ...(setups.arm64 ? { arm64: scoopSetup("arm64") } : {}),
     },
     pre_install: "Remove-Item \"$dir\\`$PLUGINSDIR\", \"$dir\\uninstall.exe\" -Recurse -Force -ErrorAction SilentlyContinue",
     uninstaller: {
         script: uninstall.trim().split("\n"),
     },
-    // The command for the terminal. Scoop makes it known.
-    bin: String.raw`bin\gfiles.exe`,
+    // The command for the terminal, which came with the same release as the setup for ARM. Scoop makes it known.
+    ...(setups.arm64 ? { bin: String.raw`bin\gfiles.exe` } : {}),
     shortcuts: [["GFiles.exe", "GFiles"]],
     checkver: "github",
     autoupdate: {

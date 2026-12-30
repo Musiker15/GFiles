@@ -54,6 +54,15 @@ fn a_pc_with_an_arm_processor_gets_the_one_for_it_where_there_is_one() {
 }
 
 #[test]
+fn a_copy_for_x64_on_an_arm_pc_becomes_one_for_arm_unless_someone_went_back() {
+    let (never, had): (fn() -> bool, fn() -> bool) = (|| false, || true);
+    assert_eq!(targets_of(false, true, never), ARM64);
+    assert_eq!(targets_of(false, true, had), X64);
+    assert_eq!(targets_of(true, true, had), ARM64);
+    assert_eq!(targets_of(false, false, never), X64);
+}
+
+#[test]
 fn the_manifest_prefers_the_nsis_target_and_reads_the_dynamic_format() {
     let both = r#"{"version":"1.2.3","platforms":{
             "windows-x86_64":{"signature":"plain","url":"https://x/plain.exe"},

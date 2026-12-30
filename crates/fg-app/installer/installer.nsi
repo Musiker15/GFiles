@@ -160,6 +160,23 @@ FunctionEnd
 
 ; ---- What the setup and the uninstaller both do ----
 
+; Waits until Windows lets a program that has just ended be written, for five seconds at most. A PC with an ARM processor
+; keeps one that it translates for a moment.
+!macro WaitUntilFree PATH
+  ${For} $0 1 20
+    ${IfNot} ${FileExists} "${PATH}"
+      ${ExitFor}
+    ${EndIf}
+    ClearErrors
+    FileOpen $1 "${PATH}" a
+    ${IfNot} ${Errors}
+      FileClose $1
+      ${ExitFor}
+    ${EndIf}
+    Sleep 250
+  ${Next}
+!macroend
+
 !macro Shared UN
   Function ${UN}SkipIfPassive
     ${IfThen} $PassiveMode = 1 ${|} Abort ${|}
@@ -227,6 +244,11 @@ FunctionEnd
       ${EndIf}
       !insertmacro RestartManager_EndSession $R0
     ${EndIf}
+    !insertmacro WaitUntilFree "$INSTDIR\rg.exe"
+    !insertmacro WaitUntilFree "$INSTDIR\fd.exe"
+    !insertmacro WaitUntilFree "$INSTDIR\glint-index.exe"
+    !insertmacro WaitUntilFree "$INSTDIR\bin\gfiles.exe"
+    ClearErrors
   FunctionEnd
 !macroend
 !insertmacro Shared ""
@@ -374,6 +396,14 @@ Section "${NAME}" SecInstall
     Abort "$(notWritten)"
   ${EndIf}
   !insertmacro DeleteEnded "$INSTDIR\${NAME}.exe.old"
+
+  !ifdef FOR_ARM
+    ; Someone who goes back to the one for x64 keeps it: its updater looks for this (fg_shell's updates.rs).
+    CreateDirectory "$LOCALAPPDATA\${BUNDLEID}"
+    FileOpen $0 "$LOCALAPPDATA\${BUNDLEID}\had-arm" w
+    FileClose $0
+    ClearErrors
+  !endif
 
   WriteRegStr HKCU "${APPKEY}" "" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${NAME}"
