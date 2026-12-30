@@ -2,7 +2,7 @@
 
 mod edit;
 
-use self::edit::CopiedCell;
+use self::edit::Copied;
 use super::cell::CellView;
 use super::edits::{Edited, Edits};
 use super::filter::{Changed, Filter};
@@ -183,7 +183,11 @@ impl Rows {
         self.refused = None;
         self.page = page;
         let is_same = std::mem::take(&mut self.is_again);
-        let selection = self.grid.read(cx).selection();
+        let mut selection = self.grid.read(cx).selection();
+        let selected = match selection {
+            TableSelection::Cell(row, _) => self.grid.read(cx).delegate().row_id(row, cx),
+            _ => None,
+        };
         let editing = self.grid.update(cx, |grid, _| grid.delegate_mut().editing.take());
         self.grid.update(cx, |grid, cx| {
             grid.delegate_mut().show(rows, page * size);
@@ -201,6 +205,12 @@ impl Rows {
         let is_writing = is_same && self.cell.read(cx).has_keyboard(window, cx);
         if !is_writing {
             self.cell.update(cx, |cell, cx| cell.look(None, window, cx));
+        }
+        // The row may be in another place now.
+        if let TableSelection::Cell(row, _) = &mut selection
+            && let Some(place) = selected.and_then(|id| self.grid.read(cx).delegate().place_of(&id, cx))
+        {
+            *row = place;
         }
         let shown = self.grid.read(cx).delegate().length(cx);
         self.added = shown - length;
@@ -316,11 +326,11 @@ impl Rows {
             this.update_in(cx, |this, window, cx| {
                 this.copying = None;
                 let title = t!("Couldn't copy the text");
-                let one = copied.as_ref().ok().filter(|_| is_one).cloned();
+                let ours = copied.as_ref().ok().cloned();
                 let notice = match copied.map(|text| clipboard::copy_text(cx, text)) {
                     Ok(Ok(())) => {
-                        if let Some(text) = one {
-                            cx.set_global(CopiedCell(text));
+                        if let Some(text) = ours {
+                            cx.set_global(Copied { text, is_one });
                         }
                         return;
                     }
@@ -492,7 +502,7 @@ impl Rows {
     /// Writes `text` as if it came from the clipboard.
     #[cfg(test)]
     pub(crate) fn write(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.write_from(text, false, window, cx);
+        self.write_from(text, edit::From::Elsewhere, window, cx);
     }
 
     #[cfg(test)]
@@ -504,6 +514,11 @@ impl Rows {
     #[cfg(test)]
     pub(crate) fn type_in_cell(&self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.cell.update(cx, |cell, cx| cell.type_in(text, window, cx));
+    }
+
+    #[cfg(test)]
+    pub(crate) fn is_editing(&self, cx: &App) -> bool {
+        self.grid.read(cx).delegate().editing.is_some()
     }
 
     #[cfg(test)]

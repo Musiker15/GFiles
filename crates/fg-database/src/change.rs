@@ -216,12 +216,6 @@ impl Changes {
         let mut wanted: HashMap<RowId, Option<RowChange>> = HashMap::new();
         let mut order = Vec::new();
         for set in cells {
-            // What was known of a row that was left as it is may not be so any more.
-            if let RowId::There(key) = &set.row
-                && !now.rows.contains_key(&set.row)
-            {
-                now.seen.remove(key);
-            }
             let change = wanted.entry(set.row.clone()).or_insert_with(|| {
                 order.push(set.row.clone());
                 now.rows.get(&set.row).cloned()
@@ -258,6 +252,15 @@ impl Changes {
                 Some((row, change))
             })
             .collect();
+        for (row, change) in &rows {
+            // What was known of a row that was left as it is may not be so any more.
+            if let RowId::There(key) = row
+                && change.is_some()
+                && !now.rows.contains_key(row)
+            {
+                now.seen.remove(key);
+            }
+        }
         let mut new = Vec::new();
         for cells in added {
             let row = RowId::New(self.next);

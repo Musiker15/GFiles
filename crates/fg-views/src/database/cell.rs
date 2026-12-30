@@ -3,7 +3,7 @@
 use super::edits::{AsSeen, Cell, Edits, Put, is_broken};
 use super::grid::bytes;
 use super::{Host, why};
-use fg_database::{Kind, Refused, RowChange, RowId, Session, Table, Value, Which, pretty, text_of};
+use fg_database::{Kind, Open, Refused, RowChange, RowId, Session, Table, Value, Which, pretty, text_of};
 use fg_theme::palette;
 use glint_kit::kit::prelude::*;
 use glint_kit::kit::{Textarea, TextareaState};
@@ -25,12 +25,22 @@ const MOST_MEMORY: u64 = 256 << 20;
 const SHOWN_PIXELS: u32 = 1024;
 
 /// The cell that is looked at.
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 pub(super) struct Look {
     pub(super) of: Of,
     pub(super) column: usize,
     pub(super) row: Option<RowId>,
     pub(super) can_change: bool,
+    /// What the table shows of the row, once that was read.
+    pub(super) seen: AsSeen,
+}
+
+impl PartialEq for Look {
+    /// What is in the rest of the row makes it no other cell.
+    fn eq(&self, other: &Self) -> bool {
+        let of = |look: &Self| (look.column, look.can_change);
+        of(self) == of(other) && self.row == other.row && self.of == other.of
+    }
 }
 
 /// Where what is in it comes from.
@@ -127,7 +137,7 @@ impl CellView {
         self.wants_keyboard = false;
         self.before = None;
         self.look.clone_from(&look);
-        let Some(Look { of, column, .. }) = look else {
+        let Some(Look { of, column, seen, .. }) = look else {
             self.reading = None;
             self.read = Read::Nothing;
             cx.notify();
@@ -145,24 +155,27 @@ impl CellView {
         self.read = Read::Reading;
         let table = self.table.clone();
         let answer = self.session.ask(move |open| {
-            let mut value = None;
-            open.whole(&table, &which, &[column], |row| {
-                value = row.row().pop();
-                ControlFlow::Break(())
-            })?;
-            Ok(value)
+            let seen = if seen.is_empty() {
+                seen_of(open, &table, &which)?
+            } else {
+                seen
+            };
+            Ok((value_of(open, &table, &which, column)?, seen))
         });
         self.reading = Some(cx.spawn_in(window, async move |this, cx| {
-            let (before, read) = match answer.await {
-                Ok(value) => {
+            let (before, seen, read) = match answer.await {
+                Ok((value, seen)) => {
                     let before = value.clone().filter(|value| !matches!(value, Value::Blob(..)));
                     let read = cx.background_spawn(async move { read_of(value) }).await;
-                    (before, read)
+                    (before, seen, read)
                 }
-                Err(refused) => (None, Read::Refused(refused)),
+                Err(refused) => (None, AsSeen::new(), Read::Refused(refused)),
             };
             this.update_in(cx, |this, window, cx| {
                 this.before = before;
+                if let Some(look) = &mut this.look {
+                    look.seen = seen;
+                }
                 this.read = read;
                 this.reading = None;
                 this.write(window, cx);
@@ -210,6 +223,7 @@ impl CellView {
             return;
         };
         let Some(row) = look.row.clone() else { return };
+        let seen = look.seen.clone();
         self.written = text.clone();
         // The box may write the ends of lines in its own way.
         let has_returns = before.contains("\r\n") && !text.contains('\r');
@@ -225,8 +239,36 @@ impl CellView {
             put: Put::Typed(text),
         };
         self.edits.update(cx, |edits, cx| {
-            edits.edit(&self.session, &self.table, vec![cell], Vec::new(), AsSeen::new(), cx);
+            edits.edit(&self.session, &self.table, vec![cell], Vec::new(), seen, cx);
         });
+    }
+
+    /// What was changed is in the database now. The box stays as it is, and what was in the cell before is read anew.
+    pub(super) fn saved(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(look) = &mut self.look else { return };
+        look.seen.clear();
+        // What is read just now is read after that was written.
+        if matches!(self.read, Read::Reading) {
+            return;
+        }
+        self.before = None;
+        let Of::Read(which) = look.of.clone() else { return };
+        let (table, column) = (self.table.clone(), look.column);
+        let answer = self
+            .session
+            .ask(move |open| Ok((value_of(open, &table, &which, column)?, seen_of(open, &table, &which)?)));
+        self.reading = Some(cx.spawn_in(window, async move |this, cx| {
+            let read = answer.await;
+            this.update(cx, |this, _| {
+                this.reading = None;
+                // Where it can't be read, that is tried again when something is changed.
+                if let (Ok((before, seen)), Some(look)) = (read, &mut this.look) {
+                    this.before = before;
+                    look.seen = seen;
+                }
+            })
+            .ok();
+        }));
     }
 
     /// Whether someone is writing in the box.
@@ -351,6 +393,33 @@ impl CellView {
 fn write_to(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let written = File::create(path).and_then(|mut file| file.write_all(bytes));
     written.map_err(|error| glint_kit::i18n::os_reason(&error).unwrap_or_else(|| error.to_string()))
+}
+
+/// All of what is in the cell at `column` of the row `which`.
+///
+/// # Errors
+///
+/// When it can't be read.
+fn value_of(open: &Open, table: &Table, which: &Which, column: usize) -> Result<Option<Value>, Refused> {
+    let mut value = None;
+    open.whole(table, which, &[column], |row| {
+        value = row.row().pop();
+        ControlFlow::Break(())
+    })?;
+    Ok(value)
+}
+
+/// What a table shows of the rows `which`.
+///
+/// # Errors
+///
+/// When it can't be read.
+fn seen_of(open: &Open, table: &Table, which: &Which) -> Result<AsSeen, Refused> {
+    let Which::Keys(keys) = which else {
+        return Ok(AsSeen::new());
+    };
+    let rows = open.cells(table, keys)?.into_iter().enumerate();
+    Ok(rows.filter_map(|(at, cells)| Some((keys.get(at)?, cells?))).collect())
 }
 
 fn read_of(value: Option<Value>) -> Read {

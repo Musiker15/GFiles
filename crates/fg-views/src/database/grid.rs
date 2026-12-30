@@ -152,6 +152,15 @@ impl Grid {
         self.refused = None;
     }
 
+    /// Forgets what was read of the rows, as they were written to.
+    pub(super) fn saved(&mut self) {
+        self.blocks.clear();
+        if let Some(editing) = &mut self.editing {
+            editing.before = None;
+            editing.seen.clear();
+        }
+    }
+
     pub(super) fn page(&self) -> &Page {
         &self.page
     }

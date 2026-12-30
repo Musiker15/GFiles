@@ -194,6 +194,15 @@ impl Rows {
         });
     }
 
+    /// What was changed is in the database now, so what was read before that isn't there any more.
+    pub(in crate::database) fn saved(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.grid.update(cx, |grid, cx| {
+            grid.delegate_mut().saved();
+            cx.notify();
+        });
+        self.cell.update(cx, |cell, cx| cell.saved(window, cx));
+    }
+
     /// Opens the box again that was in a cell when the rows were read anew. Where its row isn't among them, what is in it is taken.
     pub(super) fn keep_box(&mut self, mut editing: Editing, window: &mut Window, cx: &mut Context<Self>) {
         let place = self.grid.read(cx).delegate().place_of(&editing.row, cx);
@@ -357,16 +366,24 @@ impl Rows {
         let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) else {
             return;
         };
-        let is_one = cx.try_global::<CopiedCell>().is_some_and(|copied| copied.0 == text);
-        self.write_from(&text, is_one, window, cx);
+        let from = match cx.try_global::<Copied>().filter(|copied| copied.text == text) {
+            Some(Copied { is_one: true, .. }) => From::Cell,
+            Some(_) => From::Table,
+            None => From::Elsewhere,
+        };
+        self.write_from(&text, from, window, cx);
     }
 
     /// Writes `text` as [`paste`](Self::paste) does: a table with tabs between its cells, or what was in the one cell that was copied.
-    pub(super) fn write_from(&mut self, text: &str, is_one: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn write_from(&mut self, text: &str, from: From, window: &mut Window, cx: &mut Context<Self>) {
         let Some((rows, columns)) = self.selected(cx) else {
             return;
         };
-        let mut pasted = if is_one {
+        let put_of = |text| Put::Pasted {
+            text,
+            is_foreign: from == From::Elsewhere,
+        };
+        let mut pasted = if from == From::Cell {
             vec![vec![text.to_owned()]]
         } else {
             cells_of(text)
@@ -375,7 +392,7 @@ impl Rows {
             && let [one] = row.as_mut_slice()
         {
             // One value goes into all that is selected.
-            let put = Put::Pasted(std::mem::take(one));
+            let put = put_of(std::mem::take(one));
             self.fill_with(rows, columns, &put, window, cx);
             return;
         }
@@ -390,13 +407,13 @@ impl Rows {
             is_cut |= start + texts.len() > self.table.columns.len();
             let texts = (start..self.table.columns.len()).zip(texts);
             if row < length {
-                cells.extend(texts.filter_map(|(at, text)| self.cell_with(row, at, Put::Pasted(text), cx)));
+                cells.extend(texts.filter_map(|(at, text)| self.cell_with(row, at, put_of(text), cx)));
             } else {
                 // A number that there has to be, and that nothing was given for, is up to the table.
                 let is_left_out = |column: &Column| column.is_required && column.is_for_numbers();
                 let given = texts.filter(|(at, text)| !text.is_empty() || !is_left_out(&self.table.columns[*at]));
                 let values =
-                    given.filter_map(|(at, text)| Some((at, put(Put::Pasted(text), &self.table, at, &Value::Null)?)));
+                    given.filter_map(|(at, text)| Some((at, put(put_of(text), &self.table, at, &Value::Null)?)));
                 added.push(values.collect());
             }
         }
@@ -435,6 +452,7 @@ impl Rows {
     /// What there is to be seen of the cell at `row` and `column`.
     pub(super) fn look_of(&self, row: usize, column: usize, cx: &App) -> Option<Look> {
         let grid = self.grid.read(cx).delegate();
+        let seen = grid.seen([row]);
         let of = match grid.cell(row, column, cx) {
             Shown::Changed(value) => Of::Value(value.clone()),
             Shown::ByItself => Of::Value(Value::Null),
@@ -446,6 +464,7 @@ impl Rows {
             column,
             row: grid.row_id(row, cx),
             can_change: !is_fixed && self.can_change(cx),
+            seen,
         })
     }
 
@@ -471,10 +490,25 @@ impl Rows {
     }
 }
 
-/// The text of the one cell that was copied last. Pasted here, it is one cell again, whatever is in it.
-pub(super) struct CopiedCell(pub(super) String);
+/// What was copied from a table here last.
+pub(super) struct Copied {
+    pub(super) text: String,
+    /// Whether it is that of one cell. Pasted here, it is one cell again, whatever is in it.
+    pub(super) is_one: bool,
+}
 
-impl Global for CopiedCell {}
+impl Global for Copied {}
+
+/// Where a text that is pasted was copied.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum From {
+    /// It is one cell of a table here.
+    Cell,
+    /// It is several of them.
+    Table,
+    /// Another program had it.
+    Elsewhere,
+}
 
 /// Says that this is too much for one step.
 fn too_many(window: &mut Window, cx: &mut App) {

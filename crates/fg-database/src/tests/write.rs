@@ -359,6 +359,12 @@ fn a_long_row_of_places_moves_on_in_a_moment() {
         now: Value::Integer(at + 2),
     });
     changes.edit("t", sets.collect(), Vec::new());
+    let unseen = changes.of("t").expect("the changes").unseen();
+    let digests = open.digests(&t, &unseen).expect("read").into_iter();
+    changes.saw(
+        "t",
+        unseen.into_iter().zip(digests.map(|digest| digest.expect("a row"))),
+    );
     assert_eq!(write(&open, &changes, &t), Ok(()));
 }
 
@@ -436,6 +442,131 @@ fn a_line_that_goes_with_its_order_is_no_trouble() {
     change(&open, &mut changes, &tables[1], (1, 2), text("z"));
     assert_eq!(open.write(&changes, &tables, &How::default()), Ok(()));
     assert_eq!(shown(&open, &tables[1], &Asked::default()), ["2|2|z"]);
+}
+
+#[test]
+fn a_line_that_was_moved_doesnt_go_with_its_old_order() {
+    for to in [2, 3] {
+        let folder = Folder::new();
+        let (_other, open) = folder.made(&[
+            "CREATE TABLE a(id INTEGER PRIMARY KEY)",
+            "CREATE TABLE b(id INTEGER PRIMARY KEY, a REFERENCES a(id) ON DELETE CASCADE)",
+            "INSERT INTO a VALUES (1), (2)",
+            "INSERT INTO b VALUES (7, 1), (8, 1)",
+        ]);
+        let tables = [table(&open, "a"), table(&open, "b")];
+        let mut changes = Changes::default();
+        delete(&open, &mut changes, &tables[0], 0);
+        change(&open, &mut changes, &tables[1], (0, 1), Value::Integer(to));
+        changes.edit("a", Vec::new(), vec![BTreeMap::from([(0, Value::Integer(3))])]);
+        assert_eq!(open.write(&changes, &tables, &How::default()), Ok(()));
+        assert_eq!(shown(&open, &tables[1], &Asked::default()), [format!("7|{to}")]);
+        assert_eq!(shown(&open, &tables[0], &Asked::default()), ["2", "3"]);
+    }
+}
+
+#[test]
+fn a_change_isnt_lost_when_its_row_gets_another_key() {
+    let folder = Folder::new();
+    let (_other, open) = folder.made(&[
+        "CREATE TABLE a(id INTEGER PRIMARY KEY, code UNIQUE)",
+        "CREATE TABLE b(a REFERENCES a(id) ON UPDATE CASCADE, p, n, PRIMARY KEY(a, p)) WITHOUT ROWID",
+        "CREATE TABLE c(code REFERENCES a(code) ON UPDATE CASCADE, p, n, PRIMARY KEY(code, p)) WITHOUT ROWID",
+        "INSERT INTO a VALUES (1, 'x')",
+        "INSERT INTO b VALUES (1, 1, 'old')",
+        "INSERT INTO c VALUES ('x', 1, 'old')",
+    ]);
+    let tables = ["a", "b", "c"].map(|name| table(&open, name));
+    let mut changes = Changes::default();
+    change(&open, &mut changes, &tables[0], (0, 0), Value::Integer(9));
+    change(&open, &mut changes, &tables[1], (0, 2), text("new"));
+    assert_eq!(open.write(&changes, &tables, &How::default()), Ok(()));
+    assert_eq!(shown(&open, &tables[1], &Asked::default()), ["9|1|new"]);
+    // Where that can't be seen from the changes, nothing is written, and it is told.
+    let mut changes = Changes::default();
+    change(&open, &mut changes, &tables[0], (0, 1), text("y"));
+    change(&open, &mut changes, &tables[2], (0, 2), text("new"));
+    let written = open.write(&changes, &tables, &How::default());
+    assert!(matches!(written, Err(NotWritten::Row { .. })), "{written:?}");
+    assert_eq!(shown(&open, &tables[2], &Asked::default()), ["x|1|old"]);
+    assert_eq!(shown(&open, &tables[0], &Asked::default()), ["9|x"]);
+}
+
+#[test]
+fn a_row_that_is_tried_again_is_there_once() {
+    let folder = Folder::new();
+    let (_other, open) = folder.made(&[
+        "CREATE TABLE a(id INTEGER PRIMARY KEY)",
+        "CREATE TABLE b(id INTEGER PRIMARY KEY, a)",
+        // Unlike other ways to refuse a row, this one leaves it there.
+        "CREATE TRIGGER needs AFTER INSERT ON b WHEN NOT EXISTS (SELECT 1 FROM a WHERE id = NEW.a) \
+         BEGIN SELECT RAISE(FAIL, 'no such order'); END",
+    ]);
+    let tables = [table(&open, "a"), table(&open, "b")];
+    let mut changes = Changes::default();
+    changes.edit("b", Vec::new(), vec![BTreeMap::from([(1, Value::Integer(5))])]);
+    changes.edit("a", Vec::new(), vec![BTreeMap::from([(0, Value::Integer(5))])]);
+    // The line is written first.
+    let tables = [tables[1].clone(), tables[0].clone()];
+    assert_eq!(open.write(&changes, &tables, &How::default()), Ok(()));
+    assert_eq!(shown(&open, &tables[0], &Asked::default()), ["1|5"]);
+}
+
+#[test]
+fn what_gives_way_is_all_of_a_row_that_is_another_one() {
+    let folder = Folder::new();
+    let (other, open) = folder.made(&[
+        "CREATE TABLE a(id INTEGER PRIMARY KEY, name, paid, city, twice AS (paid * 2))",
+        "INSERT INTO a VALUES (1, 'Meier', 0, 'Mainz'), (2, 'Schulz', 0, 'Mainz')",
+    ]);
+    let a = table(&open, "a");
+    let mut changes = Changes::default();
+    change(&open, &mut changes, &a, (0, 1), text("Meyer"));
+    change(&open, &mut changes, &a, (0, 2), Value::Integer(1));
+    change(&open, &mut changes, &a, (1, 1), text("Schulze"));
+    change(&open, &mut changes, &a, (1, 2), Value::Integer(1));
+    run(
+        &other,
+        &[
+            // What is worked out from a cell is no other thing in the row.
+            "UPDATE a SET paid = 5 WHERE id = 1",
+            "DELETE FROM a WHERE id = 2",
+            "INSERT INTO a VALUES (2, 'Abel', 0, 'Worms')",
+        ],
+    );
+    let told = conflicts(&open, &changes, std::slice::from_ref(&a), &[]);
+    let of = |id| {
+        let row = RowId::There(Key(vec![Value::Integer(id)]));
+        let cells = told.iter().filter(|conflict| conflict.row == row);
+        cells
+            .map(|conflict| conflict.cell.as_ref().map(|cell| cell.0))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!((of(1), of(2)), (vec![Some(2)], vec![Some(1), None]));
+    changes.give_way(&told);
+    assert_eq!(write(&open, &changes, &a), Ok(()));
+    let rows = ["1|Meyer|5|Mainz|10", "2|Abel|0|Worms|0"];
+    assert_eq!(shown(&open, &a, &Asked::default()), rows);
+}
+
+#[test]
+fn a_row_of_which_nothing_is_known_is_asked_about() {
+    let folder = Folder::new();
+    let (_other, open) = folder.made(PEOPLE);
+    let people = table(&open, "people");
+    let mut changes = Changes::default();
+    let set = Set {
+        row: RowId::There(key(&open, &people, 0)),
+        column: 2,
+        before: open
+            .row(&people, &key(&open, &people, 0), &[2])
+            .expect("read")
+            .expect("a row")
+            .remove(0),
+        now: Value::Integer(99),
+    };
+    changes.edit("people", vec![set], Vec::new());
+    assert_eq!(conflicts(&open, &changes, std::slice::from_ref(&people), &[]).len(), 1);
 }
 
 #[test]

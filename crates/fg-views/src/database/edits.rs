@@ -33,7 +33,11 @@ pub(super) enum Put {
     /// What someone typed, which may be a number.
     Typed(String),
     /// What was copied from a table.
-    Pasted(String),
+    Pasted {
+        text: String,
+        /// Whether that was another program's.
+        is_foreign: bool,
+    },
     Value(Value),
 }
 
@@ -65,7 +69,7 @@ pub(super) fn put(put: Put, table: &Table, at: usize, before: &Value) -> Option<
     let column = table.columns.get(at).filter(|column| !column.is_generated)?;
     Some(match put {
         Put::Typed(text) => typed(&text, column, before),
-        Put::Pasted(text) => pasted(&text, column, before),
+        Put::Pasted { text, is_foreign } => pasted(&text, column, before, is_foreign),
         Put::Value(value) => value,
     })
 }

@@ -84,58 +84,80 @@ fn push(row: &mut [String], letter: char) {
 /// the text.
 #[must_use]
 pub fn typed(text: &str, column: &Column, before: &Value) -> Value {
+    meant(text, column, before, false)
+}
+
+fn meant(text: &str, column: &Column, before: &Value, is_foreign: bool) -> Value {
     let was_number = matches!(before, Value::Integer(_) | Value::Real(_)) && !column.keeps_text();
     if column.is_for_numbers() || was_number {
         // Nothing is no number. Where there has to be one, the table says so when it is written.
         if text.trim().is_empty() {
             return Value::Null;
         }
-        if let Some(number) = number(text.trim(), decimal_sign()) {
+        if let Some(number) = number(text.trim(), decimal_sign(), is_foreign) {
             return number;
         }
     }
     Value::Text(text.to_owned())
 }
 
-/// The number that `text` is, as SQL writes one or as people here do, with their `sign` before the decimals.
-fn number(text: &str, sign: &str) -> Option<Value> {
+/// The number that `text` is, as SQL writes one or as people here do, with their `sign` before the decimals. `1.234` can be either
+/// where that is a comma: one that `is_foreign` was copied from another program, which writes it as people here do.
+fn number(text: &str, sign: &str, is_foreign: bool) -> Option<Value> {
     if let Ok(number) = text.parse() {
         return Some(Value::Integer(number));
     }
-    let real = |text: &str| {
-        // Rust takes words for some numbers, which are only words to someone who types them.
-        let has_digits = text.contains(|letter: char| letter.is_ascii_digit());
-        let number = text.parse::<f64>().ok().filter(|number| number.is_finite());
-        number.filter(|_| has_digits).map(Value::Real)
-    };
-    if let Some(number) = real(text) {
+    if is_foreign && let Some(number) = local(text, sign) {
         return Some(number);
     }
-    if sign != "," {
-        return None;
-    }
-    let (whole, decimals) = text.split_once(',')?;
-    let digits = whole.trim_start_matches(['+', '-']);
-    let mut groups = digits.split('.');
-    let first = groups.next()?;
-    let is_grouped = groups.clone().next().is_none()
-        || (1..=3).contains(&first.len()) && groups.clone().all(|group| group.len() == 3);
+    decimal(text).or_else(|| local(text, sign))
+}
+
+fn decimal(text: &str) -> Option<Value> {
+    // Rust takes words for some numbers, which are only words to someone who types them.
+    let has_digits = text.contains(|letter: char| letter.is_ascii_digit());
+    let number = text.parse::<f64>().ok().filter(|number| number.is_finite());
+    number.filter(|_| has_digits).map(Value::Real)
+}
+
+/// The number that `text` is with `sign` before the decimals, and perhaps with the other sign between its thousands.
+fn local(text: &str, sign: &str) -> Option<Value> {
+    let (point, between) = if sign == "," { (',', '.') } else { ('.', ',') };
+    let (whole, decimals) = match text.split_once(point) {
+        Some((whole, decimals)) => (whole, Some(decimals)),
+        None => (text, None),
+    };
     let are_digits = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
-    if !is_grouped || !are_digits(first) || !groups.all(are_digits) || !are_digits(decimals) {
+    let mut groups = whole.strip_prefix(['+', '-']).unwrap_or(whole).split(between);
+    let first = groups.next()?;
+    let mut has_groups = false;
+    for group in groups {
+        if group.len() != 3 || !are_digits(group) {
+            return None;
+        }
+        has_groups = true;
+    }
+    if !are_digits(first) || has_groups && (first.len() > 3 || first.starts_with('0')) {
         return None;
     }
-    real(&format!("{}.{decimals}", whole.replace('.', "")))
+    let whole = whole.replace(between, "");
+    match decimals {
+        Some(decimals) if are_digits(decimals) => decimal(&format!("{whole}.{decimals}")),
+        Some(_) => None,
+        None => whole.parse().ok().map(Value::Integer).or_else(|| decimal(&whole)),
+    }
 }
 
 /// What `text` is in a cell of `column` that had `before` in it, if it was copied from a table. That has no other way to write NULL
-/// than an empty cell, and writes bytes as SQL does.
+/// than an empty cell, and writes bytes as SQL does. One that `is_foreign` comes from another program, which writes numbers as people
+/// here do.
 #[must_use]
-pub fn pasted(text: &str, column: &Column, before: &Value) -> Value {
+pub fn pasted(text: &str, column: &Column, before: &Value, is_foreign: bool) -> Value {
     if text.is_empty() && !column.is_required {
         return Value::Null;
     }
     let bytes = if column.keeps_text() { None } else { bytes_of(text) };
-    bytes.unwrap_or_else(|| typed(text, column, before))
+    bytes.unwrap_or_else(|| meant(text, column, before, is_foreign))
 }
 
 /// The bytes that `text` writes as SQL has them.
@@ -365,6 +387,11 @@ mod tests {
             ("1,5", ",", Some(Value::Real(1.5))),
             ("-1.234.567,25", ",", Some(Value::Real(-1_234_567.25))),
             ("1.5", ",", Some(Value::Real(1.5))),
+            ("1.234", ",", Some(Value::Real(1.234))),
+            ("1.234.567", ",", Some(Value::Integer(1_234_567))),
+            ("1,234", ".", Some(Value::Integer(1234))),
+            ("1,234.5", ".", Some(Value::Real(1234.5))),
+            ("1.234.567", ".", None),
             ("1,5", ".", None),
             ("1.23,5", ",", None),
             ("1234.567,5", ",", None),
@@ -373,7 +400,18 @@ mod tests {
             ("1,", ",", None),
             ("1,-5", ",", None),
         ] {
-            assert_eq!(number(written, sign), expected, "{written} with {sign}");
+            assert_eq!(number(written, sign, false), expected, "{written} with {sign}");
+        }
+        // Another program writes it as people here do, and not as SQL does.
+        for (written, sign, expected) in [
+            ("1.234", ",", Value::Integer(1234)),
+            ("-12.345.678", ",", Value::Integer(-12_345_678)),
+            ("0.123", ",", Value::Real(0.123)),
+            ("1.23", ",", Value::Real(1.23)),
+            ("1234.567", ",", Value::Real(1234.567)),
+            ("1.234", ".", Value::Real(1.234)),
+        ] {
+            assert_eq!(number(written, sign, true), Some(expected), "{written} with {sign}");
         }
     }
 
@@ -399,7 +437,7 @@ mod tests {
             ("X'\u{e4}'", "BLOB", false, text("X'\u{e4}'")),
             ("7", "INT", false, Value::Integer(7)),
         ] {
-            let value = pasted(written, &column(declared, is_required), &Value::Null);
+            let value = pasted(written, &column(declared, is_required), &Value::Null, false);
             assert_eq!(value, expected, "{written} in {declared}");
         }
     }

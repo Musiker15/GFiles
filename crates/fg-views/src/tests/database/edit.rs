@@ -448,6 +448,77 @@ fn what_cant_be_changed_is_told_and_nothing_else_is_saved(cx: &mut TestAppContex
 }
 
 #[gpui_kit::test]
+fn someone_who_goes_on_writing_after_saving_is_asked_nothing(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let sql = [
+        "CREATE TABLE people(id INTEGER PRIMARY KEY, name TEXT, age INT)",
+        "INSERT INTO people VALUES (1, 'one\ntwo', 1), (2, 'b', 2)",
+    ];
+    let mut it = Opened::with(cx, &sql, &["1|one\ntwo|1", "2|b|2"]);
+    let rows = it.rows();
+    it.select((0, 1), (0, 1));
+    it.press("f2");
+    for (text, name) in [("three\nfour", "1|three\nfour|1"), ("five\nsix", "1|five\nsix|1")] {
+        until(&mut it.visual, |visual| {
+            visual.update(|_, cx| rows.read(cx).cell_text(cx)).is_some()
+        });
+        it.visual
+            .update(|window, cx| rows.update(cx, |rows, cx| rows.type_in_cell(text, window, cx)));
+        it.press("ctrl-s");
+        it.becomes(&[name, "2|b|2"]);
+    }
+    it.counts(0);
+    // In the table it is the same, however soon it is.
+    for (text, age) in [("7", "7"), ("8", "8")] {
+        it.select((0, 2), (0, 2));
+        until(&mut it.visual, |visual| {
+            glint::press(visual, "f2");
+            frame(visual);
+            visual.update(|_, cx| rows.read(cx).is_editing(cx))
+        });
+        it.type_in(text);
+        it.press("enter");
+        it.press("ctrl-s");
+        it.becomes(&[&format!("1|five\nsix|{age}"), "2|b|2"]);
+    }
+    assert!(!glint::has_id(&mut it.visual, "fg-database-theirs"));
+}
+
+#[gpui_kit::test]
+fn beside_the_table_another_row_isnt_taken_for_it_either(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    let rows = it.rows();
+    it.run("DELETE FROM people WHERE id = 3");
+    it.run("INSERT INTO people VALUES (3, 'Kain', 50, 'z')");
+    it.select((2, 3), (2, 3));
+    until(&mut it.visual, |visual| {
+        visual.update(|_, cx| rows.read(cx).cell_text(cx)).as_deref() == Some("z")
+    });
+    it.visual
+        .update(|window, cx| rows.update(cx, |rows, cx| rows.type_in_cell("mine", window, cx)));
+    it.press("ctrl-s");
+    until(&mut it.visual, |visual| glint::has_id(visual, "fg-database-theirs"));
+    glint::click(&mut it.visual, "fg-database-theirs");
+    it.shows(&[BEFORE[0], BEFORE[1], "3|Kain|50|z"]);
+    assert_eq!(it.there()[2], "3|Kain|50|z");
+}
+
+#[gpui_kit::test]
+fn the_same_row_stays_selected_when_others_come_before_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    it.select((1, 1), (1, 1));
+    it.run("INSERT INTO people VALUES (0, 'First', 1, 'a')");
+    it.press("f5");
+    it.shows(&["0|First|1|a", BEFORE[0], BEFORE[1], BEFORE[2]]);
+    it.press("ctrl-delete");
+    it.counts(1);
+    it.press("ctrl-s");
+    it.becomes(&["0|First|1|a", BEFORE[0], BEFORE[2]]);
+}
+
+#[gpui_kit::test]
 fn a_copied_cell_is_one_cell_and_bytes_stay_bytes(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let sql = [

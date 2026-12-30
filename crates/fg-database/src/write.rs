@@ -5,7 +5,7 @@ use crate::change::{Changes, Key, RowChange, RowId, TableChanges, hash, is_same}
 use crate::{Cell, Kind, Open, Refused, Table, Value, quoted};
 use glint_win::sqlite::{Access, Connection};
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::{DefaultHasher, Hasher as _};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -130,26 +130,36 @@ impl Open {
         if !conflicts.is_empty() {
             return Err(NotWritten::Conflicts(conflicts));
         }
-        self.write_jobs(self.jobs(&all)?)
+        // Someone knows that these are gone, and what was changed in them goes with them.
+        let gone = over.iter().filter(|conflict| conflict.now.is_none());
+        let gone = gone.map(|conflict| (conflict.table.as_str(), &conflict.row)).collect();
+        self.write_jobs(self.jobs(&all, &gone)?)
     }
 
-    /// What there is to do for the changes of `all` tables. What is deleted first makes room for what mustn't be there twice.
+    /// What there is to do for the changes of `all` tables, but not for the rows that are `gone`. What is deleted comes last, and what gets another key before it: other
+    /// rows can go with it or get another key too, and would be missed if they were still to be changed then.
     ///
     /// # Errors
     ///
     /// When it can't be read how the tables are made.
-    fn jobs<'a>(&self, all: &[(&'a Table, &TableChanges)]) -> Result<Vec<Job<'a>>, Refused> {
-        let (mut deleted, mut changed, mut added) = (Vec::new(), Vec::new(), Vec::new());
+    fn jobs<'a>(
+        &self,
+        all: &[(&'a Table, &TableChanges)],
+        gone: &HashSet<(&str, &RowId)>,
+    ) -> Result<Vec<Job<'a>>, Refused> {
+        let (mut added, mut changed, mut moved, mut deleted) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for &(table, changes) in all {
             let or = self.or_abort(table)?;
             let name = quoted(&table.name);
             // The same changes are written in the same order each time.
-            let mut rows: Vec<_> = changes.rows().collect();
+            let is_there = |(row, _): &(&RowId, _)| !gone.contains(&(table.name.as_str(), *row));
+            let mut rows: Vec<_> = changes.rows().filter(is_there).collect();
             rows.sort_by(|(one, _), (two, _)| order(one, two));
             for (row, change) in rows {
                 let job = |sql, values| Job {
                     table,
                     row: row.clone(),
+                    is_deletion: matches!(change, RowChange::Deleted(_)),
                     sql,
                     values,
                 };
@@ -170,7 +180,13 @@ impl Open {
                             table.same_key()
                         );
                         let values = cells.values().map(|change| &change.now).chain(&key.0);
-                        changed.push(job(sql, values.cloned().collect()));
+                        let is_of_key = |at: &usize| table.columns.get(*at).is_some_and(|column| column.key.is_some());
+                        let to = if cells.keys().any(is_of_key) {
+                            &mut moved
+                        } else {
+                            &mut changed
+                        };
+                        to.push(job(sql, values.cloned().collect()));
                     }
                     _ => {}
                 }
@@ -181,13 +197,14 @@ impl Open {
                     added.push(Job {
                         table,
                         row,
+                        is_deletion: false,
                         sql,
                         values,
                     });
                 }
             }
         }
-        Ok(deleted.into_iter().chain(changed).chain(added).collect())
+        Ok(added.into_iter().chain(changed).chain(moved).chain(deleted).collect())
     }
 
     /// What has a row of `table` that breaks a rule refused, where the table itself says that such a row takes the place of the other
@@ -202,8 +219,8 @@ impl Open {
         Ok(if rows.is_empty() { "" } else { " OR ABORT" })
     }
 
-    /// Writes `jobs`. One that breaks a rule is tried again after the others, since a line can go before its order in no other way, and
-    /// a place in a list is only free once the one after it has moved on.
+    /// Writes `jobs`. One that breaks a rule is tried again after the others, since an order can only go once its lines are gone, and a
+    /// place in a list is only free once the one after it has moved on.
     ///
     /// # Errors
     ///
@@ -214,7 +231,7 @@ impl Open {
             let mut left = Vec::new();
             let mut first = None;
             for job in jobs {
-                match self.write_job(&job) {
+                match self.try_job(&job) {
                     Ok(()) => {}
                     // A trigger may have ended the transaction. Whatever is written then stays.
                     Err((why, true)) if self.connection.is_in_transaction() => {
@@ -233,6 +250,27 @@ impl Open {
             jobs = left;
         }
         Ok(())
+    }
+
+    /// Writes one row, or leaves nothing of it. A trigger can fail and leave there what was done until then.
+    ///
+    /// # Errors
+    ///
+    /// As [`write_job`](Self::write_job).
+    fn try_job(&self, job: &Job<'_>) -> Result<(), (NotWritten, bool)> {
+        let run = |sql| {
+            let refused = |refused| (NotWritten::Refused(refused), false);
+            self.connection.run(sql, &[]).map_err(refused)
+        };
+        run("SAVEPOINT of_row")?;
+        let written = self.write_job(job);
+        if self.connection.is_in_transaction() {
+            if written.is_err() {
+                run("ROLLBACK TO of_row")?;
+            }
+            run("RELEASE of_row")?;
+        }
+        written
     }
 
     /// Writes one row.
@@ -258,8 +296,13 @@ impl Open {
         self.connection.run(&job.sql, &job.values).map_err(of_row)?;
         let says = match (self.connection.changes(), &job.row) {
             (1, _) => return Ok(()),
-            // One that is gone already, with the order it belonged to, is no loss.
-            (0, RowId::There(key)) if self.digest(job.table, key).map_err(of_row)?.is_none() => return Ok(()),
+            (0, RowId::There(key)) if self.digest(job.table, key).map_err(of_row)?.is_none() => {
+                // One that is gone already, with the order it belonged to, is as it was to be.
+                if job.is_deletion {
+                    return Ok(());
+                }
+                "it was deleted or got another key when another row was written"
+            }
             (0, _) => "a trigger of the table kept the row as it is",
             _ => "more than one row has this key",
         };
@@ -295,23 +338,25 @@ impl Open {
                     }
                 }
                 RowChange::Cells(cells) => {
-                    let columns: Vec<usize> = cells.keys().copied().collect();
-                    let Some(values) = self.row(table, key, &columns)? else {
+                    let Some(mut whole) = self.whole_row(table, key)? else {
                         conflicts.push(conflict(None));
                         continue;
                     };
-                    let there: Vec<_> = cells.iter().zip(values).collect();
                     // Someone else may have written the same.
-                    if there.iter().all(|((_, change), now)| is_same(now, &change.now)) {
-                        continue;
-                    }
-                    let before = conflicts.len();
-                    for ((column, change), now) in there {
-                        if !is_same(&now, &change.before) && !is_same(&now, &change.now) {
-                            conflicts.push(conflict(Some((*column, now, change.now.clone()))));
+                    let mut is_written = true;
+                    for (column, change) in cells {
+                        let Some(cell) = whole.get_mut(*column) else { continue };
+                        let there = std::mem::replace(cell, change.before.clone());
+                        if is_same(&there, &change.now) {
+                            continue;
+                        }
+                        is_written = false;
+                        if !is_same(&there, &change.before) {
+                            conflicts.push(conflict(Some((*column, there, change.now.clone()))));
                         }
                     }
-                    if conflicts.len() == before && changes.seen(key).is_some_and(|seen| now != Some(seen)) {
+                    // Apart from these cells it has to be the row that was seen. Where that isn't known, it is asked about.
+                    if !is_written && changes.seen(key) != Some(digest_of(table, &whole)) {
                         conflicts.push(conflict(None));
                     }
                 }
@@ -364,7 +409,7 @@ impl Open {
         let digest = |(key, seen): &(Key, Option<Vec<Cell>>)| {
             Ok(self.whole_row(table, key)?.map(|row| {
                 let is_as_seen = |seen: &Vec<Cell>| seen.iter().zip(&row).all(|(cell, value)| cell.is_of(value));
-                let digest = digest_of(&row);
+                let digest = digest_of(table, &row);
                 if seen.as_ref().is_none_or(is_as_seen) {
                     digest
                 } else {
@@ -379,7 +424,7 @@ impl Open {
     ///
     /// As [`digests`](Self::digests).
     fn digest(&self, table: &Table, key: &Key) -> Result<Option<u64>, Refused> {
-        Ok(self.whole_row(table, key)?.as_deref().map(digest_of))
+        Ok(self.whole_row(table, key)?.map(|row| digest_of(table, &row)))
     }
 
     /// All that is in the row `key` of `table`, even in the columns that aren't shown.
@@ -427,16 +472,19 @@ const WAIT_FOR_COPY: Duration = Duration::from_secs(5);
 struct Job<'a> {
     table: &'a Table,
     row: RowId,
+    is_deletion: bool,
     sql: String,
     /// What goes in the place of the question marks.
     values: Vec<Value>,
 }
 
-/// A number for all of `row`.
-fn digest_of(row: &[Value]) -> u64 {
+/// A number for all of the `row` of `table`, without what is worked out from the rest of it.
+fn digest_of(table: &Table, row: &[Value]) -> u64 {
     let mut hasher = DefaultHasher::new();
-    for value in row {
-        hash(value, &mut hasher);
+    for (at, value) in row.iter().enumerate() {
+        if table.columns.get(at).is_none_or(|column| !column.is_generated) {
+            hash(value, &mut hasher);
+        }
     }
     hasher.finish()
 }

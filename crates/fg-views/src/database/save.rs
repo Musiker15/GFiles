@@ -253,6 +253,9 @@ impl DatabaseWindow {
                     window.remove_window();
                     return;
                 }
+                if let Some(rows) = self.database().and_then(|open| open.rows.clone()) {
+                    rows.update(cx, |rows, cx| rows.saved(window, cx));
+                }
                 window.push_notification(Notification::success(t!("Saved")), cx);
                 self.check_again(window, cx);
             }
