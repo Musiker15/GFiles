@@ -17,6 +17,7 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Four more languages**: French, Italian, Portuguese (Brazil) and Hebrew. What GFiles adds to Glint used to be only in English
   and German. It is now in all twelve, and the setup speaks French and Italian too. Many of these texts are first drafts:
   [tell us what sounds wrong](docs/translating.md).
+- **The details in the properties can be changed** also when another program has just read the file. They were read-only then.
 - **A clone you stop leaves no folder behind.** That happened now and then, as Windows held on to a file for a moment.
 
 ## 0.4.0

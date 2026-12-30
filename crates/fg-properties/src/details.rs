@@ -9,7 +9,8 @@ use std::io;
 use std::os::windows::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use windows::Win32::Foundation::{PROPERTYKEY, S_OK};
+use std::time::Duration;
+use windows::Win32::Foundation::{ERROR_SHARING_VIOLATION, PROPERTYKEY, S_OK};
 use windows::Win32::System::Com::IBindCtx;
 use windows::Win32::System::Com::StructuredStorage::{
     InitPropVariantFromStringAsVector, PROPVARIANT, PropVariantToStringAlloc,
@@ -155,6 +156,23 @@ fn open(path: &Path, how: GETPROPERTYSTOREFLAGS) -> io::Result<IPropertyStore> {
     unsafe { SHGetPropertyStoreFromParsingName(&HSTRING::from(path), None::<&IBindCtx>, how) }.map_err(os_error)
 }
 
+/// Opens it to be written. Someone who reads it for a moment, such as Windows for its thumbnail, is waited for, for a second
+/// at most.
+///
+/// # Errors
+///
+/// Those of [`open`].
+fn open_to_write(path: &Path) -> io::Result<IPropertyStore> {
+    let held = Some(ERROR_SHARING_VIOLATION.0.cast_signed());
+    for _ in 0..10 {
+        match open(path, GPS_READWRITE) {
+            Err(error) if error.raw_os_error() == held => std::thread::sleep(Duration::from_millis(100)),
+            opened => return opened,
+        }
+    }
+    open(path, GPS_READWRITE)
+}
+
 /// Whether the contents of the file at `path` are only online. Windows would download them to read its properties.
 ///
 /// # Errors
@@ -233,7 +251,7 @@ fn forbid(path: &Path, found: &mut [(Known, Detail)]) {
     if !found.iter().any(|(_, detail)| detail.editable) {
         return;
     }
-    let can = open(path, GPS_READWRITE).and_then(|store| Ok(store.cast::<IPropertyStoreCapabilities>()?));
+    let can = open_to_write(path).and_then(|store| Ok(store.cast::<IPropertyStoreCapabilities>()?));
     for (known, detail) in found {
         // SAFETY: a method of a live object, given a key that lives until it returns.
         let writes = |can: &IPropertyStoreCapabilities| unsafe { can.IsPropertyWritable(&raw const known.key) } == S_OK;
@@ -267,7 +285,7 @@ pub fn write_details(path: &Path, changes: &[(&'static str, Option<String>)]) ->
         if !failed.is_empty() {
             return Ok(failed);
         }
-        let store = open(path, GPS_READWRITE)?;
+        let store = open_to_write(path)?;
         for (key, id, value) in &values {
             // SAFETY: a method of a live object, given a key and a value that live until it returns.
             if let Err(error) = unsafe { store.SetValue(id, value) } {
