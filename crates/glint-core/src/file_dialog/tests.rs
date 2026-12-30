@@ -780,6 +780,16 @@ fn a_folder_that_is_only_called_like_the_one_shown_is_not_taken_for_it() {
         assert!(!asked::shows(&dialog, &namesake));
         dialog.cancel().unwrap();
     });
+    // One that is called by its path, in both looks.
+    let lower = PathBuf::from(into_text(&at.0).to_lowercase());
+    answered(save("report"), &at.0, |dialog| {
+        wait("the folder", || asked::shows(&dialog, &lower).then_some(()));
+        dialog.cancel().unwrap();
+    });
+    Old::default().answered(&at.0, |dialog| {
+        wait("the folder", || answer::Boxed::shows(&dialog, &lower).then_some(()));
+        dialog.cancel().unwrap();
+    });
     // The name left as it was: it is saved where the person went, with nothing left in Documents.
     let saved = answered(save("glint-namesake.txt"), &documents, |dialog| {
         wait("Documents", || asked::shows(&dialog, &documents).then_some(()));
