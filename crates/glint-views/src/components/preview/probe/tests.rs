@@ -261,7 +261,7 @@ fn opened_document(
     cx.update(testing::init);
     cx.update(|cx| {
         let document: Ask<Result<Reading, Unread>> = Rc::new(move |_| Box::pin(async move { read() }));
-        let sources = sources::sources(cx);
+        let sources = sources(cx);
         sources::init_with(cx, Sources { document, ..sources });
     });
     let mut entry = entry_of("C:\\docs\\letter.docx");
