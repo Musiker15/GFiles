@@ -131,8 +131,8 @@ msgid "Connecting…"
 msgstr ""
 
 #: crates/fg-shell/src/connections/dialog.rs
-#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/sidebar/menu.rs
-#: crates/glint-ui/src/startup/toasts.rs
+#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/sidebar/menu.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/disk_usage/view.rs
 #: crates/glint-views/src/components/file_list/cells.rs
@@ -339,7 +339,8 @@ msgstr ""
 
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
 #: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/properties/window.rs
+#: crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -361,7 +362,8 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/keys/dialog.rs
+#: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/keys/dialog.rs
 #: crates/glint-views/src/components/copy_queue/job.rs
 #: crates/glint-views/src/components/settings/custom_menu.rs
 #: crates/glint-views/src/components/sidebar/edit.rs
@@ -1586,6 +1588,7 @@ msgid "No rows"
 msgstr ""
 
 #: crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/sql/result.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
 #: crates/glint-views/src/components/preview/previewer.rs
 #: crates/glint-views/src/components/preview/text.rs
@@ -1595,14 +1598,14 @@ msgstr ""
 
 #. a count of one: {n} is 1
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} row"
 msgstr ""
 
 #. a count other than one: {n} is the number
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} rows"
 msgstr ""
@@ -1627,6 +1630,37 @@ msgstr ""
 #: crates/fg-views/src/database/save.rs
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Changes"
+msgstr ""
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/properties/compatibility.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Run"
+msgstr ""
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/pane_head/lenses.rs
+#: crates/glint-views/src/components/settings/general.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "History"
+msgstr ""
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/settings/general.rs
+msgid "Clear history"
+msgstr ""
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Running…"
+msgstr ""
+
+#: crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/answer_bar/draw.rs
+#: crates/glint-views/src/components/command_bar/groups.rs
+#: crates/glint-views/src/components/command_bar/mod.rs
+#: crates/glint-views/src/components/menus/folder.rs
+msgid "View"
 msgstr ""
 
 #: crates/fg-views/src/database/window.rs
@@ -1743,11 +1777,6 @@ msgstr ""
 #: crates/fg-views/src/properties/shortcut.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "Run as administrator"
-msgstr ""
-
-#: crates/fg-views/src/properties/compatibility.rs
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Run"
 msgstr ""
 
 #: crates/fg-views/src/properties/customize.rs
@@ -6104,13 +6133,6 @@ msgid "Grid, with thumbnails ({0})"
 msgstr ""
 
 #: crates/glint-views/src/components/answer_bar/draw.rs
-#: crates/glint-views/src/components/command_bar/groups.rs
-#: crates/glint-views/src/components/command_bar/mod.rs
-#: crates/glint-views/src/components/menus/folder.rs
-msgid "View"
-msgstr ""
-
-#: crates/glint-views/src/components/answer_bar/draw.rs
 msgid "Waiting for {program}…"
 msgstr ""
 
@@ -9466,12 +9488,6 @@ msgid "{shown} of {count} shown"
 msgstr ""
 
 #: crates/glint-views/src/components/pane_head/lenses.rs
-#: crates/glint-views/src/components/settings/general.rs
-#: crates/glint-views/src/components/settings/pages.rs
-msgid "History"
-msgstr ""
-
-#: crates/glint-views/src/components/pane_head/lenses.rs
 msgid "Time Machine: scrub back through this folder's history (Ctrl+Shift+H)"
 msgstr ""
 
@@ -9705,10 +9721,6 @@ msgstr ""
 
 #: crates/glint-views/src/components/preview/data/draw.rs
 msgid "jaq"
-msgstr ""
-
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Running…"
 msgstr ""
 
 #: crates/glint-views/src/components/preview/data/draw.rs
@@ -11758,10 +11770,6 @@ msgstr ""
 #: crates/glint-views/src/components/settings/general.rs
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "{n} searches in the history"
-msgstr ""
-
-#: crates/glint-views/src/components/settings/general.rs
-msgid "Clear history"
 msgstr ""
 
 #: crates/glint-views/src/components/settings/general.rs

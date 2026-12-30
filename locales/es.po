@@ -133,8 +133,8 @@ msgid "Connecting…"
 msgstr "Conectando…"
 
 #: crates/fg-shell/src/connections/dialog.rs
-#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/sidebar/menu.rs
-#: crates/glint-ui/src/startup/toasts.rs
+#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/sidebar/menu.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/disk_usage/view.rs
 #: crates/glint-views/src/components/file_list/cells.rs
@@ -341,7 +341,8 @@ msgstr "Quitar “{name}”"
 
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
 #: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/properties/window.rs
+#: crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -363,7 +364,8 @@ msgstr "Instalar"
 msgid "Continue"
 msgstr "Continuar"
 
-#: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/keys/dialog.rs
+#: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/keys/dialog.rs
 #: crates/glint-views/src/components/copy_queue/job.rs
 #: crates/glint-views/src/components/settings/custom_menu.rs
 #: crates/glint-views/src/components/sidebar/edit.rs
@@ -1609,6 +1611,7 @@ msgid "No rows"
 msgstr "Sin filas"
 
 #: crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/sql/result.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
 #: crates/glint-views/src/components/preview/previewer.rs
 #: crates/glint-views/src/components/preview/text.rs
@@ -1618,14 +1621,14 @@ msgstr "No se pudo copiar el texto"
 
 #. a count of one: {n} is 1
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} row"
 msgstr "{n} fila"
 
 #. a count other than one: {n} is the number
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} rows"
 msgstr "{n} filas"
@@ -1651,6 +1654,37 @@ msgstr "Filas de {name}"
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Changes"
 msgstr "Cambios"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/properties/compatibility.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Run"
+msgstr "Ejecutar"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/pane_head/lenses.rs
+#: crates/glint-views/src/components/settings/general.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "History"
+msgstr "Historial"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/settings/general.rs
+msgid "Clear history"
+msgstr "Borrar historial"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Running…"
+msgstr "Ejecutando…"
+
+#: crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/answer_bar/draw.rs
+#: crates/glint-views/src/components/command_bar/groups.rs
+#: crates/glint-views/src/components/command_bar/mod.rs
+#: crates/glint-views/src/components/menus/folder.rs
+msgid "View"
+msgstr "Ver"
 
 #: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/sheet.rs
@@ -1767,11 +1801,6 @@ msgstr "Aplicación"
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "Run as administrator"
 msgstr "Ejecutar como administrador"
-
-#: crates/fg-views/src/properties/compatibility.rs
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Run"
-msgstr "Ejecutar"
 
 #: crates/fg-views/src/properties/customize.rs
 #: crates/glint-views/src/components/settings/custom_menu.rs
@@ -6414,13 +6443,6 @@ msgid "Grid, with thumbnails ({0})"
 msgstr "Cuadrícula, con miniaturas ({0})"
 
 #: crates/glint-views/src/components/answer_bar/draw.rs
-#: crates/glint-views/src/components/command_bar/groups.rs
-#: crates/glint-views/src/components/command_bar/mod.rs
-#: crates/glint-views/src/components/menus/folder.rs
-msgid "View"
-msgstr "Ver"
-
-#: crates/glint-views/src/components/answer_bar/draw.rs
 msgid "Waiting for {program}…"
 msgstr "Esperando a {program}…"
 
@@ -9947,12 +9969,6 @@ msgid "{shown} of {count} shown"
 msgstr "Mostrando {shown} de {count}"
 
 #: crates/glint-views/src/components/pane_head/lenses.rs
-#: crates/glint-views/src/components/settings/general.rs
-#: crates/glint-views/src/components/settings/pages.rs
-msgid "History"
-msgstr "Historial"
-
-#: crates/glint-views/src/components/pane_head/lenses.rs
 msgid "Time Machine: scrub back through this folder's history (Ctrl+Shift+H)"
 msgstr "Time Machine: recorre el historial de esta carpeta (Ctrl+Shift+H)"
 
@@ -10200,10 +10216,6 @@ msgstr "leído"
 #: crates/glint-views/src/components/preview/data/draw.rs
 msgid "jaq"
 msgstr "jaq"
-
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Running…"
-msgstr "Ejecutando…"
 
 #: crates/glint-views/src/components/preview/data/draw.rs
 #: crates/glint-views/src/components/preview/data/rows.rs
@@ -12372,10 +12384,6 @@ msgstr "{n} búsqueda en el historial"
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "{n} searches in the history"
 msgstr "{n} búsquedas en el historial"
-
-#: crates/glint-views/src/components/settings/general.rs
-msgid "Clear history"
-msgstr "Borrar historial"
 
 #: crates/glint-views/src/components/settings/general.rs
 msgid "The command palette (Ctrl+K) offers the folders you use most first"

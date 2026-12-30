@@ -133,8 +133,8 @@ msgid "Connecting…"
 msgstr "Подключение…"
 
 #: crates/fg-shell/src/connections/dialog.rs
-#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/sidebar/menu.rs
-#: crates/glint-ui/src/startup/toasts.rs
+#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/sidebar/menu.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/disk_usage/view.rs
 #: crates/glint-views/src/components/file_list/cells.rs
@@ -352,7 +352,8 @@ msgstr "Удалить «{name}»"
 
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
 #: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/properties/window.rs
+#: crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -374,7 +375,8 @@ msgstr "Установить"
 msgid "Continue"
 msgstr "Продолжить"
 
-#: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/keys/dialog.rs
+#: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/keys/dialog.rs
 #: crates/glint-views/src/components/copy_queue/job.rs
 #: crates/glint-views/src/components/settings/custom_menu.rs
 #: crates/glint-views/src/components/sidebar/edit.rs
@@ -1659,6 +1661,7 @@ msgid "No rows"
 msgstr "Нет строк"
 
 #: crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/sql/result.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
 #: crates/glint-views/src/components/preview/previewer.rs
 #: crates/glint-views/src/components/preview/text.rs
@@ -1668,7 +1671,7 @@ msgstr "Не удалось скопировать текст"
 
 #. a count of one: {n} is 1
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} row"
 msgstr "{n} строка"
@@ -1676,7 +1679,7 @@ msgstr "{n} строка"
 #. a count other than one: {n} is the number
 #. and in this language 0, 5 to 20, 25 to 30…, and any of the next 2 forms left empty
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} rows"
 msgstr "{n} строк"
@@ -1712,6 +1715,37 @@ msgstr "Строки: {name}"
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Changes"
 msgstr "Изменения"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/properties/compatibility.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Run"
+msgstr "Выполнить"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/pane_head/lenses.rs
+#: crates/glint-views/src/components/settings/general.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "History"
+msgstr "История"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/settings/general.rs
+msgid "Clear history"
+msgstr "Очистить историю"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Running…"
+msgstr "Выполнение…"
+
+#: crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/answer_bar/draw.rs
+#: crates/glint-views/src/components/command_bar/groups.rs
+#: crates/glint-views/src/components/command_bar/mod.rs
+#: crates/glint-views/src/components/menus/folder.rs
+msgid "View"
+msgstr "Вид"
 
 #: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/sheet.rs
@@ -1828,11 +1862,6 @@ msgstr "Приложение"
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "Run as administrator"
 msgstr "Запуск от имени администратора"
-
-#: crates/fg-views/src/properties/compatibility.rs
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Run"
-msgstr "Выполнить"
 
 #: crates/fg-views/src/properties/customize.rs
 #: crates/glint-views/src/components/settings/custom_menu.rs
@@ -6558,13 +6587,6 @@ msgid "Grid, with thumbnails ({0})"
 msgstr "Сетка с эскизами ({0})"
 
 #: crates/glint-views/src/components/answer_bar/draw.rs
-#: crates/glint-views/src/components/command_bar/groups.rs
-#: crates/glint-views/src/components/command_bar/mod.rs
-#: crates/glint-views/src/components/menus/folder.rs
-msgid "View"
-msgstr "Вид"
-
-#: crates/glint-views/src/components/answer_bar/draw.rs
 msgid "Waiting for {program}…"
 msgstr "Ожидание {program}…"
 
@@ -10254,12 +10276,6 @@ msgid "{shown} of {count} shown"
 msgstr "Показано {shown} из {count}"
 
 #: crates/glint-views/src/components/pane_head/lenses.rs
-#: crates/glint-views/src/components/settings/general.rs
-#: crates/glint-views/src/components/settings/pages.rs
-msgid "History"
-msgstr "История"
-
-#: crates/glint-views/src/components/pane_head/lenses.rs
 msgid "Time Machine: scrub back through this folder's history (Ctrl+Shift+H)"
 msgstr "Машина времени: пролистать историю этой папки назад (Ctrl+Shift+H)"
 
@@ -10508,10 +10524,6 @@ msgstr "прочитано"
 #: crates/glint-views/src/components/preview/data/draw.rs
 msgid "jaq"
 msgstr "jaq"
-
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Running…"
-msgstr "Выполнение…"
 
 #: crates/glint-views/src/components/preview/data/draw.rs
 #: crates/glint-views/src/components/preview/data/rows.rs
@@ -12787,10 +12799,6 @@ msgstr "{n} запрос в истории"
 msgctxt "few"
 msgid "{n} searches in the history"
 msgstr "{n} запроса в истории"
-
-#: crates/glint-views/src/components/settings/general.rs
-msgid "Clear history"
-msgstr "Очистить историю"
 
 #: crates/glint-views/src/components/settings/general.rs
 msgid "The command palette (Ctrl+K) offers the folders you use most first"

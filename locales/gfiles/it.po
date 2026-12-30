@@ -3179,6 +3179,7 @@ msgid "Enter copies the result"
 msgstr "Enter copia il risultato"
 
 #: crates/fg-shell/src/quick/finds.rs
+#: crates/fg-views/src/database/sql/result.rs
 msgid "Result"
 msgstr "Risultato"
 
@@ -4440,6 +4441,12 @@ msgid "Columns that aren't shown: {n}"
 msgstr "Colonne non mostrate: {n}"
 
 #: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was run: {why}"
+msgstr ""
+"Non è stato possibile creare una copia del database, quindi non è stato "
+"eseguito nulla: {why}"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "The database is in a folder with a password. A copy to go back to would be "
 "outside of it, where anyone at this PC could read it, so GFiles makes none."
@@ -4451,6 +4458,10 @@ msgstr ""
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy and save"
 msgstr "Crea una copia e salva"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and run it"
+msgstr "Crea una copia ed esegui"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy of the database first?"
@@ -4505,6 +4516,10 @@ msgstr ""
 #: crates/fg-views/src/database/save.rs
 msgid "Save without a copy?"
 msgstr "Salvare senza copia?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Run it without a copy?"
+msgstr "Eseguire senza una copia?"
 
 #: crates/fg-views/src/database/save.rs
 msgid "And {n} more"
@@ -4587,6 +4602,10 @@ msgid "Save without a copy"
 msgstr "Salva senza copia"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Run it without a copy"
+msgstr "Esegui senza una copia"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "{table}, row {row}: it was deleted, so what you changed in it can't be saved."
 msgstr ""
@@ -4610,6 +4629,79 @@ msgid "{table}, row {row}, {column}: theirs is “{theirs}”, yours is “{mine
 msgstr ""
 "{table}, riga {row}, {column}: il loro valore è «{theirs}», il suo è "
 "«{mine}»."
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Write SQL here, such as SELECT * FROM …"
+msgstr "Scriva qui il codice SQL, ad esempio SELECT * FROM …"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "There is nothing to run."
+msgstr "Non c'è nulla da eseguire."
+
+#: crates/fg-views/src/database/sql.rs
+msgid "This deletes all rows, as it has no WHERE: {sql}"
+msgstr "Questo elimina tutte le righe, perché non ha un WHERE: {sql}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "This changes all rows, as it has no WHERE: {sql}"
+msgstr "Questo modifica tutte le righe, perché non ha un WHERE: {sql}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "This deletes what is in it for good: {sql}"
+msgstr "Questo elimina definitivamente ciò che contiene: {sql}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run it?"
+msgstr "Eseguire?"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "The first {n} rows are shown. There are more."
+msgstr "Sono mostrate le prime {n} righe. Ce ne sono altre."
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Nothing was changed."
+msgstr "Non è stato modificato nulla."
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Rows changed: {n}"
+msgstr "Righe modificate: {n}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Nothing was run: {why}"
+msgstr "Non è stato eseguito nulla: {why}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Nothing was changed: {why}"
+msgstr "Non è stato modificato nulla: {why}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"GFiles runs all of it as one transaction, so ROLLBACK can't be used here. "
+"Nothing was changed."
+msgstr ""
+"GFiles esegue tutto in un'unica transazione, quindi qui non è possibile "
+"usare ROLLBACK. Non è stato modificato nulla."
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run what is selected, or the statement the cursor is in (Ctrl+Enter)"
+msgstr ""
+"Esegui la selezione o l'istruzione in cui si trova il cursore (Ctrl+Invio)"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run all"
+msgstr "Esegui tutto"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run all statements as one (Ctrl+Shift+Enter)"
+msgstr "Esegui tutte le istruzioni in un'unica operazione (Ctrl+Maiusc+Invio)"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "What you changed in the tables and didn't save isn't in the results."
+msgstr "Ciò che ha modificato nelle tabelle senza salvare non è nei risultati."
+
+#: crates/fg-views/src/database/window.rs
+msgid "Data"
+msgstr "Dati"
 
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."
