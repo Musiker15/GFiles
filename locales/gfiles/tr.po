@@ -1,0 +1,6071 @@
+# Glint's interface in tr: docs/translating.md says how to translate it.
+msgid ""
+msgstr ""
+"Project-Id-Version: Glint\n"
+"Report-Msgid-Bugs-To: https://github.com/shadijhade/glint/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: tr\n"
+"X-Generator: scripts/i18n.mjs\n"
+
+#: crates/fg-convert/src/lib.rs
+msgid "The picture can't be read: {error}"
+msgstr "Resim okunamıyor: {error}"
+
+#: crates/fg-convert/src/lib.rs
+msgid "The picture is too big to convert"
+msgstr "Resim dönüştürülemeyecek kadar büyük"
+
+#: crates/fg-convert/src/lib.rs
+msgid "The picture can't be written: {error}"
+msgstr "Resim yazılamıyor: {error}"
+
+#: crates/fg-convert/src/lib.rs
+msgid ""
+"No program for this is installed: Office or LibreOffice makes a PDF of it"
+msgstr ""
+"Bunun için yüklü bir program yok: Office veya LibreOffice bunu PDF yapar"
+
+#: crates/fg-convert/src/lib.rs
+msgid "{program} couldn't do it: {error}"
+msgstr "{program} bunu yapamadı: {error}"
+
+#: crates/fg-convert/src/lib.rs
+msgid "{program} didn't answer"
+msgstr "{program} yanıt vermedi"
+
+#: crates/fg-import/src/colors.rs
+msgid "Yellow gold"
+msgstr "Sarı altın"
+
+#: crates/fg-import/src/colors.rs
+msgid "Orange bright"
+msgstr "Parlak turuncu"
+
+#: crates/fg-import/src/colors.rs
+msgid "Brick red"
+msgstr "Tuğla kırmızısı"
+
+#: crates/fg-import/src/colors.rs
+msgid "Mod red"
+msgstr "Mod kırmızısı"
+
+#: crates/fg-import/src/colors.rs
+msgid "Iris pastel"
+msgstr "Pastel iris"
+
+#: crates/fg-import/src/colors.rs
+msgid "Violet red light"
+msgstr "Açık mor kırmızı"
+
+#: crates/fg-import/src/colors.rs
+msgid "Cool blue bright"
+msgstr "Parlak soğuk mavi"
+
+#: crates/fg-import/src/colors.rs
+msgid "Seafoam"
+msgstr "Deniz köpüğü"
+
+#: crates/fg-import/src/colors.rs
+msgid "Mint light"
+msgstr "Açık nane"
+
+#: crates/fg-import/src/colors.rs
+msgid "Overcast"
+msgstr "Bulutlu"
+
+#: crates/fg-import/src/colors.rs
+msgid "Storm"
+msgstr "Fırtına"
+
+#: crates/fg-import/src/colors.rs
+msgid "Blue gray"
+msgstr "Mavi gri"
+
+#: crates/fg-import/src/colors.rs
+msgid "Gray dark"
+msgstr "Koyu gri"
+
+#: crates/fg-import/src/colors.rs
+msgid "Camouflage"
+msgstr "Kamuflaj"
+
+#: crates/fg-pdf/src/run.rs
+msgid "GFiles couldn't work with this PDF"
+msgstr "GFiles bu PDF ile çalışamadı"
+
+#: crates/fg-pdf/src/run.rs
+msgid "This isn't a PDF"
+msgstr "Bu bir PDF değil"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF is damaged and can't be read"
+msgstr "PDF hasarlı ve okunamıyor"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF needs a password"
+msgstr "PDF için parola gerekiyor"
+
+#: crates/fg-pdf/src/run.rs crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "The password is wrong"
+msgstr "Parola yanlış"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF allows changes only with its owner's password"
+msgstr "PDF yalnızca sahibinin parolasıyla değiştirilebilir"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF is locked in a way that GFiles doesn't know"
+msgstr "PDF, GFiles tarafından bilinmeyen bir şekilde kilitlenmiş"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF is too big"
+msgstr "PDF çok büyük"
+
+#: crates/fg-pdf/src/run.rs
+msgid "A PDF can't have this password"
+msgstr "Bir PDF'nin parolası bu olamaz"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF doesn't have these pages"
+msgstr "PDF'de bu sayfalar yok"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF can't be made smaller this way"
+msgstr "PDF bu yolla küçültülemiyor"
+
+#: crates/fg-shell/src/about.rs
+msgid ""
+"Built on {engine} by Shadi Saadi, after the design of Files. Both are open "
+"source."
+msgstr ""
+"Shadi Saadi tarafından geliştirilen {engine} üzerine kuruldu, tasarımı Files "
+"uygulamasından esinlendi. İkisi de açık kaynaklıdır."
+
+#: crates/fg-shell/src/about.rs
+msgid "Version {version}"
+msgstr "Sürüm {version}"
+
+#: crates/fg-shell/src/again.rs
+msgid "Couldn't start {app} again"
+msgstr "{app} yeniden başlatılamadı"
+
+#: crates/fg-shell/src/background.rs
+msgid "Where did {app} go?"
+msgstr "{app} nereye gitti?"
+
+#: crates/fg-shell/src/background.rs
+msgid ""
+"{app} is still running in the background, so it opens faster. Quit it from "
+"its icon in the notification area."
+msgstr ""
+"{app} arka planda çalışmaya devam ediyor, böylece daha hızlı açılıyor. "
+"Çıkmak için bildirim alanındaki simgesini kullanın."
+
+#: crates/fg-shell/src/background.rs
+msgid "Only the first profile can start with Windows."
+msgstr "Yalnızca ilk profil Windows ile başlayabilir."
+
+#: crates/fg-shell/src/background.rs
+msgid "Only an installed {app} can start with Windows."
+msgstr "Yalnızca yüklü bir {app} Windows ile başlayabilir."
+
+#: crates/fg-shell/src/compare.rs
+msgid "Or one in each pane, side by side (Ctrl+Shift+S)."
+msgstr "Ya da yan yana, her bölmede bir tane (Ctrl+Shift+S)."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Connect to a server or cloud"
+msgstr "Sunucuya veya buluta bağlan"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"WinFsp lets Windows show a server as a drive. It is a driver, so Windows "
+"asks for an administrator."
+msgstr ""
+"WinFsp, Windows'un bir sunucuyu sürücü olarak göstermesini sağlar. Bir "
+"sürücü yazılımı olduğu için Windows yönetici onayı ister."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "The file with the public key"
+msgstr "Ortak anahtarın bulunduğu dosya"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "The file with the private key"
+msgstr "Özel anahtarın bulunduğu dosya"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Password of the key file"
+msgstr "Anahtar dosyasının parolası"
+
+#: crates/fg-shell/src/connections/dialog.rs
+#: crates/fg-shell/src/rules/dialog.rs crates/fg-views/src/aliases.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Browse…"
+msgstr "Gözat…"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Key file"
+msgstr "Anahtar dosyası"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "SSH agent"
+msgstr "SSH aracısı"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Sign in with"
+msgstr "Oturum açma yöntemi"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"If the agent has many keys, a server may stop before the right one comes. "
+"Then choose the file with the public key, for example id_ed25519.pub."
+msgstr ""
+"Aracıda çok sayıda anahtar varsa sunucu, doğrusu gelmeden durabilir. O zaman "
+"ortak anahtarın bulunduğu dosyayı seçin, örneğin id_ed25519.pub."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Encrypted (TLS)"
+msgstr "Şifreli (TLS)"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Encrypted from the start"
+msgstr "Baştan şifreli"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Not encrypted"
+msgstr "Şifrelenmemiş"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Encryption"
+msgstr "Şifreleme"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Another server"
+msgstr "Başka bir sunucu"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Server"
+msgstr "Sunucu"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"Google wants everyone to connect with a client ID of their own. Making one "
+"is free and takes about ten minutes."
+msgstr ""
+"Google, herkesin kendi istemci kimliğiyle bağlanmasını istiyor. Bir tane "
+"oluşturmak ücretsizdir ve yaklaşık on dakika sürer."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "How to make one"
+msgstr "Nasıl oluşturulur?"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Your browser opens to sign in. GFiles never sees your password there."
+msgstr ""
+"Oturum açmak için tarayıcınız açılır. GFiles oradaki parolanızı hiçbir zaman "
+"görmez."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"Without encryption, anyone on the way can read your password and your files. "
+"Use this only in your own network."
+msgstr ""
+"Şifreleme olmadan yoldaki herkes parolanızı ve dosyalarınızı okuyabilir. "
+"Bunu yalnızca kendi ağınızda kullanın."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "GFiles reaches servers and clouds with rclone"
+msgstr "GFiles sunuculara ve bulutlara rclone ile ulaşır"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Waiting for you to sign in in the browser…"
+msgstr "Tarayıcıda oturum açmanız bekleniyor…"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Accept the new key"
+msgstr "Yeni anahtarı kabul et"
+
+#. the number of the port a server answers on.
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Port"
+msgstr "Bağlantı noktası"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Key of the agent"
+msgstr "Aracıdaki anahtar"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Client ID"
+msgstr "İstemci kimliği"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Client secret"
+msgstr "İstemci gizli anahtarı"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Folder on the server"
+msgstr "Sunucudaki klasör"
+
+#: crates/fg-shell/src/connections/dialog.rs
+#: crates/fg-shell/src/network_drive.rs
+msgid "Drive letter"
+msgstr "Sürücü harfi"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Saved. Type to change it"
+msgstr "Kaydedildi. Değiştirmek için yazın"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Empty to try every key"
+msgstr "Her anahtarı denemek için boş bırakın"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Empty for the first one"
+msgstr "En üstteki için boş bırakın"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Any that is free"
+msgstr "Boş olan herhangi biri"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Connect to"
+msgstr "Bağlanılacak yer"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "As a drive"
+msgstr "Sürücü olarak"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "As a folder"
+msgstr "Klasör olarak"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Show it"
+msgstr "Gösterim"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "In the folder “GFiles” in your user folder."
+msgstr "Kullanıcı klasörünüzdeki “GFiles” klasöründe."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Save and connect"
+msgstr "Kaydet ve bağlan"
+
+#: crates/fg-shell/src/connections/dialog.rs
+#: crates/fg-shell/src/network_drive.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Connect"
+msgstr "Bağlan"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Connect when GFiles starts"
+msgstr "GFiles başladığında bağlan"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The list of connections can't be read"
+msgstr "Bağlantı listesi okunamıyor"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Connections are made in the first window of GFiles."
+msgstr "Bağlantılar GFiles uygulamasının ilk penceresinde kurulur."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/network_drive.rs
+msgid "Couldn't connect “{name}”"
+msgstr "“{name}” bağlanamadı"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"{files} still on the way to the server. If you disconnect now, they go there "
+"at the next connection."
+msgstr ""
+"Hâlâ sunucuya gidiyor: {files}. Şimdi bağlantıyı keserseniz bir sonraki "
+"bağlantıda gönderilir."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/drives.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Disconnect"
+msgstr "Bağlantıyı kes"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Couldn't disconnect"
+msgstr "Bağlantı kesilemedi"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"Remove the connection “{name}”? Its password goes from this PC. Nothing on "
+"the server changes."
+msgstr ""
+"“{name}” bağlantısı kaldırılsın mı? Parolası bu bilgisayardan silinir. "
+"Sunucuda hiçbir şey değişmez."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"{files} changed here and not yet on the server would be lost. Connect first "
+"to send them. Remove “{name}” all the same?"
+msgstr ""
+"Burada değiştirilen ve henüz sunucuda olmayanlar kaybolur: {files}. "
+"Göndermek için önce bağlanın. “{name}” yine de kaldırılsın mı?"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Remove connection"
+msgstr "Bağlantıyı kaldır"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "rclone isn't installed."
+msgstr "rclone yüklü değil."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/locked/mod.rs
+msgid "WinFsp isn't installed."
+msgstr "WinFsp yüklü değil."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The server doesn't accept the user name, the password or the key."
+msgstr "Sunucu kullanıcı adını, parolayı veya anahtarı kabul etmiyor."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"There is no private key in this file that GFiles can read. It takes key "
+"files of OpenSSH's and PuTTY's."
+msgstr ""
+"Bu dosyada GFiles tarafından okunabilen bir özel anahtar yok. OpenSSH ve "
+"PuTTY anahtar dosyaları kabul edilir."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"This password doesn't open the key file. The file has one of its own, not "
+"the server's."
+msgstr ""
+"Bu parola anahtar dosyasını açmıyor. Dosyanın, sunucununkinden farklı, kendi "
+"parolası var."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"The server stopped the sign-in after too many tries. If the SSH agent has "
+"many keys, choose the one for this server."
+msgstr ""
+"Sunucu çok fazla denemeden sonra oturum açmayı durdurdu. SSH aracısında çok "
+"sayıda anahtar varsa bu sunucununkini seçin."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The SSH agent doesn't have this key."
+msgstr "SSH aracısında bu anahtar yok."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"This file isn't there or has no public key in it. Its name usually ends in "
+".pub."
+msgstr ""
+"Bu dosya orada değil veya içinde ortak anahtar yok. Adı genellikle .pub ile "
+"biter."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The sign-in in the browser has run out. Sign in again."
+msgstr "Tarayıcıdaki oturum açma işleminin süresi doldu. Yeniden oturum açın."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"Windows no longer has the key that opens the saved password. Type the "
+"password again, or sign in again."
+msgstr ""
+"Kayıtlı parolayı açan anahtar artık Windows'ta yok. Parolayı yeniden yazın "
+"veya yeniden oturum açın."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"The server shows another key than last time: {key}. That happens when it was "
+"set up anew, or when someone else answers in its place. Accept the new key "
+"only if you know why it changed."
+msgstr ""
+"Sunucu geçen seferkinden farklı bir anahtar gösteriyor: {key}. Bu, sunucu "
+"yeniden kurulduğunda ya da onun yerine başka biri yanıt verdiğinde olur. "
+"Yeni anahtarı yalnızca neden değiştiğini biliyorsanız kabul edin."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"This rclone is too old to check the server's key. Update it in Settings → "
+"Tools."
+msgstr ""
+"Bu rclone, sunucunun anahtarını denetlemek için çok eski. Ayarlar → Araçlar "
+"bölümünde güncelleyin."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "There is no server at this address."
+msgstr "Bu adreste sunucu yok."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The server doesn't answer."
+msgstr "Sunucu yanıt vermiyor."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "This PC doesn't trust the server's certificate: {why}"
+msgstr "Bu bilgisayar sunucunun sertifikasına güvenmiyor: {why}"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The folder isn't on the server."
+msgstr "Klasör sunucuda yok."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The drive letter is taken."
+msgstr "Sürücü harfi kullanılıyor."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/locked/mod.rs
+msgid "There is something in {folder} already."
+msgstr "{folder} içinde zaten bir şey var."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Another GFiles is using this connection."
+msgstr "Bu bağlantıyı başka bir GFiles kullanıyor."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"{files} changed here and not yet on the server. Connect without changing "
+"anything first, so that nothing is lost."
+msgstr ""
+"Burada değiştirildi ve henüz sunucuda değil: {files}. Bir şey kaybolmaması "
+"için önce hiçbir şeyi değiştirmeden bağlanın."
+
+#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/properties/drive.rs
+msgid "Format the drive…"
+msgstr "Sürücüyü biçimlendir…"
+
+#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/properties/drive.rs
+msgid "Clean up the drive"
+msgstr "Sürücüyü temizle"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Eject"
+msgstr "Çıkar"
+
+#: crates/fg-shell/src/events.rs
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "No"
+msgstr "Hayır"
+
+#: crates/fg-shell/src/events.rs
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Yes"
+msgstr "Evet"
+
+#: crates/fg-shell/src/events.rs crates/fg-views/src/properties/general.rs
+msgid ""
+"If you change a file name extension, the file might become unusable. Are you "
+"sure you want to change it?"
+msgstr ""
+"Bir dosya adı uzantısını değiştirirseniz dosya kullanılamaz hale gelebilir. "
+"Değiştirmek istediğinizden emin misiniz?"
+
+#: crates/fg-shell/src/events.rs
+msgid "Nothing has this tag."
+msgstr "Bu etikete sahip bir şey yok."
+
+#: crates/fg-shell/src/events.rs crates/fg-views/src/home/tags.rs
+msgid "The files under each tag come from instant search, which isn't ready."
+msgstr ""
+"Etiketlerin altındaki dosyalar anında aramadan gelir ve o henüz hazır değil."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+#: crates/fg-shell/src/extensions/mod.rs crates/fg-shell/src/kept.rs
+msgid "Extensions"
+msgstr "Eklentiler"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Read the files and folders you select when you run it"
+msgstr "Çalıştırdığınızda seçtiğiniz dosya ve klasörleri okuma"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Read everything in the folder you run it in, with all folders below"
+msgstr ""
+"Çalıştırdığınız klasördeki her şeyi, altındaki tüm klasörlerle birlikte okuma"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"Talk to these servers on the internet, and send them what it sees or reads: "
+"{hosts}"
+msgstr ""
+"İnternetteki şu sunucularla iletişim kurma ve gördüklerini veya okuduklarını "
+"onlara gönderme: {hosts}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"Make new files and folders in the folder you run it in, and rename what you "
+"select"
+msgstr ""
+"Çalıştırdığınız klasörde yeni dosya ve klasörler oluşturma ve seçtiklerinizi "
+"yeniden adlandırma"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Put text on the clipboard"
+msgstr "Panoya metin koyma"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"See the names, places and sizes of what you select, and the folder you run "
+"it in"
+msgstr ""
+"Seçtiklerinizin adlarını, yerlerini ve boyutlarını ve çalıştırdığınız "
+"klasörü görme"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "{kinds} and {count} more"
+msgstr "{kinds} ve {count} tür daha"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Read files of these kinds to show them in the preview: {kinds}"
+msgstr "Önizlemede göstermek için şu türlerdeki dosyaları okuma: {kinds}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "There is another extension at its address now."
+msgstr "Adresinde artık başka bir eklenti var."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "“{name}” is up to date."
+msgstr "“{name}” güncel."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Choose the extension"
+msgstr "Eklentiyi seçin"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Zip files"
+msgstr "Zip dosyaları"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Remove the extension?"
+msgstr "Eklenti kaldırılsın mı?"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "“{name}” is removed. Files it made stay."
+msgstr "“{name}” kaldırıldı. Oluşturduğu dosyalar kalır."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Look for an update of “{name}”"
+msgstr "“{name}” için güncelleme ara"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Use “{name}”"
+msgstr "“{name}” eklentisini kullan"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Its files want more than you agreed to. Install it again to allow that."
+msgstr ""
+"Dosyaları, kabul ettiğinizden fazlasını istiyor. Buna izin vermek için "
+"eklentiyi yeniden yükleyin."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Install “{name}” {version}?"
+msgstr "“{name}” {version} yüklensin mi?"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From {address}"
+msgstr "Kaynak: {address}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From your PC"
+msgstr "Bilgisayarınızdan"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "It takes the place of “{name}”."
+msgstr "“{name}” eklentisinin yerini alır."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "That one is from somewhere else: {source}"
+msgstr "O eklenti başka bir kaynaktan: {source}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "New: {right}"
+msgstr "Yeni: {right}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "It may"
+msgstr "Yapabilecekleri"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"It can do nothing else. Nobody checked this extension for you: install it "
+"only if you trust where it is from."
+msgstr ""
+"Başka hiçbir şey yapamaz. Bu eklentiyi sizin için kimse denetlemedi: "
+"yalnızca geldiği yere güveniyorsanız yükleyin."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Address of a repository on GitHub"
+msgstr "GitHub'daki bir deponun adresi"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From a folder…"
+msgstr "Klasörden…"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From a zip file…"
+msgstr "Zip dosyasından…"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "None installed"
+msgstr "Yüklü eklenti yok"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Copy what the last one wrote down"
+msgstr "Son çalışanın günlüğünü kopyala"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"Extensions add commands to the menus and show more kinds of files in the "
+"preview. Each runs shut off from the rest of your PC and may only do what it "
+"said before you installed it."
+msgstr ""
+"Eklentiler menülere komut ekler ve önizlemede daha fazla dosya türü "
+"gösterir. Her biri bilgisayarınızın geri kalanından yalıtılmış olarak "
+"çalışır ve yalnızca yüklemeden önce bildirdiklerini yapabilir."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "There is no extension in it: the file extension.json is missing."
+msgstr "İçinde eklenti yok: extension.json dosyası eksik."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "Its extension.json can't be used: {reason}"
+msgstr "extension.json dosyası kullanılamıyor: {reason}"
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "It is too large for an extension."
+msgstr "Bir eklenti için çok büyük."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "The zip file is damaged, or isn't one."
+msgstr "Zip dosyası hasarlı veya zip dosyası değil."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "This isn't the address of a repository on GitHub."
+msgstr "Bu, GitHub'daki bir deponun adresi değil."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "There is no public repository at this address."
+msgstr "Bu adreste herkese açık bir depo yok."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "Couldn't fetch it: {reason}"
+msgstr "Alınamadı: {reason}"
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "The extension took too long or broke off."
+msgstr "Eklenti çok uzun sürdü veya yarıda kesildi."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "Too much is selected for an extension. Select less at once."
+msgstr "Bir eklenti için çok fazla öğe seçili. Bir seferde daha az seçin."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "{extension}: {command}"
+msgstr "{extension}: {command}"
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "{command} is running"
+msgstr "{command} çalışıyor"
+
+#: crates/fg-shell/src/extensions/mod.rs
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "It didn't work: {action}"
+msgstr "Olmadı: {action}"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Convert “{name}”"
+msgstr "Dönüştür: “{name}”"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Convert {files}"
+msgstr "Dönüştür: {files}"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Converted"
+msgstr "Dönüştürüldü"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "As it is"
+msgstr "Olduğu gibi"
+
+#. how large a picture or video gets at most, in pixels.
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Up to {pixels} px"
+msgstr "En fazla {pixels} px"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Height"
+msgstr "Yükseklik"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Longer side"
+msgstr "Uzun kenar"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "GFiles converts documents with pandoc"
+msgstr "GFiles belgeleri pandoc ile dönüştürür"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "GFiles converts this with FFmpeg"
+msgstr "GFiles bunu FFmpeg ile dönüştürür"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Office or LibreOffice makes a PDF of these, and neither is installed."
+msgstr "Bunları Office veya LibreOffice PDF yapar ve ikisi de yüklü değil."
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Convert to"
+msgstr "Dönüştürülecek biçim"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Small file"
+msgstr "Küçük dosya"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Balanced"
+msgstr "Dengeli"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Best quality"
+msgstr "En iyi kalite"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Beside the originals"
+msgstr "Asıllarının yanına"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "In the folder “{name}”"
+msgstr "“{name}” klasörüne"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Keep date, place and camera"
+msgstr "Tarih, yer ve kamera bilgilerini koru"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Made {files}"
+msgstr "Oluşturuldu: {files}"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Couldn't convert “{name}”"
+msgstr "“{name}” dönüştürülemedi"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Couldn't convert {files}"
+msgstr "Dönüştürülemedi: {files}"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Extract “{name}”"
+msgstr "Çıkar: “{name}”"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Extract {archives}"
+msgstr "Çıkar: {archives}"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "{n} archive"
+msgstr "{n} arşiv"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "{n} archives"
+msgstr "{n} arşiv"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Where to extract to"
+msgstr "Çıkarılacak yer"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Extract files"
+msgstr "Dosyaları çıkar"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Each archive gets a folder of its own there."
+msgstr "Orada her arşiv kendi klasörünü alır."
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Open the folder afterwards"
+msgstr "Ardından klasörü aç"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"{app} writes this file while it runs. Close {app} before you save a change."
+msgstr ""
+"{app} çalışırken bu dosyayı yazar. Değişiklik kaydetmeden önce {app} "
+"uygulamasını kapatın."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Installed for you"
+msgstr "Sizin için yüklendi"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "The lock screen shows this picture now"
+msgstr "Kilit ekranı artık bu resmi gösteriyor"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "The pictures take turns on the desktop now"
+msgstr "Resimler artık masaüstünde sırayla gösteriliyor"
+
+#. the name of a new shortcut, as File Explorer names it. {name} is what it leads to.
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{name} - Shortcut"
+msgstr "{name} - Kısayol"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Only {made} of {all} could be made."
+msgstr "Yalnızca {made} oluşturulabildi, toplam: {all}."
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{n} shortcut"
+msgstr "{n} kısayol"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{n} shortcuts"
+msgstr "{n} kısayol"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create shortcut"
+msgstr "Kısayol oluştur"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"Windows can't make a shortcut here: {reason} Put it on the desktop instead?"
+msgstr ""
+"Windows burada kısayol oluşturamıyor: {reason} Bunun yerine masaüstüne "
+"konsun mu?"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Put on the desktop"
+msgstr "Masaüstüne koy"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create folder with selection"
+msgstr "Seçimle klasör oluştur"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Flatten folder"
+msgstr "Klasörü düzleştir"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "There are no files in the folders of “{name}”."
+msgstr "“{name}” içindeki klasörlerde dosya yok."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"Nothing in the folders of “{name}” can move: “{name}” has files with the "
+"same names, or the folders can't be read."
+msgstr ""
+"“{name}” içindeki klasörlerden hiçbir şey taşınamıyor: “{name}” içinde aynı "
+"adlı dosyalar var ya da klasörler okunamıyor."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"{files} move out of the folders in “{name}” into “{name}” itself. Folders "
+"that are empty then are removed."
+msgstr ""
+"“{name}” içindeki klasörlerden doğrudan “{name}” klasörüne taşınacak: "
+"{files}. Ardından boş kalan klasörler kaldırılır."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"{files} stay where they are, because there is one with that name already."
+msgstr "Aynı adlı bir dosya zaten olduğu için yerinde kalıyor: {files}."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{folders} can't be read and stay as they are."
+msgstr "Okunamadığı için olduğu gibi kalıyor: {folders}."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Flatten"
+msgstr "Düzleştir"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "2026\\January"
+msgstr "2026\\Ocak"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "New folders from a list"
+msgstr "Listeden yeni klasörler"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "{n} folder was there already"
+msgstr "{n} klasör zaten vardı"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "{n} folders were there already"
+msgstr "{n} klasör zaten vardı"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Line {line}: only folders below the one shown can be made"
+msgstr ""
+"Satır {line}: yalnızca gösterilenin altındaki klasörler oluşturulabilir"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Line {line}: {reason}"
+msgstr "Satır {line}: {reason}"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "One folder for each line. A \\ makes a folder in a folder."
+msgstr "Her satıra bir klasör. \\ işareti klasör içinde klasör oluşturur."
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Makes {n} folder"
+msgstr "{n} klasör oluşturur"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Makes {n} folders"
+msgstr "{n} klasör oluşturur"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Names of the folders"
+msgstr "Klasörlerin adları"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+#: crates/fg-shell/src/file_actions/new_stream.rs
+#: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
+msgid "Create"
+msgstr "Oluştur"
+
+#: crates/fg-shell/src/file_actions/new_item.rs
+msgid "New item"
+msgstr "Yeni öğe"
+
+#: crates/fg-shell/src/file_actions/new_item.rs
+msgid "Nothing has that in its name"
+msgstr "Adında bu geçen bir şey yok"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "New shortcut"
+msgstr "Yeni kısayol"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "A path, a program or a web address"
+msgstr "Bir yol, program veya web adresi"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "Where the shortcut leads"
+msgstr "Kısayolun gideceği yer"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "There is nothing at this path, and it is no web address."
+msgstr "Bu yolda bir şey yok ve bu bir web adresi de değil."
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "A shortcut can't be called that."
+msgstr "Bir kısayola bu ad verilemez."
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "Leads to"
+msgstr "Hedef"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "Choose a file…"
+msgstr "Dosya seç…"
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create alternate data stream"
+msgstr "Alternatif veri akışı oluştur"
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid "Created the data stream “{name}”"
+msgstr "“{name}” veri akışı oluşturuldu"
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid "A name can't have : \\ or / in it."
+msgstr "Bir adda :, \\ veya / bulunamaz."
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid ""
+"A stream is more content that travels with the file on NTFS drives. The "
+"properties of the file list them."
+msgstr ""
+"Akış, NTFS sürücülerde dosyayla birlikte taşınan ek içeriktir. Dosyanın "
+"özelliklerinde listelenir."
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid "Name of the stream"
+msgstr "Akışın adı"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Needs its password"
+msgstr "Parolası gerekiyor"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "“{name}”: {reason}"
+msgstr "“{name}”: {reason}"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Owner's password of “{name}”"
+msgstr "“{name}” için sahip parolası"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Owner's password"
+msgstr "Sahip parolası"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Password of “{name}”"
+msgstr "“{name}” için parola"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid ""
+"The PDF opens without it, but its author allows changes only with this "
+"password."
+msgstr ""
+"PDF bu parola olmadan da açılır, ancak yazarı değişikliklere yalnızca bu "
+"parolayla izin veriyor."
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Unlock"
+msgstr "Kilidi aç"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combine {files}"
+msgstr "Birleştir: {files}"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "{n} PDF"
+msgstr "{n} PDF"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "{n} PDFs"
+msgstr "{n} PDF"
+
+#. the name of the new PDF that several were combined into.
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combined"
+msgstr "Birleştirilmiş"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combining {files}"
+msgstr "Birleştiriliyor: {files}"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Leave out"
+msgstr "Dışarıda bırak"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "In this order"
+msgstr "Bu sırayla"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Alt+Up and Alt+Down move a file, Delete leaves it out"
+msgstr "Alt+Yukarı ve Alt+Aşağı bir dosyayı taşır, Delete dışarıda bırakır"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combine"
+msgstr "Birleştir"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "A file can't have this name"
+msgstr "Bir dosyaya bu ad verilemez"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid ""
+"Bookmarks and forms are kept. Each file gets a bookmark with its name, and "
+"the files stay as they are."
+msgstr ""
+"Yer işaretleri ve formlar korunur. Her dosya kendi adıyla bir yer işareti "
+"alır; dosyalar olduğu gibi kalır."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid ""
+"This PDF is signed digitally. The signature holds for this file alone, so "
+"the new one has none."
+msgstr ""
+"Bu PDF dijital olarak imzalı. İmza yalnızca bu dosya için geçerlidir, bu "
+"yüzden yenisinde imza olmaz."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid ""
+"“{name}” is signed digitally. The signature holds for that file alone, so "
+"the new one has none."
+msgstr ""
+"“{name}” dijital olarak imzalı. İmza yalnızca o dosya için geçerlidir, bu "
+"yüzden yenisinde imza olmaz."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid ""
+"{files} are signed digitally. The signatures hold for those files alone, so "
+"the new one has none."
+msgstr ""
+"Dijital olarak imzalı: {files}. İmzalar yalnızca o dosyalar için geçerlidir, "
+"bu yüzden yenisinde imza olmaz."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "The new PDF has no password."
+msgstr "Yeni PDF'nin parolası yok."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "PDF"
+msgstr "PDF"
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Made “{name}”"
+msgstr "“{name}” oluşturuldu"
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "{made}: {after} instead of {before}"
+msgstr "{made}: {before} yerine {after}"
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Nothing was made of “{name}”"
+msgstr "“{name}” dosyasından bir şey oluşturulmadı"
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Nothing was made of {files}"
+msgstr "Bir şey oluşturulmadı: {files}"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Pages of “{name}”"
+msgstr "“{name}” sayfaları"
+
+#. the name of the new PDF with the pages of the PDF {name} in another order.
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{name} (arranged)"
+msgstr "{name} (düzenlenmiş)"
+
+#. the name of the new PDF with some pages of the PDF {name}.
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{name} (excerpt)"
+msgstr "{name} (alıntı)"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Making a new PDF of “{name}”"
+msgstr "“{name}” dosyasından yeni bir PDF oluşturuluyor"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Page {number}"
+msgstr "Sayfa {number}"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{page}, turned by {degrees}°"
+msgstr "{page}, {degrees}° döndürüldü"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{pages}, {count} selected"
+msgstr "{pages}, {count} seçili"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Turn left"
+msgstr "Sola döndür"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Turn right"
+msgstr "Sağa döndür"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Move forward in the order (Alt+Left)"
+msgstr "Sırada öne al (Alt+Sol)"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Move back in the order (Alt+Right)"
+msgstr "Sırada geriye al (Alt+Sağ)"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Delete pages"
+msgstr "Sayfaları sil"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/settings/nav.rs
+msgid "Pages"
+msgstr "Sayfalar"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Alt with an arrow moves the selected pages, Delete takes them out"
+msgstr "Alt ile ok tuşu seçili sayfaları taşır, Delete çıkarır"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Split"
+msgstr "Böl"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Into parts of equal length"
+msgstr "Eşit uzunlukta parçalara"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Before each selected page"
+msgstr "Seçili her sayfanın önünden"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Pages in each part"
+msgstr "Her parçadaki sayfa sayısı"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "It becomes {files}."
+msgstr "Sonuç: {files}."
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Select the pages that begin a new part."
+msgstr "Yeni bir parçanın başlayacağı sayfaları seçin."
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "That would be one part."
+msgstr "Bu tek bir parça olurdu."
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Split…"
+msgstr "Böl…"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Save selected pages"
+msgstr "Seçili sayfaları kaydet"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Save as a new file"
+msgstr "Yeni dosya olarak kaydet"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Set a password for “{name}”"
+msgstr "“{name}” için parola belirle"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Remove the password of “{name}”"
+msgstr "“{name}” parolasını kaldır"
+
+#. the name of the new PDF that is the PDF {name} with a password.
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "{name} (locked)"
+msgstr "{name} (kilitli)"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Setting the password of “{name}”"
+msgstr "“{name}” için parola belirleniyor"
+
+#. the name of the new PDF that is the PDF {name} without its password.
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "{name} (unlocked)"
+msgstr "{name} (kilidi açık)"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Removing the password of “{name}”"
+msgstr "“{name}” parolası kaldırılıyor"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+#: crates/fg-shell/src/locked/password.rs
+msgid "New password"
+msgstr "Yeni parola"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+#: crates/fg-shell/src/locked/new.rs
+msgid "Password again"
+msgstr "Parola yeniden"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "The two passwords differ"
+msgstr "İki parola farklı"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid ""
+"The new PDF is encrypted with AES-256 and opens only with this password. "
+"Nobody can recover it, so keep it well. The file without a password stays as "
+"it is."
+msgstr ""
+"Yeni PDF, AES-256 ile şifrelenir ve yalnızca bu parolayla açılır. Kimse "
+"parolayı kurtaramaz, bu yüzden iyi saklayın. Parolasız dosya olduğu gibi "
+"kalır."
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Set password"
+msgstr "Parola belirle"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "This PDF has no password."
+msgstr "Bu PDF'nin parolası yok."
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Remove password"
+msgstr "Parolayı kaldır"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "The new PDF opens without a password. The locked one stays as it is."
+msgstr "Yeni PDF parolasız açılır. Kilitli olan olduğu gibi kalır."
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Make “{name}” smaller"
+msgstr "“{name}” dosyasını küçült"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Make {files} smaller"
+msgstr "Küçült: {files}"
+
+#. the name of the new PDF that is a smaller one of the PDF {name}.
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "{name} (smaller)"
+msgstr "{name} (küçültülmüş)"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Making “{name}” smaller"
+msgstr "“{name}” küçültülüyor"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Making {files} smaller"
+msgstr "Küçültülüyor: {files}"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Without loss"
+msgstr "Kayıpsız"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Everything stays exactly as it is"
+msgstr "Her şey tam olarak olduğu gibi kalır"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "For the screen"
+msgstr "Ekran için"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Pictures with up to 150 dots per inch"
+msgstr "Resimler inç başına en fazla 150 nokta"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "As small as possible"
+msgstr "Olabildiğince küçük"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Pictures with up to 96 dots per inch"
+msgstr "Resimler inç başına en fazla 96 nokta"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "How small"
+msgstr "Ne kadar küçük"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Make smaller"
+msgstr "Küçült"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid ""
+"The new file goes beside the old one, which stays as it is. If it wouldn't "
+"be smaller, there is none."
+msgstr ""
+"Yeni dosya, olduğu gibi kalan eskisinin yanına konur. Daha küçük olmayacaksa "
+"yeni dosya oluşturulmaz."
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Combine…"
+msgstr "Birleştir…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Pages…"
+msgstr "Sayfalar…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Make smaller…"
+msgstr "Küçült…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Set password…"
+msgstr "Parola belirle…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Remove password…"
+msgstr "Parolayı kaldır…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract to “{name}”"
+msgstr "“{name}” klasörüne çıkar"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract each to a folder of its own"
+msgstr "Her birini kendi klasörüne çıkar"
+
+#: crates/fg-shell/src/from_files/reader.rs
+msgid "This file isn't an export of Files' settings."
+msgstr "Bu dosya, Files ayarlarının dışa aktarımı değil."
+
+#: crates/fg-shell/src/from_files/reader.rs
+msgid "Choose Files' export"
+msgstr "Files dışa aktarımını seç"
+
+#: crates/fg-shell/src/from_files/reader.rs
+msgid "Files' settings"
+msgstr "Files ayarları"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
+#: crates/fg-views/src/settings/mod.rs
+msgid "Layout"
+msgstr "Düzen"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Sidebar and home page"
+msgstr "Kenar çubuğu ve ana sayfa"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Starting and closing"
+msgstr "Başlatma ve kapatma"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} px"
+msgstr "{n} px"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{section} in the sidebar"
+msgstr "Kenar çubuğunda {section}"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{section} on the home page"
+msgstr "Ana sayfada {section}"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show files starting with a dot"
+msgstr "Noktayla başlayan dosyaları göster"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show protected system files"
+msgstr "Korunan sistem dosyalarını göster"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show extensions for known file types"
+msgstr "Bilinen dosya türlerinin uzantılarını göster"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show warning when changing file extensions"
+msgstr "Dosya uzantıları değiştirilirken uyar"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Open files with a single click"
+msgstr "Dosyaları tek tıklamayla aç"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Open folders with a single click"
+msgstr "Klasörleri tek tıklamayla aç"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Select files and folders when hovering over them"
+msgstr "Dosya ve klasörleri üzerlerine gelince seç"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Double-click a blank space to go up one folder"
+msgstr "Bir üst klasöre çıkmak için boş alana çift tıkla"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show check boxes when selecting items"
+msgstr "Öğe seçerken onay kutularını göster"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Open folders in a new tab"
+msgstr "Klasörleri yeni sekmede aç"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Always switch to a newly opened tab"
+msgstr "Her zaman yeni açılan sekmeye geç"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Select the previous folder when going up"
+msgstr "Yukarı çıkarken önceki klasörü seç"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show the names of labels and tags after the item's name"
+msgstr "Renk etiketlerinin ve etiketlerin adlarını öğe adının ardında göster"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Show pictures and videos as photos in the adaptive layout"
+msgstr "Uyarlanabilir düzende resimleri ve videoları fotoğraf olarak göster"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Backdrop material"
+msgstr "Arka plan malzemesi"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Colors of the window"
+msgstr "Pencerenin renkleri"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Background image"
+msgstr "Arka plan resmi"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+msgid "Toolbar"
+msgstr "Araç çubuğu"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Buttons in the toolbar"
+msgstr "Araç çubuğundaki düğmeler"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/filter_bar.rs
+msgid "Filter bar"
+msgstr "Filtre çubuğu"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Tab actions button"
+msgstr "Sekme eylemleri düğmesi"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Folder aliases"
+msgstr "Klasör takma adları"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/nav_toolbar.rs crates/fg-views/src/shelf.rs
+msgid "Shelf"
+msgstr "Raf"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Button for the Shelf"
+msgstr "Raf düğmesi"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Button for running operations"
+msgstr "Süren işlemler düğmesi"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Two panes in new tabs"
+msgstr "Yeni sekmelerde iki bölme"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Second pane"
+msgstr "İkinci bölme"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the rows"
+msgstr "Satırların boyutu"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/command_bar.rs
+msgid "Info pane"
+msgstr "Bilgi bölmesi"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Order of files and folders"
+msgstr "Dosya ve klasörlerin sırası"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Group dates by"
+msgstr "Tarihleri gruplandırma"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Order of the groups"
+msgstr "Grupların sırası"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Fit the columns to what is in them"
+msgstr "Sütunları içeriğine sığdır"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Width of the column {column}"
+msgstr "{column} sütununun genişliği"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Default layout"
+msgstr "Varsayılan düzen"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the list"
+msgstr "Listenin boyutu"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the cards"
+msgstr "Kartların boyutu"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Width of the sidebar"
+msgstr "Kenar çubuğunun genişliği"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Item count format"
+msgstr "Öğe sayısı biçimi"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Code editor for folders"
+msgstr "Klasörler için kod düzenleyicisi"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Show the button for the code editor"
+msgstr "Kod düzenleyicisi düğmesini göster"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Date format"
+msgstr "Tarih biçimi"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Size format"
+msgstr "Boyut biçimi"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{entry} in the context menu"
+msgstr "Sağ tıklama menüsünde {entry}"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "What opens at the start"
+msgstr "Başlangıçta açılanlar"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Icon in the tray"
+msgstr "Bildirim alanındaki simge"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/taskbar.rs
+#: crates/fg-views/src/home/mod.rs crates/fg-views/src/place.rs
+#: crates/fg-views/src/settings/general.rs crates/fg-views/src/sidebar/mod.rs
+msgid "Home page"
+msgstr "Ana sayfa"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} command changed"
+msgstr "{n} komut değiştirildi"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} commands changed"
+msgstr "{n} komut değiştirildi"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{column}, descending"
+msgstr "{column}, azalan"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{column}, ascending"
+msgstr "{column}, artan"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Always"
+msgstr "Her zaman"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "While something runs"
+msgstr "Bir şey çalışırken"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Under the first one"
+msgstr "İlkinin altında"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Beside the first one"
+msgstr "İlkinin yanında"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/properties/library.rs
+msgid "Default"
+msgstr "Varsayılan"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} button"
+msgstr "{n} düğme"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} buttons"
+msgstr "{n} düğme"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
+msgid "Usual"
+msgstr "Normal"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "No picture"
+msgstr "Resim yok"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{app}'s own"
+msgstr "{app} yazı tipi"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{step} of 5"
+msgstr "{step}/5"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{step} of 4"
+msgstr "{step}/4"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Unfolded"
+msgstr "Açık"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Folded"
+msgstr "Daraltılmış"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Total item count"
+msgstr "Toplam öğe sayısı"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Separate file and folder counts"
+msgstr "Dosya ve klasör sayıları ayrı"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "The first one found"
+msgstr "İlk bulunan"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "In every folder"
+msgstr "Her klasörde"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "In Git repositories"
+msgstr "Git depolarında"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Shown"
+msgstr "Gösteriliyor"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Show alternate data streams"
+msgstr "Alternatif veri akışlarını göster"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Open items with a single click"
+msgstr "Öğeleri tek tıklamayla aç"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Ask before deleting"
+msgstr "Silmeden önce sor"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Open folders from other apps in a tab"
+msgstr "Diğer uygulamalardan gelen klasörleri sekmede aç"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Scroll direction over the tabs"
+msgstr "Sekmeler üzerinde kaydırma yönü"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Search in natural language"
+msgstr "Doğal dilde arama"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "What happens when a name is taken"
+msgstr "Bir ad kullanılıyorsa ne olacağı"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Hashes in the properties"
+msgstr "Özelliklerdeki karma değerleri"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Thumbnail cache"
+msgstr "Küçük resim önbelleği"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Smooth scrolling"
+msgstr "Düzgün kaydırma"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the items in columns"
+msgstr "Sütunlardaki öğelerin boyutu"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Notice that the app keeps running"
+msgstr "Uygulamanın çalışmaya devam ettiği bildirimi"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "How archives are created"
+msgstr "Arşivlerin nasıl oluşturulduğu"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Sections of the sidebar"
+msgstr "Kenar çubuğunun bölümleri"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Its tags and settings can be taken over."
+msgstr "Etiketleri ve ayarları devralınabilir."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Coming from Files?"
+msgstr "Files kullanıyor muydunuz?"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Take a look…"
+msgstr "Göz at…"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Not now"
+msgstr "Şimdi değil"
+
+#: crates/fg-shell/src/from_files.rs crates/fg-shell/src/kept.rs
+#: crates/fg-views/src/settings/find.rs
+msgid "Take over from Files"
+msgstr "Files uygulamasından devral"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Taken over from Files"
+msgstr "Files uygulamasından devralındı"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Moved since, found where they are now"
+msgstr "O zamandan beri taşındı, şimdiki yerinde bulundu"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "On a drive that isn't connected, so they wait"
+msgstr "Bağlı olmayan bir sürücüde, bu yüzden bekliyor"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "With another label, which they keep"
+msgstr "Başka bir renk etiketi var ve onu koruyor"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Labels and tags couldn't be read"
+msgstr "Renk etiketleri ve etiketler okunamadı"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Not found, so left out"
+msgstr "Bulunamadı, bu yüzden dışarıda bırakıldı"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "No longer tagged in Files"
+msgstr "Files içinde artık etiketli değil"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "With a tag Files no longer has"
+msgstr "Files içinde artık olmayan bir etiketle"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "{what}: {n}"
+msgstr "{what}: {n}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Files has no tags that can be read."
+msgstr "Files içinde okunabilen etiket yok."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "All of it is here already."
+msgstr "Hepsi zaten burada var."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "With another layout here, which they keep"
+msgstr "Burada başka bir düzeni var ve onu koruyor"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "More than {app} remembers"
+msgstr "{app} uygulamasının hatırladığından fazla"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Which folders have a layout of their own couldn't be read."
+msgstr "Hangi klasörlerin kendi düzeni olduğu okunamadı."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Layouts of single folders"
+msgstr "Tek tek klasörlerin düzenleri"
+
+#: crates/fg-shell/src/from_files.rs
+msgid ""
+"Which items have a tag couldn't be read. In Files, open Settings, Advanced, "
+"and export the settings. Then choose that file below."
+msgstr ""
+"Hangi öğelerin etiketli olduğu okunamadı. Files içinde Ayarlar, Gelişmiş "
+"bölümünü açın ve ayarları dışa aktarın. Sonra o dosyayı aşağıda seçin."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Files' settings couldn't be read."
+msgstr "Files ayarları okunamadı."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "the same already"
+msgstr "zaten aynı"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/from_files.rs
+msgid "{n} setting"
+msgstr "{n} ayar"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/from_files.rs
+msgid "{n} settings"
+msgstr "{n} ayar"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "What changes: {group}"
+msgstr "Değişecekler: {group}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "not set"
+msgstr "ayarlanmamış"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "{setting}: now {before}, then {after}"
+msgstr "{setting}: şimdi {before}, sonra {after}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Without a counterpart"
+msgstr "Karşılığı yok"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "{setting}: {value}"
+msgstr "{setting}: {value}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Already here: both show what is pinned to Windows' Quick access."
+msgstr ""
+"Zaten burada: ikisi de Windows'un Hızlı erişim bölümüne sabitlenenleri "
+"gösterir."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Choose Files' export…"
+msgstr "Files dışa aktarımını seç…"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Take over"
+msgstr "Devral"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Reading what Files has…"
+msgstr "Files verileri okunuyor…"
+
+#: crates/fg-shell/src/from_files.rs
+msgid ""
+"There is no Files on this PC. An export of its settings from another PC "
+"works too."
+msgstr ""
+"Bu bilgisayarda Files yok. Başka bir bilgisayardan dışa aktarılan ayarları "
+"da kullanabilirsiniz."
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Clone repository"
+msgstr "Depoyu klonla"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Clone “{name}”"
+msgstr "“{name}” deposunu klonla"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Cloned into “{name}”"
+msgstr "“{name}” içine klonlandı"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid ""
+"This is no address of a repository. It begins with https:// or looks like "
+"git@example.org:owner/name."
+msgstr ""
+"Bu bir depo adresi değil. Adres https:// ile başlar veya "
+"git@example.org:owner/name biçimindedir."
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Address of the repository"
+msgstr "Deponun adresi"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Name of the folder"
+msgstr "Klasörün adı"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Clone"
+msgstr "Klonla"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Git status"
+msgstr "Git durumu"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Date committed"
+msgstr "İşleme tarihi"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Commit message"
+msgstr "İşleme iletisi"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Author of the commit"
+msgstr "İşlemenin yazarı"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Commit"
+msgstr "İşleme"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Conflict"
+msgstr "Çakışma"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Added"
+msgstr "Eklendi"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Untracked"
+msgstr "İzlenmiyor"
+
+#: crates/fg-shell/src/git/editors.rs
+msgid "Couldn't open {app}"
+msgstr "{app} açılamadı"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Fetch"
+msgstr "Getir"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Pull"
+msgstr "Çek"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Push"
+msgstr "Gönder"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/switching.rs
+msgid "Switch branch"
+msgstr "Dal değiştir"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Create branch"
+msgstr "Dal oluştur"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Delete branch"
+msgstr "Dalı sil"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"The other branch changed the same lines as you. Both are in the files now: "
+"edit them and commit. Your changes are in Git's stash as well, until `git "
+"stash drop` removes them."
+msgstr ""
+"Diğer dal sizinle aynı satırları değiştirmiş. Şimdi ikisi de dosyalarda: "
+"düzenleyip işleyin. Değişiklikleriniz, `git stash drop` ile kaldırılana "
+"kadar Git zulasında da durur."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Your changes don't fit on this branch. They aren't lost: they wait in Git's "
+"stash, and `git stash pop` brings them back."
+msgstr ""
+"Değişiklikleriniz bu dala uymuyor. Kaybolmadılar: Git zulasında bekliyorlar "
+"ve `git stash pop` onları geri getirir."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git is still busy: {what}"
+msgstr "Git hâlâ meşgul: {what}"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Your changes couldn't be put back after that. They aren't lost: they wait in "
+"Git's stash, and `git stash pop` brings them back."
+msgstr ""
+"Bunun ardından değişiklikleriniz geri konamadı. Kaybolmadılar: Git zulasında "
+"bekliyorlar ve `git stash pop` onları geri getirir."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git took too long to answer."
+msgstr "Git'in yanıt vermesi çok uzun sürdü."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"The settings of this repository lead to another computer or can't be read, "
+"so GFiles doesn't have Git look at it."
+msgstr ""
+"Bu deponun ayarları başka bir bilgisayara yönlendiriyor veya okunamıyor, bu "
+"yüzden GFiles depoyu Git'e baktırmıyor."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "{what}: switching the branch would lose that. Finish or abort it first."
+msgstr ""
+"{what}: dal değiştirilirse bu kaybolur. Önce tamamlayın veya iptal edin."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"The server doesn't let you in. Git signs in with what it is set up with, "
+"such as Git Credential Manager or an SSH key. {why}"
+msgstr ""
+"Sunucu girişinize izin vermiyor. Git, kendisi için ayarlanan yöntemle oturum "
+"açar, örneğin Git Credential Manager veya bir SSH anahtarı. {why}"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Your changes that aren't committed would be overwritten. Commit them, put "
+"them into Git's stash, or discard them first."
+msgstr ""
+"İşlenmemiş değişikliklerinizin üzerine yazılırdı. Önce bunları işleyin, Git "
+"zulasına koyun veya atın."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Both sides changed the same lines. Git left both in the files: edit them, "
+"then commit, or take the merge back with `git merge --abort`."
+msgstr ""
+"İki taraf da aynı satırları değiştirmiş. Git ikisini de dosyalarda bıraktı: "
+"düzenleyip işleyin ya da birleştirmeyi `git merge --abort` ile geri alın."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"This folder belongs to another user, so Git doesn't touch it. If you trust "
+"it, `git config --global --add safe.directory` with its path allows it."
+msgstr ""
+"Bu klasör başka bir kullanıcıya ait olduğu için Git ona dokunmuyor. "
+"Güveniyorsanız klasörün yoluyla birlikte `git config --global --add "
+"safe.directory` komutu buna izin verir."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git isn't installed."
+msgstr "Git yüklü değil."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git: {what}"
+msgstr "Git: {what}"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Initialize repository"
+msgstr "Depo başlat"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"“{branch}” is deleted for good, with the commits that no other branch has."
+msgstr ""
+"“{branch}”, başka hiçbir dalda olmayan işlemelerle birlikte kalıcı olarak "
+"silinir."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Merging"
+msgstr "Birleştiriliyor"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Rebasing"
+msgstr "Yeniden temellendiriliyor"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Picking a commit"
+msgstr "Seç-al yapılıyor"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Reverting"
+msgstr "Geri çevriliyor"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Bisecting"
+msgstr "İkili arama yapılıyor"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "New branch"
+msgstr "Yeni dal"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "Enter a name"
+msgstr "Bir ad girin"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "There is a branch of this name already."
+msgstr "Bu adda bir dal zaten var."
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "A branch can't be called that."
+msgstr "Bir dala bu ad verilemez."
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "Based on"
+msgstr "Temel alınan"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "Switch to the new branch"
+msgstr "Yeni dala geç"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Git"
+msgstr "Git"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Manage branches"
+msgstr "Dalları yönet"
+
+#. what Git does, then its own word for the step and how far that is.
+#: crates/fg-shell/src/git/status.rs
+msgid "{what}: {step}, {percent} %"
+msgstr "{what}: {step}, %{percent}"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "{what}…"
+msgstr "{what}…"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Local"
+msgstr "Yerel"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Create branch…"
+msgstr "Dal oluştur…"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Remote"
+msgstr "Uzak"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/git/status.rs
+msgid "{n} commit"
+msgstr "{n} işleme"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/git/status.rs
+msgid "{n} commits"
+msgstr "{n} işleme"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "To send: {out}. To get: {new}."
+msgstr "Gönderilecek: {out}. Alınacak: {new}."
+
+#: crates/fg-shell/src/git/status.rs
+msgid "This branch isn't on a server."
+msgstr "Bu dal bir sunucuda değil."
+
+#: crates/fg-shell/src/git/status.rs
+msgid "{branch} ({what})"
+msgstr "{branch} ({what})"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Discard changes"
+msgstr "Değişiklikleri at"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid ""
+"Your changes in {files} are lost for good. Neither Undo nor Git brings them "
+"back."
+msgstr ""
+"Şunlardaki değişiklikleriniz kalıcı olarak kaybolur: {files}. Ne Geri al ne "
+"de Git bunları geri getirir."
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Bring my changes to “{branch}”"
+msgstr "Değişikliklerimi “{branch}” dalına taşı"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Leave my changes on “{branch}”"
+msgstr "Değişikliklerimi “{branch}” dalında bırak"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid ""
+"You have changes on this branch that aren't committed, in {files}. What do "
+"you want to do with them?"
+msgstr ""
+"Bu dalda işlenmemiş değişiklikleriniz var: {files}. Bunlarla ne yapmak "
+"istiyorsunuz?"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Discard my changes…"
+msgstr "Değişikliklerimi at…"
+
+#: crates/fg-shell/src/info_pane.rs
+msgid "Resize the info pane"
+msgstr "Bilgi bölmesini yeniden boyutlandır"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Take over…"
+msgstr "Devral…"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Its tags with what has them, and its settings"
+msgstr "Etiketleri, etiketli öğelerle birlikte, ve ayarları"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Undo the settings taken over from Files"
+msgstr "Files uygulamasından devralınan ayarları geri al"
+
+#: crates/fg-shell/src/kept.rs
+msgid ""
+"The layouts of folders too. Tags stay, and so does what you changed since "
+"then"
+msgstr ""
+"Klasör düzenleri de dahil. Etiketler ve o zamandan beri değiştirdikleriniz "
+"kalır"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Manage…"
+msgstr "Yönet…"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Each has its own settings, tabs, pinned folders, tags and connections"
+msgstr ""
+"Her birinin kendi ayarları, sekmeleri, sabitlenmiş klasörleri, etiketleri ve "
+"bağlantıları vardır"
+
+#: crates/fg-shell/src/kept.rs crates/fg-shell/src/profiles/dialog.rs
+#: crates/fg-views/src/tab_bar.rs
+msgid "Profiles"
+msgstr "Profiller"
+
+#: crates/fg-shell/src/kept.rs
+msgid "More commands in the menus and more kinds of files in the preview"
+msgstr "Menülerde daha fazla komut ve önizlemede daha fazla dosya türü"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Restore every option to its default"
+msgstr "Her seçeneği varsayılana geri yükle"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Pin or unpin the tab"
+msgstr "Sekmeyi sabitle veya sabitlemesini kaldır"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Rename the tab…"
+msgstr "Sekmeyi yeniden adlandır…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Go to a folder alias"
+msgstr "Klasör takma adına git"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Shelf: copy everything here"
+msgstr "Raf: her şeyi buraya kopyala"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Shelf: move everything here"
+msgstr "Raf: her şeyi buraya taşı"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Connect to a server or cloud…"
+msgstr "Sunucuya veya buluta bağlan…"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Map network drive…"
+msgstr "Ağ sürücüsüne bağlan…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "New folder with a password…"
+msgstr "Yeni parolalı klasör…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Protect with a password…"
+msgstr "Parolayla koru…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Rules…"
+msgstr "Kurallar…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Lock all folders with a password"
+msgstr "Tüm parolalı klasörleri kilitle"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
+msgid "New profile…"
+msgstr "Yeni profil…"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
+msgid "Manage profiles…"
+msgstr "Profilleri yönet…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Extensions…"
+msgstr "Eklentiler…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide files that start with a dot"
+msgstr "Noktayla başlayan dosyaları göster veya gizle"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide file extensions"
+msgstr "Dosya uzantılarını göster veya gizle"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Light theme"
+msgstr "Açık tema"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Dark theme"
+msgstr "Koyu tema"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Windows' theme"
+msgstr "Windows teması"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/commands.rs
+msgid "Customize toolbar…"
+msgstr "Araç çubuğunu özelleştir…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the left"
+msgstr "Soldaki sekmeleri kapat"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the right"
+msgstr "Sağdaki sekmeleri kapat"
+
+#: crates/fg-shell/src/keys.rs
+msgid "The layout that suits what is in the folder"
+msgstr "Klasördekilere uygun düzen"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Larger items"
+msgstr "Daha büyük öğeler"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Items in the usual size"
+msgstr "Normal boyutta öğeler"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
+msgid "Show or hide the sidebar"
+msgstr "Kenar çubuğunu göster veya gizle"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide the toolbar"
+msgstr "Araç çubuğunu göster veya gizle"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Split the tab side by side"
+msgstr "Sekmeyi yan yana böl"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Split the tab one over the other"
+msgstr "Sekmeyi alt alta böl"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close the pane"
+msgstr "Bölmeyi kapat"
+
+#: crates/fg-shell/src/keys.rs
+msgid "New item…"
+msgstr "Yeni öğe…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open in Terminal as administrator"
+msgstr "Terminal'de yönetici olarak aç"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open the log"
+msgstr "Günlüğü aç"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open the log's folder"
+msgstr "Günlük klasörünü aç"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Edit the settings file"
+msgstr "Ayarlar dosyasını düzenle"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Paste into the folder selected"
+msgstr "Seçili klasöre yapıştır"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Copy the path with quotes"
+msgstr "Yolu tırnak içinde kopyala"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/general.rs
+msgid "Duplicate"
+msgstr "Çoğalt"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Extract files…"
+msgstr "Dosyaları çıkar…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Extract here (smart)"
+msgstr "Buraya çıkar (akıllı)"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/window.rs
+msgid "Windows' properties"
+msgstr "Windows özellikleri"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Duplicate the tab"
+msgstr "Sekmeyi kopyala"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Search tabs…"
+msgstr "Sekmelerde ara…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close all tabs, and the window"
+msgstr "Tüm sekmeleri ve pencereyi kapat"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open the folder in Terminal"
+msgstr "Klasörü Terminal'de aç"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/shelf.rs
+msgid "Add to the Shelf"
+msgstr "Rafa ekle"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Full screen"
+msgstr "Tam ekran"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Small window in front, or back to the big one"
+msgstr "Önde küçük pencere veya büyük pencereye dön"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Switch between light and dark"
+msgstr "Açık ve koyu arasında geçiş yap"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Help"
+msgstr "Yardım"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide the filter bar"
+msgstr "Filtre çubuğunu göster veya gizle"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "Folders with a password are opened in the first window of GFiles."
+msgstr "Parolalı klasörler GFiles uygulamasının ilk penceresinde açılır."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "“{name}” has a password already."
+msgstr "“{name}” zaten parolalı."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"Programs still have {files} of “{name}” open. What isn't saved there is lost "
+"when you lock it now."
+msgstr ""
+"Programlarda “{name}” içinden hâlâ açık olanlar var: {files}. Şimdi "
+"kilitlerseniz orada kaydedilmeyenler kaybolur."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "Lock the folder?"
+msgstr "Klasör kilitlensin mi?"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "Lock anyway"
+msgstr "Yine de kilitle"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "“{name}” is still being copied."
+msgstr "“{name}” hâlâ kopyalanıyor."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"WinFsp can't show the folder ({code}). Restarting Windows helps after WinFsp "
+"was installed."
+msgstr ""
+"WinFsp klasörü gösteremiyor ({code}). WinFsp yeni yüklendiyse Windows'u "
+"yeniden başlatmak yardımcı olur."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "That is neither the password nor the recovery key."
+msgstr "Bu ne parola ne de kurtarma anahtarı."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "That is the recovery key of another folder."
+msgstr "Bu başka bir klasörün kurtarma anahtarı."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "The file with the folder's key is damaged, and its copy too."
+msgstr "Klasör anahtarının bulunduğu dosya hasarlı, kopyası da öyle."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "A newer GFiles made this folder. Update this one to open it."
+msgstr ""
+"Bu klasörü daha yeni bir GFiles oluşturmuş. Açmak için bunu güncelleyin."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "“{name}” isn't the same after writing it."
+msgstr "“{name}” yazıldıktan sonra aynı değil."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "This name is too long for a protected folder: {name}"
+msgstr "Bu ad korumalı bir klasör için çok uzun: {name}"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "GFiles is working with this folder already, perhaps in another window."
+msgstr "GFiles bu klasörle zaten çalışıyor, belki başka bir pencerede."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"There isn't enough free memory to try the password. Close other programs and "
+"try again."
+msgstr ""
+"Parolayı denemek için yeterli boş bellek yok. Diğer programları kapatıp "
+"yeniden deneyin."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"WinFsp lets Windows show the open folder. It is a driver, so Windows asks "
+"for an administrator."
+msgstr ""
+"WinFsp, Windows'un açık klasörü göstermesini sağlar. Bir sürücü yazılımı "
+"olduğu için Windows yönetici onayı ister."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "New folder with a password"
+msgstr "Yeni parolalı klasör"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Protect “{name}” with a password"
+msgstr "“{name}” klasörünü parolayla koru"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Protected"
+msgstr "Korumalı"
+
+#: crates/fg-shell/src/locked/new.rs crates/fg-shell/src/locked/password.rs
+msgid "The password needs at least {count} characters."
+msgstr "Parola en az {count} karakter olmalı."
+
+#: crates/fg-shell/src/locked/new.rs crates/fg-shell/src/locked/password.rs
+msgid "The two passwords are not the same."
+msgstr "İki parola aynı değil."
+
+#. the name of a folder's copy that has a password. {name} is the folder's.
+#: crates/fg-shell/src/locked/new.rs
+msgid "{name} (protected)"
+msgstr "{name} (korumalı)"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"Files and their names are encrypted on the disk. The folder opens in GFiles "
+"with its password."
+msgstr ""
+"Dosyalar ve adları diskte şifrelenir. Klasör, parolasıyla GFiles içinde "
+"açılır."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"GFiles copies everything into a new folder beside this one, encrypted, and "
+"compares each file. Then it asks whether to delete the original. Tags, links "
+"and extra data streams don't come along."
+msgstr ""
+"GFiles her şeyi bunun yanındaki yeni bir klasöre şifreli olarak kopyalar ve "
+"her dosyayı karşılaştırır. Ardından aslının silinip silinmeyeceğini sorar. "
+"Etiketler, bağlantılar ve ek veri akışları aktarılmaz."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Copy the recovery key"
+msgstr "Kurtarma anahtarını kopyala"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Couldn't copy the recovery key"
+msgstr "Kurtarma anahtarı kopyalanamadı"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"This is the recovery key of the folder. It opens the folder when you have "
+"forgotten the password. GFiles shows it only now and keeps it nowhere."
+msgstr ""
+"Bu, klasörün kurtarma anahtarı. Parolayı unuttuğunuzda klasörü açar. GFiles "
+"onu yalnızca şimdi gösterir ve hiçbir yerde saklamaz."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"Without the password and without this key, nobody can open the folder again."
+msgstr "Parola ve bu anahtar olmadan klasörü bir daha kimse açamaz."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "I have put the recovery key in a safe place"
+msgstr "Kurtarma anahtarını güvenli bir yere koydum"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Open the folder"
+msgstr "Klasörü aç"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Copy and encrypt"
+msgstr "Kopyala ve şifrele"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "Change the password of “{name}”"
+msgstr "“{name}” parolasını değiştir"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "The new password works from now on. The recovery key stays the same."
+msgstr "Yeni parola artık geçerli. Kurtarma anahtarı aynı kalır."
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "Password until now, or recovery key"
+msgstr "Şimdiki parola veya kurtarma anahtarı"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "New password again"
+msgstr "Yeni parola yeniden"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "Change the password"
+msgstr "Parolayı değiştir"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid ""
+"A copy of the folder made before, in a backup for example, still opens with "
+"the old password."
+msgstr ""
+"Klasörün daha önce, örneğin yedekte oluşturulmuş bir kopyası hâlâ eski "
+"parolayla açılır."
+
+#: crates/fg-shell/src/locked/password.rs
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Change"
+msgstr "Değiştir"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Protecting “{name}”"
+msgstr "“{name}” korunuyor"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Couldn't protect “{name}”"
+msgstr "“{name}” korunamadı"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{files} are encrypted in “{new}”, and each was read again and compared."
+msgstr ""
+"“{new}” içinde şifrelendi: {files}. Her biri yeniden okunup karşılaştırıldı."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{links} didn't come along, as a protected folder can't have any."
+msgstr "Aktarılmadı: {links}. Korumalı bir klasörde bağlantı bulunamaz."
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{n} link"
+msgstr "{n} bağlantı"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{n} links"
+msgstr "{n} bağlantı"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"{files} had more data streams beside the content, which didn't come along: "
+"{first}"
+msgstr ""
+"İçeriğin yanında başka veri akışları da vardı ve aktarılmadı: {files}, ilki "
+"{first}"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"The original “{name}” is still there without protection. Delete it for good? "
+"It doesn't go to the Recycle Bin."
+msgstr ""
+"Asıl “{name}” hâlâ orada ve korumasız. Kalıcı olarak silinsin mi? Geri "
+"Dönüşüm Kutusu'na gitmez."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the original?"
+msgstr "Aslı silinsin mi?"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the original"
+msgstr "Aslını sil"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Deleting “{name}”"
+msgstr "“{name}” siliniyor"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Couldn't delete “{name}”"
+msgstr "“{name}” silinemedi"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "This isn't in the copy as it is now, so nothing was deleted: {file}"
+msgstr ""
+"Bu, kopyada şu anki haliyle yok, bu yüzden hiçbir şey silinmedi: {file}"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"GFiles copies everything in “{name}” into an ordinary folder beside it, "
+"which anyone at this PC can read."
+msgstr ""
+"GFiles, “{name}” içindeki her şeyi yanındaki sıradan bir klasöre kopyalar; "
+"bu bilgisayardaki herkes onu okuyabilir."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Remove the protection?"
+msgstr "Koruma kaldırılsın mı?"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Remove the protection"
+msgstr "Korumayı kaldır"
+
+#. the name of a protected folder's ordinary copy. {name} is the folder's.
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{name} (not protected)"
+msgstr "{name} (korumasız)"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Removing the protection of “{name}”"
+msgstr "“{name}” koruması kaldırılıyor"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Couldn't remove the protection of “{name}”"
+msgstr "“{name}” koruması kaldırılamadı"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"{files} are in “{new}” now, without protection. GFiles can't read {others} "
+"in the protected folder, such as a second copy that a cloud made, so that "
+"folder stays: {first}"
+msgstr ""
+"Artık “{new}” içinde ve korumasız: {files}. GFiles korumalı klasörde şunları "
+"okuyamıyor: {others}. Bu, örneğin bir bulutun oluşturduğu ikinci bir kopya "
+"olabilir. Bu yüzden o klasör kalıyor: {first}"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "The protected folder stays"
+msgstr "Korumalı klasör kalıyor"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"{files} of “{name}” are in “{new}” now, without protection. Delete the "
+"protected folder for good? It doesn't go to the Recycle Bin."
+msgstr ""
+"“{name}” klasöründen “{new}” içine korumasız olarak aktarıldı: {files}. "
+"Korumalı klasör kalıcı olarak silinsin mi? Geri Dönüşüm Kutusu'na gitmez."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the protected folder?"
+msgstr "Korumalı klasör silinsin mi?"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the protected one"
+msgstr "Korumalı olanı sil"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "A program has a file of it open, so nothing was deleted."
+msgstr "Bir programda içinden bir dosya açık, bu yüzden hiçbir şey silinmedi."
+
+#: crates/fg-shell/src/locked/unlock.rs crates/fg-shell/src/profiles/dialog.rs
+msgid "Open “{name}”"
+msgstr "“{name}” klasörünü aç"
+
+#: crates/fg-shell/src/locked/unlock.rs
+msgid "Password or recovery key"
+msgstr "Parola veya kurtarma anahtarı"
+
+#: crates/fg-shell/src/locked/unlock.rs
+msgid "Open a folder with a password"
+msgstr "Parolalı bir klasör aç"
+
+#: crates/fg-shell/src/locked/unlock.rs
+msgid "It stays open until you lock it in the sidebar or close GFiles."
+msgstr ""
+"Kenar çubuğunda kilitleyene veya GFiles uygulamasını kapatana kadar açık "
+"kalır."
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Map network drive"
+msgstr "Ağ sürücüsüne bağlan"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Disconnected {name}"
+msgstr "{name} bağlantısı kesildi"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Couldn't disconnect {name}"
+msgstr "{name} bağlantısı kesilemedi"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "{share} is now drive {letter}:"
+msgstr "{share} artık {letter}: sürücüsü"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Every drive letter is in use."
+msgstr "Tüm sürücü harfleri kullanılıyor."
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Folder on the network"
+msgstr "Ağdaki klasör"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Connect again when I sign in"
+msgstr "Oturum açtığımda yeniden bağlan"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Use another account"
+msgstr "Başka bir hesap kullan"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid ""
+"Windows asks for the name and the password itself. GFiles doesn't see them."
+msgstr "Adı ve parolayı Windows kendisi sorar. GFiles bunları görmez."
+
+#: crates/fg-shell/src/notices.rs
+msgid "Settings, under Tools, installs 7-Zip."
+msgstr "Ayarlar'da, Araçlar altında 7-Zip yüklenebilir."
+
+#: crates/fg-shell/src/notices.rs
+msgid ""
+"Restore it to the folder it was deleted from, or cut it or drag it to "
+"another folder in GFiles."
+msgstr ""
+"Silindiği klasöre geri yükleyin ya da GFiles içinde kesin veya başka bir "
+"klasöre sürükleyin."
+
+#: crates/fg-shell/src/notices.rs
+msgid "OneDrive isn't running, so it can't be downloaded."
+msgstr "OneDrive çalışmıyor, bu yüzden indirilemiyor."
+
+#: crates/fg-shell/src/notices.rs crates/fg-views/src/clouds.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Start OneDrive"
+msgstr "OneDrive'ı başlat"
+
+#: crates/fg-shell/src/notices.rs
+msgid ""
+"{app} closed unexpectedly twice while opening them. They are kept in {file}."
+msgstr ""
+"{app} bunları açarken iki kez beklenmedik şekilde kapandı. {file} içinde "
+"saklanıyorlar."
+
+#: crates/fg-shell/src/notices.rs
+msgid "Your last tabs weren't opened"
+msgstr "Son sekmeleriniz açılmadı"
+
+#: crates/fg-shell/src/on_path.rs
+msgid "Couldn't change the PATH of this account"
+msgstr "Bu hesabın PATH değişkeni değiştirilemedi"
+
+#: crates/fg-shell/src/own_index.rs
+msgid "Couldn't read the drives"
+msgstr "Sürücüler okunamadı"
+
+#: crates/fg-shell/src/own_index.rs
+msgid "Couldn't delete the kept index"
+msgstr "Saklanan dizin silinemedi"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "A profile needs a name."
+msgstr "Bir profilin adı olmalı."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "There is a profile with this name already."
+msgstr "Bu adda bir profil zaten var."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "For example Work"
+msgstr "Örneğin İş"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"The settings, tabs, pinned folders and connections of “{name}” are deleted "
+"for good. Your files and their tags stay."
+msgstr ""
+"“{name}” profilinin ayarları, sekmeleri, sabitlenmiş klasörleri ve "
+"bağlantıları kalıcı olarak silinir. Dosyalarınız ve etiketleri kalır."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"{files} changed in its connections and not yet on their servers would be "
+"lost. Open the profile and connect first to send them."
+msgstr ""
+"Bağlantılarında değiştirilen ve henüz sunucularında olmayanlar kaybolur: "
+"{files}. Göndermek için önce profili açıp bağlanın."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"Whether files changed in its connections are on their servers can't be said: "
+"{reason}"
+msgstr ""
+"Bağlantılarında değiştirilen dosyaların sunucularında olup olmadığı "
+"belirlenemiyor: {reason}"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Delete the profile?"
+msgstr "Profil silinsin mi?"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Delete the profile"
+msgstr "Profili sil"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Name of the profile"
+msgstr "Profilin adı"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Rename “{name}”"
+msgstr "Yeniden adlandır: “{name}”"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Delete “{name}”"
+msgstr "Sil: “{name}”"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Begin with the settings of this profile"
+msgstr "Bu profilin ayarlarıyla başla"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"Each profile has its own settings, tabs, pinned folders, tags and "
+"connections, and a window of its own. Win+E and folders from other programs "
+"open in the one you used last."
+msgstr ""
+"Her profilin kendi ayarları, sekmeleri, sabitlenmiş klasörleri, etiketleri, "
+"bağlantıları ve kendi penceresi vardır. Win+E ve diğer programlardan gelen "
+"klasörler, en son kullandığınız profilde açılır."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "New profile"
+msgstr "Yeni profil"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Name of the new profile"
+msgstr "Yeni profilin adı"
+
+#: crates/fg-shell/src/profiles/mod.rs
+msgid "Standard"
+msgstr "Standart"
+
+#: crates/fg-shell/src/profiles/mod.rs
+msgid "Couldn't open the profile"
+msgstr "Profil açılamadı"
+
+#: crates/fg-shell/src/profiles/mod.rs
+msgid "The profile is open. Close its window first."
+msgstr "Profil açık. Önce penceresini kapatın."
+
+#: crates/fg-shell/src/properties.rs
+msgid "Add a folder to the library"
+msgstr "Kitaplığa klasör ekle"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "App"
+msgstr "Uygulama"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Control Panel"
+msgstr "Denetim Masası"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Windows Settings"
+msgstr "Windows Ayarları"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Setting"
+msgstr "Ayar"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Bookmark"
+msgstr "Yer işareti"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Enter copies the result"
+msgstr "Enter sonucu kopyalar"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Result"
+msgstr "Sonuç"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Couldn't start “{name}”"
+msgstr "“{name}” başlatılamadı"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Display"
+msgstr "Ekran"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "screen resolution scale brightness monitor"
+msgstr "ekran çözünürlük ölçek parlaklık monitör"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Night light"
+msgstr "Gece ışığı"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "blue light warm colors evening"
+msgstr "mavi ışık sıcak renkler akşam"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Sound"
+msgstr "Ses"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "volume speaker microphone audio output input"
+msgstr "ses düzeyi hoparlör mikrofon çıkış giriş"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Volume mixer"
+msgstr "Ses düzeyi karıştırıcısı"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sound per app"
+msgstr "uygulama başına ses"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Notifications"
+msgstr "Bildirimler"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "banners do not disturb"
+msgstr "başlık rahatsız etmeyin"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Power"
+msgstr "Güç"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sleep battery energy screen off"
+msgstr "uyku pil enerji ekran kapatma"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Battery"
+msgstr "Pil"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "energy saver charge"
+msgstr "enerji tasarrufu şarj"
+
+#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/properties/details.rs
+msgid "Storage"
+msgstr "Depolama"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "disk space clean up storage sense temporary"
+msgstr "disk alanı temizleme depolama algılayıcısı geçici"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Multitasking"
+msgstr "Çoklu görev"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "snap windows virtual desktops alt tab"
+msgstr "pencere yaslama sanal masaüstleri alt tab"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Projecting to this PC"
+msgstr "Bu bilgisayara yansıtma"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wireless display miracast"
+msgstr "kablosuz görüntü miracast"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Remote Desktop"
+msgstr "Uzak Masaüstü"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "rdp remote access"
+msgstr "rdp uzaktan erişim"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Clipboard"
+msgstr "Pano"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "history copy paste sync"
+msgstr "geçmiş kopyala yapıştır eşitleme"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "About this PC"
+msgstr "Bu bilgisayar hakkında"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "windows version processor memory computer name rename"
+msgstr "windows sürüm işlemci bellek bilgisayar adı yeniden adlandırma"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Bluetooth and devices"
+msgstr "Bluetooth ve cihazlar"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "headphones pair add device"
+msgstr "kulaklık eşleştirme cihaz ekle"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Printers and scanners"
+msgstr "Yazıcılar ve tarayıcılar"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "print scan add printer"
+msgstr "yazdırma tarama yazıcı ekle"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Mouse"
+msgstr "Fare"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "pointer speed scroll wheel"
+msgstr "işaretçi hızı kaydırma tekerleği"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "gestures taps scroll"
+msgstr "hareketler dokunma kaydırma"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Pen and Windows Ink"
+msgstr "Kalem ve Windows Ink"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "stylus handwriting"
+msgstr "dijital kalem el yazısı"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "AutoPlay"
+msgstr "Otomatik Kullan"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "usb stick memory card"
+msgstr "usb bellek hafıza kartı"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "USB"
+msgstr "USB"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "connection notifications"
+msgstr "bağlantı bildirimleri"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Network and internet"
+msgstr "Ağ ve internet"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "connection status data usage"
+msgstr "bağlantı durumu veri kullanımı"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wlan wireless networks password"
+msgstr "wlan kablosuz ağlar parola"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Ethernet"
+msgstr "Ethernet"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "lan cable ip address"
+msgstr "lan kablo ip adresi"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "VPN"
+msgstr "VPN"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "tunnel company network"
+msgstr "tünel şirket ağı"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Mobile hotspot"
+msgstr "Mobil etkin nokta"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "share internet connection tethering"
+msgstr "internet bağlantısı paylaşma tethering"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Airplane mode"
+msgstr "Uçak modu"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wireless off flight"
+msgstr "kablosuz kapalı uçuş"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Proxy"
+msgstr "Ara sunucu"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "server script"
+msgstr "proxy sunucu betik"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Background"
+msgstr "Arka plan"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wallpaper desktop picture slideshow"
+msgstr "duvar kağıdı masaüstü resmi slayt gösterisi"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "accent color dark light mode transparency"
+msgstr "vurgu rengi koyu açık mod saydamlık"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows themes"
+msgstr "Windows temaları"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sounds mouse cursor desktop icons"
+msgstr "sesler fare imleci masaüstü simgeleri"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Lock screen"
+msgstr "Kilit ekranı"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "picture screen saver"
+msgstr "resim ekran koruyucu"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Start menu"
+msgstr "Başlat menüsü"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "start pinned recent"
+msgstr "başlat sabitlenmiş son kullanılanlar"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Taskbar"
+msgstr "Görev çubuğu"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "icons alignment system tray hide"
+msgstr "simgeler hizalama sistem tepsisi gizleme"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "typeface install font"
+msgstr "yazı tipi yazı karakteri font yükleme"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Installed apps"
+msgstr "Yüklü uygulamalar"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "uninstall remove program"
+msgstr "program kaldırma silme"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Default apps"
+msgstr "Varsayılan uygulamalar"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "standard browser file types open with"
+msgstr "standart tarayıcı dosya türleri birlikte aç"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Optional features"
+msgstr "İsteğe bağlı özellikler"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "windows features add component"
+msgstr "windows özellikleri bileşen ekle"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Startup apps"
+msgstr "Başlangıç uygulamaları"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "autostart sign in launch"
+msgstr "otomatik başlatma oturum açma çalıştırma"
+
+#. the second text has words that the page before it is searched by.
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Your info"
+msgstr "Bilgileriniz"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "account picture microsoft account"
+msgstr "hesap resmi microsoft hesabı"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Sign-in options"
+msgstr "Oturum açma seçenekleri"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "password pin windows hello fingerprint face"
+msgstr "parola pin windows hello parmak izi yüz"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Other users"
+msgstr "Diğer kullanıcılar"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "family add account"
+msgstr "aile hesap ekle"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Email and accounts"
+msgstr "E-posta ve hesaplar"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "mail calendar"
+msgstr "posta takvim"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Access work or school"
+msgstr "İş veya okul erişimi"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "company domain"
+msgstr "şirket etki alanı"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Backup"
+msgstr "Windows Yedekleme"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sync settings onedrive"
+msgstr "ayarları eşitleme onedrive"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Date and time"
+msgstr "Tarih ve saat"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "clock time zone"
+msgstr "saat saat dilimi"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Language and region"
+msgstr "Dil ve bölge"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "add language keyboard layout format"
+msgstr "dil ekle klavye düzeni biçim"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Typing"
+msgstr "Yazma"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "autocorrect suggestions keyboard"
+msgstr "otomatik düzeltme öneriler klavye"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Game mode"
+msgstr "Oyun Modu"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "games performance"
+msgstr "oyunlar performans"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Game Bar"
+msgstr "Game Bar"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "xbox controller record"
+msgstr "xbox oyun kumandası kayıt"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "larger letters accessibility"
+msgstr "daha büyük harfler erişilebilirlik"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Magnifier"
+msgstr "Büyüteç"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "zoom accessibility"
+msgstr "yakınlaştırma erişilebilirlik"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Narrator"
+msgstr "Ekran Okuyucusu"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "screen reader accessibility"
+msgstr "sesli okuma narrator erişilebilirlik"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Contrast themes"
+msgstr "Karşıtlık temaları"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "high contrast accessibility"
+msgstr "yüksek karşıtlık erişilebilirlik"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Accessibility keyboard"
+msgstr "Erişilebilirlik klavyesi"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sticky keys on-screen keyboard filter keys"
+msgstr "yapışkan tuşlar ekran klavyesi filtre tuşları"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Privacy and security"
+msgstr "Gizlilik ve güvenlik"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "permissions"
+msgstr "izinler"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Location access"
+msgstr "Konum erişimi"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "position gps permission"
+msgstr "konum gps izin"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "webcam permission"
+msgstr "web kamerası izin"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Microphone"
+msgstr "Mikrofon"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "recording permission"
+msgstr "kayıt izin"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Security"
+msgstr "Windows Güvenliği"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "virus threat antivirus firewall defender"
+msgstr "virüs tehdit antivirüs güvenlik duvarı defender"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Update"
+msgstr "Windows Update"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "check for updates restart"
+msgstr "güncellemeleri denetle yeniden başlatma"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Delivery optimization"
+msgstr "Teslim iyileştirme"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "updates from other pcs bandwidth"
+msgstr "diğer bilgisayarlardan güncellemeler bant genişliği"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Recovery"
+msgstr "Kurtarma"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "reset this pc advanced startup"
+msgstr "bu bilgisayarı sıfırla gelişmiş başlangıç"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Activation"
+msgstr "Etkinleştirme"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "product key license"
+msgstr "ürün anahtarı lisans"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Troubleshoot"
+msgstr "Sorun giderme"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "fix problems"
+msgstr "sorunları düzelt"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "developer mode sudo terminal"
+msgstr "geliştirici modu sudo terminal"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Insider Program"
+msgstr "Windows Insider Programı"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "preview builds"
+msgstr "önizleme sürümleri"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Rules for “{name}”"
+msgstr "“{name}” için kurallar"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Part of the name, or a pattern such as {example}"
+msgstr "Adın bir bölümü veya {example} gibi bir desen"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Type how many megabytes, as a whole number"
+msgstr "Kaç megabayt olduğunu tam sayı olarak yazın"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Type how many days, as a whole number"
+msgstr "Kaç gün olduğunu tam sayı olarak yazın"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Say which files it is for. A name of {all} is for all of them."
+msgstr ""
+"Hangi dosyalar için olduğunu belirtin. {all} adı hepsi için geçerlidir."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Choose the folder they go to"
+msgstr "Gidecekleri klasörü seçin"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "{token} can't be used here"
+msgstr "{token} burada kullanılamaz"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "This pattern makes no name that Windows takes"
+msgstr "Bu desen Windows'un kabul ettiği bir ad oluşturmuyor"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Another window changed these rules. Here they are as they are now."
+msgstr ""
+"Bu kuralları başka bir pencere değiştirdi. Burada şimdiki halleri görünüyor."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Where the files go"
+msgstr "Dosyaların gideceği yer"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Edit"
+msgstr "Düzenle"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid ""
+"A rule says which files it is for and what becomes of them, for example: all "
+"PDFs go to Documents."
+msgstr ""
+"Bir kural, hangi dosyalar için olduğunu ve onlara ne olacağını belirtir, "
+"örneğin: tüm PDF'ler Belgeler'e gider."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "A file goes by the first rule that fits."
+msgstr "Bir dosyaya, uyan ilk kural uygulanır."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Add rule…"
+msgstr "Kural ekle…"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Also for the files in subfolders"
+msgstr "Alt klasörlerdeki dosyalar için de"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Run by themselves"
+msgstr "Kendiliğinden çalışsın"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid ""
+"Then they are for every file that is in the folder or comes into it, once it "
+"has stayed the same for 30 seconds and no program has it open. They run "
+"while GFiles does, but not while this window is open."
+msgstr ""
+"O zaman klasördeki veya klasöre gelen her dosya için geçerli olurlar; "
+"dosyanın 30 saniye boyunca değişmemiş ve hiçbir programda açık olmaması "
+"gerekir. GFiles çalışırken çalışırlar, ancak bu pencere açıkken çalışmazlar."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Larger than"
+msgstr "Şundan büyük"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Smaller than"
+msgstr "Şundan küçük"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Older than"
+msgstr "Şundan eski"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Not older than"
+msgstr "Şundan eski değil"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "What becomes of them"
+msgstr "Onlara ne olacağı"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Move to a folder"
+msgstr "Bir klasöre taşı"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "File extensions"
+msgstr "Dosya uzantıları"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "MB"
+msgstr "MB"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "days"
+msgstr "gün"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "No folder chosen yet"
+msgstr "Henüz klasör seçilmedi"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid ""
+"{name} is the name it has, {date} the day it was changed, {taken} the day a "
+"photo was taken and {n} a number. All others of Batch rename work, too, but "
+"{label} and {tags}. A file whose name looks like that already keeps it."
+msgstr ""
+"{name} şimdiki adı, {date} değiştirildiği günü, {taken} fotoğrafın çekildiği "
+"günü ve {n} bir sayıyı gösterir. Toplu yeniden adlandırmadaki diğerleri de "
+"çalışır, ancak {label} ve {tags} çalışmaz. Adı zaten böyle görünen bir dosya "
+"adını korur."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Pattern of the name"
+msgstr "Ad deseni"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Windows can't read the folder: {reason}"
+msgstr "Windows klasörü okuyamıyor: {reason}"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "No file here fits a rule that has something to do."
+msgstr "Buradaki hiçbir dosya, yapacak bir şeyi olan bir kurala uymuyor."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Nothing has happened yet. Untick what is to stay as it is."
+msgstr ""
+"Henüz hiçbir şey yapılmadı. Olduğu gibi kalacakların işaretini kaldırın."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Tidy {what}"
+msgstr "Düzenle: {what}"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "They changed after the preview."
+msgstr "Önizlemeden sonra değiştiler."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Left as they were: {what}"
+msgstr "Olduğu gibi bırakıldı: {what}"
+
+#: crates/fg-shell/src/rules/mod.rs
+msgid "A newer GFiles made them."
+msgstr "Bunları daha yeni bir GFiles oluşturmuş."
+
+#: crates/fg-shell/src/rules/mod.rs
+msgid "Couldn't read the rules"
+msgstr "Kurallar okunamadı"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "A whole drive can't have rules. Choose a folder on it."
+msgstr "Bütün bir sürücünün kuralları olamaz. Üzerinde bir klasör seçin."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "The folders of Windows and of programs can't have rules."
+msgstr "Windows ve program klasörlerinin kuralları olamaz."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid ""
+"The folder of an account can't have rules. Choose one in it, such as "
+"Downloads."
+msgstr ""
+"Bir hesabın klasörünün kuralları olamaz. İçinden bir klasör seçin, örneğin "
+"İndirilenler."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "A folder with a password can't have rules."
+msgstr "Parolalı bir klasörün kuralları olamaz."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Rules put nothing into folders with a password."
+msgstr "Kurallar parolalı klasörlere hiçbir şey koymaz."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Rules put nothing into the folders of Windows and of programs."
+msgstr "Kurallar Windows ve program klasörlerine hiçbir şey koymaz."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Name: {name}"
+msgstr "Ad: {name}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Extension: {extensions}"
+msgstr "Uzantı: {extensions}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Larger than {size} MB"
+msgstr "{size} MB'den büyük"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Smaller than {size} MB"
+msgstr "{size} MB'den küçük"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/rules/words.rs
+msgid "Older than {n} day"
+msgstr "{n} günden eski"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/rules/words.rs
+msgid "Older than {n} days"
+msgstr "{n} günden eski"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/rules/words.rs
+msgid "Not older than {n} day"
+msgstr "{n} günden eski değil"
+
+#. a count other than one: {n} is the number
+#: crates/fg-shell/src/rules/words.rs
+msgid "Not older than {n} days"
+msgstr "{n} günden eski değil"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Move to {folder}"
+msgstr "Şuraya taşı: {folder}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Rename to {pattern}"
+msgstr "Şöyle yeniden adlandır: {pattern}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the folder isn't there"
+msgstr "Kalıyor: klasör orada değil"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: rules put nothing into that folder"
+msgstr "Kalıyor: kurallar o klasöre hiçbir şey koymaz"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: Windows has no place for it there"
+msgstr "Kalıyor: Windows'un orada bunun için yeri yok"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the file lacks something the pattern asks for"
+msgstr "Kalıyor: dosyada desenin istediği bir şey eksik"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the Recycle Bin doesn't take it"
+msgstr "Kalıyor: Geri Dönüşüm Kutusu bunu almıyor"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the pattern makes no name that Windows takes"
+msgstr "Kalıyor: desen Windows'un kabul ettiği bir ad oluşturmuyor"
+
+#: crates/fg-shell/src/shelf.rs
+msgid "Make the window wider first."
+msgstr "Önce pencereyi genişletin."
+
+#: crates/fg-shell/src/shelf.rs
+msgid "There is no room for the Shelf"
+msgstr "Raf için yer yok"
+
+#: crates/fg-shell/src/shelf.rs
+msgid "All of it is on the Shelf already"
+msgstr "Hepsi zaten Rafta"
+
+#: crates/fg-shell/src/shelf.rs
+msgid "Added {what} to the Shelf ({total} on it)"
+msgstr "Rafa eklendi: {what} (toplam {total})"
+
+#: crates/fg-shell/src/status_line.rs
+msgid "{items} selected"
+msgstr "{items} seçildi"
+
+#: crates/fg-shell/src/status_line.rs
+msgid "{files}, {folders}"
+msgstr "{files}, {folders}"
+
+#: crates/fg-shell/src/taskbar.rs
+msgid "Open {name} in {app}"
+msgstr "{name} öğesini {app} ile aç"
+
+#: crates/fg-shell/src/updates.rs
+msgid ""
+"The other windows of Glint are closed too, and a copy, a move or a delete "
+"that still runs stops where it is."
+msgstr ""
+"Diğer Glint pencereleri de kapatılır ve süren bir kopyalama, taşıma veya "
+"silme olduğu yerde durur."
+
+#: crates/fg-shell/src/updates.rs
+msgid ""
+"A copy, a move or a delete is still running, and installing the update stops "
+"it where it is."
+msgstr ""
+"Hâlâ süren bir kopyalama, taşıma veya silme var; güncelleme yüklenirse "
+"olduğu yerde durur."
+
+#: crates/fg-shell/src/updates.rs
+msgid "Install the update now?"
+msgstr "Güncelleme şimdi yüklensin mi?"
+
+#: crates/fg-shell/src/win_e.rs
+msgid "Couldn't change what Win+E opens"
+msgstr "Win+E tuşlarının ne açacağı değiştirilemedi"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Change alias"
+msgstr "Takma adı değiştir"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Add alias"
+msgstr "Takma ad ekle"
+
+#: crates/fg-views/src/aliases.rs
+msgid "A name can't contain \\ or /"
+msgstr "Bir adda \\ veya / bulunamaz"
+
+#: crates/fg-views/src/aliases.rs
+msgid "There is an alias with this name already"
+msgstr "Bu takma ad zaten var"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Folder for the alias"
+msgstr "Takma adın klasörü"
+
+#: crates/fg-views/src/aliases.rs
+msgid "This folder doesn't exist"
+msgstr "Bu klasör mevcut değil"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Folder alias"
+msgstr "Klasör takma adı"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Choose columns"
+msgstr "Sütunları seç"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Other"
+msgstr "Diğer"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Search columns"
+msgstr "Sütunlarda ara"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "No column has “{words}” in it"
+msgstr "Hiçbir sütunda “{words}” geçmiyor"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "All columns"
+msgstr "Tüm sütunlar"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Shown, in this order"
+msgstr "Gösterilenler, bu sırayla"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Alt+Up and Alt+Down move a column, Delete removes it"
+msgstr "Alt+Yukarı ve Alt+Aşağı bir sütunu taşır, Delete kaldırır"
+
+#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/keys/dialog.rs
+#: crates/fg-views/src/settings/folders.rs
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Restore defaults"
+msgstr "Varsayılanları geri yükle"
+
+#: crates/fg-views/src/closing.rs
+msgid "Close the window?"
+msgstr "Pencere kapatılsın mı?"
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"Files are still being copied or moved. That stops now, and can go on when "
+"GFiles starts again."
+msgstr ""
+"Dosyalar hâlâ kopyalanıyor veya taşınıyor. Bu işlem şimdi durur ve GFiles "
+"yeniden başladığında devam edebilir."
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"A copy, a move or a delete is still running, and closing the window stops it "
+"where it is."
+msgstr ""
+"Hâlâ süren bir kopyalama, taşıma veya silme var; pencere kapatılırsa olduğu "
+"yerde durur."
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"Programs still have files of a folder with a password open. Closing the "
+"window locks it, and what isn't saved there is lost."
+msgstr ""
+"Programlarda hâlâ parolalı bir klasörün dosyaları açık. Pencereyi kapatmak "
+"klasörü kilitler ve orada kaydedilmeyenler kaybolur."
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"Files are still on their way to a server. The rest goes there when GFiles "
+"starts again."
+msgstr ""
+"Dosyalar hâlâ bir sunucuya gidiyor. Kalanlar, GFiles yeniden başladığında "
+"gönderilir."
+
+#: crates/fg-views/src/clouds.rs
+msgid "File Explorer doesn't answer"
+msgstr "Dosya Gezgini yanıt vermiyor"
+
+#: crates/fg-views/src/clouds.rs
+msgid "Couldn't start OneDrive"
+msgstr "OneDrive başlatılamadı"
+
+#: crates/fg-views/src/clouds.rs
+msgid "Its icon in the notification area may say why."
+msgstr "Nedenini bildirim alanındaki simgesi gösterebilir."
+
+#: crates/fg-views/src/clouds.rs
+msgid "OneDrive isn't connected yet"
+msgstr "OneDrive henüz bağlı değil"
+
+#: crates/fg-views/src/clouds.rs
+msgid ""
+"OneDrive isn't running. Nothing here is synced, and files that are only "
+"online don't open."
+msgstr ""
+"OneDrive çalışmıyor. Burada hiçbir şey eşitlenmiyor ve yalnızca çevrimiçi "
+"olan dosyalar açılmıyor."
+
+#: crates/fg-views/src/clouds.rs
+msgid "Starting OneDrive…"
+msgstr "OneDrive başlatılıyor…"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "{name} ({keys})"
+msgstr "{name} ({keys})"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "Selection options"
+msgstr "Seçim seçenekleri"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "Sort and group"
+msgstr "Sırala ve gruplandır"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "Layout: {name}"
+msgstr "Düzen: {name}"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/command_bar.rs
+msgid "Info pane ({0})"
+msgstr "Bilgi bölmesi ({0})"
+
+#: crates/fg-views/src/filter_bar.rs
+msgid "Filter this folder by name"
+msgstr "Bu klasörü ada göre filtrele"
+
+#: crates/fg-views/src/filter_bar.rs
+msgid "Close the filter bar"
+msgstr "Filtre çubuğunu kapat"
+
+#: crates/fg-views/src/home/menu.rs crates/fg-views/src/settings/general.rs
+msgid "Widgets"
+msgstr "Pencere öğeleri"
+
+#: crates/fg-views/src/home/menu.rs
+msgid "Clear recent files…"
+msgstr "Son dosyaları temizle…"
+
+#: crates/fg-views/src/home/menu.rs
+msgid "Home page menu"
+msgstr "Ana sayfa menüsü"
+
+#: crates/fg-views/src/home/mod.rs crates/fg-views/src/sidebar/mod.rs
+msgid "Drives"
+msgstr "Sürücüler"
+
+#: crates/fg-views/src/home/mod.rs
+msgid "Recent files"
+msgstr "Son dosyalar"
+
+#: crates/fg-views/src/home/mod.rs
+msgid "Choose widgets"
+msgstr "Pencere öğelerini seç"
+
+#: crates/fg-views/src/home/mod.rs
+msgid "The widgets that are turned on have nothing to show."
+msgstr "Açık olan pencere öğelerinin gösterecek bir şeyi yok."
+
+#: crates/fg-views/src/home/mod.rs
+msgid "Every widget is turned off."
+msgstr "Tüm pencere öğeleri kapalı."
+
+#: crates/fg-views/src/home/recent.rs
+msgid "File menu"
+msgstr "Dosya menüsü"
+
+#: crates/fg-views/src/home/recent.rs
+msgid "Clear recent files"
+msgstr "Son dosyaları temizle"
+
+#: crates/fg-views/src/home/recent.rs
+msgid ""
+"Windows' list of the files and folders used lately is emptied, for File "
+"Explorer too. The files themselves stay where they are."
+msgstr ""
+"Windows'un son kullanılan dosya ve klasörler listesi, Dosya Gezgini için de "
+"boşaltılır. Dosyalar oldukları yerde kalır."
+
+#: crates/fg-views/src/home/recent.rs
+msgid "Couldn't clear the recent files"
+msgstr "Son dosyalar temizlenemedi"
+
+#: crates/fg-views/src/home/tags.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Open all"
+msgstr "Tümünü aç"
+
+#: crates/fg-views/src/home/tags.rs
+msgid "Set up instant search"
+msgstr "Anında aramayı kur"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "Its right-click menu closes it."
+msgstr "Sağ tıklama menüsünden kapatabilirsiniz."
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "This tab is pinned"
+msgstr "Bu sekme sabitlenmiş"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "The folder's name"
+msgstr "Klasörün adı"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "Rename tab"
+msgstr "Sekmeyi yeniden adlandır"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid ""
+"Up to {count} characters. Leave it empty to call the tab by its folder again."
+msgstr ""
+"En fazla {count} karakter. Sekmenin yeniden klasörünün adını alması için boş "
+"bırakın."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Keys for “{name}”"
+msgstr "“{name}” için tuşlar"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "{keys} belongs to Windows."
+msgstr "{keys} Windows'a ait."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "{keys} does “{what}”, and that can't be changed."
+msgstr "{keys} “{what}” için kullanılıyor ve bu değiştirilemez."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid ""
+"{keys} types or moves something. Hold Ctrl or Alt as well, or take a "
+"function key."
+msgstr ""
+"{keys} bir şey yazar veya taşır. Ctrl veya Alt tuşunu da basılı tutun ya da "
+"bir işlev tuşu kullanın."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "{keys} does “{what}” until now. Should it do this instead?"
+msgstr ""
+"{keys} şu ana kadar “{what}” için kullanılıyor. Bunun yerine bunu mu yapsın?"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Yes, change it"
+msgstr "Evet, değiştir"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Leave it"
+msgstr "Olduğu gibi bırak"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "It has no key."
+msgstr "Tuşu yok."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Press the keys… (Esc: not now)"
+msgstr "Tuşlara basın… (Esc: şimdi değil)"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Add a key"
+msgstr "Tuş ekle"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Its keys"
+msgstr "Tuşları"
+
+#: crates/fg-views/src/layout_menu.rs
+msgid "Adaptive"
+msgstr "Uyarlanabilir"
+
+#: crates/fg-views/src/layout_menu.rs
+msgid "Adaptive isn't available while all folders share one layout"
+msgstr "Tüm klasörler tek bir düzeni paylaşırken Uyarlanabilir kullanılamaz"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Adaptive ({0})"
+msgstr "Uyarlanabilir ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Details ({0})"
+msgstr "Ayrıntılar ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Cards ({0})"
+msgstr "Kartlar ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Grid ({0})"
+msgstr "Izgara ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Photos ({0})"
+msgstr "Fotoğraflar ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Columns ({0})"
+msgstr "Sütunlar ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Tree ({0})"
+msgstr "Ağaç ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Disk usage ({0})"
+msgstr "Disk kullanımı ({0})"
+
+#: crates/fg-views/src/nav_toolbar.rs
+msgid "Navigation"
+msgstr "Gezinme"
+
+#: crates/fg-views/src/nav_toolbar.rs
+msgid "Nothing is being copied, moved or deleted"
+msgstr "Kopyalanan, taşınan veya silinen bir şey yok"
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't pin the folder"
+msgstr "Klasör sabitlenemedi"
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't unpin the folder"
+msgstr "Klasörün sabitlemesi kaldırılamadı"
+
+#: crates/fg-views/src/pins.rs
+msgid "Only the profile's first window can change what is pinned."
+msgstr "Sabitlenenleri yalnızca profilin ilk penceresi değiştirebilir."
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't pin “{name}”"
+msgstr "“{name}” sabitlenemedi"
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't unpin “{name}”"
+msgstr "“{name}” sabitlemesi kaldırılamadı"
+
+#: crates/fg-views/src/profiles.rs
+msgid "Open beside this window"
+msgstr "Bu pencerenin yanında aç"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "No reduced color"
+msgstr "Azaltılmış renk yok"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "8-bit (256) color"
+msgstr "8 bit (256) renk"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "16-bit (65536) color"
+msgstr "16 bit (65536) renk"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Do not adjust DPI"
+msgstr "DPI ayarlama"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "On Windows login"
+msgstr "Windows oturumu açıldığında"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "On this program start"
+msgstr "Bu program başladığında"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Do not override DPI"
+msgstr "DPI değerini geçersiz kılma"
+
+#: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/settings/mod.rs
+msgid "Advanced"
+msgstr "Gelişmiş"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "System (Enhanced)"
+msgstr "Sistem (Geliştirilmiş)"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Run in 640 × 480 screen resolution"
+msgstr "640 × 480 ekran çözünürlüğünde çalıştır"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Disable full-screen optimizations"
+msgstr "Tam ekran iyileştirmelerini devre dışı bırak"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Register this program for restart"
+msgstr "Bu programı yeniden başlatma için kaydet"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Run compatibility troubleshooter"
+msgstr "Uyumluluk sorun gidericisini çalıştır"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"There are settings for all users as well, which also apply. Only the "
+"compatibility settings of Windows can change those."
+msgstr ""
+"Tüm kullanıcılar için de geçerli olan ayarlar var. Bunları yalnızca "
+"Windows'un uyumluluk ayarları değiştirebilir."
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Compatibility mode"
+msgstr "Uyumluluk modu"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Reduced color mode"
+msgstr "Azaltılmış renk modu"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Use DPI settings of the main monitor"
+msgstr "Ana monitörün DPI ayarlarını kullan"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Override high DPI scaling behavior"
+msgstr "Yüksek DPI ölçekleme davranışını geçersiz kıl"
+
+#: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Compatibility"
+msgstr "Uyumluluk"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "There are no icons in this file"
+msgstr "Bu dosyada simge yok"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Choose an icon"
+msgstr "Simge seçin"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Icons and pictures"
+msgstr "Simgeler ve resimler"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Icons"
+msgstr "Simgeler"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Convert to an icon"
+msgstr "Simgeye dönüştür"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Icon {number}"
+msgstr "Simge {number}"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid ""
+"A picture has to be converted to an icon before it can be used. Choose where "
+"to save the icon."
+msgstr ""
+"Bir resmin kullanılabilmesi için önce simgeye dönüştürülmesi gerekir. "
+"Simgenin nereye kaydedileceğini seçin."
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Converting…"
+msgstr "Dönüştürülüyor…"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Convert to an icon…"
+msgstr "Simgeye dönüştür…"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "This file is only online. Download it first."
+msgstr "Bu dosya yalnızca çevrimiçi. Önce indirin."
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "There is no such file"
+msgstr "Böyle bir dosya yok"
+
+#: crates/fg-views/src/properties/customize.rs
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The picture is too large"
+msgstr "Resim çok büyük"
+
+#: crates/fg-views/src/properties/customize.rs
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The picture couldn't be read"
+msgstr "Resim okunamadı"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Restore default"
+msgstr "Varsayılanı geri yükle"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "File with the icons"
+msgstr "Simgelerin bulunduğu dosya"
+
+#: crates/fg-views/src/properties/customize.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Customization"
+msgstr "Özelleştirme"
+
+#: crates/fg-views/src/properties/details.rs
+#: crates/fg-views/src/properties/general.rs
+msgid "(multiple values)"
+msgstr "(birden çok değer)"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Available offline"
+msgstr "Çevrimdışı kullanılabilirlik"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Item path"
+msgstr "Öğe yolu"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Rating"
+msgstr "Derecelendirme"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Compression"
+msgstr "Sıkıştırma"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Longitude"
+msgstr "Boylam"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Latitude"
+msgstr "Enlem"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Sync status"
+msgstr "Eşitleme durumu"
+
+#: crates/fg-views/src/properties/details.rs
+#: crates/fg-views/src/properties/drive.rs
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/settings/mod.rs
+msgid "General"
+msgstr "Genel"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Description"
+msgstr "Açıklama"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Media"
+msgstr "Medya"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Image"
+msgstr "Görüntü"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Video"
+msgstr "Video"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Document"
+msgstr "Belge"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Details aren't available for online files"
+msgstr "Çevrimiçi dosyalar için ayrıntılar kullanılamıyor"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Clear all properties"
+msgstr "Tüm özellikleri temizle"
+
+#: crates/fg-views/src/properties/details.rs
+msgid ""
+"Some properties may contain personal information. They are removed from "
+"{files} at once, and Undo doesn't bring them back."
+msgstr ""
+"Bazı özellikler kişisel bilgiler içerebilir. Şunlardan hemen kaldırılırlar "
+"ve Geri al onları geri getirmez: {files}."
+
+#: crates/fg-views/src/properties/details.rs
+msgid "This doesn't fit here"
+msgstr "Bu buraya uymuyor"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Removing the properties…"
+msgstr "Özellikler kaldırılıyor…"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "{percent}% used"
+msgstr "%{percent} kullanılıyor"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "Used space"
+msgstr "Kullanılan alan"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "Free space"
+msgstr "Boş alan"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "Capacity"
+msgstr "Kapasite"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "File system"
+msgstr "Dosya sistemi"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The picture is larger than {size}"
+msgstr "Resim {size} boyutundan büyük"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The tags of this file can't be changed"
+msgstr "Bu dosyanın etiketleri değiştirilemiyor"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "Change album cover"
+msgstr "Albüm kapağını değiştir"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "More options"
+msgstr "Diğer seçenekler"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "Remove album cover"
+msgstr "Albüm kapağını kaldır"
+
+#: crates/fg-views/src/properties/general/unpacked.rs
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Calculating…"
+msgstr "Hesaplanıyor…"
+
+#: crates/fg-views/src/properties/general/unpacked.rs
+msgid "Uncompressed size"
+msgstr "Sıkıştırılmamış boyut"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Compress contents"
+msgstr "İçeriği sıkıştır"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "All of type {kind}"
+msgstr "Tümünün türü: {kind}"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Different types"
+msgstr "Farklı türler"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "All in {folder}"
+msgstr "Tümü {folder} içinde"
+
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Target"
+msgstr "Hedef"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Size on disk"
+msgstr "Diskteki boyut"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} location"
+msgstr "{n} konum"
+
+#. a count other than one: {n} is the number
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} locations"
+msgstr "{n} konum"
+
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/library.rs
+msgid "Locations"
+msgstr "Konumlar"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Created"
+msgstr "Oluşturma"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Last accessed"
+msgstr "Son erişim"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "They are the folder's own, and not those of what is in it."
+msgstr "Bunlar içindekilere değil, klasörün kendisine ait."
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Contents"
+msgstr "İçindekiler"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} folder couldn't be read"
+msgstr "{n} klasör okunamadı"
+
+#. a count other than one: {n} is the number
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} folders couldn't be read"
+msgstr "{n} klasör okunamadı"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "This file came from another computer and might be blocked."
+msgstr "Bu dosya başka bir bilgisayardan geldi ve engellenmiş olabilir."
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} file came from another computer and might be blocked."
+msgstr "{n} dosya başka bir bilgisayardan geldi ve engellenmiş olabilir."
+
+#. a count other than one: {n} is the number
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} files came from another computer and might be blocked."
+msgstr "{n} dosya başka bir bilgisayardan geldi ve engellenmiş olabilir."
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Unblock downloaded file"
+msgstr "İndirilen dosyanın engellemesini kaldır"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Album cover"
+msgstr "Albüm kapağı"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "More details"
+msgstr "Daha fazla ayrıntı"
+
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/security.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Security"
+msgstr "Güvenlik"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Attributes"
+msgstr "Öznitelikler"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Another app has the file open and lets nobody read it"
+msgstr "Dosya başka bir uygulamada açık ve kimsenin okumasına izin verilmiyor"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "The file was changed while it was read"
+msgstr "Dosya okunurken değiştirildi"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Hashes aren't available for online files"
+msgstr "Çevrimiçi dosyalar için karma değerleri kullanılamıyor"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Enter a hash to compare"
+msgstr "Karşılaştırmak için bir karma değeri girin"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Compare file"
+msgstr "Dosyayı karşılaştır"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Matches {hash}"
+msgstr "{hash} ile eşleşiyor"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "No matches found"
+msgstr "Eşleşme bulunamadı"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Calculating… {percent}%"
+msgstr "Hesaplanıyor… %{percent}"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Copy {what}"
+msgstr "Kopyala: {what}"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Select hashes to show"
+msgstr "Gösterilecek karma değerlerini seçin"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Algorithm"
+msgstr "Algoritma"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Hash value"
+msgstr "Karma değeri"
+
+#: crates/fg-views/src/properties/hashes.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Hashes"
+msgstr "Karma değerleri"
+
+#: crates/fg-views/src/properties/library.rs
+msgid "Set as default save location"
+msgstr "Varsayılan kaydetme konumu yap"
+
+#: crates/fg-views/src/properties/library.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Library"
+msgstr "Kitaplık"
+
+#: crates/fg-views/src/properties/library.rs
+msgid "No locations"
+msgstr "Konum yok"
+
+#: crates/fg-views/src/properties/parts.rs
+msgid "{size} ({bytes} bytes)"
+msgstr "{size} ({bytes} bayt)"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Traverse folder"
+msgstr "Klasörde gezinme"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Execute files"
+msgstr "Dosya yürütme"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "List folder contents"
+msgstr "Klasör içeriğini listeleme"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read data"
+msgstr "Veri okuma"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read attributes"
+msgstr "Öznitelikleri okuma"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read extended attributes"
+msgstr "Genişletilmiş öznitelikleri okuma"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Create files"
+msgstr "Dosya oluşturma"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Create folders"
+msgstr "Klasör oluşturma"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Write data"
+msgstr "Veri yazma"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Append data"
+msgstr "Veri ekleme"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Write attributes"
+msgstr "Öznitelikleri yazma"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Write extended attributes"
+msgstr "Genişletilmiş öznitelikleri yazma"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Delete subfolders and files"
+msgstr "Alt klasörleri ve dosyaları silme"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read permissions"
+msgstr "İzinleri okuma"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Change permissions"
+msgstr "İzinleri değiştirme"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Take ownership"
+msgstr "Sahipliği alma"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Full control"
+msgstr "Tam denetim"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "This folder, subfolders and files"
+msgstr "Bu klasör, alt klasörler ve dosyalar"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "This folder and subfolders"
+msgstr "Bu klasör ve alt klasörler"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "This folder and files"
+msgstr "Bu klasör ve dosyalar"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only subfolders and files"
+msgstr "Yalnızca alt klasörler ve dosyalar"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only subfolders"
+msgstr "Yalnızca alt klasörler"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only files"
+msgstr "Yalnızca dosyalar"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only this folder"
+msgstr "Yalnızca bu klasör"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Special"
+msgstr "Özel"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Allow"
+msgstr "İzin ver"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Deny"
+msgstr "Reddet"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The owner couldn't be changed: {reason}"
+msgstr "Sahip değiştirilemedi: {reason}"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Changing the owner…"
+msgstr "Sahip değiştiriliyor…"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The owner can't be shown."
+msgstr "Sahip gösterilemiyor."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Owner"
+msgstr "Sahip"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Change the owner"
+msgstr "Sahibi değiştir"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Applies to"
+msgstr "Uygulandığı yer"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Access"
+msgstr "Erişim"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Show advanced permissions"
+msgstr "Gelişmiş izinleri göster"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Inherited"
+msgstr "Devralınmış"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Permissions"
+msgstr "İzinler"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Principal"
+msgstr "Sorumlu"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"You can't see the permissions of this item. If you become its owner, you "
+"can: click Change above."
+msgstr ""
+"Bu öğenin izinlerini göremezsiniz. Sahibi olursanız görebilirsiniz: yukarıda "
+"Değiştir'e tıklayın."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions have changed in the meantime, so what you had changed here "
+"is gone."
+msgstr ""
+"İzinler bu sırada değişti, bu yüzden burada yaptığınız değişiklikler gitti."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Group or user names"
+msgstr "Grup veya kullanıcı adları"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"No groups or users have permission to access this item. However, the owner "
+"of this item can assign permissions."
+msgstr ""
+"Hiçbir grubun veya kullanıcının bu öğeye erişim izni yok. Ancak öğenin "
+"sahibi izin atayabilir."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "There is no list of permissions, so everyone has full control."
+msgstr "İzin listesi yok, bu yüzden herkes tam denetime sahip."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Permissions for {name}"
+msgstr "{name} için izinler"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "There are also special permissions that aren't shown here."
+msgstr "Burada gösterilmeyen özel izinler de var."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"You must be the owner of this item, or have permission to change "
+"permissions, to edit these entries."
+msgstr ""
+"Bu girdileri düzenlemek için öğenin sahibi olmanız veya izinleri değiştirme "
+"izninizin bulunması gerekir."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Advanced permissions"
+msgstr "Gelişmiş izinler"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Modify"
+msgstr "Değiştirme"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Read and execute"
+msgstr "Okuma ve yürütme"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Read"
+msgstr "Okuma"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Write"
+msgstr "Yazma"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"You deny something. That goes before everything that is allowed, also for "
+"the members of a group."
+msgstr ""
+"Bir şeyi reddediyorsunuz. Bu, bir grubun üyeleri için de izin verilen her "
+"şeyden önce gelir."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions apply to the whole drive and to what inherits them there."
+msgstr "İzinler tüm sürücüye ve orada onları devralan her şeye uygulanır."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The item belongs to Windows, which may stop working with other permissions."
+msgstr "Bu öğe Windows'a ait; izinleri değişirse Windows çalışmayabilir."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The entries are in an unusual order. Saving puts them into the usual one, "
+"which may change who has access."
+msgstr ""
+"Girdiler alışılmadık bir sırada. Kaydetmek onları olağan sıraya koyar ve bu, "
+"kimin erişebildiğini değiştirebilir."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Do you want to save them?"
+msgstr "Bunları kaydetmek istiyor musunuz?"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions have changed in the meantime. Check them and change them "
+"again."
+msgstr "İzinler bu sırada değişti. Denetleyip yeniden değiştirin."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "You must have Read permissions to view the properties of this item."
+msgstr "Bu öğenin özelliklerini görüntülemek için Okuma izniniz olmalı."
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Web link"
+msgstr "Web bağlantısı"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Normal window"
+msgstr "Normal pencere"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Minimized"
+msgstr "Simge durumuna küçültülmüş"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Maximized"
+msgstr "Ekranı kaplamış"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Shortcut type"
+msgstr "Kısayol türü"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Arguments"
+msgstr "Argümanlar"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Start in"
+msgstr "Başlama yeri"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Start window"
+msgstr "Başlangıç penceresi"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Only a web address can stand here, such as https://example.com"
+msgstr "Burada yalnızca https://example.com gibi bir web adresi olabilir"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "A shortcut needs a target"
+msgstr "Bir kısayolun hedefi olmalı"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Signatures aren't available for online files"
+msgstr "Çevrimiçi dosyalar için imzalar kullanılamıyor"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Valid"
+msgstr "Geçerli"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Not valid"
+msgstr "Geçerli değil"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Signed through a Windows catalog"
+msgstr "Bir Windows kataloğu aracılığıyla imzalanmış"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Version"
+msgstr "Sürüm"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Issued by"
+msgstr "Veren"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Issued to"
+msgstr "Verilen"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Valid from"
+msgstr "Geçerlilik başlangıcı"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Valid to"
+msgstr "Geçerlilik bitişi"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "No signature found"
+msgstr "İmza bulunamadı"
+
+#: crates/fg-views/src/properties/signatures.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Signatures"
+msgstr "İmzalar"
+
+#: crates/fg-views/src/properties/streams.rs
+msgid "Delete the data stream"
+msgstr "Veri akışını sil"
+
+#: crates/fg-views/src/properties/streams.rs
+msgid ""
+"“{name}” is deleted at once, and Undo doesn't bring it back. The file itself "
+"stays."
+msgstr ""
+"“{name}” hemen silinir ve Geri al onu geri getirmez. Dosyanın kendisi kalır."
+
+#: crates/fg-views/src/properties/streams.rs
+msgid "Windows notes here that the file came from the internet."
+msgstr "Windows burada dosyanın internetten geldiğini not eder."
+
+#: crates/fg-views/src/properties/streams.rs
+msgid "This file has no data streams any more."
+msgstr "Bu dosyada artık veri akışı yok."
+
+#: crates/fg-views/src/properties/streams.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Data streams"
+msgstr "Veri akışları"
+
+#: crates/fg-views/src/properties/window.rs
+msgid "Error"
+msgstr "Hata"
+
+#: crates/fg-views/src/properties/window.rs
+msgid "There was a problem saving some properties."
+msgstr "Bazı özellikler kaydedilirken bir sorun oluştu."
+
+#: crates/fg-views/src/properties/window.rs
+msgid "{page}, not saved yet"
+msgstr "{page}, henüz kaydedilmedi"
+
+#: crates/fg-views/src/properties/window.rs
+msgid "Not everything could be saved"
+msgstr "Her şey kaydedilemedi"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Other keys…"
+msgstr "Diğer tuşlar…"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Another program has {shortcut}. Choose other keys."
+msgstr ""
+"{shortcut} başka bir program tarafından kullanılıyor. Başka tuşlar seçin."
+
+#: crates/fg-views/src/quick_keys.rs
+msgid ""
+"These keys open a small window over any program that finds files on every "
+"drive"
+msgstr ""
+"Bu tuşlar, herhangi bir programın üzerinde her sürücüdeki dosyaları bulan "
+"küçük bir pencere açar"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Keys for quick search"
+msgstr "Hızlı arama tuşları"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid ""
+"These won't do. Hold Ctrl and Alt, or the Windows key, with a letter, a "
+"digit, Space or a function key."
+msgstr ""
+"Bunlar olmaz. Ctrl ve Alt'ı ya da Windows tuşunu basılı tutup bir harfe, "
+"rakama, Boşluk'a veya işlev tuşuna basın."
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Other programs need these keys, and would lose them."
+msgstr "Bu tuşlar diğer programlara gerekli; onlar kullanamaz hale gelir."
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Press the keys now, all at once."
+msgstr "Şimdi tuşların hepsine aynı anda basın."
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "Use “gfiles” in the terminal"
+msgstr "Terminalde “gfiles” kullan"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid ""
+"Terminals that you open from then on know the command. “gfiles --help” says "
+"what it does"
+msgstr ""
+"Bundan sonra açtığınız terminaller komutu tanır. “gfiles --help” ne "
+"yaptığını söyler"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "Win+E opens GFiles even when it isn't running"
+msgstr "Win+E, GFiles çalışmıyorken de onu açar"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "A small helper starts with Windows and waits for the key"
+msgstr "Küçük bir yardımcı Windows ile başlar ve tuşu bekler"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "What of the desktop shows through the window. Windows 10 shows nothing"
+msgstr ""
+"Masaüstünün pencereden ne kadar göründüğü. Windows 10'da hiçbir şey görünmez"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "New theme…"
+msgstr "Yeni tema…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Take in a theme…"
+msgstr "Tema içe aktar…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Change this theme…"
+msgstr "Bu temayı değiştir…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Save this theme as a file…"
+msgstr "Bu temayı dosya olarak kaydet…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Remove this theme"
+msgstr "Bu temayı kaldır"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "A color over the window, or a theme with one for each part of it"
+msgstr ""
+"Pencerenin üzerinde bir renk veya her bölümü için ayrı rengi olan bir tema"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Make themes of your own, or take them from a file"
+msgstr "Kendi temalarınızı oluşturun veya bir dosyadan alın"
+
+#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
+msgid "Themes"
+msgstr "Temalar"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show toolbar"
+msgstr "Araç çubuğunu göster"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show status bar"
+msgstr "Durum çubuğunu göster"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "What the status bar says of a folder"
+msgstr "Durum çubuğunun bir klasör hakkında söyledikleri"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show the button for tab actions"
+msgstr "Sekme eylemleri düğmesini göster"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show the button for the Shelf"
+msgstr "Raf düğmesini göster"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "The Shelf keeps files of any folder at hand, at the end of the window"
+msgstr ""
+"Raf, herhangi bir klasörün dosyalarını pencerenin kenarında elinizin altında "
+"tutar"
+
+#: crates/fg-views/src/settings/commands.rs
+msgid "Without a key"
+msgstr "Tuşsuz"
+
+#: crates/fg-views/src/settings/commands.rs
+msgid "Change the keys for “{name}”"
+msgstr "“{name}” tuşlarını değiştir"
+
+#: crates/fg-views/src/settings/commands.rs
+msgid "Restore all keys"
+msgstr "Tüm tuşları geri yükle"
+
+#: crates/fg-views/src/settings/commands.rs
+msgid ""
+"Give every command its first keys back? The ones you chose are gone then."
+msgstr "Her komuta ilk tuşları geri verilsin mi? Seçtikleriniz silinir."
+
+#: crates/fg-views/src/settings/commands.rs
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "No command has “{words}” in it"
+msgstr "Hiçbir komutta “{words}” geçmiyor"
+
+#: crates/fg-views/src/settings/commands.rs crates/fg-views/src/settings/mod.rs
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Find a command"
+msgstr "Komut bul"
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Git {version} is installed."
+msgstr "Git {version} yüklü."
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Git isn't installed. GFiles uses the one from git-scm.com."
+msgstr "Git yüklü değil. GFiles, git-scm.com'daki Git'i kullanır."
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Looking for Git…"
+msgstr "Git aranıyor…"
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Show Git in repositories"
+msgstr "Depolarda Git'i göster"
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "The button is at the end of the status bar"
+msgstr "Düğme, durum çubuğunun sonunda"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "As in Windows (1 KB is 1024 bytes)"
+msgstr "Windows'taki gibi (1 KB 1024 bayttır)"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Binary (1 KiB is 1024 bytes)"
+msgstr "İkili (1 KiB 1024 bayttır)"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Decimal (1 KB is 1000 bytes)"
+msgstr "Ondalık (1 KB 1000 bayttır)"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Change…"
+msgstr "Değiştir…"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Add alias…"
+msgstr "Takma ad ekle…"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Type @ and the name in the address bar to go to the folder"
+msgstr "Klasöre gitmek için adres çubuğuna @ ve adı yazın"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Short names for folders, such as @documents"
+msgstr "Klasörler için kısa adlar, örneğin @documents"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Ctrl and Shift still select"
+msgstr "Ctrl ve Shift yine seçer"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Also on the item the pointer is on"
+msgstr "İşaretçinin üzerinde olduğu öğede de"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Once the pointer has rested on one for a second"
+msgstr "İşaretçi bir öğenin üzerinde bir saniye durunca"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "The list scrolls to it"
+msgstr "Liste ona kaydırılır"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Files and folders that Windows marks as hidden"
+msgstr "Windows'un gizli olarak işaretlediği dosya ve klasörler"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Hidden files that Windows itself needs, such as desktop.ini"
+msgstr "Windows'un kendisinin gereksindiği gizli dosyalar, örneğin desktop.ini"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Files and folders such as .gitignore and .config"
+msgstr ".gitignore ve .config gibi dosya ve klasörler"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Without them the whole name is in the tooltip and in the rename box"
+msgstr ""
+"Kapalıyken adın tamamı araç ipucunda ve yeniden adlandırma kutusunda görünür"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "When a file is renamed in the list or among the tiles"
+msgstr "Bir dosya listede veya döşemelerde yeniden adlandırıldığında"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "They tell labels of the same color apart"
+msgstr "Aynı renkteki renk etiketlerini ayırt etmeyi sağlar"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Pictures and videos show a small one in place of their type's icon"
+msgstr ""
+"Resimler ve videolar, türlerinin simgesi yerine küçük resimlerini gösterir"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show what is in the folder over the list"
+msgstr "Klasörün içindekileri listenin üstünde göster"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid ""
+"Its name, what it holds, and a button for each kind that shows only that"
+msgstr "Adı, içindekiler ve her tür için yalnızca onu gösteren bir düğme"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Same as Windows"
+msgstr "Windows ile aynı"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "{app} speaks it after a restart"
+msgstr "{app} yeniden başlatıldıktan sonra bu dili kullanır"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Add page"
+msgstr "Sayfa ekle"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "On startup"
+msgstr "Başlangıçta"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Open a new tab"
+msgstr "Yeni sekme aç"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Continue where you left off"
+msgstr "Kaldığınız yerden devam edin"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Open a specific page or pages"
+msgstr "Belirli bir sayfayı veya sayfaları aç"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Each opens in a tab"
+msgstr "Her biri bir sekmede açılır"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "The first tab shows"
+msgstr "İlk sekmede gösterilen"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "At a start with no other tabs to open"
+msgstr "Açılacak başka sekme yokken başlatıldığında"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "In a window with room for them"
+msgstr "Yeterince geniş bir pencerede"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Today, yesterday, then the date"
+msgstr "Bugün, dün, sonra tarih"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Relative"
+msgstr "Göreli"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Universal"
+msgstr "Evrensel"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "For example: {date}"
+msgstr "Örneğin: {date}"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Pin to Start"
+msgstr "Başlangıç'a sabitle"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Protect with a password"
+msgstr "Parolayla koru"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Customize the context menu"
+msgstr "Sağ tıklama menüsünü özelleştir"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Only the menu changes, keys and commands stay"
+msgstr "Yalnızca menü değişir, tuşlar ve komutlar kalır"
+
+#: crates/fg-views/src/settings/general.rs
+msgid ""
+"Combine PDFs, change their pages, make them smaller or give them a password, "
+"from their menu"
+msgstr ""
+"PDF'leri menülerinden birleştirin, sayfalarını değiştirin, küçültün veya "
+"parola verin"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "What the home page shows"
+msgstr "Ana sayfanın gösterdikleri"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "The sections it has"
+msgstr "İçerdiği bölümler"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Otherwise it opens in the background"
+msgstr "Aksi halde arka planda açılır"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"For every folder where you haven't chosen others with a right-click on the "
+"list's header. Folders of pictures, videos or music begin with columns that "
+"suit them."
+msgstr ""
+"Listenin başlığına sağ tıklayıp başka sütunlar seçmediğiniz her klasör için. "
+"Resim, video veya müzik klasörleri kendilerine uygun sütunlarla başlar."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "What the list shows beside the name"
+msgstr "Listenin adın yanında gösterdikleri"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Side by side, each whole and in its own shape. Off, they are shown as a grid."
+msgstr ""
+"Yan yana, her biri bütün olarak ve kendi biçiminde. Kapalıyken ızgara olarak "
+"gösterilirler."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"How a folder opens that has no layout of its own yet. Adaptive shows "
+"pictures, videos and music as a grid and other files with their details."
+msgstr ""
+"Henüz kendi düzeni olmayan bir klasörün nasıl açılacağı. Uyarlanabilir; "
+"resimleri, videoları ve müziği ızgara, diğer dosyaları ayrıntılarıyla "
+"gösterir."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"All folders share one layout. To choose a default for new ones, turn off the "
+"sync above."
+msgstr ""
+"Tüm klasörler tek bir düzeni paylaşıyor. Yeni klasörler için bir varsayılan "
+"seçmek üzere yukarıdaki eşitlemeyi kapatın."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Usual, with the newest dates first"
+msgstr "Normal, en yeni tarihler önce"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Compact"
+msgstr "Sıkışık"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Sync layout and sorting preferences across folders"
+msgstr "Düzen ve sıralama tercihlerini klasörler arasında eşitle"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Off, each folder keeps its columns, its sorting, its groups and its layout "
+"as you last set them there"
+msgstr ""
+"Kapalıyken her klasör sütunlarını, sıralamasını, gruplarını ve düzenini "
+"orada son ayarladığınız gibi korur"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Sort in descending order"
+msgstr "Azalan sırada sırala"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Each time a folder opens. A column you drag to another width keeps it until "
+"you leave the folder."
+msgstr ""
+"Her klasör açılışında. Başka bir genişliğe sürüklediğiniz sütun, klasörden "
+"ayrılana kadar öyle kalır."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Row height"
+msgstr "Satır yüksekliği"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Show the info pane"
+msgstr "Bilgi bölmesini göster"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Beside the files, with a preview and the details of what is selected"
+msgstr "Dosyaların yanında, seçilenlerin önizlemesi ve ayrıntılarıyla"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"For files that GFiles can't show itself, such as older Office documents and "
+"fonts"
+msgstr ""
+"GFiles uygulamasının kendisinin gösteremediği dosyalar için, örneğin eski "
+"Office belgeleri ve yazı tipleri"
+
+#: crates/fg-views/src/settings/mod.rs
+msgid "Dev tools"
+msgstr "Geliştirici araçları"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Quick search also finds"
+msgstr "Hızlı arama şunları da bulur"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Before the files, up to three of each. What you start more often comes first"
+msgstr ""
+"Dosyalardan önce, her birinden en fazla üç tane. Daha sık başlattıklarınız "
+"önce gelir"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Read the drives while GFiles runs"
+msgstr "GFiles çalışırken sürücüleri oku"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Search as you type and folder sizes on NTFS drives, without a service or "
+"administrator rights. If an installed GFiles runs its service on this PC, "
+"that is used"
+msgstr ""
+"NTFS sürücülerinde, hizmet veya yönetici hakları olmadan yazarken arama ve "
+"klasör boyutları. Bu bilgisayarda yüklü bir GFiles hizmetini çalıştırıyorsa "
+"o kullanılır"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Keep it for the next start"
+msgstr "Sonraki başlangıç için sakla"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"In the folder of this copy, with the names of all files on the drives. Leave "
+"it off for a stick that you use on other PCs"
+msgstr ""
+"Bu kopyanın klasöründe, sürücülerdeki tüm dosyaların adlarıyla birlikte. "
+"Başka bilgisayarlarda kullandığınız bir USB bellek için kapalı bırakın"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Those of the Start menu. Ctrl+Shift+Enter starts one as administrator"
+msgstr ""
+"Başlat menüsündekiler. Ctrl+Shift+Enter birini yönetici olarak başlatır"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Windows settings"
+msgstr "Windows ayarları"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Pages of Settings and tasks of the Control Panel"
+msgstr "Ayarlar'ın sayfaları ve Denetim Masası'nın görevleri"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Bookmarks"
+msgstr "Yer işaretleri"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Of Edge, Chrome, Brave, Vivaldi and Firefox. GFiles reads nothing else of a "
+"browser and keeps nothing of it"
+msgstr ""
+"Edge, Chrome, Brave, Vivaldi ve Firefox'tan. GFiles bir tarayıcının başka "
+"hiçbir verisini okumaz ve hiçbirini saklamaz"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Sums"
+msgstr "Hesaplamalar"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Works out what you type, such as 12*4, 15% of 80 or 3 GB in MB. Enter copies "
+"the result"
+msgstr ""
+"Yazdığınızı hesaplar, örneğin 12*4, 15% of 80 veya 3 GB in MB. Enter sonucu "
+"kopyalar"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Copy everything here"
+msgstr "Her şeyi buraya kopyala"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Move everything here"
+msgstr "Her şeyi buraya taşı"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Compress everything"
+msgstr "Her şeyi sıkıştır"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Rename everything together…"
+msgstr "Hepsini birlikte yeniden adlandır…"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Compare the two"
+msgstr "İkisini karşılaştır"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Clear the Shelf"
+msgstr "Rafı temizle"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Open parent folder"
+msgstr "Üst klasörü aç"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Remove from the Shelf"
+msgstr "Raftan kaldır"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Drag files or folders here to use them across tabs"
+msgstr ""
+"Sekmeler arasında kullanmak için dosya veya klasörleri buraya sürükleyin"
+
+#: crates/fg-views/src/shelf.rs
+msgid "With everything…"
+msgstr "Hepsiyle…"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Clear the Shelf: the files stay where they are"
+msgstr "Rafı temizle: dosyalar oldukları yerde kalır"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Shelf, empty"
+msgstr "Raf, boş"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Shelf ({n})"
+msgstr "Raf ({n})"
+
+#. the button that closes a folder with a password, so that it takes the password again.
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Lock"
+msgstr "Kilitle"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Change password…"
+msgstr "Parolayı değiştir…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Remove protection…"
+msgstr "Korumayı kaldır…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Edit connection…"
+msgstr "Bağlantıyı düzenle…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Remove connection…"
+msgstr "Bağlantıyı kaldır…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Hide {section}"
+msgstr "Gizle: {section}"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Usual order of the sections"
+msgstr "Bölümlerin olağan sırası"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "{query} in {place}"
+msgstr "{place} içinde {query}"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "It didn't work"
+msgstr "Olmadı"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Connected"
+msgstr "Bağlı"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Not connected"
+msgstr "Bağlı değil"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Unlocked"
+msgstr "Kilidi açık"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Not signed in"
+msgstr "Oturum açılmadı"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Used before in this program"
+msgstr "Bu programda daha önce kullanılanlar"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Libraries"
+msgstr "Kitaplıklar"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Cloud drives"
+msgstr "Bulut sürücüleri"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "WSL"
+msgstr "WSL"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Resize the sidebar"
+msgstr "Kenar çubuğunu yeniden boyutlandır"
+
+#: crates/fg-views/src/sort_menu.rs
+msgid "Clear selection"
+msgstr "Seçimi temizle"
+
+#: crates/fg-views/src/sources.rs
+msgid "OneDrive isn't installed any more."
+msgstr "OneDrive artık yüklü değil."
+
+#: crates/fg-views/src/tab_bar.rs
+msgid "Tab actions"
+msgstr "Sekme eylemleri"
+
+#: crates/fg-views/src/tab_bar.rs
+msgid "Profile: {name}"
+msgstr "Profil: {name}"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Unpin tab"
+msgstr "Sekmenin sabitlemesini kaldır"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Pin tab"
+msgstr "Sekmeyi sabitle"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Rename tab…"
+msgstr "Sekmeyi yeniden adlandır…"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Move tab to a new window"
+msgstr "Sekmeyi yeni pencereye taşı"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Pin group to the sidebar"
+msgstr "Grubu kenar çubuğuna sabitle"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs to the left"
+msgstr "Soldaki sekmeleri kapat"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs to the right"
+msgstr "Sağdaki sekmeleri kapat"
+
+#: crates/fg-views/src/tab_search.rs
+msgid "Name or path"
+msgstr "Ad veya yol"
+
+#: crates/fg-views/src/tab_search.rs
+msgid "Search tabs"
+msgstr "Sekmelerde ara"
+
+#: crates/fg-views/src/tab_search.rs
+msgid "No tab matches"
+msgstr "Eşleşen sekme yok"
+
+#: crates/fg-views/src/themes.rs
+msgid "Mica Alt"
+msgstr "Mica Alt"
+
+#: crates/fg-views/src/themes.rs
+msgid "Acrylic"
+msgstr "Akrilik"
+
+#: crates/fg-views/src/themes.rs
+msgid "Thin acrylic"
+msgstr "İnce akrilik"
+
+#: crates/fg-views/src/themes.rs
+msgid "Window"
+msgstr "Pencere"
+
+#: crates/fg-views/src/themes.rs
+msgid "Address bar and the tab in front"
+msgstr "Adres çubuğu ve öndeki sekme"
+
+#: crates/fg-views/src/themes.rs
+msgid "Files in the other panes"
+msgstr "Diğer bölmelerdeki dosyalar"
+
+#: crates/fg-views/src/themes.rs
+msgid "Info pane and Shelf"
+msgstr "Bilgi bölmesi ve Raf"
+
+#: crates/fg-views/src/themes.rs
+msgid "My theme"
+msgstr "Temam"
+
+#: crates/fg-views/src/themes.rs
+msgid "This file is no theme of {app}"
+msgstr "Bu dosya bir {app} teması değil"
+
+#: crates/fg-views/src/themes.rs
+msgid "There are no colors in it"
+msgstr "İçinde renk yok"
+
+#: crates/fg-views/src/themes.rs
+msgid "Take in a theme"
+msgstr "Tema içe aktar"
+
+#: crates/fg-views/src/themes.rs
+msgid "Couldn't take in the theme"
+msgstr "Tema içe aktarılamadı"
+
+#: crates/fg-views/src/themes.rs
+msgid "Save the theme as a file"
+msgstr "Temayı dosya olarak kaydet"
+
+#: crates/fg-views/src/themes.rs
+msgid "Couldn't save the theme"
+msgstr "Tema kaydedilemedi"
+
+#: crates/fg-views/src/themes.rs
+msgid "Change theme"
+msgstr "Temayı değiştir"
+
+#: crates/fg-views/src/themes.rs
+msgid "New theme"
+msgstr "Yeni tema"
+
+#: crates/fg-views/src/themes.rs
+msgid ""
+"#RRGGBB, or #AARRGGBB with how much of it covers what is behind, from 00 to "
+"FF"
+msgstr ""
+"#RRGGBB veya arkasını ne kadar kapattığını 00 ile FF arasında belirten "
+"#AARRGGBB"
+
+#: crates/fg-views/src/themes.rs
+msgid "Some text will be hard to read on these colors"
+msgstr "Bu renklerin üzerinde bazı metinler zor okunur"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Customize toolbar"
+msgstr "Araç çubuğunu özelleştir"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Line between buttons"
+msgstr "Düğmeler arasında çizgi"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "{name} (menu)"
+msgstr "{name} (menü)"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Buttons for: {name}"
+msgstr "Şunun düğmeleri: {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These are in the toolbar all the time."
+msgstr "Bunlar her zaman araç çubuğundadır."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These come after the others in the Recycle Bin."
+msgstr "Bunlar Geri Dönüşüm Kutusu'nda diğerlerinden sonra gelir."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These come after the others when nothing special is selected."
+msgstr "Bunlar özel bir şey seçili olmadığında diğerlerinden sonra gelir."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These come after the others when such files are selected."
+msgstr "Bunlar böyle dosyalar seçiliyken diğerlerinden sonra gelir."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Add {name}"
+msgstr "Ekle: {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "All commands"
+msgstr "Tüm komutlar"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Show the picture of {name}"
+msgstr "{name} simgesini göster"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Show the name of {name}"
+msgstr "{name} adını göster"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Move {name} up"
+msgstr "Yukarı taşı: {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Move {name} down"
+msgstr "Aşağı taşı: {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Nothing yet. Add something from the list beside this."
+msgstr "Henüz bir şey yok. Yandaki listeden bir şey ekleyin."
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Set as"
+msgstr "Şu olarak ayarla"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Scripts"
+msgstr "Betikler"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "PowerShell scripts"
+msgstr "PowerShell betikleri"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Music and videos"
+msgstr "Müzik ve videolar"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Drivers"
+msgstr "Sürücü yazılımları"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Certificates"
+msgstr "Sertifikalar"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Everything else"
+msgstr "Diğer her şey"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Always there"
+msgstr "Her zaman var"

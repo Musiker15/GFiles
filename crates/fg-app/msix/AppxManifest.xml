@@ -24,6 +24,8 @@
   <Resources>
     <Resource Language="en-us" />
     <Resource Language="de-de" />
+    <Resource Language="fr-fr" />
+    <Resource Language="it-it" />
   </Resources>
   <Applications>
     <Application Id="GFiles" Executable="GFiles.exe" EntryPoint="Windows.FullTrustApplication">

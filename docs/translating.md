@@ -1,7 +1,8 @@
 # Translating GFiles
 
-GFiles' interface is written in English, and each language's translation is a gettext catalog in
-[`locales/`](../locales):
+GFiles' interface is written in English, and each language's translation is two gettext catalogs of the same name:
+one in [`locales/`](../locales) with the texts GFiles took over from Glint, and one in
+[`locales/gfiles/`](../locales/gfiles) with those of its own.
 
 | Catalog | Language |
 | --- | --- |
@@ -12,20 +13,26 @@ GFiles' interface is written in English, and each language's translation is a ge
 | `es.po` | Spanish, translated by Trsitamskull ([#30](https://github.com/shadijhade/glint/issues/30)) |
 | `tr.po` | Turkish |
 | `pl.po` | Polish, translated by uxandai ([#30](https://github.com/shadijhade/glint/issues/30)) |
+| `pt-BR.po` | Portuguese (Brazil), from Glint |
+| `he.po` | Hebrew, from Glint, written right to left |
+| `fr.po` | French |
+| `it.po` | Italian |
 
-GFiles shows a language when Windows' display language is that language. Any text a catalog hasn't translated yet
-shows in English, so a catalog can be finished a piece at a time. The German, Arabic and Russian catalogs are
-first drafts: corrections from people who speak them are welcome. The texts GFiles adds to Glint's are only in
-the German catalog so far.
+GFiles shows a language when Windows' display language is that language, or when it is chosen in Settings, General.
+Any text a catalog hasn't translated yet shows in English, so a catalog can be finished a piece at a time.
+
+**These are first drafts, and nobody who grew up with the language has read them yet:** all of French and Italian,
+everything in `locales/gfiles/` but German, and the newer texts of the other languages. If you speak one of them, start
+GFiles in it and tell us what sounds wrong. One wrong word in an
+[issue](https://github.com/Musiker15/GFiles/issues) is already a help, with the English or a picture of the place.
 
 ## Translating
 
 1. **Get the catalog up to date with the code.** Fork and clone the repository, then run
    `node scripts/i18n.mjs update zh-CN` (Node 18 or later). It adds the texts that came in since the catalog was
    last updated. Where an English text changed, it keeps your old translation as a *fuzzy* guess. It moves the
-   texts the code no longer has to the end of the file as obsolete (`#~`). Don't run it for `de.po`: GFiles' own
-   texts are added there by hand ([why](glint-patches.md)).
-2. **Translate `locales/zh-CN.po`** in [Poedit](https://poedit.net/), any other PO editor, or a text editor.
+   texts the code no longer has to the end of the file as obsolete (`#~`).
+2. **Translate `locales/zh-CN.po` and `locales/gfiles/zh-CN.po`** in [Poedit](https://poedit.net/), any other PO editor, or a text editor.
    Each entry is the English (`msgid`) and your translation (`msgstr`). The `#:` lines say which source files use
    it, and `#.` lines are notes for you.
 3. **See it in GFiles.** Install the
@@ -38,12 +45,13 @@ the German catalog so far.
    $env:GLINT_LANGUAGE = "D:\src\GFiles\locales\zh-CN.po"; & "$env:LOCALAPPDATA\Programs\GFiles\GFiles.exe"
    ```
 
-   GFiles reads the file at start in place of the catalog built into it, so you see your latest work. Start it
+   GFiles reads the file at start in place of the catalog built into it, and the one of the same name in the folder
+   `gfiles` beside it, so you see your latest work. Start it
    again to see later changes. A `.po` file left beside `GFiles.exe` isn't read, and the file's name has to be a
    language this version of GFiles has: a new one [goes into the code first](#adding-a-language).
 4. **Check it**: `node scripts/i18n.mjs status zh-CN` shows how much is translated and lists any translation
    GFiles can't use (see the rules below). GFiles shows the English for those until they're fixed.
-5. **Send a pull request** with the `.po` file.
+5. **Send a pull request** with the `.po` files.
 
 ## Rules
 
@@ -85,6 +93,8 @@ the German catalog so far.
   | `few` | 2 to 4, 22 to 24…, but not 12 to 14 | {n} pliki |
 
   The entry without a context is for the rest: 0, 5 to 21, 25 to 31… ({n} plików). 1 has the text for 1 ({n} plik).
+- **Hebrew has a form for 2** (`two` in `he.po`), **and French one for 0** (`zero` in `fr.po`), as French says none in
+  the singular: "0 fichier". Both may leave `{n}` out.
 - **`{0}`, `{1}` in a menu's text are its keys** ("Cut ({0})" shows "Cut (Ctrl+X)"). Put them where your language
   puts them.
 - **Use Windows' own words** where Windows has them: 此电脑, 回收站, 快速访问, 桌面, 文档, 下载, 图片, 音乐, 视频,
@@ -133,15 +143,16 @@ the German catalog so far.
   shows in its order. An accessible name made of that text goes through `kit::spoken`, which takes them out again.
 - A comment that starts `// For translators:` just above a text goes to the translators with it. Just above a
   table, it goes with every text in the table.
-- `node scripts/i18n.mjs extract --verbose` writes [`locales/glint.pot`](../locales/glint.pot), every text in the
-  code, and lists the calls that translate a text from a variable. Each of those texts needs `english!` or `t!`
-  where it's written. Before a release, run `node scripts/i18n.mjs update` with the codes of all catalogs but `de`,
-  so they carry the new texts.
+- `node scripts/i18n.mjs extract --verbose` writes [`locales/glint.pot`](../locales/glint.pot) and
+  [`locales/gfiles/gfiles.pot`](../locales/gfiles/gfiles.pot), every text in the code, and lists the calls that
+  translate a text from a variable. Each of those texts needs `english!` or `t!` where it's written. A text that only
+  the crates `fg-*` have is in the second. Before a release, run `node scripts/i18n.mjs update`, so the catalogs carry
+  the new texts.
 - `GLINT_LANGUAGE=qps-ploc` shows every text accented, a third longer and in brackets: `[Ďéĺéťé ··]`. A text that
   stays plain skips the catalog. A text that lost its `]` is cut off where a longer language would be.
-- `GLINT_LANGUAGE=en` (or `zh-CN`, `de`, `ar`, `ru`, `es`, `tr`, `pl`) picks a language whatever Windows speaks. The e2e run pins
+- `GLINT_LANGUAGE=en` (or `zh-CN`, `de`, `ar`, `ru`, `es`, `tr`, `pl`, `pt-BR`, `he`, `fr`, `it`) picks a language whatever Windows speaks. The e2e run pins
   `en`, because its checks find controls by their English names.
-- Arabic mirrors the window: views lay out with the kit's start/end helpers and ask `i18n::is_rtl()` where they
+- Arabic and Hebrew mirror the window: views lay out with the kit's start/end helpers and ask `i18n::is_rtl()` where they
   must. The view tests check them mirrored (`testing::set_rtl`).
 - `glint_model::i18n::speaking(Language::ZhHans, || …)` runs code in another language on that thread only. Ctrl+K
   makes its commands again in English that way, so their English names find them in any language, and tests
@@ -149,7 +160,7 @@ the German catalog so far.
 
 ## How it works
 
-`crates/glint-model/build.rs` compiles each `locales/<code>.po` into a table sorted by its English, so GFiles reads
+`crates/glint-model/build.rs` compiles each `locales/<code>.po` and `locales/gfiles/<code>.po` into one table sorted by its English, so GFiles reads
 nothing at start, and a lookup is a binary search over static text. It leaves out entries that are untranslated,
 fuzzy or unusable. It warns about the unusable ones, and the test `every_translation_in_locales_is_used` fails on
 them. `crates/glint-model/src/i18n.rs` picks the language: it
@@ -159,10 +170,10 @@ forms are keyed `few\u{4}{n} files` in the same table, and `count_form` says whi
 
 ### Adding a language
 
-`node scripts/i18n.mjs update fr` starts `locales/fr.po`. Then:
+`node scripts/i18n.mjs update sv` starts `locales/sv.po` and `locales/gfiles/sv.po`. Then:
 
-1. Give it a `Language` in i18n.rs: its code in `code` and `from_code`, its table in `catalog`, its byte in
-   `from_byte`.
+1. Give it a `Language` in i18n.rs: its code in `code` and `from_code`, its own name in `own_name` and its place in
+   `OFFERED`, its table in `catalog`, its byte in `from_byte`.
 2. Add it to build.rs's `KNOWN`.
 3. If it's written right to left, add it to `is_rtl`.
 4. If its counts have more forms than one and other (Polish, Czech…), add them:

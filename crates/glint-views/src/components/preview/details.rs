@@ -310,6 +310,10 @@ mod tests {
             Language::Ru,
             Language::Es,
             Language::Pl,
+            Language::PtBr,
+            Language::He,
+            Language::Fr,
+            Language::It,
         ] {
             let said = speaking(language, || brief(&entry));
             let place = said.place.expect("it is in a folder");
@@ -378,6 +382,10 @@ mod tests {
             Language::Ru,
             Language::Es,
             Language::Pl,
+            Language::PtBr,
+            Language::He,
+            Language::Fr,
+            Language::It,
         ] {
             let rows = speaking(language, || rows(&photo, Some(&media)));
             let keys: Vec<_> = rows.iter().map(|row| row.key).collect();
@@ -387,7 +395,13 @@ mod tests {
             );
             for row in &rows {
                 let label = translate(language, row.key);
-                assert_ne!(label, row.key, "{language:?} has no translation of {:?}", row.key);
+                // "Type" is French too.
+                let same = language == Language::Fr && row.key == "Type";
+                assert!(
+                    same || label != row.key,
+                    "{language:?} has no translation of {:?}",
+                    row.key
+                );
                 assert_eq!(row.label, label);
             }
             let link = rows
@@ -425,11 +439,19 @@ mod tests {
             Language::Ru,
             Language::Es,
             Language::Pl,
+            Language::PtBr,
+            Language::He,
+            Language::Fr,
+            Language::It,
         ] {
             for label in labels {
-                // German writes these two as English does, and Polish writes "Album" the same way.
-                let same = (language == Language::De && matches!(label, "Album" | "Genre"))
-                    || (language == Language::Pl && label == "Album");
+                // Some are the same word as in English.
+                let same = match language {
+                    Language::De => matches!(label, "Album" | "Genre"),
+                    Language::Fr => matches!(label, "Album" | "Genre" | "Dimensions"),
+                    Language::Pl | Language::It => label == "Album",
+                    _ => false,
+                };
                 assert!(
                     same || translate(language, label) != label,
                     "{language:?} has no translation of {label:?}"

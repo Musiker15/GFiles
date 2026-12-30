@@ -1,5 +1,6 @@
 //! Compiles the gettext catalogs in `locales/` into tables sorted by their English (`zh-CN.po` becomes `ZH_CN` in
-//! `$OUT_DIR/catalogs.rs`), which src/i18n.rs includes, so nothing is parsed at start and a lookup is a binary
+//! `$OUT_DIR/catalogs.rs`), which src/i18n.rs includes. GFiles' own texts have a catalog of their own for each language in
+//! `locales/gfiles/`, which goes into the same table, so nothing is parsed at start and a lookup is a binary
 //! search. A count's other forms are keyed in the same table ("few\u{4}{n} files").
 //!
 //! Only src/po.rs's `usable` entries go in: an untranslated or `fuzzy` entry is left out and its English shows. An
@@ -15,12 +16,13 @@
 )]
 mod po;
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
 /// The catalogs src/i18n.rs's `Language` names. One that's missing becomes an empty table (all English), so the
 /// crate still builds; a file not listed here is left out until its language joins.
-const KNOWN: &[&str] = &["zh-CN", "de", "ar", "ru", "es", "tr", "pl"];
+const KNOWN: &[&str] = &["zh-CN", "de", "ar", "ru", "es", "tr", "pl", "pt-BR", "he", "fr", "it"];
 
 fn main() {
     let locales = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../locales");
@@ -59,10 +61,20 @@ fn main() {
         if !KNOWN.contains(&code.as_str()) {
             continue;
         }
-        let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("locales/{name}: {e}"));
-        let catalog = po::parse(&text).unwrap_or_else(|e| panic!("locales/{name}, {e}"));
-        let (kept, left_out) = po::usable(catalog);
-        rejected.extend(left_out.into_iter().map(|r| (name.clone(), r)));
+        let mut kept = BTreeMap::new();
+        for name in [name.clone(), format!("gfiles/{name}")] {
+            let path = locales.join(&name);
+            println!("cargo:rerun-if-changed={}", path.display());
+            if !path.exists() {
+                println!("cargo:warning=locales/{name} is missing: its texts show in English");
+                continue;
+            }
+            let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("locales/{name}: {e}"));
+            let catalog = po::parse(&text).unwrap_or_else(|e| panic!("locales/{name}, {e}"));
+            let (usable, left_out) = po::usable(catalog);
+            kept.extend(usable);
+            rejected.extend(left_out.into_iter().map(|r| (name.clone(), r)));
+        }
         let _ = writeln!(
             out,
             "/// locales/{name}: {} translated texts, sorted by their English.",

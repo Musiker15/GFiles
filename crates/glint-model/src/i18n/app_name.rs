@@ -204,6 +204,10 @@ mod tests {
             Language::Es,
             Language::Tr,
             Language::Pl,
+            Language::PtBr,
+            Language::He,
+            Language::Fr,
+            Language::It,
         ] {
             for (english, text) in catalog(language) {
                 for text in [english, text] {

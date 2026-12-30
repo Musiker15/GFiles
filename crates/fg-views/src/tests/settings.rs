@@ -890,7 +890,7 @@ fn the_row_offers_a_restart_only_when_it_is_due(cx: &mut TestAppContext) {
     choose(&mut visual, "language", 2);
     assert_eq!(language(&mut visual).as_deref(), Some("en"));
     assert!(!due(&mut visual), "it speaks it already");
-    choose(&mut visual, "language", 6);
+    choose(&mut visual, "language", 8);
     assert_eq!(chosen(&mut visual, "language"), "Türkçe");
     assert!(due(&mut visual));
     press(&mut visual, "language-restart");

@@ -1,0 +1,6316 @@
+# Glint's interface in ar: docs/translating.md says how to translate it.
+msgid ""
+msgstr ""
+"Project-Id-Version: Glint\n"
+"Report-Msgid-Bugs-To: https://github.com/shadijhade/glint/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ar\n"
+"X-Generator: scripts/i18n.mjs\n"
+
+#: crates/fg-convert/src/lib.rs
+msgid "The picture can't be read: {error}"
+msgstr "تتعذر قراءة الصورة: {error}"
+
+#: crates/fg-convert/src/lib.rs
+msgid "The picture is too big to convert"
+msgstr "الصورة أكبر من أن تُحوَّل"
+
+#: crates/fg-convert/src/lib.rs
+msgid "The picture can't be written: {error}"
+msgstr "تتعذر كتابة الصورة: {error}"
+
+#: crates/fg-convert/src/lib.rs
+msgid ""
+"No program for this is installed: Office or LibreOffice makes a PDF of it"
+msgstr "لا يوجد برنامج مثبت لهذا: يحوّله Office أو LibreOffice إلى PDF"
+
+#: crates/fg-convert/src/lib.rs
+msgid "{program} couldn't do it: {error}"
+msgstr "تعذر ذلك على {program}: {error}"
+
+#: crates/fg-convert/src/lib.rs
+msgid "{program} didn't answer"
+msgstr "لم يستجب {program}"
+
+#: crates/fg-import/src/colors.rs
+msgid "Yellow gold"
+msgstr "ذهبي مصفر"
+
+#: crates/fg-import/src/colors.rs
+msgid "Orange bright"
+msgstr "برتقالي ساطع"
+
+#: crates/fg-import/src/colors.rs
+msgid "Brick red"
+msgstr "أحمر قرميدي"
+
+#: crates/fg-import/src/colors.rs
+msgid "Mod red"
+msgstr "أحمر عصري"
+
+#: crates/fg-import/src/colors.rs
+msgid "Iris pastel"
+msgstr "سوسني باستيل"
+
+#: crates/fg-import/src/colors.rs
+msgid "Violet red light"
+msgstr "أحمر بنفسجي فاتح"
+
+#: crates/fg-import/src/colors.rs
+msgid "Cool blue bright"
+msgstr "أزرق بارد ساطع"
+
+#: crates/fg-import/src/colors.rs
+msgid "Seafoam"
+msgstr "زبد البحر"
+
+#: crates/fg-import/src/colors.rs
+msgid "Mint light"
+msgstr "نعناعي فاتح"
+
+#: crates/fg-import/src/colors.rs
+msgid "Overcast"
+msgstr "غائم"
+
+#: crates/fg-import/src/colors.rs
+msgid "Storm"
+msgstr "عاصف"
+
+#: crates/fg-import/src/colors.rs
+msgid "Blue gray"
+msgstr "رمادي مزرق"
+
+#: crates/fg-import/src/colors.rs
+msgid "Gray dark"
+msgstr "رمادي داكن"
+
+#: crates/fg-import/src/colors.rs
+msgid "Camouflage"
+msgstr "تمويهي"
+
+#: crates/fg-pdf/src/run.rs
+msgid "GFiles couldn't work with this PDF"
+msgstr "تعذر على GFiles التعامل مع ملف PDF هذا"
+
+#: crates/fg-pdf/src/run.rs
+msgid "This isn't a PDF"
+msgstr "هذا ليس ملف PDF"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF is damaged and can't be read"
+msgstr "ملف PDF تالف وتتعذر قراءته"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF needs a password"
+msgstr "يحتاج ملف PDF إلى كلمة مرور"
+
+#: crates/fg-pdf/src/run.rs crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "The password is wrong"
+msgstr "كلمة المرور غير صحيحة"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF allows changes only with its owner's password"
+msgstr "لا يسمح ملف PDF بإجراء تغييرات إلا بكلمة مرور المالك"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF is locked in a way that GFiles doesn't know"
+msgstr "ملف PDF مقفل بطريقة لا يعرفها GFiles"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF is too big"
+msgstr "ملف PDF كبير جدًا"
+
+#: crates/fg-pdf/src/run.rs
+msgid "A PDF can't have this password"
+msgstr "لا يمكن استخدام كلمة المرور هذه لملف PDF"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF doesn't have these pages"
+msgstr "لا يحتوي ملف PDF على هذه الصفحات"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF can't be made smaller this way"
+msgstr "لا يمكن تصغير ملف PDF بهذه الطريقة"
+
+#: crates/fg-shell/src/about.rs
+msgid ""
+"Built on {engine} by Shadi Saadi, after the design of Files. Both are open "
+"source."
+msgstr ""
+"مبني على {engine} من Shadi Saadi، على غرار تصميم Files. كلاهما مفتوح المصدر."
+
+#: crates/fg-shell/src/about.rs
+msgid "Version {version}"
+msgstr "الإصدار {version}"
+
+#: crates/fg-shell/src/again.rs
+msgid "Couldn't start {app} again"
+msgstr "تعذر بدء تشغيل {app} مجددًا"
+
+#: crates/fg-shell/src/background.rs
+msgid "Where did {app} go?"
+msgstr "أين ذهب {app}؟"
+
+#: crates/fg-shell/src/background.rs
+msgid ""
+"{app} is still running in the background, so it opens faster. Quit it from "
+"its icon in the notification area."
+msgstr ""
+"لا يزال {app} يعمل في الخلفية ليُفتح أسرع. يمكنك الخروج منه من أيقونته في "
+"منطقة الإعلامات."
+
+#: crates/fg-shell/src/background.rs
+msgid "Only the first profile can start with Windows."
+msgstr "لا يمكن أن يبدأ مع Windows سوى ملف التعريف الأول."
+
+#: crates/fg-shell/src/background.rs
+msgid "Only an installed {app} can start with Windows."
+msgstr "لا يمكن أن يبدأ مع Windows إلا {app} المثبّت."
+
+#: crates/fg-shell/src/compare.rs
+msgid "Or one in each pane, side by side (Ctrl+Shift+S)."
+msgstr "أو واحد في كل جزء، جنبًا إلى جنب (Ctrl+Shift+S)."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Connect to a server or cloud"
+msgstr "الاتصال بخادم أو خدمة سحابية"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"WinFsp lets Windows show a server as a drive. It is a driver, so Windows "
+"asks for an administrator."
+msgstr ""
+"يتيح WinFsp لـ Windows عرض خادم كمحرك أقراص. إنه برنامج تشغيل، لذا يطلب "
+"Windows موافقة المسؤول."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "The file with the public key"
+msgstr "الملف الذي يحتوي على المفتاح العام"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "The file with the private key"
+msgstr "الملف الذي يحتوي على المفتاح الخاص"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Password of the key file"
+msgstr "كلمة مرور ملف المفتاح"
+
+#: crates/fg-shell/src/connections/dialog.rs
+#: crates/fg-shell/src/rules/dialog.rs crates/fg-views/src/aliases.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Browse…"
+msgstr "استعراض…"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Key file"
+msgstr "ملف المفتاح"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "SSH agent"
+msgstr "وكيل SSH"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Sign in with"
+msgstr "تسجيل الدخول باستخدام"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"If the agent has many keys, a server may stop before the right one comes. "
+"Then choose the file with the public key, for example id_ed25519.pub."
+msgstr ""
+"إذا كان لدى الوكيل مفاتيح كثيرة، فقد يتوقف الخادم قبل الوصول إلى المفتاح "
+"الصحيح. عندئذٍ اختر الملف الذي يحتوي على المفتاح العام، مثل id_ed25519.pub."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Encrypted (TLS)"
+msgstr "مشفّر (TLS)"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Encrypted from the start"
+msgstr "مشفّر من البداية"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Not encrypted"
+msgstr "غير مشفّر"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Encryption"
+msgstr "التشفير"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Another server"
+msgstr "خادم آخر"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Server"
+msgstr "الخادم"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"Google wants everyone to connect with a client ID of their own. Making one "
+"is free and takes about ten minutes."
+msgstr ""
+"تطلب Google من كل شخص الاتصال بمعرّف عميل خاص به. إنشاء معرّف مجاني ويستغرق "
+"نحو عشر دقائق."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "How to make one"
+msgstr "كيفية إنشائه"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Your browser opens to sign in. GFiles never sees your password there."
+msgstr "يُفتح متصفحك لتسجيل الدخول. لا يرى GFiles كلمة مرورك هناك أبدًا."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"Without encryption, anyone on the way can read your password and your files. "
+"Use this only in your own network."
+msgstr ""
+"دون تشفير، يستطيع أي شخص على مسار الاتصال قراءة كلمة مرورك وملفاتك. استخدم "
+"هذا في شبكتك الخاصة فقط."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "GFiles reaches servers and clouds with rclone"
+msgstr "يصل GFiles إلى الخوادم والخدمات السحابية باستخدام rclone"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Waiting for you to sign in in the browser…"
+msgstr "في انتظار تسجيل دخولك في المتصفح…"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Accept the new key"
+msgstr "قبول المفتاح الجديد"
+
+#. the number of the port a server answers on.
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Port"
+msgstr "المنفذ"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Key of the agent"
+msgstr "مفتاح الوكيل"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Client ID"
+msgstr "معرّف العميل"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Client secret"
+msgstr "سر العميل"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Folder on the server"
+msgstr "المجلد على الخادم"
+
+#: crates/fg-shell/src/connections/dialog.rs
+#: crates/fg-shell/src/network_drive.rs
+msgid "Drive letter"
+msgstr "حرف محرك الأقراص"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Saved. Type to change it"
+msgstr "محفوظة. اكتب لتغييرها"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Empty to try every key"
+msgstr "اتركه فارغًا لتجربة كل المفاتيح"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Empty for the first one"
+msgstr "اتركه فارغًا لاستخدام الأول"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Any that is free"
+msgstr "أي حرف متاح"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Connect to"
+msgstr "الاتصال بـ"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "As a drive"
+msgstr "كمحرك أقراص"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "As a folder"
+msgstr "كمجلد"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Show it"
+msgstr "العرض"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "In the folder “GFiles” in your user folder."
+msgstr "في المجلد «GFiles» داخل مجلد المستخدم الخاص بك."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Save and connect"
+msgstr "حفظ واتصال"
+
+#: crates/fg-shell/src/connections/dialog.rs
+#: crates/fg-shell/src/network_drive.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Connect"
+msgstr "اتصال"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Connect when GFiles starts"
+msgstr "الاتصال عند بدء تشغيل GFiles"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The list of connections can't be read"
+msgstr "تتعذر قراءة قائمة الاتصالات"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Connections are made in the first window of GFiles."
+msgstr "تُنشأ الاتصالات في نافذة GFiles الأولى."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/network_drive.rs
+msgid "Couldn't connect “{name}”"
+msgstr "تعذر الاتصال بـ «{name}»"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"{files} still on the way to the server. If you disconnect now, they go there "
+"at the next connection."
+msgstr ""
+"لا تزال في الطريق إلى الخادم: {files}. إذا قطعت الاتصال الآن، فستصل إليه عند "
+"الاتصال التالي."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/drives.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Disconnect"
+msgstr "قطع الاتصال"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Couldn't disconnect"
+msgstr "تعذر قطع الاتصال"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"Remove the connection “{name}”? Its password goes from this PC. Nothing on "
+"the server changes."
+msgstr ""
+"هل تريد إزالة الاتصال «{name}»؟ ستُحذف كلمة مروره من هذا الكمبيوتر. لن يتغير "
+"شيء على الخادم."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"{files} changed here and not yet on the server would be lost. Connect first "
+"to send them. Remove “{name}” all the same?"
+msgstr ""
+"ستُفقد ملفات تغيّرت هنا ولم تصل إلى الخادم بعد: {files}. اتصل أولًا "
+"لإرسالها. هل تريد إزالة «{name}» رغم ذلك؟"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Remove connection"
+msgstr "إزالة الاتصال"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "rclone isn't installed."
+msgstr "rclone غير مثبت."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/locked/mod.rs
+msgid "WinFsp isn't installed."
+msgstr "WinFsp غير مثبت."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The server doesn't accept the user name, the password or the key."
+msgstr "لا يقبل الخادم اسم المستخدم أو كلمة المرور أو المفتاح."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"There is no private key in this file that GFiles can read. It takes key "
+"files of OpenSSH's and PuTTY's."
+msgstr ""
+"لا يحتوي هذا الملف على مفتاح خاص يستطيع GFiles قراءته. يقبل GFiles ملفات "
+"المفاتيح الخاصة بـ OpenSSH وPuTTY."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"This password doesn't open the key file. The file has one of its own, not "
+"the server's."
+msgstr ""
+"لا تفتح كلمة المرور هذه ملف المفتاح. للملف كلمة مرور خاصة به، وليست كلمة "
+"مرور الخادم."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"The server stopped the sign-in after too many tries. If the SSH agent has "
+"many keys, choose the one for this server."
+msgstr ""
+"أوقف الخادم تسجيل الدخول بعد محاولات كثيرة. إذا كان لدى وكيل SSH مفاتيح "
+"كثيرة، فاختر المفتاح الخاص بهذا الخادم."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The SSH agent doesn't have this key."
+msgstr "لا يملك وكيل SSH هذا المفتاح."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"This file isn't there or has no public key in it. Its name usually ends in "
+".pub."
+msgstr ""
+"هذا الملف غير موجود أو لا يحتوي على مفتاح عام. ينتهي اسمه عادةً بـ .pub."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The sign-in in the browser has run out. Sign in again."
+msgstr "انتهت مهلة تسجيل الدخول في المتصفح. سجّل الدخول مجددًا."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"Windows no longer has the key that opens the saved password. Type the "
+"password again, or sign in again."
+msgstr ""
+"لم يعد لدى Windows المفتاح الذي يفتح كلمة المرور المحفوظة. اكتب كلمة المرور "
+"مجددًا، أو سجّل الدخول مجددًا."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"The server shows another key than last time: {key}. That happens when it was "
+"set up anew, or when someone else answers in its place. Accept the new key "
+"only if you know why it changed."
+msgstr ""
+"يعرض الخادم مفتاحًا مختلفًا عن المرة الماضية: {key}. يحدث ذلك عند إعادة "
+"إعداده، أو عندما يردّ طرف آخر بدلًا منه. لا تقبل المفتاح الجديد إلا إذا كنت "
+"تعرف سبب تغيّره."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"This rclone is too old to check the server's key. Update it in Settings → "
+"Tools."
+msgstr ""
+"إصدار rclone هذا أقدم من أن يتحقق من مفتاح الخادم. حدّثه من الإعدادات ← "
+"الأدوات."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "There is no server at this address."
+msgstr "لا يوجد خادم في هذا العنوان."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The server doesn't answer."
+msgstr "لا يستجيب الخادم."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "This PC doesn't trust the server's certificate: {why}"
+msgstr "لا يثق هذا الكمبيوتر بشهادة الخادم: {why}"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The folder isn't on the server."
+msgstr "المجلد غير موجود على الخادم."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The drive letter is taken."
+msgstr "حرف محرك الأقراص مستخدم."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/locked/mod.rs
+msgid "There is something in {folder} already."
+msgstr "يوجد شيء في {folder} بالفعل."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Another GFiles is using this connection."
+msgstr "تستخدم نسخة أخرى من GFiles هذا الاتصال."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"{files} changed here and not yet on the server. Connect without changing "
+"anything first, so that nothing is lost."
+msgstr ""
+"ملفات تغيّرت هنا ولم تصل إلى الخادم بعد: {files}. اتصل أولًا دون تغيير أي "
+"شيء حتى لا يُفقد شيء."
+
+#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/properties/drive.rs
+msgid "Format the drive…"
+msgstr "تهيئة محرك الأقراص…"
+
+#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/properties/drive.rs
+msgid "Clean up the drive"
+msgstr "تنظيف محرك الأقراص"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Eject"
+msgstr "إخراج"
+
+#: crates/fg-shell/src/events.rs
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "No"
+msgstr "لا"
+
+#: crates/fg-shell/src/events.rs
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Yes"
+msgstr "نعم"
+
+#: crates/fg-shell/src/events.rs crates/fg-views/src/properties/general.rs
+msgid ""
+"If you change a file name extension, the file might become unusable. Are you "
+"sure you want to change it?"
+msgstr ""
+"إذا غيّرت امتداد اسم الملف، فقد يصبح الملف غير قابل للاستخدام. هل تريد "
+"بالتأكيد تغييره؟"
+
+#: crates/fg-shell/src/events.rs
+msgid "Nothing has this tag."
+msgstr "لا شيء يحمل هذا الوسم."
+
+#: crates/fg-shell/src/events.rs crates/fg-views/src/home/tags.rs
+msgid "The files under each tag come from instant search, which isn't ready."
+msgstr "تأتي الملفات المدرجة تحت كل وسم من البحث الفوري، وهو غير جاهز."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+#: crates/fg-shell/src/extensions/mod.rs crates/fg-shell/src/kept.rs
+msgid "Extensions"
+msgstr "الملحقات"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Read the files and folders you select when you run it"
+msgstr "قراءة الملفات والمجلدات التي تحددها عند تشغيله"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Read everything in the folder you run it in, with all folders below"
+msgstr "قراءة كل ما في المجلد الذي تشغّله فيه، مع كل المجلدات التي تحته"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"Talk to these servers on the internet, and send them what it sees or reads: "
+"{hosts}"
+msgstr ""
+"الاتصال بهذه الخوادم على الإنترنت، وإرسال ما يراه أو يقرؤه إليها: {hosts}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"Make new files and folders in the folder you run it in, and rename what you "
+"select"
+msgstr ""
+"إنشاء ملفات ومجلدات جديدة في المجلد الذي تشغّله فيه، وإعادة تسمية ما تحدده"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Put text on the clipboard"
+msgstr "وضع نص في الحافظة"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"See the names, places and sizes of what you select, and the folder you run "
+"it in"
+msgstr "رؤية أسماء ما تحدده وأماكنه وأحجامه، والمجلد الذي تشغّله فيه"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "{kinds} and {count} more"
+msgstr "{kinds} و{count} غيرها"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Read files of these kinds to show them in the preview: {kinds}"
+msgstr "قراءة الملفات من هذه الأنواع لعرضها في المعاينة: {kinds}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "There is another extension at its address now."
+msgstr "يوجد ملحق آخر في عنوانه الآن."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "“{name}” is up to date."
+msgstr "«{name}» محدّث."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Choose the extension"
+msgstr "اختر الملحق"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Zip files"
+msgstr "ملفات Zip"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Remove the extension?"
+msgstr "هل تريد إزالة الملحق؟"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "“{name}” is removed. Files it made stay."
+msgstr "سيُزال «{name}». تبقى الملفات التي أنشأها."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Look for an update of “{name}”"
+msgstr "البحث عن تحديث لـ «{name}»"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Use “{name}”"
+msgstr "استخدام «{name}»"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Its files want more than you agreed to. Install it again to allow that."
+msgstr "تطلب ملفاته أكثر مما وافقت عليه. ثبّته مجددًا للسماح بذلك."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Install “{name}” {version}?"
+msgstr "هل تريد تثبيت «{name}» {version}؟"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From {address}"
+msgstr "من {address}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From your PC"
+msgstr "من الكمبيوتر الخاص بك"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "It takes the place of “{name}”."
+msgstr "سيحل محل «{name}»."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "That one is from somewhere else: {source}"
+msgstr "الملحق الموجود من مكان آخر: {source}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "New: {right}"
+msgstr "جديد: {right}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "It may"
+msgstr "مسموح له بما يلي"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"It can do nothing else. Nobody checked this extension for you: install it "
+"only if you trust where it is from."
+msgstr ""
+"لا يمكنه فعل أي شيء آخر. لم يفحص أحد هذا الملحق من أجلك: لا تثبّته إلا إذا "
+"كنت تثق بمصدره."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Address of a repository on GitHub"
+msgstr "عنوان مستودع على GitHub"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From a folder…"
+msgstr "من مجلد…"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From a zip file…"
+msgstr "من ملف zip…"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "None installed"
+msgstr "لا ملحقات مثبتة"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Copy what the last one wrote down"
+msgstr "نسخ ما سجّله آخر ملحق"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"Extensions add commands to the menus and show more kinds of files in the "
+"preview. Each runs shut off from the rest of your PC and may only do what it "
+"said before you installed it."
+msgstr ""
+"تضيف الملحقات أوامر إلى القوائم وتعرض مزيدًا من أنواع الملفات في المعاينة. "
+"يعمل كل ملحق معزولًا عن بقية الكمبيوتر، ولا يُسمح له إلا بما أعلنه قبل أن "
+"تثبّته."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "There is no extension in it: the file extension.json is missing."
+msgstr "لا يوجد ملحق فيه: الملف extension.json مفقود."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "Its extension.json can't be used: {reason}"
+msgstr "لا يمكن استخدام ملف extension.json الخاص به: {reason}"
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "It is too large for an extension."
+msgstr "حجمه أكبر من أن يكون ملحقًا."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "The zip file is damaged, or isn't one."
+msgstr "ملف zip تالف، أو ليس ملف zip."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "This isn't the address of a repository on GitHub."
+msgstr "هذا ليس عنوان مستودع على GitHub."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "There is no public repository at this address."
+msgstr "لا يوجد مستودع عام في هذا العنوان."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "Couldn't fetch it: {reason}"
+msgstr "تعذر جلبه: {reason}"
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "The extension took too long or broke off."
+msgstr "استغرق الملحق وقتًا طويلًا جدًا أو توقف قبل أن ينتهي."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "Too much is selected for an extension. Select less at once."
+msgstr "حُدّد لملحق أكثر مما يستطيع التعامل معه. حدّد عناصر أقل في كل مرة."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "{extension}: {command}"
+msgstr "{extension}: {command}"
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "{command} is running"
+msgstr "{command} قيد التشغيل"
+
+#: crates/fg-shell/src/extensions/mod.rs
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "It didn't work: {action}"
+msgstr "لم ينجح ذلك: {action}"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Convert “{name}”"
+msgstr "تحويل «{name}»"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Convert {files}"
+msgstr "تحويل الملفات ({files})"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Converted"
+msgstr "تم التحويل"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "As it is"
+msgstr "كما هو"
+
+#. how large a picture or video gets at most, in pixels.
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Up to {pixels} px"
+msgstr "حتى {pixels} px"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Height"
+msgstr "الارتفاع"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Longer side"
+msgstr "الجانب الأطول"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "GFiles converts documents with pandoc"
+msgstr "يحوّل GFiles المستندات باستخدام pandoc"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "GFiles converts this with FFmpeg"
+msgstr "يحوّل GFiles هذا باستخدام FFmpeg"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Office or LibreOffice makes a PDF of these, and neither is installed."
+msgstr "يحوّل Office أو LibreOffice هذه الملفات إلى PDF، وكلاهما غير مثبت."
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Convert to"
+msgstr "تحويل إلى"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Small file"
+msgstr "ملف صغير"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Balanced"
+msgstr "متوازنة"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Best quality"
+msgstr "أفضل جودة"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Beside the originals"
+msgstr "بجانب الملفات الأصلية"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "In the folder “{name}”"
+msgstr "في المجلد «{name}»"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Keep date, place and camera"
+msgstr "الاحتفاظ بالتاريخ والمكان والكاميرا"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Made {files}"
+msgstr "أُنشئ {files}"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Couldn't convert “{name}”"
+msgstr "تعذر تحويل «{name}»"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Couldn't convert {files}"
+msgstr "تعذر تحويل الملفات ({files})"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Extract “{name}”"
+msgstr "استخراج «{name}»"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Extract {archives}"
+msgstr "استخراج الأرشيفات ({archives})"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "{n} archive"
+msgstr "أرشيف واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "{n} archives"
+msgstr "{n} أرشيف"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} archives"
+msgstr "لا أرشيفات"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} archives"
+msgstr "أرشيفان"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} archives"
+msgstr "{n} أرشيفات"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} archives"
+msgstr "{n} أرشيفًا"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Where to extract to"
+msgstr "مكان الاستخراج"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Extract files"
+msgstr "استخراج الملفات"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Each archive gets a folder of its own there."
+msgstr "يحصل كل أرشيف على مجلد خاص به هناك."
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Open the folder afterwards"
+msgstr "فتح المجلد بعد ذلك"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"{app} writes this file while it runs. Close {app} before you save a change."
+msgstr "يكتب {app} في هذا الملف أثناء تشغيله. أغلق {app} قبل حفظ أي تغيير."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Installed for you"
+msgstr "تم التثبيت لك"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "The lock screen shows this picture now"
+msgstr "تعرض شاشة القفل هذه الصورة الآن"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "The pictures take turns on the desktop now"
+msgstr "تتناوب الصور على سطح المكتب الآن"
+
+#. the name of a new shortcut, as File Explorer names it. {name} is what it leads to.
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{name} - Shortcut"
+msgstr "{name} - اختصار"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Only {made} of {all} could be made."
+msgstr "لم يُنشأ سوى {made} من {all}."
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{n} shortcut"
+msgstr "اختصار واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{n} shortcuts"
+msgstr "{n} اختصار"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} shortcuts"
+msgstr "لا اختصارات"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} shortcuts"
+msgstr "اختصاران"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} shortcuts"
+msgstr "{n} اختصارات"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} shortcuts"
+msgstr "{n} اختصارًا"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create shortcut"
+msgstr "إنشاء اختصار"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"Windows can't make a shortcut here: {reason} Put it on the desktop instead?"
+msgstr ""
+"يتعذر على Windows إنشاء اختصار هنا: {reason} هل تريد وضعه على سطح المكتب "
+"بدلًا من ذلك؟"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Put on the desktop"
+msgstr "وضع على سطح المكتب"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create folder with selection"
+msgstr "إنشاء مجلد من التحديد"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Flatten folder"
+msgstr "تسطيح المجلد"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "There are no files in the folders of “{name}”."
+msgstr "لا توجد ملفات في مجلدات «{name}»."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"Nothing in the folders of “{name}” can move: “{name}” has files with the "
+"same names, or the folders can't be read."
+msgstr ""
+"لا يمكن نقل أي شيء من مجلدات «{name}»: يحتوي «{name}» على ملفات بالأسماء "
+"نفسها، أو تتعذر قراءة المجلدات."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"{files} move out of the folders in “{name}” into “{name}” itself. Folders "
+"that are empty then are removed."
+msgstr ""
+"سيُنقل {files} من المجلدات الموجودة في «{name}» إلى «{name}» نفسه. تُزال "
+"المجلدات التي تصبح فارغة بعد ذلك."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"{files} stay where they are, because there is one with that name already."
+msgstr "تبقى في مكانها لوجود ملف بالاسم نفسه بالفعل: {files}."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{folders} can't be read and stay as they are."
+msgstr "مجلدات تتعذر قراءتها وتبقى كما هي: {folders}."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Flatten"
+msgstr "تسطيح"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "2026\\January"
+msgstr "2026\\يناير"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "New folders from a list"
+msgstr "مجلدات جديدة من قائمة"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "{n} folder was there already"
+msgstr "كان مجلد واحد موجودًا هناك بالفعل"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "{n} folders were there already"
+msgstr "كان {n} مجلد موجودًا هناك بالفعل"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} folders were there already"
+msgstr "كانت {n} من المجلدات موجودة هناك بالفعل"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} folders were there already"
+msgstr "كان مجلدان موجودين هناك بالفعل"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} folders were there already"
+msgstr "كانت {n} مجلدات موجودة هناك بالفعل"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} folders were there already"
+msgstr "كان {n} مجلدًا موجودًا هناك بالفعل"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Line {line}: only folders below the one shown can be made"
+msgstr "السطر {line}: لا يمكن إنشاء مجلدات إلا داخل المجلد المعروض"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Line {line}: {reason}"
+msgstr "السطر {line}: {reason}"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "One folder for each line. A \\ makes a folder in a folder."
+msgstr "مجلد واحد لكل سطر. تُنشئ العلامة \\ مجلدًا داخل مجلد."
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Makes {n} folder"
+msgstr "سيُنشأ مجلد واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Makes {n} folders"
+msgstr "سيُنشأ {n} مجلد"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "Makes {n} folders"
+msgstr "سيُنشأ {n} من المجلدات"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "Makes {n} folders"
+msgstr "سيُنشأ مجلدان"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "Makes {n} folders"
+msgstr "ستُنشأ {n} مجلدات"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "Makes {n} folders"
+msgstr "سيُنشأ {n} مجلدًا"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Names of the folders"
+msgstr "أسماء المجلدات"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+#: crates/fg-shell/src/file_actions/new_stream.rs
+#: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
+msgid "Create"
+msgstr "إنشاء"
+
+#: crates/fg-shell/src/file_actions/new_item.rs
+msgid "New item"
+msgstr "عنصر جديد"
+
+#: crates/fg-shell/src/file_actions/new_item.rs
+msgid "Nothing has that in its name"
+msgstr "لا شيء يحتوي اسمه على ذلك"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "New shortcut"
+msgstr "اختصار جديد"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "A path, a program or a web address"
+msgstr "مسار أو برنامج أو عنوان ويب"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "Where the shortcut leads"
+msgstr "وجهة الاختصار"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "There is nothing at this path, and it is no web address."
+msgstr "لا يوجد شيء في هذا المسار، وهو ليس عنوان ويب."
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "A shortcut can't be called that."
+msgstr "لا يمكن استخدام هذا الاسم لاختصار."
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "Leads to"
+msgstr "يشير إلى"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "Choose a file…"
+msgstr "اختيار ملف…"
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create alternate data stream"
+msgstr "إنشاء دفق بيانات بديل"
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid "Created the data stream “{name}”"
+msgstr "أُنشئ دفق البيانات «{name}»"
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid "A name can't have : \\ or / in it."
+msgstr "لا يمكن أن يحتوي الاسم على : أو \\ أو /."
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid ""
+"A stream is more content that travels with the file on NTFS drives. The "
+"properties of the file list them."
+msgstr ""
+"الدفق محتوى إضافي ينتقل مع الملف على محركات أقراص NTFS. تسرد خصائص الملف هذه "
+"الدفوق."
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid "Name of the stream"
+msgstr "اسم الدفق"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Needs its password"
+msgstr "يحتاج إلى كلمة مروره"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "“{name}”: {reason}"
+msgstr "«{name}»: {reason}"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Owner's password of “{name}”"
+msgstr "كلمة مرور مالك «{name}»"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Owner's password"
+msgstr "كلمة مرور المالك"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Password of “{name}”"
+msgstr "كلمة مرور «{name}»"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid ""
+"The PDF opens without it, but its author allows changes only with this "
+"password."
+msgstr ""
+"يُفتح ملف PDF دونها، لكن مؤلفه لا يسمح بإجراء تغييرات إلا بكلمة المرور هذه."
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Unlock"
+msgstr "إلغاء القفل"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combine {files}"
+msgstr "دمج الملفات ({files})"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "{n} PDF"
+msgstr "ملف PDF واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "{n} PDFs"
+msgstr "{n} ملف PDF"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} PDFs"
+msgstr "لا ملفات PDF"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} PDFs"
+msgstr "ملفا PDF"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} PDFs"
+msgstr "{n} ملفات PDF"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} PDFs"
+msgstr "{n} ملف PDF"
+
+#. the name of the new PDF that several were combined into.
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combined"
+msgstr "ملف مدمج"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combining {files}"
+msgstr "جارٍ دمج الملفات ({files})"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Leave out"
+msgstr "استبعاد"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "In this order"
+msgstr "بهذا الترتيب"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Alt+Up and Alt+Down move a file, Delete leaves it out"
+msgstr "ينقل Alt+Up وAlt+Down الملف، ويستبعده Delete"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combine"
+msgstr "دمج"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "A file can't have this name"
+msgstr "لا يمكن أن يحمل ملف هذا الاسم"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid ""
+"Bookmarks and forms are kept. Each file gets a bookmark with its name, and "
+"the files stay as they are."
+msgstr ""
+"تُحفظ الإشارات المرجعية والنماذج. يحصل كل ملف على إشارة مرجعية باسمه، وتبقى "
+"الملفات كما هي."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid ""
+"This PDF is signed digitally. The signature holds for this file alone, so "
+"the new one has none."
+msgstr ""
+"ملف PDF هذا موقّع رقميًا. يسري التوقيع على هذا الملف وحده، لذا لا يحمل الملف "
+"الجديد توقيعًا."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid ""
+"“{name}” is signed digitally. The signature holds for that file alone, so "
+"the new one has none."
+msgstr ""
+"«{name}» موقّع رقميًا. يسري التوقيع على ذلك الملف وحده، لذا لا يحمل الملف "
+"الجديد توقيعًا."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid ""
+"{files} are signed digitally. The signatures hold for those files alone, so "
+"the new one has none."
+msgstr ""
+"ملفات موقّعة رقميًا: {files}. تسري التوقيعات على تلك الملفات وحدها، لذا لا "
+"يحمل الملف الجديد توقيعًا."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "The new PDF has no password."
+msgstr "ليس لملف PDF الجديد كلمة مرور."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "PDF"
+msgstr "PDF"
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Made “{name}”"
+msgstr "أُنشئ «{name}»"
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "{made}: {after} instead of {before}"
+msgstr "{made}: {after} بدلًا من {before}"
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Nothing was made of “{name}”"
+msgstr "لم يُنشأ شيء من «{name}»"
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Nothing was made of {files}"
+msgstr "لم يُنشأ شيء من الملفات ({files})"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Pages of “{name}”"
+msgstr "صفحات «{name}»"
+
+#. the name of the new PDF with the pages of the PDF {name} in another order.
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{name} (arranged)"
+msgstr "{name} (مرتب)"
+
+#. the name of the new PDF with some pages of the PDF {name}.
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{name} (excerpt)"
+msgstr "{name} (مقتطف)"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Making a new PDF of “{name}”"
+msgstr "جارٍ إنشاء ملف PDF جديد من «{name}»"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Page {number}"
+msgstr "الصفحة {number}"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{page}, turned by {degrees}°"
+msgstr "{page}، بتدوير {degrees}°"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{pages}, {count} selected"
+msgstr "{pages}، المحدد: {count}"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Turn left"
+msgstr "تدوير لليسار"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Turn right"
+msgstr "تدوير لليمين"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Move forward in the order (Alt+Left)"
+msgstr "تقديم في الترتيب (Alt+Right)"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Move back in the order (Alt+Right)"
+msgstr "تأخير في الترتيب (Alt+Left)"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Delete pages"
+msgstr "حذف الصفحات"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/settings/nav.rs
+msgid "Pages"
+msgstr "الصفحات"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Alt with an arrow moves the selected pages, Delete takes them out"
+msgstr "ينقل Alt مع مفتاح سهم الصفحات المحددة، ويزيلها Delete"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Split"
+msgstr "تقسيم"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Into parts of equal length"
+msgstr "إلى أجزاء متساوية الطول"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Before each selected page"
+msgstr "قبل كل صفحة محددة"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Pages in each part"
+msgstr "عدد الصفحات في كل جزء"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "It becomes {files}."
+msgstr "سينتج عن ذلك {files}."
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Select the pages that begin a new part."
+msgstr "حدّد الصفحات التي يبدأ بها جزء جديد."
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "That would be one part."
+msgstr "سينتج عن ذلك جزء واحد."
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Split…"
+msgstr "تقسيم…"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Save selected pages"
+msgstr "حفظ الصفحات المحددة"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Save as a new file"
+msgstr "حفظ كملف جديد"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Set a password for “{name}”"
+msgstr "تعيين كلمة مرور لـ «{name}»"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Remove the password of “{name}”"
+msgstr "إزالة كلمة مرور «{name}»"
+
+#. the name of the new PDF that is the PDF {name} with a password.
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "{name} (locked)"
+msgstr "{name} (مقفل)"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Setting the password of “{name}”"
+msgstr "جارٍ تعيين كلمة مرور «{name}»"
+
+#. the name of the new PDF that is the PDF {name} without its password.
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "{name} (unlocked)"
+msgstr "{name} (غير مقفل)"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Removing the password of “{name}”"
+msgstr "جارٍ إزالة كلمة مرور «{name}»"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+#: crates/fg-shell/src/locked/password.rs
+msgid "New password"
+msgstr "كلمة المرور الجديدة"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+#: crates/fg-shell/src/locked/new.rs
+msgid "Password again"
+msgstr "كلمة المرور مجددًا"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "The two passwords differ"
+msgstr "كلمتا المرور مختلفتان"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid ""
+"The new PDF is encrypted with AES-256 and opens only with this password. "
+"Nobody can recover it, so keep it well. The file without a password stays as "
+"it is."
+msgstr ""
+"ملف PDF الجديد مشفّر بـ AES-256 ولا يُفتح إلا بكلمة المرور هذه. لا يستطيع "
+"أحد استعادتها، لذا احتفظ بها جيدًا. يبقى الملف الذي ليس له كلمة مرور كما هو."
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Set password"
+msgstr "تعيين كلمة المرور"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "This PDF has no password."
+msgstr "ليس لملف PDF هذا كلمة مرور."
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Remove password"
+msgstr "إزالة كلمة المرور"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "The new PDF opens without a password. The locked one stays as it is."
+msgstr "يُفتح ملف PDF الجديد دون كلمة مرور. ويبقى الملف المقفل كما هو."
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Make “{name}” smaller"
+msgstr "تصغير «{name}»"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Make {files} smaller"
+msgstr "تصغير الملفات ({files})"
+
+#. the name of the new PDF that is a smaller one of the PDF {name}.
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "{name} (smaller)"
+msgstr "{name} (أصغر)"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Making “{name}” smaller"
+msgstr "جارٍ تصغير «{name}»"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Making {files} smaller"
+msgstr "جارٍ تصغير الملفات ({files})"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Without loss"
+msgstr "دون فقدان"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Everything stays exactly as it is"
+msgstr "يبقى كل شيء كما هو تمامًا"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "For the screen"
+msgstr "للشاشة"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Pictures with up to 150 dots per inch"
+msgstr "صور بدقة تصل إلى 150 نقطة في البوصة"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "As small as possible"
+msgstr "أصغر ما يمكن"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Pictures with up to 96 dots per inch"
+msgstr "صور بدقة تصل إلى 96 نقطة في البوصة"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "How small"
+msgstr "درجة التصغير"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Make smaller"
+msgstr "تصغير"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid ""
+"The new file goes beside the old one, which stays as it is. If it wouldn't "
+"be smaller, there is none."
+msgstr ""
+"يوضع الملف الجديد بجانب القديم الذي يبقى كما هو. وإذا لم يكن الجديد أصغر، "
+"فلن يُنشأ."
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Combine…"
+msgstr "دمج…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Pages…"
+msgstr "الصفحات…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Make smaller…"
+msgstr "تصغير…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Set password…"
+msgstr "تعيين كلمة المرور…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Remove password…"
+msgstr "إزالة كلمة المرور…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract to “{name}”"
+msgstr "استخراج إلى «{name}»"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract each to a folder of its own"
+msgstr "استخراج كل أرشيف إلى مجلد خاص به"
+
+#: crates/fg-shell/src/from_files/reader.rs
+msgid "This file isn't an export of Files' settings."
+msgstr "هذا الملف ليس تصديرًا لإعدادات Files."
+
+#: crates/fg-shell/src/from_files/reader.rs
+msgid "Choose Files' export"
+msgstr "اختر ملف التصدير من Files"
+
+#: crates/fg-shell/src/from_files/reader.rs
+msgid "Files' settings"
+msgstr "إعدادات Files"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
+#: crates/fg-views/src/settings/mod.rs
+msgid "Layout"
+msgstr "التخطيط"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Sidebar and home page"
+msgstr "الشريط الجانبي والصفحة الرئيسية"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Starting and closing"
+msgstr "البدء والإغلاق"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} px"
+msgstr "{n} px"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{section} in the sidebar"
+msgstr "{section} في الشريط الجانبي"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{section} on the home page"
+msgstr "{section} في الصفحة الرئيسية"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show files starting with a dot"
+msgstr "إظهار الملفات التي تبدأ بنقطة"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show protected system files"
+msgstr "إظهار ملفات النظام المحمية"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show extensions for known file types"
+msgstr "إظهار امتدادات أنواع الملفات المعروفة"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show warning when changing file extensions"
+msgstr "إظهار تحذير عند تغيير امتدادات الملفات"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Open files with a single click"
+msgstr "فتح الملفات بنقرة واحدة"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Open folders with a single click"
+msgstr "فتح المجلدات بنقرة واحدة"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Select files and folders when hovering over them"
+msgstr "تحديد الملفات والمجلدات عند تمرير المؤشر فوقها"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Double-click a blank space to go up one folder"
+msgstr "النقر المزدوج على مساحة فارغة للصعود مجلدًا واحدًا"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show check boxes when selecting items"
+msgstr "إظهار خانات الاختيار عند تحديد العناصر"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Open folders in a new tab"
+msgstr "فتح المجلدات في علامة تبويب جديدة"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Always switch to a newly opened tab"
+msgstr "الانتقال دائمًا إلى علامة التبويب المفتوحة حديثًا"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Select the previous folder when going up"
+msgstr "تحديد المجلد السابق عند الصعود"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show the names of labels and tags after the item's name"
+msgstr "إظهار أسماء التصنيفات والوسوم بعد اسم العنصر"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Show pictures and videos as photos in the adaptive layout"
+msgstr "عرض الصور ومقاطع الفيديو كصور في التخطيط المتكيّف"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Backdrop material"
+msgstr "مادة الخلفية"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Colors of the window"
+msgstr "ألوان النافذة"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Background image"
+msgstr "صورة الخلفية"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+msgid "Toolbar"
+msgstr "شريط الأدوات"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Buttons in the toolbar"
+msgstr "الأزرار في شريط الأدوات"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/filter_bar.rs
+msgid "Filter bar"
+msgstr "شريط التصفية"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Tab actions button"
+msgstr "زر إجراءات علامات التبويب"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Folder aliases"
+msgstr "الأسماء المستعارة للمجلدات"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/nav_toolbar.rs crates/fg-views/src/shelf.rs
+msgid "Shelf"
+msgstr "الرف"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Button for the Shelf"
+msgstr "زر الرف"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Button for running operations"
+msgstr "زر العمليات الجارية"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Two panes in new tabs"
+msgstr "جزءان في علامات التبويب الجديدة"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Second pane"
+msgstr "الجزء الثاني"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the rows"
+msgstr "حجم الصفوف"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/command_bar.rs
+msgid "Info pane"
+msgstr "جزء المعلومات"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Order of files and folders"
+msgstr "ترتيب الملفات والمجلدات"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Group dates by"
+msgstr "تجميع التواريخ حسب"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Order of the groups"
+msgstr "ترتيب المجموعات"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Fit the columns to what is in them"
+msgstr "ملاءمة الأعمدة لمحتواها"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Width of the column {column}"
+msgstr "عرض العمود {column}"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Default layout"
+msgstr "التخطيط الافتراضي"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the list"
+msgstr "حجم القائمة"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the cards"
+msgstr "حجم البطاقات"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Width of the sidebar"
+msgstr "عرض الشريط الجانبي"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Item count format"
+msgstr "طريقة عرض عدد العناصر"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Code editor for folders"
+msgstr "محرر الشيفرة للمجلدات"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Show the button for the code editor"
+msgstr "إظهار زر محرر الشيفرة"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Date format"
+msgstr "تنسيق التاريخ"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Size format"
+msgstr "تنسيق الحجم"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{entry} in the context menu"
+msgstr "{entry} في القائمة المختصرة"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "What opens at the start"
+msgstr "ما يُفتح عند البدء"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Icon in the tray"
+msgstr "أيقونة في منطقة الإعلامات"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/taskbar.rs
+#: crates/fg-views/src/home/mod.rs crates/fg-views/src/place.rs
+#: crates/fg-views/src/settings/general.rs crates/fg-views/src/sidebar/mod.rs
+msgid "Home page"
+msgstr "الصفحة الرئيسية"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} command changed"
+msgstr "تغيّر أمر واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} commands changed"
+msgstr "تغيّر {n} أمر"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} commands changed"
+msgstr "لم تتغيّر أوامر"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} commands changed"
+msgstr "تغيّر أمران"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} commands changed"
+msgstr "تغيّرت {n} أوامر"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} commands changed"
+msgstr "تغيّر {n} أمرًا"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{column}, descending"
+msgstr "{column}، تنازلي"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{column}, ascending"
+msgstr "{column}، تصاعدي"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Always"
+msgstr "دائمًا"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "While something runs"
+msgstr "أثناء تشغيل عملية ما"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Under the first one"
+msgstr "أسفل الأول"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Beside the first one"
+msgstr "بجانب الأول"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/properties/library.rs
+msgid "Default"
+msgstr "افتراضي"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} button"
+msgstr "زر واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} buttons"
+msgstr "{n} زر"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} buttons"
+msgstr "لا أزرار"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} buttons"
+msgstr "زران"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} buttons"
+msgstr "{n} أزرار"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} buttons"
+msgstr "{n} زرًا"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
+msgid "Usual"
+msgstr "معتاد"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "No picture"
+msgstr "بلا صورة"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{app}'s own"
+msgstr "الخاص بـ {app}"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{step} of 5"
+msgstr "{step} من 5"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{step} of 4"
+msgstr "{step} من 4"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Unfolded"
+msgstr "موسّع"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Folded"
+msgstr "مطوي"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Total item count"
+msgstr "العدد الإجمالي للعناصر"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Separate file and folder counts"
+msgstr "عدد الملفات وعدد المجلدات كلٌّ على حدة"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "The first one found"
+msgstr "أول محرر يُعثر عليه"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "In every folder"
+msgstr "في كل مجلد"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "In Git repositories"
+msgstr "في مستودعات Git"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Shown"
+msgstr "ظاهر"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Show alternate data streams"
+msgstr "إظهار دفوق البيانات البديلة"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Open items with a single click"
+msgstr "فتح العناصر بنقرة واحدة"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Ask before deleting"
+msgstr "السؤال قبل الحذف"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Open folders from other apps in a tab"
+msgstr "فتح المجلدات من التطبيقات الأخرى في علامة تبويب"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Scroll direction over the tabs"
+msgstr "اتجاه التمرير فوق علامات التبويب"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Search in natural language"
+msgstr "البحث باللغة الطبيعية"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "What happens when a name is taken"
+msgstr "ما يحدث عندما يكون الاسم مستخدمًا"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Hashes in the properties"
+msgstr "قيم التجزئة في الخصائص"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Thumbnail cache"
+msgstr "ذاكرة التخزين المؤقت للصور المصغرة"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Smooth scrolling"
+msgstr "التمرير السلس"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the items in columns"
+msgstr "حجم العناصر في الأعمدة"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Notice that the app keeps running"
+msgstr "إشعار بأن التطبيق لا يزال يعمل"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "How archives are created"
+msgstr "طريقة إنشاء الأرشيفات"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Sections of the sidebar"
+msgstr "أقسام الشريط الجانبي"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Its tags and settings can be taken over."
+msgstr "يمكن استيراد وسومه وإعداداته."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Coming from Files?"
+msgstr "هل كنت تستخدم Files؟"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Take a look…"
+msgstr "إلقاء نظرة…"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Not now"
+msgstr "ليس الآن"
+
+#: crates/fg-shell/src/from_files.rs crates/fg-shell/src/kept.rs
+#: crates/fg-views/src/settings/find.rs
+msgid "Take over from Files"
+msgstr "استيراد من Files"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Taken over from Files"
+msgstr "تم الاستيراد من Files"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Moved since, found where they are now"
+msgstr "نُقلت منذ ذلك الحين، وعُثر عليها في مكانها الحالي"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "On a drive that isn't connected, so they wait"
+msgstr "على محرك أقراص غير متصل، لذا تنتظر"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "With another label, which they keep"
+msgstr "لها تصنيف آخر، وتحتفظ به"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Labels and tags couldn't be read"
+msgstr "تعذرت قراءة التصنيفات والوسوم"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Not found, so left out"
+msgstr "لم يُعثر عليها، لذا استُبعدت"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "No longer tagged in Files"
+msgstr "لم يعد لها وسم في Files"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "With a tag Files no longer has"
+msgstr "لها وسم لم يعد موجودًا في Files"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "{what}: {n}"
+msgstr "{what}: {n}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Files has no tags that can be read."
+msgstr "لا توجد في Files وسوم يمكن قراءتها."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "All of it is here already."
+msgstr "كل ذلك موجود هنا بالفعل."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "With another layout here, which they keep"
+msgstr "لها تخطيط آخر هنا، وتحتفظ به"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "More than {app} remembers"
+msgstr "أكثر مما يتذكره {app}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Which folders have a layout of their own couldn't be read."
+msgstr "تعذرت قراءة المجلدات التي لها تخطيط خاص."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Layouts of single folders"
+msgstr "تخطيطات المجلدات الفردية"
+
+#: crates/fg-shell/src/from_files.rs
+msgid ""
+"Which items have a tag couldn't be read. In Files, open Settings, Advanced, "
+"and export the settings. Then choose that file below."
+msgstr ""
+"تعذرت قراءة العناصر التي لها وسم. افتح في Files الإعدادات ثم الإعدادات "
+"المتقدمة، وصدّر الإعدادات. ثم اختر ذلك الملف أدناه."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Files' settings couldn't be read."
+msgstr "تعذرت قراءة إعدادات Files."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "the same already"
+msgstr "مطابقة بالفعل"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/from_files.rs
+msgid "{n} setting"
+msgstr "إعداد واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/from_files.rs
+msgid "{n} settings"
+msgstr "{n} إعداد"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} settings"
+msgstr "لا إعدادات"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} settings"
+msgstr "إعدادان"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} settings"
+msgstr "{n} إعدادات"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} settings"
+msgstr "{n} إعدادًا"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "What changes: {group}"
+msgstr "ما يتغير: {group}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "not set"
+msgstr "غير معيّن"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "{setting}: now {before}, then {after}"
+msgstr "{setting}: الآن {before}، ثم {after}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Without a counterpart"
+msgstr "بلا مقابل"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "{setting}: {value}"
+msgstr "{setting}: {value}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Already here: both show what is pinned to Windows' Quick access."
+msgstr ""
+"موجودة هنا بالفعل: يعرض كلاهما ما هو مثبّت في الوصول السريع في Windows."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Choose Files' export…"
+msgstr "اختيار ملف التصدير من Files…"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Take over"
+msgstr "استيراد"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Reading what Files has…"
+msgstr "جارٍ قراءة ما في Files…"
+
+#: crates/fg-shell/src/from_files.rs
+msgid ""
+"There is no Files on this PC. An export of its settings from another PC "
+"works too."
+msgstr ""
+"لا يوجد Files على هذا الكمبيوتر. يمكن أيضًا استخدام تصدير لإعداداته من "
+"كمبيوتر آخر."
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Clone repository"
+msgstr "استنساخ مستودع"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Clone “{name}”"
+msgstr "استنساخ «{name}»"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Cloned into “{name}”"
+msgstr "تم الاستنساخ إلى «{name}»"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid ""
+"This is no address of a repository. It begins with https:// or looks like "
+"git@example.org:owner/name."
+msgstr ""
+"هذا ليس عنوان مستودع. يبدأ العنوان بـ https:// أو يكون بالشكل "
+"git@example.org:owner/name."
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Address of the repository"
+msgstr "عنوان المستودع"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Name of the folder"
+msgstr "اسم المجلد"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Clone"
+msgstr "استنساخ"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Git status"
+msgstr "حالة Git"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Date committed"
+msgstr "تاريخ الإيداع"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Commit message"
+msgstr "رسالة الإيداع"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Author of the commit"
+msgstr "كاتب الإيداع"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Commit"
+msgstr "الإيداع"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Conflict"
+msgstr "تعارض"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Added"
+msgstr "مضاف"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Untracked"
+msgstr "غير متعقَّب"
+
+#: crates/fg-shell/src/git/editors.rs
+msgid "Couldn't open {app}"
+msgstr "تعذر فتح {app}"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Fetch"
+msgstr "جلب"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Pull"
+msgstr "سحب"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Push"
+msgstr "دفع"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/switching.rs
+msgid "Switch branch"
+msgstr "تبديل الفرع"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Create branch"
+msgstr "إنشاء فرع"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Delete branch"
+msgstr "حذف الفرع"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"The other branch changed the same lines as you. Both are in the files now: "
+"edit them and commit. Your changes are in Git's stash as well, until `git "
+"stash drop` removes them."
+msgstr ""
+"غيّر الفرع الآخر الأسطر نفسها التي غيّرتها. كلا التغييرين في الملفات الآن: "
+"عدّلها ثم أودعها. تغييراتك محفوظة أيضًا في Git stash، إلى أن يزيلها `git "
+"stash drop`."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Your changes don't fit on this branch. They aren't lost: they wait in Git's "
+"stash, and `git stash pop` brings them back."
+msgstr ""
+"لا تتوافق تغييراتك مع هذا الفرع. لم تُفقد: إنها تنتظر في Git stash، ويعيدها "
+"`git stash pop`."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git is still busy: {what}"
+msgstr "لا يزال Git مشغولًا: {what}"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Your changes couldn't be put back after that. They aren't lost: they wait in "
+"Git's stash, and `git stash pop` brings them back."
+msgstr ""
+"تعذرت إعادة تغييراتك بعد ذلك. لم تُفقد: إنها تنتظر في Git stash، ويعيدها "
+"`git stash pop`."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git took too long to answer."
+msgstr "استغرق Git وقتًا طويلًا جدًا للرد."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"The settings of this repository lead to another computer or can't be read, "
+"so GFiles doesn't have Git look at it."
+msgstr ""
+"تؤدي إعدادات هذا المستودع إلى كمبيوتر آخر أو تتعذر قراءتها، لذا لا يجعل "
+"GFiles برنامج Git يفحصه."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "{what}: switching the branch would lose that. Finish or abort it first."
+msgstr "{what}: تبديل الفرع سيُفقد ذلك. أكمله أو ألغه أولًا."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"The server doesn't let you in. Git signs in with what it is set up with, "
+"such as Git Credential Manager or an SSH key. {why}"
+msgstr ""
+"لا يسمح لك الخادم بالدخول. يسجّل Git الدخول بالوسيلة المعدّة له، مثل Git "
+"Credential Manager أو مفتاح SSH. {why}"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Your changes that aren't committed would be overwritten. Commit them, put "
+"them into Git's stash, or discard them first."
+msgstr ""
+"ستُستبدل تغييراتك التي لم تُودَع. أودعها أو ضعها في Git stash أو تجاهلها "
+"أولًا."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Both sides changed the same lines. Git left both in the files: edit them, "
+"then commit, or take the merge back with `git merge --abort`."
+msgstr ""
+"غيّر الطرفان الأسطر نفسها. ترك Git كليهما في الملفات: عدّلها ثم أودعها، أو "
+"تراجع عن الدمج باستخدام `git merge --abort`."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"This folder belongs to another user, so Git doesn't touch it. If you trust "
+"it, `git config --global --add safe.directory` with its path allows it."
+msgstr ""
+"يخص هذا المجلد مستخدمًا آخر، لذا لا يتعامل Git معه. إذا كنت تثق به، فإن `git "
+"config --global --add safe.directory` مع مساره يسمح بذلك."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git isn't installed."
+msgstr "Git غير مثبت."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git: {what}"
+msgstr "Git: {what}"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Initialize repository"
+msgstr "تهيئة مستودع"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"“{branch}” is deleted for good, with the commits that no other branch has."
+msgstr "سيُحذف «{branch}» نهائيًا، مع الإيداعات غير الموجودة في أي فرع آخر."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Merging"
+msgstr "جارٍ الدمج (merge)"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Rebasing"
+msgstr "جارٍ إعادة التأسيس (rebase)"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Picking a commit"
+msgstr "جارٍ انتقاء إيداع (cherry-pick)"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Reverting"
+msgstr "جارٍ عكس إيداع (revert)"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Bisecting"
+msgstr "جارٍ البحث الثنائي (bisect)"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "New branch"
+msgstr "فرع جديد"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "Enter a name"
+msgstr "أدخل اسمًا"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "There is a branch of this name already."
+msgstr "يوجد فرع بهذا الاسم بالفعل."
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "A branch can't be called that."
+msgstr "لا يمكن استخدام هذا الاسم لفرع."
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "Based on"
+msgstr "مبني على"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "Switch to the new branch"
+msgstr "التبديل إلى الفرع الجديد"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Git"
+msgstr "Git"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Manage branches"
+msgstr "إدارة الفروع"
+
+#. what Git does, then its own word for the step and how far that is.
+#: crates/fg-shell/src/git/status.rs
+msgid "{what}: {step}, {percent} %"
+msgstr "{what}: {step}، {percent} %"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "{what}…"
+msgstr "{what}…"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Local"
+msgstr "محلي"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Create branch…"
+msgstr "إنشاء فرع…"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Remote"
+msgstr "بعيد"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/git/status.rs
+msgid "{n} commit"
+msgstr "إيداع واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/git/status.rs
+msgid "{n} commits"
+msgstr "{n} إيداع"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} commits"
+msgstr "لا إيداعات"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} commits"
+msgstr "إيداعان"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} commits"
+msgstr "{n} إيداعات"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} commits"
+msgstr "{n} إيداعًا"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "To send: {out}. To get: {new}."
+msgstr "للإرسال: {out}. للجلب: {new}."
+
+#: crates/fg-shell/src/git/status.rs
+msgid "This branch isn't on a server."
+msgstr "هذا الفرع غير موجود على خادم."
+
+#: crates/fg-shell/src/git/status.rs
+msgid "{branch} ({what})"
+msgstr "{branch} ({what})"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Discard changes"
+msgstr "تجاهل التغييرات"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid ""
+"Your changes in {files} are lost for good. Neither Undo nor Git brings them "
+"back."
+msgstr ""
+"ستُفقد تغييراتك في الملفات ({files}) نهائيًا. لا يعيدها التراجع ولا Git."
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Bring my changes to “{branch}”"
+msgstr "نقل تغييراتي إلى «{branch}»"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Leave my changes on “{branch}”"
+msgstr "ترك تغييراتي على «{branch}»"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid ""
+"You have changes on this branch that aren't committed, in {files}. What do "
+"you want to do with them?"
+msgstr ""
+"لديك على هذا الفرع تغييرات لم تُودَع، في الملفات ({files}). ماذا تريد أن "
+"تفعل بها؟"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Discard my changes…"
+msgstr "تجاهل تغييراتي…"
+
+#: crates/fg-shell/src/info_pane.rs
+msgid "Resize the info pane"
+msgstr "تغيير حجم جزء المعلومات"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Take over…"
+msgstr "استيراد…"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Its tags with what has them, and its settings"
+msgstr "وسومه مع العناصر التي تحملها، وإعداداته"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Undo the settings taken over from Files"
+msgstr "التراجع عن الإعدادات المستوردة من Files"
+
+#: crates/fg-shell/src/kept.rs
+msgid ""
+"The layouts of folders too. Tags stay, and so does what you changed since "
+"then"
+msgstr "وتخطيطات المجلدات أيضًا. تبقى الوسوم، وكذلك ما غيّرته منذ ذلك الحين"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Manage…"
+msgstr "إدارة…"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Each has its own settings, tabs, pinned folders, tags and connections"
+msgstr ""
+"لكل ملف تعريف إعداداته وعلامات تبويبه ومجلداته المثبّتة ووسومه واتصالاته"
+
+#: crates/fg-shell/src/kept.rs crates/fg-shell/src/profiles/dialog.rs
+#: crates/fg-views/src/tab_bar.rs
+msgid "Profiles"
+msgstr "ملفات التعريف"
+
+#: crates/fg-shell/src/kept.rs
+msgid "More commands in the menus and more kinds of files in the preview"
+msgstr "مزيد من الأوامر في القوائم ومزيد من أنواع الملفات في المعاينة"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Restore every option to its default"
+msgstr "استعادة القيمة الافتراضية لكل الخيارات"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Pin or unpin the tab"
+msgstr "تثبيت علامة التبويب أو إلغاء تثبيتها"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Rename the tab…"
+msgstr "إعادة تسمية علامة التبويب…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Go to a folder alias"
+msgstr "الانتقال إلى اسم مستعار لمجلد"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Shelf: copy everything here"
+msgstr "الرف: نسخ كل شيء إلى هنا"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Shelf: move everything here"
+msgstr "الرف: نقل كل شيء إلى هنا"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Connect to a server or cloud…"
+msgstr "الاتصال بخادم أو خدمة سحابية…"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Map network drive…"
+msgstr "تعيين محرك أقراص الشبكة…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "New folder with a password…"
+msgstr "مجلد جديد بكلمة مرور…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Protect with a password…"
+msgstr "حماية بكلمة مرور…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Rules…"
+msgstr "القواعد…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Lock all folders with a password"
+msgstr "قفل كل المجلدات المحمية بكلمة مرور"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
+msgid "New profile…"
+msgstr "ملف تعريف جديد…"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
+msgid "Manage profiles…"
+msgstr "إدارة ملفات التعريف…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Extensions…"
+msgstr "الملحقات…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide files that start with a dot"
+msgstr "إظهار الملفات التي تبدأ بنقطة أو إخفاؤها"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide file extensions"
+msgstr "إظهار امتدادات الملفات أو إخفاؤها"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Light theme"
+msgstr "السمة الفاتحة"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Dark theme"
+msgstr "السمة الداكنة"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Windows' theme"
+msgstr "سمة Windows"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/commands.rs
+msgid "Customize toolbar…"
+msgstr "تخصيص شريط الأدوات…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the left"
+msgstr "إغلاق علامات التبويب الموجودة إلى اليسار"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the right"
+msgstr "إغلاق علامات التبويب الموجودة إلى اليمين"
+
+#: crates/fg-shell/src/keys.rs
+msgid "The layout that suits what is in the folder"
+msgstr "التخطيط الذي يناسب محتوى المجلد"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Larger items"
+msgstr "عناصر أكبر"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Items in the usual size"
+msgstr "العناصر بالحجم المعتاد"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
+msgid "Show or hide the sidebar"
+msgstr "إظهار الشريط الجانبي أو إخفاؤه"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide the toolbar"
+msgstr "إظهار شريط الأدوات أو إخفاؤه"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Split the tab side by side"
+msgstr "تقسيم علامة التبويب جنبًا إلى جنب"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Split the tab one over the other"
+msgstr "تقسيم علامة التبويب واحدًا فوق الآخر"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close the pane"
+msgstr "إغلاق الجزء"
+
+#: crates/fg-shell/src/keys.rs
+msgid "New item…"
+msgstr "عنصر جديد…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open in Terminal as administrator"
+msgstr "فتح في الطرفية كمسؤول"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open the log"
+msgstr "فتح السجل"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open the log's folder"
+msgstr "فتح مجلد السجل"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Edit the settings file"
+msgstr "تحرير ملف الإعدادات"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Paste into the folder selected"
+msgstr "لصق في المجلد المحدد"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Copy the path with quotes"
+msgstr "نسخ المسار مع علامات الاقتباس"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/general.rs
+msgid "Duplicate"
+msgstr "تكرار"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Extract files…"
+msgstr "استخراج الملفات…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Extract here (smart)"
+msgstr "استخراج هنا (ذكي)"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/window.rs
+msgid "Windows' properties"
+msgstr "خصائص Windows"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Duplicate the tab"
+msgstr "تكرار علامة التبويب"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Search tabs…"
+msgstr "البحث في علامات التبويب…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close all tabs, and the window"
+msgstr "إغلاق كل علامات التبويب والنافذة"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open the folder in Terminal"
+msgstr "فتح المجلد في الطرفية"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/shelf.rs
+msgid "Add to the Shelf"
+msgstr "إضافة إلى الرف"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Full screen"
+msgstr "ملء الشاشة"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Small window in front, or back to the big one"
+msgstr "نافذة صغيرة في المقدمة، أو الرجوع إلى الكبيرة"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Switch between light and dark"
+msgstr "التبديل بين الفاتح والداكن"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Help"
+msgstr "تعليمات"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide the filter bar"
+msgstr "إظهار شريط التصفية أو إخفاؤه"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "Folders with a password are opened in the first window of GFiles."
+msgstr "تُفتح المجلدات المحمية بكلمة مرور في نافذة GFiles الأولى."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "“{name}” has a password already."
+msgstr "لـ «{name}» كلمة مرور بالفعل."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"Programs still have {files} of “{name}” open. What isn't saved there is lost "
+"when you lock it now."
+msgstr ""
+"لا تزال هناك برامج تفتح ملفات من «{name}» ({files}). ما لم يُحفظ فيها سيُفقد "
+"إذا قفلته الآن."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "Lock the folder?"
+msgstr "هل تريد قفل المجلد؟"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "Lock anyway"
+msgstr "القفل على أي حال"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "“{name}” is still being copied."
+msgstr "لا يزال «{name}» قيد النسخ."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"WinFsp can't show the folder ({code}). Restarting Windows helps after WinFsp "
+"was installed."
+msgstr ""
+"يتعذر على WinFsp عرض المجلد ({code}). تساعد إعادة تشغيل Windows بعد تثبيت "
+"WinFsp."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "That is neither the password nor the recovery key."
+msgstr "هذه ليست كلمة المرور ولا مفتاح الاسترداد."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "That is the recovery key of another folder."
+msgstr "هذا مفتاح الاسترداد لمجلد آخر."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "The file with the folder's key is damaged, and its copy too."
+msgstr "الملف الذي يحتوي على مفتاح المجلد تالف، ونسخته أيضًا."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "A newer GFiles made this folder. Update this one to open it."
+msgstr "أنشأ إصدار أحدث من GFiles هذا المجلد. حدّث هذا الإصدار لفتحه."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "“{name}” isn't the same after writing it."
+msgstr "لم يعد «{name}» مطابقًا بعد كتابته."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "This name is too long for a protected folder: {name}"
+msgstr "هذا الاسم أطول من أن يُستخدم في مجلد محمي: {name}"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "GFiles is working with this folder already, perhaps in another window."
+msgstr "يعمل GFiles على هذا المجلد بالفعل، ربما في نافذة أخرى."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"There isn't enough free memory to try the password. Close other programs and "
+"try again."
+msgstr ""
+"لا توجد ذاكرة حرة كافية لتجربة كلمة المرور. أغلق برامج أخرى ثم أعد المحاولة."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"WinFsp lets Windows show the open folder. It is a driver, so Windows asks "
+"for an administrator."
+msgstr ""
+"يتيح WinFsp لـ Windows عرض المجلد المفتوح. إنه برنامج تشغيل، لذا يطلب "
+"Windows موافقة المسؤول."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "New folder with a password"
+msgstr "مجلد جديد بكلمة مرور"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Protect “{name}” with a password"
+msgstr "حماية «{name}» بكلمة مرور"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Protected"
+msgstr "محمي"
+
+#: crates/fg-shell/src/locked/new.rs crates/fg-shell/src/locked/password.rs
+msgid "The password needs at least {count} characters."
+msgstr "يجب ألا يقل عدد أحرف كلمة المرور عن {count}."
+
+#: crates/fg-shell/src/locked/new.rs crates/fg-shell/src/locked/password.rs
+msgid "The two passwords are not the same."
+msgstr "كلمتا المرور غير متطابقتين."
+
+#. the name of a folder's copy that has a password. {name} is the folder's.
+#: crates/fg-shell/src/locked/new.rs
+msgid "{name} (protected)"
+msgstr "{name} (محمي)"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"Files and their names are encrypted on the disk. The folder opens in GFiles "
+"with its password."
+msgstr "الملفات وأسماؤها مشفّرة على القرص. يُفتح المجلد في GFiles بكلمة مروره."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"GFiles copies everything into a new folder beside this one, encrypted, and "
+"compares each file. Then it asks whether to delete the original. Tags, links "
+"and extra data streams don't come along."
+msgstr ""
+"ينسخ GFiles كل شيء إلى مجلد جديد بجانب هذا المجلد، مشفّرًا، ويقارن كل ملف. "
+"ثم يسألك عما إذا كنت تريد حذف الأصل. لا تُنقل الوسوم والارتباطات ودفوق "
+"البيانات الإضافية."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Copy the recovery key"
+msgstr "نسخ مفتاح الاسترداد"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Couldn't copy the recovery key"
+msgstr "تعذر نسخ مفتاح الاسترداد"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"This is the recovery key of the folder. It opens the folder when you have "
+"forgotten the password. GFiles shows it only now and keeps it nowhere."
+msgstr ""
+"هذا هو مفتاح الاسترداد للمجلد. إنه يفتح المجلد إذا نسيت كلمة المرور. يعرضه "
+"GFiles الآن فقط ولا يحفظه في أي مكان."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"Without the password and without this key, nobody can open the folder again."
+msgstr "دون كلمة المرور ودون هذا المفتاح، لن يستطيع أحد فتح المجلد مجددًا."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "I have put the recovery key in a safe place"
+msgstr "وضعت مفتاح الاسترداد في مكان آمن"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Open the folder"
+msgstr "فتح المجلد"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Copy and encrypt"
+msgstr "نسخ وتشفير"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "Change the password of “{name}”"
+msgstr "تغيير كلمة مرور «{name}»"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "The new password works from now on. The recovery key stays the same."
+msgstr ""
+"تعمل كلمة المرور الجديدة من الآن فصاعدًا. ويبقى مفتاح الاسترداد كما هو."
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "Password until now, or recovery key"
+msgstr "كلمة المرور الحالية أو مفتاح الاسترداد"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "New password again"
+msgstr "كلمة المرور الجديدة مجددًا"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "Change the password"
+msgstr "تغيير كلمة المرور"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid ""
+"A copy of the folder made before, in a backup for example, still opens with "
+"the old password."
+msgstr ""
+"أي نسخة من المجلد أُنشئت من قبل، في نسخة احتياطية مثلًا، تظل تُفتح بكلمة "
+"المرور القديمة."
+
+#: crates/fg-shell/src/locked/password.rs
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Change"
+msgstr "تغيير"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Protecting “{name}”"
+msgstr "جارٍ حماية «{name}»"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Couldn't protect “{name}”"
+msgstr "تعذرت حماية «{name}»"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{files} are encrypted in “{new}”, and each was read again and compared."
+msgstr "تم تشفير الملفات ({files}) في «{new}»، وأُعيدت قراءة كل منها ومقارنته."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{links} didn't come along, as a protected folder can't have any."
+msgstr ""
+"لم تُنقل الارتباطات ({links})، لأن المجلد المحمي لا يمكن أن يحتوي عليها."
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{n} link"
+msgstr "ارتباط واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{n} links"
+msgstr "{n} ارتباط"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} links"
+msgstr "لا ارتباطات"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} links"
+msgstr "ارتباطان"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} links"
+msgstr "{n} ارتباطات"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} links"
+msgstr "{n} ارتباطًا"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"{files} had more data streams beside the content, which didn't come along: "
+"{first}"
+msgstr ""
+"ملفات لها دفوق بيانات إضافية إلى جانب المحتوى ({files})، ولم تُنقل تلك "
+"الدفوق: {first}"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"The original “{name}” is still there without protection. Delete it for good? "
+"It doesn't go to the Recycle Bin."
+msgstr ""
+"لا يزال الأصل «{name}» موجودًا دون حماية. هل تريد حذفه نهائيًا؟ لن يُنقل إلى "
+"سلة المحذوفات."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the original?"
+msgstr "هل تريد حذف الأصل؟"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the original"
+msgstr "حذف الأصل"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Deleting “{name}”"
+msgstr "جارٍ حذف «{name}»"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Couldn't delete “{name}”"
+msgstr "تعذر حذف «{name}»"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "This isn't in the copy as it is now, so nothing was deleted: {file}"
+msgstr "هذا غير موجود في النسخة بحالته الحالية، لذا لم يُحذف شيء: {file}"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"GFiles copies everything in “{name}” into an ordinary folder beside it, "
+"which anyone at this PC can read."
+msgstr ""
+"ينسخ GFiles كل ما في «{name}» إلى مجلد عادي بجانبه، يستطيع أي شخص على هذا "
+"الكمبيوتر قراءته."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Remove the protection?"
+msgstr "هل تريد إزالة الحماية؟"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Remove the protection"
+msgstr "إزالة الحماية"
+
+#. the name of a protected folder's ordinary copy. {name} is the folder's.
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{name} (not protected)"
+msgstr "{name} (غير محمي)"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Removing the protection of “{name}”"
+msgstr "جارٍ إزالة حماية «{name}»"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Couldn't remove the protection of “{name}”"
+msgstr "تعذرت إزالة حماية «{name}»"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"{files} are in “{new}” now, without protection. GFiles can't read {others} "
+"in the protected folder, such as a second copy that a cloud made, so that "
+"folder stays: {first}"
+msgstr ""
+"الملفات ({files}) موجودة في «{new}» الآن، دون حماية. في المجلد المحمي ما لا "
+"يستطيع GFiles قراءته ({others})، مثل نسخة ثانية أنشأتها خدمة سحابية، لذا "
+"يبقى ذلك المجلد: {first}"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "The protected folder stays"
+msgstr "يبقى المجلد المحمي"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"{files} of “{name}” are in “{new}” now, without protection. Delete the "
+"protected folder for good? It doesn't go to the Recycle Bin."
+msgstr ""
+"ملفات «{name}» ({files}) موجودة في «{new}» الآن، دون حماية. هل تريد حذف "
+"المجلد المحمي نهائيًا؟ لن يُنقل إلى سلة المحذوفات."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the protected folder?"
+msgstr "هل تريد حذف المجلد المحمي؟"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the protected one"
+msgstr "حذف المجلد المحمي"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "A program has a file of it open, so nothing was deleted."
+msgstr "يفتح أحد البرامج ملفًا منه، لذا لم يُحذف شيء."
+
+#: crates/fg-shell/src/locked/unlock.rs crates/fg-shell/src/profiles/dialog.rs
+msgid "Open “{name}”"
+msgstr "فتح «{name}»"
+
+#: crates/fg-shell/src/locked/unlock.rs
+msgid "Password or recovery key"
+msgstr "كلمة المرور أو مفتاح الاسترداد"
+
+#: crates/fg-shell/src/locked/unlock.rs
+msgid "Open a folder with a password"
+msgstr "فتح مجلد محمي بكلمة مرور"
+
+#: crates/fg-shell/src/locked/unlock.rs
+msgid "It stays open until you lock it in the sidebar or close GFiles."
+msgstr "يبقى مفتوحًا حتى تقفله في الشريط الجانبي أو تغلق GFiles."
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Map network drive"
+msgstr "تعيين محرك أقراص الشبكة"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Disconnected {name}"
+msgstr "تم قطع الاتصال بـ {name}"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Couldn't disconnect {name}"
+msgstr "تعذر قطع الاتصال بـ {name}"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "{share} is now drive {letter}:"
+msgstr "{share} هو الآن محرك الأقراص {letter}:"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Every drive letter is in use."
+msgstr "كل أحرف محركات الأقراص مستخدمة."
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Folder on the network"
+msgstr "مجلد على الشبكة"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Connect again when I sign in"
+msgstr "إعادة الاتصال عند تسجيل الدخول"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Use another account"
+msgstr "استخدام حساب آخر"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid ""
+"Windows asks for the name and the password itself. GFiles doesn't see them."
+msgstr "يطلب Windows الاسم وكلمة المرور بنفسه. لا يراهما GFiles."
+
+#: crates/fg-shell/src/notices.rs
+msgid "Settings, under Tools, installs 7-Zip."
+msgstr "يمكن تثبيت 7-Zip من الإعدادات، ضمن «الأدوات»."
+
+#: crates/fg-shell/src/notices.rs
+msgid ""
+"Restore it to the folder it was deleted from, or cut it or drag it to "
+"another folder in GFiles."
+msgstr ""
+"استعده إلى المجلد الذي حُذف منه، أو قصّه أو اسحبه إلى مجلد آخر في GFiles."
+
+#: crates/fg-shell/src/notices.rs
+msgid "OneDrive isn't running, so it can't be downloaded."
+msgstr "OneDrive لا يعمل، لذا يتعذر تنزيله."
+
+#: crates/fg-shell/src/notices.rs crates/fg-views/src/clouds.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Start OneDrive"
+msgstr "تشغيل OneDrive"
+
+#: crates/fg-shell/src/notices.rs
+msgid ""
+"{app} closed unexpectedly twice while opening them. They are kept in {file}."
+msgstr "أُغلق {app} بشكل غير متوقع مرتين أثناء فتحها. إنها محفوظة في {file}."
+
+#: crates/fg-shell/src/notices.rs
+msgid "Your last tabs weren't opened"
+msgstr "لم تُفتح علامات تبويبك الأخيرة"
+
+#: crates/fg-shell/src/on_path.rs
+msgid "Couldn't change the PATH of this account"
+msgstr "تعذر تغيير PATH لهذا الحساب"
+
+#: crates/fg-shell/src/own_index.rs
+msgid "Couldn't read the drives"
+msgstr "تعذرت قراءة محركات الأقراص"
+
+#: crates/fg-shell/src/own_index.rs
+msgid "Couldn't delete the kept index"
+msgstr "تعذر حذف الفهرس المحفوظ"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "A profile needs a name."
+msgstr "يحتاج ملف التعريف إلى اسم."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "There is a profile with this name already."
+msgstr "يوجد ملف تعريف بهذا الاسم بالفعل."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "For example Work"
+msgstr "مثلًا: العمل"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"The settings, tabs, pinned folders and connections of “{name}” are deleted "
+"for good. Your files and their tags stay."
+msgstr ""
+"ستُحذف إعدادات «{name}» وعلامات تبويبه ومجلداته المثبّتة واتصالاته نهائيًا. "
+"تبقى ملفاتك ووسومها."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"{files} changed in its connections and not yet on their servers would be "
+"lost. Open the profile and connect first to send them."
+msgstr ""
+"ستُفقد ملفات تغيّرت في اتصالاته ولم تصل إلى خوادمها بعد: {files}. افتح ملف "
+"التعريف واتصل أولًا لإرسالها."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"Whether files changed in its connections are on their servers can't be said: "
+"{reason}"
+msgstr ""
+"تتعذر معرفة ما إذا كانت الملفات التي تغيّرت في اتصالاته قد وصلت إلى خوادمها: "
+"{reason}"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Delete the profile?"
+msgstr "هل تريد حذف ملف التعريف؟"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Delete the profile"
+msgstr "حذف ملف التعريف"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Name of the profile"
+msgstr "اسم ملف التعريف"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Rename “{name}”"
+msgstr "إعادة تسمية «{name}»"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Delete “{name}”"
+msgstr "حذف «{name}»"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Begin with the settings of this profile"
+msgstr "البدء بإعدادات ملف التعريف هذا"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"Each profile has its own settings, tabs, pinned folders, tags and "
+"connections, and a window of its own. Win+E and folders from other programs "
+"open in the one you used last."
+msgstr ""
+"لكل ملف تعريف إعداداته وعلامات تبويبه ومجلداته المثبّتة ووسومه واتصالاته، "
+"ونافذة خاصة به. يُفتح Win+E والمجلدات من البرامج الأخرى في آخر ملف تعريف "
+"استخدمته."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "New profile"
+msgstr "ملف تعريف جديد"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Name of the new profile"
+msgstr "اسم ملف التعريف الجديد"
+
+#: crates/fg-shell/src/profiles/mod.rs
+msgid "Standard"
+msgstr "قياسي"
+
+#: crates/fg-shell/src/profiles/mod.rs
+msgid "Couldn't open the profile"
+msgstr "تعذر فتح ملف التعريف"
+
+#: crates/fg-shell/src/profiles/mod.rs
+msgid "The profile is open. Close its window first."
+msgstr "ملف التعريف مفتوح. أغلق نافذته أولًا."
+
+#: crates/fg-shell/src/properties.rs
+msgid "Add a folder to the library"
+msgstr "إضافة مجلد إلى المكتبة"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "App"
+msgstr "تطبيق"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Control Panel"
+msgstr "لوحة التحكم"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Windows Settings"
+msgstr "إعدادات Windows"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Setting"
+msgstr "إعداد"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Bookmark"
+msgstr "إشارة مرجعية"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Enter copies the result"
+msgstr "ينسخ Enter النتيجة"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Result"
+msgstr "النتيجة"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Couldn't start “{name}”"
+msgstr "تعذر بدء «{name}»"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Display"
+msgstr "العرض"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "screen resolution scale brightness monitor"
+msgstr "شاشة دقة تغيير الحجم مقياس سطوع عرض"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Night light"
+msgstr "إضاءة ليلية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "blue light warm colors evening"
+msgstr "ضوء أزرق ألوان دافئة مساء ليل"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Sound"
+msgstr "الصوت"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "volume speaker microphone audio output input"
+msgstr "مستوى الصوت مكبر صوت سماعة ميكروفون إخراج إدخال"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Volume mixer"
+msgstr "خالط مستوى الصوت"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sound per app"
+msgstr "صوت لكل تطبيق"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Notifications"
+msgstr "الإعلامات"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "banners do not disturb"
+msgstr "إشعارات شعارات عدم الإزعاج"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Power"
+msgstr "الطاقة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sleep battery energy screen off"
+msgstr "سكون بطارية طاقة إيقاف الشاشة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Battery"
+msgstr "البطارية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "energy saver charge"
+msgstr "موفر الطاقة توفير شحن"
+
+#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/properties/details.rs
+msgid "Storage"
+msgstr "التخزين"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "disk space clean up storage sense temporary"
+msgstr "مساحة القرص تنظيف مستشعر التخزين ملفات مؤقتة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Multitasking"
+msgstr "تعدد المهام"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "snap windows virtual desktops alt tab"
+msgstr "محاذاة النوافذ أسطح المكتب الظاهرية alt tab"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Projecting to this PC"
+msgstr "العرض على هذا الكمبيوتر"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wireless display miracast"
+msgstr "عرض لاسلكي miracast شاشة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Remote Desktop"
+msgstr "سطح المكتب البعيد"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "rdp remote access"
+msgstr "rdp وصول عن بعد"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Clipboard"
+msgstr "الحافظة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "history copy paste sync"
+msgstr "محفوظات سجل نسخ لصق مزامنة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "About this PC"
+msgstr "حول هذا الكمبيوتر"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "windows version processor memory computer name rename"
+msgstr "إصدار windows معالج ذاكرة اسم الكمبيوتر إعادة تسمية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Bluetooth and devices"
+msgstr "Bluetooth والأجهزة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "headphones pair add device"
+msgstr "بلوتوث سماعات إقران إضافة جهاز"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Printers and scanners"
+msgstr "الطابعات والماسحات الضوئية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "print scan add printer"
+msgstr "طباعة مسح ضوئي إضافة طابعة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Mouse"
+msgstr "الماوس"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "pointer speed scroll wheel"
+msgstr "سرعة المؤشر عجلة التمرير فأرة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "gestures taps scroll"
+msgstr "إيماءات نقرات تمرير"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Pen and Windows Ink"
+msgstr "القلم وWindows Ink"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "stylus handwriting"
+msgstr "قلم رقمي كتابة بخط اليد"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "AutoPlay"
+msgstr "التشغيل التلقائي"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "usb stick memory card"
+msgstr "usb ذاكرة فلاش بطاقة ذاكرة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "USB"
+msgstr "USB"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "connection notifications"
+msgstr "إعلامات الاتصال"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Network and internet"
+msgstr "الشبكة والإنترنت"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "connection status data usage"
+msgstr "حالة الاتصال استخدام البيانات"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wlan wireless networks password"
+msgstr "wlan واي فاي شبكات لاسلكية كلمة المرور"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Ethernet"
+msgstr "Ethernet"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "lan cable ip address"
+msgstr "lan إيثرنت كابل عنوان ip"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "VPN"
+msgstr "VPN"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "tunnel company network"
+msgstr "نفق شبكة الشركة شبكة خاصة ظاهرية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Mobile hotspot"
+msgstr "نقطة اتصال الهاتف المحمول"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "share internet connection tethering"
+msgstr "مشاركة اتصال الإنترنت نقطة اتصال"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Airplane mode"
+msgstr "وضع الطائرة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wireless off flight"
+msgstr "إيقاف اللاسلكي طيران"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Proxy"
+msgstr "الوكيل"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "server script"
+msgstr "خادم proxy بروكسي برنامج نصي"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Background"
+msgstr "الخلفية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wallpaper desktop picture slideshow"
+msgstr "خلفية صورة سطح المكتب عرض شرائح"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "accent color dark light mode transparency"
+msgstr "لون التمييز وضع داكن فاتح شفافية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows themes"
+msgstr "سمات Windows"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sounds mouse cursor desktop icons"
+msgstr "أصوات مؤشر الماوس أيقونات سطح المكتب نسق"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Lock screen"
+msgstr "شاشة القفل"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "picture screen saver"
+msgstr "صورة شاشة التوقف شاشة التأمين"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Start menu"
+msgstr "قائمة ابدأ"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "start pinned recent"
+msgstr "ابدأ مثبت الأخيرة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Taskbar"
+msgstr "شريط المهام"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "icons alignment system tray hide"
+msgstr "أيقونات محاذاة علبة النظام إخفاء"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "typeface install font"
+msgstr "نوع الخط تثبيت خط"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Installed apps"
+msgstr "التطبيقات المثبتة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "uninstall remove program"
+msgstr "إلغاء تثبيت إزالة برنامج"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Default apps"
+msgstr "التطبيقات الافتراضية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "standard browser file types open with"
+msgstr "متصفح افتراضي أنواع الملفات فتح باستخدام"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Optional features"
+msgstr "الميزات الاختيارية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "windows features add component"
+msgstr "ميزات windows إضافة مكون"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Startup apps"
+msgstr "تطبيقات بدء التشغيل"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "autostart sign in launch"
+msgstr "تشغيل تلقائي تسجيل الدخول بدء"
+
+#. the second text has words that the page before it is searched by.
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Your info"
+msgstr "معلوماتك"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "account picture microsoft account"
+msgstr "حساب صورة حساب microsoft"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Sign-in options"
+msgstr "خيارات تسجيل الدخول"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "password pin windows hello fingerprint face"
+msgstr "كلمة المرور pin windows hello بصمة وجه"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Other users"
+msgstr "مستخدمون آخرون"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "family add account"
+msgstr "عائلة إضافة حساب"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Email and accounts"
+msgstr "البريد الإلكتروني والحسابات"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "mail calendar"
+msgstr "بريد تقويم"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Access work or school"
+msgstr "الوصول إلى العمل أو المؤسسة التعليمية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "company domain"
+msgstr "شركة مجال"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Backup"
+msgstr "النسخ الاحتياطي لـ Windows"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sync settings onedrive"
+msgstr "مزامنة الإعدادات onedrive"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Date and time"
+msgstr "التاريخ والوقت"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "clock time zone"
+msgstr "ساعة المنطقة الزمنية توقيت"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Language and region"
+msgstr "اللغة والمنطقة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "add language keyboard layout format"
+msgstr "إضافة لغة تخطيط لوحة المفاتيح تنسيق"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Typing"
+msgstr "الكتابة"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "autocorrect suggestions keyboard"
+msgstr "تصحيح تلقائي اقتراحات لوحة المفاتيح"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Game mode"
+msgstr "وضع الألعاب"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "games performance"
+msgstr "ألعاب أداء"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Game Bar"
+msgstr "Game Bar"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "xbox controller record"
+msgstr "xbox شريط الألعاب وحدة تحكم تسجيل"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "larger letters accessibility"
+msgstr "أحرف أكبر إمكانية الوصول تكبير"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Magnifier"
+msgstr "المكبر"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "zoom accessibility"
+msgstr "تكبير عدسة إمكانية الوصول"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Narrator"
+msgstr "الراوي"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "screen reader accessibility"
+msgstr "قارئ الشاشة إمكانية الوصول"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Contrast themes"
+msgstr "سمات التباين"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "high contrast accessibility"
+msgstr "تباين عالٍ إمكانية الوصول"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Accessibility keyboard"
+msgstr "لوحة المفاتيح لإمكانية الوصول"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sticky keys on-screen keyboard filter keys"
+msgstr "مفاتيح ثابتة لوحة المفاتيح على الشاشة مفاتيح التصفية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Privacy and security"
+msgstr "الخصوصية والأمان"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "permissions"
+msgstr "أذونات"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Location access"
+msgstr "الوصول إلى الموقع"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "position gps permission"
+msgstr "موضع gps إذن"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "webcam permission"
+msgstr "كاميرا ويب إذن"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Microphone"
+msgstr "الميكروفون"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "recording permission"
+msgstr "تسجيل إذن"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Security"
+msgstr "أمن Windows"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "virus threat antivirus firewall defender"
+msgstr "فيروسات تهديدات مكافحة الفيروسات جدار الحماية defender"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Update"
+msgstr "Windows Update"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "check for updates restart"
+msgstr "التحقق من وجود تحديثات إعادة التشغيل"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Delivery optimization"
+msgstr "تحسين التسليم"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "updates from other pcs bandwidth"
+msgstr "تحديثات من أجهزة كمبيوتر أخرى عرض النطاق"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Recovery"
+msgstr "الاسترداد"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "reset this pc advanced startup"
+msgstr "إعادة تعيين هذا الكمبيوتر بدء التشغيل المتقدم"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Activation"
+msgstr "التنشيط"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "product key license"
+msgstr "مفتاح المنتج ترخيص"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Troubleshoot"
+msgstr "استكشاف الأخطاء وإصلاحها"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "fix problems"
+msgstr "إصلاح المشكلات أعطال"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "developer mode sudo terminal"
+msgstr "وضع المطور sudo طرفية"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Insider Program"
+msgstr "برنامج Windows Insider"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "preview builds"
+msgstr "إصدارات المعاينة"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Rules for “{name}”"
+msgstr "قواعد «{name}»"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Part of the name, or a pattern such as {example}"
+msgstr "جزء من الاسم، أو نمط مثل {example}"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Type how many megabytes, as a whole number"
+msgstr "اكتب عدد وحدات MB، كعدد صحيح"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Type how many days, as a whole number"
+msgstr "اكتب عدد الأيام، كعدد صحيح"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Say which files it is for. A name of {all} is for all of them."
+msgstr "حدّد الملفات التي تنطبق عليها القاعدة. الاسم {all} يعني كل الملفات."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Choose the folder they go to"
+msgstr "اختر المجلد الذي تُنقل إليه"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "{token} can't be used here"
+msgstr "لا يمكن استخدام {token} هنا"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "This pattern makes no name that Windows takes"
+msgstr "لا ينتج هذا النمط اسمًا يقبله Windows"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Another window changed these rules. Here they are as they are now."
+msgstr "غيّرت نافذة أخرى هذه القواعد. وهي معروضة هنا بحالتها الحالية."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Where the files go"
+msgstr "وجهة الملفات"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Edit"
+msgstr "تعديل"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid ""
+"A rule says which files it is for and what becomes of them, for example: all "
+"PDFs go to Documents."
+msgstr ""
+"تحدد القاعدة الملفات التي تنطبق عليها وما يحدث لها، مثلًا: تُنقل كل ملفات "
+"PDF إلى المستندات."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "A file goes by the first rule that fits."
+msgstr "تُطبَّق على الملف أول قاعدة تناسبه."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Add rule…"
+msgstr "إضافة قاعدة…"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Also for the files in subfolders"
+msgstr "للملفات الموجودة في المجلدات الفرعية أيضًا"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Run by themselves"
+msgstr "التشغيل تلقائيًا"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid ""
+"Then they are for every file that is in the folder or comes into it, once it "
+"has stayed the same for 30 seconds and no program has it open. They run "
+"while GFiles does, but not while this window is open."
+msgstr ""
+"عندئذٍ تسري القواعد على كل ملف موجود في المجلد أو يصل إليه، بعد أن يبقى دون "
+"تغيير لمدة 30 ثانية ولا يكون مفتوحًا في أي برنامج. تعمل القواعد أثناء تشغيل "
+"GFiles، ولكن ليس أثناء فتح هذه النافذة."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Larger than"
+msgstr "أكبر من"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Smaller than"
+msgstr "أصغر من"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Older than"
+msgstr "أقدم من"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Not older than"
+msgstr "ليس أقدم من"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "What becomes of them"
+msgstr "ما يحدث لها"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Move to a folder"
+msgstr "نقل إلى مجلد"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "File extensions"
+msgstr "امتدادات الملفات"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "MB"
+msgstr "MB"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "days"
+msgstr "أيام"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "No folder chosen yet"
+msgstr "لم يُختر مجلد بعد"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid ""
+"{name} is the name it has, {date} the day it was changed, {taken} the day a "
+"photo was taken and {n} a number. All others of Batch rename work, too, but "
+"{label} and {tags}. A file whose name looks like that already keeps it."
+msgstr ""
+"يشير {name} إلى الاسم الحالي، و{date} إلى يوم تغيير الملف، و{taken} إلى يوم "
+"التقاط الصورة، و{n} إلى رقم. وتعمل أيضًا كل الرموز الأخرى المتاحة في إعادة "
+"التسمية الجماعية، ما عدا {label} و{tags}. أما الملف الذي يطابق اسمه هذا "
+"النمط بالفعل فيحتفظ به."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Pattern of the name"
+msgstr "نمط الاسم"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Windows can't read the folder: {reason}"
+msgstr "تتعذر على Windows قراءة المجلد: {reason}"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "No file here fits a rule that has something to do."
+msgstr "لا يوجد هنا ملف تنطبق عليه قاعدة لها ما تفعله."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Nothing has happened yet. Untick what is to stay as it is."
+msgstr "لم يحدث شيء بعد. ألغِ تحديد ما يجب أن يبقى كما هو."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Tidy {what}"
+msgstr "تنظيم الملفات ({what})"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "They changed after the preview."
+msgstr "تغيّرت بعد المعاينة."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Left as they were: {what}"
+msgstr "تُركت كما كانت: {what}"
+
+#: crates/fg-shell/src/rules/mod.rs
+msgid "A newer GFiles made them."
+msgstr "أنشأها إصدار أحدث من GFiles."
+
+#: crates/fg-shell/src/rules/mod.rs
+msgid "Couldn't read the rules"
+msgstr "تعذرت قراءة القواعد"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "A whole drive can't have rules. Choose a folder on it."
+msgstr "لا يمكن وضع قواعد لمحرك أقراص بأكمله. اختر مجلدًا عليه."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "The folders of Windows and of programs can't have rules."
+msgstr "لا يمكن وضع قواعد لمجلدات Windows ومجلدات البرامج."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid ""
+"The folder of an account can't have rules. Choose one in it, such as "
+"Downloads."
+msgstr "لا يمكن وضع قواعد لمجلد الحساب. اختر مجلدًا داخله، مثل التنزيلات."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "A folder with a password can't have rules."
+msgstr "لا يمكن وضع قواعد لمجلد محمي بكلمة مرور."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Rules put nothing into folders with a password."
+msgstr "لا تضع القواعد شيئًا في المجلدات المحمية بكلمة مرور."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Rules put nothing into the folders of Windows and of programs."
+msgstr "لا تضع القواعد شيئًا في مجلدات Windows ومجلدات البرامج."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Name: {name}"
+msgstr "الاسم: {name}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Extension: {extensions}"
+msgstr "الامتداد: {extensions}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Larger than {size} MB"
+msgstr "أكبر من {size} MB"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Smaller than {size} MB"
+msgstr "أصغر من {size} MB"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/rules/words.rs
+msgid "Older than {n} day"
+msgstr "أقدم من يوم واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/rules/words.rs
+msgid "Older than {n} days"
+msgstr "أقدم من {n} يوم"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "Older than {n} days"
+msgstr "أقدم من {n} من الأيام"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "Older than {n} days"
+msgstr "أقدم من يومين"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "Older than {n} days"
+msgstr "أقدم من {n} أيام"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "Older than {n} days"
+msgstr "أقدم من {n} يومًا"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/rules/words.rs
+msgid "Not older than {n} day"
+msgstr "ليس أقدم من يوم واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-shell/src/rules/words.rs
+msgid "Not older than {n} days"
+msgstr "ليس أقدم من {n} يوم"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "Not older than {n} days"
+msgstr "ليس أقدم من {n} من الأيام"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "Not older than {n} days"
+msgstr "ليس أقدم من يومين"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "Not older than {n} days"
+msgstr "ليس أقدم من {n} أيام"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "Not older than {n} days"
+msgstr "ليس أقدم من {n} يومًا"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Move to {folder}"
+msgstr "نقل إلى {folder}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Rename to {pattern}"
+msgstr "إعادة تسمية إلى {pattern}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the folder isn't there"
+msgstr "يبقى: المجلد غير موجود"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: rules put nothing into that folder"
+msgstr "يبقى: لا تضع القواعد شيئًا في ذلك المجلد"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: Windows has no place for it there"
+msgstr "يبقى: لا يتيح Windows مكانًا له هناك"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the file lacks something the pattern asks for"
+msgstr "يبقى: ينقص الملف شيء يطلبه النمط"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the Recycle Bin doesn't take it"
+msgstr "يبقى: لا تقبله سلة المحذوفات"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the pattern makes no name that Windows takes"
+msgstr "يبقى: لا ينتج النمط اسمًا يقبله Windows"
+
+#: crates/fg-shell/src/shelf.rs
+msgid "Make the window wider first."
+msgstr "وسّع النافذة أولًا."
+
+#: crates/fg-shell/src/shelf.rs
+msgid "There is no room for the Shelf"
+msgstr "لا توجد مساحة كافية للرف"
+
+#: crates/fg-shell/src/shelf.rs
+msgid "All of it is on the Shelf already"
+msgstr "كل ذلك موجود على الرف بالفعل"
+
+#: crates/fg-shell/src/shelf.rs
+msgid "Added {what} to the Shelf ({total} on it)"
+msgstr "أُضيف {what} إلى الرف (عدد ما عليه: {total})"
+
+#: crates/fg-shell/src/status_line.rs
+msgid "{items} selected"
+msgstr "المحدد: {items}"
+
+#: crates/fg-shell/src/status_line.rs
+msgid "{files}, {folders}"
+msgstr "{files}، {folders}"
+
+#: crates/fg-shell/src/taskbar.rs
+msgid "Open {name} in {app}"
+msgstr "فتح {name} في {app}"
+
+#: crates/fg-shell/src/updates.rs
+msgid ""
+"The other windows of Glint are closed too, and a copy, a move or a delete "
+"that still runs stops where it is."
+msgstr ""
+"ستُغلق نوافذ Glint الأخرى أيضًا، وسيتوقف أي نسخ أو نقل أو حذف لا يزال جاريًا "
+"حيث وصل."
+
+#: crates/fg-shell/src/updates.rs
+msgid ""
+"A copy, a move or a delete is still running, and installing the update stops "
+"it where it is."
+msgstr "لا يزال هناك نسخ أو نقل أو حذف جارٍ، وسيوقفه تثبيت التحديث حيث وصل."
+
+#: crates/fg-shell/src/updates.rs
+msgid "Install the update now?"
+msgstr "هل تريد تثبيت التحديث الآن؟"
+
+#: crates/fg-shell/src/win_e.rs
+msgid "Couldn't change what Win+E opens"
+msgstr "تعذر تغيير ما يفتحه Win+E"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Change alias"
+msgstr "تغيير الاسم المستعار"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Add alias"
+msgstr "إضافة اسم مستعار"
+
+#: crates/fg-views/src/aliases.rs
+msgid "A name can't contain \\ or /"
+msgstr "لا يمكن أن يحتوي الاسم على \\ أو /"
+
+#: crates/fg-views/src/aliases.rs
+msgid "There is an alias with this name already"
+msgstr "يوجد اسم مستعار بهذا الاسم بالفعل"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Folder for the alias"
+msgstr "مجلد الاسم المستعار"
+
+#: crates/fg-views/src/aliases.rs
+msgid "This folder doesn't exist"
+msgstr "هذا المجلد غير موجود"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Folder alias"
+msgstr "اسم مستعار لمجلد"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Choose columns"
+msgstr "اختيار الأعمدة"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Other"
+msgstr "أخرى"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Search columns"
+msgstr "البحث في الأعمدة"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "No column has “{words}” in it"
+msgstr "لا يوجد عمود يحتوي على «{words}»"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "All columns"
+msgstr "كل الأعمدة"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Shown, in this order"
+msgstr "المعروضة، بهذا الترتيب"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Alt+Up and Alt+Down move a column, Delete removes it"
+msgstr "ينقل Alt+Up وAlt+Down العمود، ويزيله Delete"
+
+#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/keys/dialog.rs
+#: crates/fg-views/src/settings/folders.rs
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Restore defaults"
+msgstr "استعادة الإعدادات الافتراضية"
+
+#: crates/fg-views/src/closing.rs
+msgid "Close the window?"
+msgstr "هل تريد إغلاق النافذة؟"
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"Files are still being copied or moved. That stops now, and can go on when "
+"GFiles starts again."
+msgstr ""
+"لا تزال هناك ملفات تُنسخ أو تُنقل. سيتوقف ذلك الآن، ويمكن متابعته عند بدء "
+"GFiles مجددًا."
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"A copy, a move or a delete is still running, and closing the window stops it "
+"where it is."
+msgstr "لا يزال هناك نسخ أو نقل أو حذف جارٍ، وسيوقفه إغلاق النافذة حيث وصل."
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"Programs still have files of a folder with a password open. Closing the "
+"window locks it, and what isn't saved there is lost."
+msgstr ""
+"لا تزال هناك برامج تفتح ملفات من مجلد محمي بكلمة مرور. سيؤدي إغلاق النافذة "
+"إلى قفله، ويُفقد ما لم يُحفظ فيه."
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"Files are still on their way to a server. The rest goes there when GFiles "
+"starts again."
+msgstr ""
+"لا تزال هناك ملفات في الطريق إلى خادم. سيُرسل الباقي عند بدء GFiles مجددًا."
+
+#: crates/fg-views/src/clouds.rs
+msgid "File Explorer doesn't answer"
+msgstr "لا يستجيب مستكشف الملفات"
+
+#: crates/fg-views/src/clouds.rs
+msgid "Couldn't start OneDrive"
+msgstr "تعذر تشغيل OneDrive"
+
+#: crates/fg-views/src/clouds.rs
+msgid "Its icon in the notification area may say why."
+msgstr "قد توضح أيقونته في منطقة الإعلامات السبب."
+
+#: crates/fg-views/src/clouds.rs
+msgid "OneDrive isn't connected yet"
+msgstr "لم يتصل OneDrive بعد"
+
+#: crates/fg-views/src/clouds.rs
+msgid ""
+"OneDrive isn't running. Nothing here is synced, and files that are only "
+"online don't open."
+msgstr ""
+"OneDrive لا يعمل. لا تجري مزامنة أي شيء هنا، ولا تُفتح الملفات المتاحة عبر "
+"الإنترنت فقط."
+
+#: crates/fg-views/src/clouds.rs
+msgid "Starting OneDrive…"
+msgstr "جارٍ تشغيل OneDrive…"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "{name} ({keys})"
+msgstr "{name} ({keys})"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "Selection options"
+msgstr "خيارات التحديد"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "Sort and group"
+msgstr "الفرز والتجميع"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "Layout: {name}"
+msgstr "التخطيط: {name}"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/command_bar.rs
+msgid "Info pane ({0})"
+msgstr "جزء المعلومات ({0})"
+
+#: crates/fg-views/src/filter_bar.rs
+msgid "Filter this folder by name"
+msgstr "تصفية هذا المجلد حسب الاسم"
+
+#: crates/fg-views/src/filter_bar.rs
+msgid "Close the filter bar"
+msgstr "إغلاق شريط التصفية"
+
+#: crates/fg-views/src/home/menu.rs crates/fg-views/src/settings/general.rs
+msgid "Widgets"
+msgstr "الأدوات المصغّرة"
+
+#: crates/fg-views/src/home/menu.rs
+msgid "Clear recent files…"
+msgstr "مسح الملفات الأخيرة…"
+
+#: crates/fg-views/src/home/menu.rs
+msgid "Home page menu"
+msgstr "قائمة الصفحة الرئيسية"
+
+#: crates/fg-views/src/home/mod.rs crates/fg-views/src/sidebar/mod.rs
+msgid "Drives"
+msgstr "محركات الأقراص"
+
+#: crates/fg-views/src/home/mod.rs
+msgid "Recent files"
+msgstr "الملفات الأخيرة"
+
+#: crates/fg-views/src/home/mod.rs
+msgid "Choose widgets"
+msgstr "اختيار الأدوات المصغّرة"
+
+#: crates/fg-views/src/home/mod.rs
+msgid "The widgets that are turned on have nothing to show."
+msgstr "ليس لدى الأدوات المصغّرة المشغّلة ما تعرضه."
+
+#: crates/fg-views/src/home/mod.rs
+msgid "Every widget is turned off."
+msgstr "كل الأدوات المصغّرة متوقفة."
+
+#: crates/fg-views/src/home/recent.rs
+msgid "File menu"
+msgstr "قائمة الملف"
+
+#: crates/fg-views/src/home/recent.rs
+msgid "Clear recent files"
+msgstr "مسح الملفات الأخيرة"
+
+#: crates/fg-views/src/home/recent.rs
+msgid ""
+"Windows' list of the files and folders used lately is emptied, for File "
+"Explorer too. The files themselves stay where they are."
+msgstr ""
+"ستُفرَّغ قائمة Windows للملفات والمجلدات المستخدمة مؤخرًا، في مستكشف الملفات "
+"أيضًا. تبقى الملفات نفسها في مكانها."
+
+#: crates/fg-views/src/home/recent.rs
+msgid "Couldn't clear the recent files"
+msgstr "تعذر مسح الملفات الأخيرة"
+
+#: crates/fg-views/src/home/tags.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Open all"
+msgstr "فتح الكل"
+
+#: crates/fg-views/src/home/tags.rs
+msgid "Set up instant search"
+msgstr "إعداد البحث الفوري"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "Its right-click menu closes it."
+msgstr "يمكن إغلاقها من قائمتها المختصرة."
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "This tab is pinned"
+msgstr "علامة التبويب هذه مثبّتة"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "The folder's name"
+msgstr "اسم المجلد"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "Rename tab"
+msgstr "إعادة تسمية علامة التبويب"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid ""
+"Up to {count} characters. Leave it empty to call the tab by its folder again."
+msgstr ""
+"حتى {count} حرفًا. اتركه فارغًا لتسمية علامة التبويب باسم مجلدها مجددًا."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Keys for “{name}”"
+msgstr "مفاتيح «{name}»"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "{keys} belongs to Windows."
+msgstr "{keys} خاص بـ Windows."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "{keys} does “{what}”, and that can't be changed."
+msgstr "{keys} مخصص لـ «{what}»، ولا يمكن تغيير ذلك."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid ""
+"{keys} types or moves something. Hold Ctrl or Alt as well, or take a "
+"function key."
+msgstr ""
+"{keys} يكتب شيئًا أو يحرّكه. اضغط معه Ctrl أو Alt أيضًا، أو استخدم مفتاح "
+"وظيفة."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "{keys} does “{what}” until now. Should it do this instead?"
+msgstr "{keys} مخصص حاليًا لـ «{what}». هل تريد تخصيصه لهذا بدلًا منه؟"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Yes, change it"
+msgstr "نعم، تغييره"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Leave it"
+msgstr "تركه كما هو"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "It has no key."
+msgstr "ليس له مفتاح."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Press the keys… (Esc: not now)"
+msgstr "اضغط المفاتيح… (Esc: ليس الآن)"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Add a key"
+msgstr "إضافة مفتاح"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Its keys"
+msgstr "مفاتيحه"
+
+#: crates/fg-views/src/layout_menu.rs
+msgid "Adaptive"
+msgstr "متكيّف"
+
+#: crates/fg-views/src/layout_menu.rs
+msgid "Adaptive isn't available while all folders share one layout"
+msgstr "لا يتوفر التخطيط المتكيّف عندما تشترك كل المجلدات في تخطيط واحد"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Adaptive ({0})"
+msgstr "متكيّف ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Details ({0})"
+msgstr "التفاصيل ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Cards ({0})"
+msgstr "البطاقات ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Grid ({0})"
+msgstr "شبكة ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Photos ({0})"
+msgstr "الصور ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Columns ({0})"
+msgstr "أعمدة ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Tree ({0})"
+msgstr "شجرة ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Disk usage ({0})"
+msgstr "استخدام القرص ({0})"
+
+#: crates/fg-views/src/nav_toolbar.rs
+msgid "Navigation"
+msgstr "التنقل"
+
+#: crates/fg-views/src/nav_toolbar.rs
+msgid "Nothing is being copied, moved or deleted"
+msgstr "لا يجري نسخ شيء أو نقله أو حذفه"
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't pin the folder"
+msgstr "تعذر تثبيت المجلد"
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't unpin the folder"
+msgstr "تعذر إلغاء تثبيت المجلد"
+
+#: crates/fg-views/src/pins.rs
+msgid "Only the profile's first window can change what is pinned."
+msgstr "لا يمكن تغيير ما هو مثبّت إلا من النافذة الأولى لملف التعريف."
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't pin “{name}”"
+msgstr "تعذر تثبيت «{name}»"
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't unpin “{name}”"
+msgstr "تعذر إلغاء تثبيت «{name}»"
+
+#: crates/fg-views/src/profiles.rs
+msgid "Open beside this window"
+msgstr "فتح بجانب هذه النافذة"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "No reduced color"
+msgstr "دون تقليل الألوان"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "8-bit (256) color"
+msgstr "ألوان 8 بت (256)"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "16-bit (65536) color"
+msgstr "ألوان 16 بت (65536)"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Do not adjust DPI"
+msgstr "عدم ضبط DPI"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "On Windows login"
+msgstr "عند تسجيل الدخول إلى Windows"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "On this program start"
+msgstr "عند بدء هذا البرنامج"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Do not override DPI"
+msgstr "عدم تجاوز DPI"
+
+#: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/settings/mod.rs
+msgid "Advanced"
+msgstr "خيارات متقدمة"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "System (Enhanced)"
+msgstr "النظام (محسّن)"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Run in 640 × 480 screen resolution"
+msgstr "تشغيل بدقة شاشة 640 × 480"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Disable full-screen optimizations"
+msgstr "تعطيل تحسينات ملء الشاشة"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Register this program for restart"
+msgstr "تسجيل هذا البرنامج لإعادة التشغيل"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Run compatibility troubleshooter"
+msgstr "تشغيل مستكشف مشكلات التوافق ومصلحها"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"There are settings for all users as well, which also apply. Only the "
+"compatibility settings of Windows can change those."
+msgstr ""
+"توجد أيضًا إعدادات لكل المستخدمين، وهي سارية كذلك. لا يمكن تغييرها إلا من "
+"إعدادات التوافق في Windows."
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Compatibility mode"
+msgstr "وضع التوافق"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Reduced color mode"
+msgstr "وضع الألوان المخفَّضة"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Use DPI settings of the main monitor"
+msgstr "استخدام إعدادات DPI للشاشة الرئيسية"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Override high DPI scaling behavior"
+msgstr "تجاوز سلوك تغيير الحجم لقيم DPI المرتفعة"
+
+#: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Compatibility"
+msgstr "التوافق"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "There are no icons in this file"
+msgstr "لا توجد أيقونات في هذا الملف"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Choose an icon"
+msgstr "اختيار أيقونة"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Icons and pictures"
+msgstr "الأيقونات والصور"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Icons"
+msgstr "الأيقونات"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Convert to an icon"
+msgstr "تحويل إلى أيقونة"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Icon {number}"
+msgstr "الأيقونة {number}"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid ""
+"A picture has to be converted to an icon before it can be used. Choose where "
+"to save the icon."
+msgstr "يجب تحويل الصورة إلى أيقونة قبل استخدامها. اختر مكان حفظ الأيقونة."
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Converting…"
+msgstr "جارٍ التحويل…"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Convert to an icon…"
+msgstr "تحويل إلى أيقونة…"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "This file is only online. Download it first."
+msgstr "هذا الملف متاح عبر الإنترنت فقط. نزّله أولًا."
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "There is no such file"
+msgstr "لا يوجد ملف كهذا"
+
+#: crates/fg-views/src/properties/customize.rs
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The picture is too large"
+msgstr "الصورة كبيرة جدًا"
+
+#: crates/fg-views/src/properties/customize.rs
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The picture couldn't be read"
+msgstr "تعذرت قراءة الصورة"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Restore default"
+msgstr "استعادة الافتراضي"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "File with the icons"
+msgstr "الملف الذي يحتوي على الأيقونات"
+
+#: crates/fg-views/src/properties/customize.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Customization"
+msgstr "التخصيص"
+
+#: crates/fg-views/src/properties/details.rs
+#: crates/fg-views/src/properties/general.rs
+msgid "(multiple values)"
+msgstr "(قيم متعددة)"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Available offline"
+msgstr "متاح دون اتصال"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Item path"
+msgstr "مسار العنصر"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Rating"
+msgstr "التقييم"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Compression"
+msgstr "الضغط"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Longitude"
+msgstr "خط الطول"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Latitude"
+msgstr "خط العرض"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Sync status"
+msgstr "حالة المزامنة"
+
+#: crates/fg-views/src/properties/details.rs
+#: crates/fg-views/src/properties/drive.rs
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/settings/mod.rs
+msgid "General"
+msgstr "عام"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Description"
+msgstr "الوصف"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Media"
+msgstr "الوسائط"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Image"
+msgstr "الصورة"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Video"
+msgstr "الفيديو"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Document"
+msgstr "المستند"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Details aren't available for online files"
+msgstr "التفاصيل غير متوفرة للملفات الموجودة عبر الإنترنت"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Clear all properties"
+msgstr "مسح كل الخصائص"
+
+#: crates/fg-views/src/properties/details.rs
+msgid ""
+"Some properties may contain personal information. They are removed from "
+"{files} at once, and Undo doesn't bring them back."
+msgstr ""
+"قد تحتوي بعض الخصائص على معلومات شخصية. ستُزال من الملفات ({files}) فورًا، "
+"ولا يعيدها التراجع."
+
+#: crates/fg-views/src/properties/details.rs
+msgid "This doesn't fit here"
+msgstr "هذه القيمة غير مناسبة هنا"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Removing the properties…"
+msgstr "جارٍ إزالة الخصائص…"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "{percent}% used"
+msgstr "المستخدم {percent}%"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "Used space"
+msgstr "المساحة المستخدمة"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "Free space"
+msgstr "المساحة الحرة"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "Capacity"
+msgstr "السعة"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "File system"
+msgstr "نظام الملفات"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The picture is larger than {size}"
+msgstr "الصورة أكبر من {size}"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The tags of this file can't be changed"
+msgstr "لا يمكن تغيير بيانات هذا الملف الموسيقي"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "Change album cover"
+msgstr "تغيير غلاف الألبوم"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "More options"
+msgstr "مزيد من الخيارات"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "Remove album cover"
+msgstr "إزالة غلاف الألبوم"
+
+#: crates/fg-views/src/properties/general/unpacked.rs
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Calculating…"
+msgstr "جارٍ الحساب…"
+
+#: crates/fg-views/src/properties/general/unpacked.rs
+msgid "Uncompressed size"
+msgstr "الحجم غير المضغوط"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Compress contents"
+msgstr "ضغط المحتويات"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "All of type {kind}"
+msgstr "كلها من النوع {kind}"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Different types"
+msgstr "أنواع مختلفة"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "All in {folder}"
+msgstr "كلها في {folder}"
+
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Target"
+msgstr "الهدف"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Size on disk"
+msgstr "الحجم على القرص"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} location"
+msgstr "موقع واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} locations"
+msgstr "{n} موقع"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} locations"
+msgstr "لا مواقع"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} locations"
+msgstr "موقعان"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} locations"
+msgstr "{n} مواقع"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} locations"
+msgstr "{n} موقعًا"
+
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/library.rs
+msgid "Locations"
+msgstr "المواقع"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Created"
+msgstr "تاريخ الإنشاء"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Last accessed"
+msgstr "آخر وصول"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "They are the folder's own, and not those of what is in it."
+msgstr "إنها خاصة بالمجلد نفسه، وليست خاصة بمحتواه."
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Contents"
+msgstr "المحتويات"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} folder couldn't be read"
+msgstr "تعذرت قراءة مجلد واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} folders couldn't be read"
+msgstr "تعذرت قراءة {n} مجلد"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} folders couldn't be read"
+msgstr "تعذرت قراءة {n} من المجلدات"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} folders couldn't be read"
+msgstr "تعذرت قراءة مجلدين"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} folders couldn't be read"
+msgstr "تعذرت قراءة {n} مجلدات"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} folders couldn't be read"
+msgstr "تعذرت قراءة {n} مجلدًا"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "This file came from another computer and might be blocked."
+msgstr "جاء هذا الملف من كمبيوتر آخر وقد يكون محظورًا."
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} file came from another computer and might be blocked."
+msgstr "جاء ملف واحد من كمبيوتر آخر وقد يكون محظورًا."
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} files came from another computer and might be blocked."
+msgstr "جاء {n} ملف من كمبيوتر آخر وقد تكون محظورة."
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} files came from another computer and might be blocked."
+msgstr "جاءت {n} من الملفات من كمبيوتر آخر وقد تكون محظورة."
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} files came from another computer and might be blocked."
+msgstr "جاء ملفان من كمبيوتر آخر وقد يكونان محظورين."
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} files came from another computer and might be blocked."
+msgstr "جاءت {n} ملفات من كمبيوتر آخر وقد تكون محظورة."
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} files came from another computer and might be blocked."
+msgstr "جاء {n} ملفًا من كمبيوتر آخر وقد تكون محظورة."
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Unblock downloaded file"
+msgstr "إلغاء حظر الملف الذي تم تنزيله"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Album cover"
+msgstr "غلاف الألبوم"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "More details"
+msgstr "مزيد من التفاصيل"
+
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/security.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Security"
+msgstr "الأمان"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Attributes"
+msgstr "السمات"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Another app has the file open and lets nobody read it"
+msgstr "يفتح تطبيق آخر الملف ولا يسمح لأحد بقراءته"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "The file was changed while it was read"
+msgstr "تغيّر الملف أثناء قراءته"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Hashes aren't available for online files"
+msgstr "قيم التجزئة غير متوفرة للملفات الموجودة عبر الإنترنت"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Enter a hash to compare"
+msgstr "أدخل قيمة تجزئة للمقارنة"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Compare file"
+msgstr "مقارنة ملف"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Matches {hash}"
+msgstr "يطابق {hash}"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "No matches found"
+msgstr "لم يُعثر على تطابق"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Calculating… {percent}%"
+msgstr "جارٍ الحساب… {percent}%"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Copy {what}"
+msgstr "نسخ {what}"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Select hashes to show"
+msgstr "تحديد قيم التجزئة المعروضة"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Algorithm"
+msgstr "الخوارزمية"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Hash value"
+msgstr "قيمة التجزئة"
+
+#: crates/fg-views/src/properties/hashes.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Hashes"
+msgstr "قيم التجزئة"
+
+#: crates/fg-views/src/properties/library.rs
+msgid "Set as default save location"
+msgstr "تعيين كموقع الحفظ الافتراضي"
+
+#: crates/fg-views/src/properties/library.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Library"
+msgstr "المكتبة"
+
+#: crates/fg-views/src/properties/library.rs
+msgid "No locations"
+msgstr "لا توجد مواقع"
+
+#: crates/fg-views/src/properties/parts.rs
+msgid "{size} ({bytes} bytes)"
+msgstr "{size} (بايت: {bytes})"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Traverse folder"
+msgstr "اجتياز مجلد"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Execute files"
+msgstr "تنفيذ الملفات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "List folder contents"
+msgstr "سرد محتويات المجلد"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read data"
+msgstr "قراءة البيانات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read attributes"
+msgstr "قراءة السمات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read extended attributes"
+msgstr "قراءة السمات الموسعة"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Create files"
+msgstr "إنشاء ملفات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Create folders"
+msgstr "إنشاء مجلدات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Write data"
+msgstr "كتابة البيانات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Append data"
+msgstr "إلحاق البيانات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Write attributes"
+msgstr "كتابة السمات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Write extended attributes"
+msgstr "كتابة السمات الموسعة"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Delete subfolders and files"
+msgstr "حذف المجلدات الفرعية والملفات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read permissions"
+msgstr "قراءة الأذونات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Change permissions"
+msgstr "تغيير الأذونات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Take ownership"
+msgstr "أخذ الملكية"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Full control"
+msgstr "تحكم كامل"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "This folder, subfolders and files"
+msgstr "هذا المجلد والمجلدات الفرعية والملفات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "This folder and subfolders"
+msgstr "هذا المجلد والمجلدات الفرعية"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "This folder and files"
+msgstr "هذا المجلد والملفات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only subfolders and files"
+msgstr "المجلدات الفرعية والملفات فقط"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only subfolders"
+msgstr "المجلدات الفرعية فقط"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only files"
+msgstr "الملفات فقط"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only this folder"
+msgstr "هذا المجلد فقط"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Special"
+msgstr "خاص"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Allow"
+msgstr "السماح"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Deny"
+msgstr "الرفض"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The owner couldn't be changed: {reason}"
+msgstr "تعذر تغيير المالك: {reason}"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Changing the owner…"
+msgstr "جارٍ تغيير المالك…"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The owner can't be shown."
+msgstr "يتعذر عرض المالك."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Owner"
+msgstr "المالك"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Change the owner"
+msgstr "تغيير المالك"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Applies to"
+msgstr "ينطبق على"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Access"
+msgstr "الوصول"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Show advanced permissions"
+msgstr "إظهار الأذونات المتقدمة"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Inherited"
+msgstr "موروث"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Permissions"
+msgstr "الأذونات"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Principal"
+msgstr "الكيان الأساسي"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"You can't see the permissions of this item. If you become its owner, you "
+"can: click Change above."
+msgstr ""
+"لا يمكنك رؤية أذونات هذا العنصر. يمكنك ذلك إذا أصبحت مالكه: انقر فوق «تغيير» "
+"أعلاه."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions have changed in the meantime, so what you had changed here "
+"is gone."
+msgstr "تغيّرت الأذونات في هذه الأثناء، لذا فُقد ما غيّرته هنا."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Group or user names"
+msgstr "أسماء المجموعات أو المستخدمين"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"No groups or users have permission to access this item. However, the owner "
+"of this item can assign permissions."
+msgstr ""
+"لا تملك أي مجموعات أو مستخدمين إذنًا بالوصول إلى هذا العنصر. لكن يمكن لمالك "
+"العنصر تعيين الأذونات."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "There is no list of permissions, so everyone has full control."
+msgstr "لا توجد قائمة أذونات، لذا يملك الجميع تحكمًا كاملًا."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Permissions for {name}"
+msgstr "أذونات {name}"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "There are also special permissions that aren't shown here."
+msgstr "توجد أيضًا أذونات خاصة غير معروضة هنا."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"You must be the owner of this item, or have permission to change "
+"permissions, to edit these entries."
+msgstr ""
+"لتحرير هذه الإدخالات، يجب أن تكون مالك هذا العنصر أو أن يكون لديك إذن بتغيير "
+"الأذونات."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Advanced permissions"
+msgstr "الأذونات المتقدمة"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Modify"
+msgstr "تعديل"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Read and execute"
+msgstr "القراءة والتنفيذ"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Read"
+msgstr "قراءة"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Write"
+msgstr "كتابة"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"You deny something. That goes before everything that is allowed, also for "
+"the members of a group."
+msgstr ""
+"أنت ترفض شيئًا. تكون لذلك الأولوية على كل ما هو مسموح به، لأعضاء المجموعات "
+"أيضًا."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions apply to the whole drive and to what inherits them there."
+msgstr "تنطبق الأذونات على محرك الأقراص بأكمله وعلى كل ما يرثها عليه."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The item belongs to Windows, which may stop working with other permissions."
+msgstr ""
+"هذا العنصر خاص بـ Windows، وقد يتوقف Windows عن العمل إذا تغيّرت الأذونات."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The entries are in an unusual order. Saving puts them into the usual one, "
+"which may change who has access."
+msgstr ""
+"الإدخالات مرتبة ترتيبًا غير معتاد. يعيدها الحفظ إلى الترتيب المعتاد، وقد "
+"يغيّر ذلك من يملك حق الوصول."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Do you want to save them?"
+msgstr "هل تريد حفظها؟"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions have changed in the meantime. Check them and change them "
+"again."
+msgstr "تغيّرت الأذونات في هذه الأثناء. راجعها ثم غيّرها مجددًا."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "You must have Read permissions to view the properties of this item."
+msgstr "يجب أن يكون لديك إذن القراءة لعرض خصائص هذا العنصر."
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Web link"
+msgstr "ارتباط ويب"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Normal window"
+msgstr "نافذة عادية"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Minimized"
+msgstr "مصغّرة"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Maximized"
+msgstr "مكبّرة"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Shortcut type"
+msgstr "نوع الاختصار"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Arguments"
+msgstr "الوسيطات"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Start in"
+msgstr "البدء في"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Start window"
+msgstr "نافذة البدء"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Only a web address can stand here, such as https://example.com"
+msgstr "لا يمكن وضع سوى عنوان ويب هنا، مثل https://example.com"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "A shortcut needs a target"
+msgstr "يحتاج الاختصار إلى هدف"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Signatures aren't available for online files"
+msgstr "التوقيعات غير متوفرة للملفات الموجودة عبر الإنترنت"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Valid"
+msgstr "صالح"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Not valid"
+msgstr "غير صالح"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Signed through a Windows catalog"
+msgstr "موقّع عبر كتالوج Windows"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Version"
+msgstr "الإصدار"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Issued by"
+msgstr "صادر عن"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Issued to"
+msgstr "صادر إلى"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Valid from"
+msgstr "صالح من"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Valid to"
+msgstr "صالح حتى"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "No signature found"
+msgstr "لم يُعثر على توقيع"
+
+#: crates/fg-views/src/properties/signatures.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Signatures"
+msgstr "التوقيعات"
+
+#: crates/fg-views/src/properties/streams.rs
+msgid "Delete the data stream"
+msgstr "حذف دفق البيانات"
+
+#: crates/fg-views/src/properties/streams.rs
+msgid ""
+"“{name}” is deleted at once, and Undo doesn't bring it back. The file itself "
+"stays."
+msgstr "سيُحذف «{name}» فورًا، ولا يعيده التراجع. يبقى الملف نفسه."
+
+#: crates/fg-views/src/properties/streams.rs
+msgid "Windows notes here that the file came from the internet."
+msgstr "يسجّل Windows هنا أن الملف جاء من الإنترنت."
+
+#: crates/fg-views/src/properties/streams.rs
+msgid "This file has no data streams any more."
+msgstr "لم تعد في هذا الملف دفوق بيانات."
+
+#: crates/fg-views/src/properties/streams.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Data streams"
+msgstr "دفوق البيانات"
+
+#: crates/fg-views/src/properties/window.rs
+msgid "Error"
+msgstr "خطأ"
+
+#: crates/fg-views/src/properties/window.rs
+msgid "There was a problem saving some properties."
+msgstr "حدثت مشكلة أثناء حفظ بعض الخصائص."
+
+#: crates/fg-views/src/properties/window.rs
+msgid "{page}, not saved yet"
+msgstr "{page}، لم تُحفظ بعد"
+
+#: crates/fg-views/src/properties/window.rs
+msgid "Not everything could be saved"
+msgstr "تعذر حفظ كل شيء"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Other keys…"
+msgstr "مفاتيح أخرى…"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Another program has {shortcut}. Choose other keys."
+msgstr "يستخدم برنامج آخر {shortcut}. اختر مفاتيح أخرى."
+
+#: crates/fg-views/src/quick_keys.rs
+msgid ""
+"These keys open a small window over any program that finds files on every "
+"drive"
+msgstr ""
+"تفتح هذه المفاتيح نافذة صغيرة فوق أي برنامج للعثور على الملفات على كل محركات "
+"الأقراص"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Keys for quick search"
+msgstr "مفاتيح البحث السريع"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid ""
+"These won't do. Hold Ctrl and Alt, or the Windows key, with a letter, a "
+"digit, Space or a function key."
+msgstr ""
+"هذه المفاتيح غير مناسبة. اضغط Ctrl وAlt، أو مفتاح Windows، مع حرف أو رقم أو "
+"Space أو مفتاح وظيفة."
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Other programs need these keys, and would lose them."
+msgstr "تحتاج برامج أخرى إلى هذه المفاتيح وستفقدها."
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Press the keys now, all at once."
+msgstr "اضغط المفاتيح الآن، كلها معًا."
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "Use “gfiles” in the terminal"
+msgstr "استخدام «gfiles» في الطرفية"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid ""
+"Terminals that you open from then on know the command. “gfiles --help” says "
+"what it does"
+msgstr ""
+"تعرف الطرفيات التي تفتحها بعد ذلك هذا الأمر. يوضح «gfiles --help» ما يفعله"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "Win+E opens GFiles even when it isn't running"
+msgstr "يفتح Win+E برنامج GFiles حتى عندما لا يكون قيد التشغيل"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "A small helper starts with Windows and waits for the key"
+msgstr "يبدأ برنامج مساعد صغير مع Windows وينتظر المفتاح"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "What of the desktop shows through the window. Windows 10 shows nothing"
+msgstr "ما يظهر من سطح المكتب عبر النافذة. لا يُظهر Windows 10 شيئًا"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "New theme…"
+msgstr "سمة جديدة…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Take in a theme…"
+msgstr "استيراد سمة…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Change this theme…"
+msgstr "تغيير هذه السمة…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Save this theme as a file…"
+msgstr "حفظ هذه السمة كملف…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Remove this theme"
+msgstr "إزالة هذه السمة"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "A color over the window, or a theme with one for each part of it"
+msgstr "لون فوق النافذة، أو سمة لها لون لكل جزء منها"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Make themes of your own, or take them from a file"
+msgstr "أنشئ سمات خاصة بك، أو استوردها من ملف"
+
+#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
+msgid "Themes"
+msgstr "السمات"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show toolbar"
+msgstr "إظهار شريط الأدوات"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show status bar"
+msgstr "إظهار شريط الحالة"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "What the status bar says of a folder"
+msgstr "ما يعرضه شريط الحالة عن المجلد"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show the button for tab actions"
+msgstr "إظهار زر إجراءات علامات التبويب"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show the button for the Shelf"
+msgstr "إظهار زر الرف"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "The Shelf keeps files of any folder at hand, at the end of the window"
+msgstr "يُبقي الرف ملفات من أي مجلد في متناول اليد، في طرف النافذة"
+
+#: crates/fg-views/src/settings/commands.rs
+msgid "Without a key"
+msgstr "بلا مفتاح"
+
+#: crates/fg-views/src/settings/commands.rs
+msgid "Change the keys for “{name}”"
+msgstr "تغيير مفاتيح «{name}»"
+
+#: crates/fg-views/src/settings/commands.rs
+msgid "Restore all keys"
+msgstr "استعادة كل المفاتيح"
+
+#: crates/fg-views/src/settings/commands.rs
+msgid ""
+"Give every command its first keys back? The ones you chose are gone then."
+msgstr ""
+"هل تريد إعادة المفاتيح الأصلية لكل الأوامر؟ ستُفقد المفاتيح التي اخترتها."
+
+#: crates/fg-views/src/settings/commands.rs
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "No command has “{words}” in it"
+msgstr "لا يوجد أمر يحتوي على «{words}»"
+
+#: crates/fg-views/src/settings/commands.rs crates/fg-views/src/settings/mod.rs
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Find a command"
+msgstr "البحث عن أمر"
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Git {version} is installed."
+msgstr "Git {version} مثبّت."
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Git isn't installed. GFiles uses the one from git-scm.com."
+msgstr "Git غير مثبت. يستخدم GFiles الإصدار المتوفر على git-scm.com."
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Looking for Git…"
+msgstr "جارٍ البحث عن Git…"
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Show Git in repositories"
+msgstr "إظهار Git في المستودعات"
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "The button is at the end of the status bar"
+msgstr "يوجد الزر في طرف شريط الحالة"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "As in Windows (1 KB is 1024 bytes)"
+msgstr "كما في Windows (1 KB يساوي 1024 بايت)"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Binary (1 KiB is 1024 bytes)"
+msgstr "ثنائي (1 KiB يساوي 1024 بايت)"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Decimal (1 KB is 1000 bytes)"
+msgstr "عشري (1 KB يساوي 1000 بايت)"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Change…"
+msgstr "تغيير…"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Add alias…"
+msgstr "إضافة اسم مستعار…"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Type @ and the name in the address bar to go to the folder"
+msgstr "اكتب @ والاسم في شريط العناوين للانتقال إلى المجلد"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Short names for folders, such as @documents"
+msgstr "أسماء قصيرة للمجلدات، مثل @documents"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Ctrl and Shift still select"
+msgstr "يظل التحديد باستخدام Ctrl وShift ممكنًا"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Also on the item the pointer is on"
+msgstr "على العنصر الموجود تحت المؤشر أيضًا"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Once the pointer has rested on one for a second"
+msgstr "بعد بقاء المؤشر فوق أحدها لمدة ثانية"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "The list scrolls to it"
+msgstr "تنتقل القائمة إليه بالتمرير"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Files and folders that Windows marks as hidden"
+msgstr "الملفات والمجلدات التي يعدّها Windows مخفية"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Hidden files that Windows itself needs, such as desktop.ini"
+msgstr "الملفات المخفية التي يحتاجها Windows نفسه، مثل desktop.ini"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Files and folders such as .gitignore and .config"
+msgstr "الملفات والمجلدات مثل .gitignore و.config"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Without them the whole name is in the tooltip and in the rename box"
+msgstr "دونها يظهر الاسم الكامل في تلميح الأدوات وفي مربع إعادة التسمية"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "When a file is renamed in the list or among the tiles"
+msgstr "عند إعادة تسمية ملف في القائمة أو بين المربعات"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "They tell labels of the same color apart"
+msgstr "تميّز بين التصنيفات التي لها اللون نفسه"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Pictures and videos show a small one in place of their type's icon"
+msgstr "تعرض الصور ومقاطع الفيديو صورة مصغرة بدلًا من أيقونة نوعها"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show what is in the folder over the list"
+msgstr "إظهار محتوى المجلد أعلى القائمة"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid ""
+"Its name, what it holds, and a button for each kind that shows only that"
+msgstr "اسمه ومحتواه، وزر لكل نوع يعرض ذلك النوع وحده"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Same as Windows"
+msgstr "مثل Windows"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "{app} speaks it after a restart"
+msgstr "يستخدمها {app} بعد إعادة تشغيله"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Add page"
+msgstr "إضافة صفحة"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "On startup"
+msgstr "عند بدء التشغيل"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Open a new tab"
+msgstr "فتح علامة تبويب جديدة"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Continue where you left off"
+msgstr "المتابعة من حيث توقفت"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Open a specific page or pages"
+msgstr "فتح صفحة أو صفحات محددة"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Each opens in a tab"
+msgstr "تُفتح كل منها في علامة تبويب"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "The first tab shows"
+msgstr "ما تعرضه علامة التبويب الأولى"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "At a start with no other tabs to open"
+msgstr "عند البدء دون علامات تبويب أخرى لفتحها"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "In a window with room for them"
+msgstr "في نافذة تتسع لهما"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Today, yesterday, then the date"
+msgstr "اليوم ثم أمس ثم التاريخ"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Relative"
+msgstr "نسبي"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Universal"
+msgstr "عالمي"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "For example: {date}"
+msgstr "مثلًا: {date}"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Pin to Start"
+msgstr "تثبيت في قائمة ابدأ"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Protect with a password"
+msgstr "حماية بكلمة مرور"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Customize the context menu"
+msgstr "تخصيص القائمة المختصرة"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Only the menu changes, keys and commands stay"
+msgstr "لا يتغير سوى القائمة، وتبقى المفاتيح والأوامر"
+
+#: crates/fg-views/src/settings/general.rs
+msgid ""
+"Combine PDFs, change their pages, make them smaller or give them a password, "
+"from their menu"
+msgstr ""
+"دمج ملفات PDF أو تغيير صفحاتها أو تصغيرها أو تعيين كلمة مرور لها، من قائمتها"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "What the home page shows"
+msgstr "ما تعرضه الصفحة الرئيسية"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "The sections it has"
+msgstr "الأقسام الموجودة فيه"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Otherwise it opens in the background"
+msgstr "وإلا فإنها تُفتح في الخلفية"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"For every folder where you haven't chosen others with a right-click on the "
+"list's header. Folders of pictures, videos or music begin with columns that "
+"suit them."
+msgstr ""
+"لكل مجلد لم تختر له أعمدة أخرى بالنقر بزر الماوس الأيمن على رأس القائمة. "
+"تبدأ مجلدات الصور أو مقاطع الفيديو أو الموسيقى بأعمدة تناسبها."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "What the list shows beside the name"
+msgstr "ما تعرضه القائمة بجانب الاسم"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Side by side, each whole and in its own shape. Off, they are shown as a grid."
+msgstr "جنبًا إلى جنب، كل صورة كاملة وبشكلها الأصلي. عند الإيقاف، تُعرض كشبكة."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"How a folder opens that has no layout of its own yet. Adaptive shows "
+"pictures, videos and music as a grid and other files with their details."
+msgstr ""
+"طريقة فتح المجلد الذي ليس له تخطيط خاص بعد. يعرض التخطيط المتكيّف الصور "
+"ومقاطع الفيديو والموسيقى كشبكة، والملفات الأخرى مع تفاصيلها."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"All folders share one layout. To choose a default for new ones, turn off the "
+"sync above."
+msgstr ""
+"تشترك كل المجلدات في تخطيط واحد. لاختيار تخطيط افتراضي للمجلدات الجديدة، "
+"أوقف المزامنة أعلاه."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Usual, with the newest dates first"
+msgstr "معتاد، بدءًا من أحدث التواريخ"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Compact"
+msgstr "مضغوط"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Sync layout and sorting preferences across folders"
+msgstr "مزامنة تفضيلات التخطيط والفرز بين المجلدات"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Off, each folder keeps its columns, its sorting, its groups and its layout "
+"as you last set them there"
+msgstr ""
+"عند الإيقاف، يحتفظ كل مجلد بأعمدته وفرزه ومجموعاته وتخطيطه كما ضبطتها فيه "
+"آخر مرة"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Sort in descending order"
+msgstr "الفرز بترتيب تنازلي"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Each time a folder opens. A column you drag to another width keeps it until "
+"you leave the folder."
+msgstr ""
+"في كل مرة يُفتح فيها مجلد. يحتفظ العمود الذي تسحبه إلى عرض آخر بعرضه حتى "
+"تغادر المجلد."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Row height"
+msgstr "ارتفاع الصف"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Show the info pane"
+msgstr "إظهار جزء المعلومات"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Beside the files, with a preview and the details of what is selected"
+msgstr "بجانب الملفات، مع معاينة وتفاصيل العناصر المحددة"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"For files that GFiles can't show itself, such as older Office documents and "
+"fonts"
+msgstr ""
+"للملفات التي لا يستطيع GFiles عرضها بنفسه، مثل مستندات Office القديمة والخطوط"
+
+#: crates/fg-views/src/settings/mod.rs
+msgid "Dev tools"
+msgstr "أدوات التطوير"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Quick search also finds"
+msgstr "يبحث البحث السريع أيضًا عن"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Before the files, up to three of each. What you start more often comes first"
+msgstr "قبل الملفات، ثلاثة على الأكثر من كل نوع. يظهر أولًا ما تفتحه أكثر"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Read the drives while GFiles runs"
+msgstr "قراءة محركات الأقراص أثناء تشغيل GFiles"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Search as you type and folder sizes on NTFS drives, without a service or "
+"administrator rights. If an installed GFiles runs its service on this PC, "
+"that is used"
+msgstr ""
+"البحث أثناء الكتابة وأحجام المجلدات على محركات أقراص NTFS، دون خدمة أو حقوق "
+"مسؤول. إذا كانت نسخة GFiles مثبّتة تشغّل خدمتها على هذا الكمبيوتر، فستُستخدم "
+"تلك الخدمة"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Keep it for the next start"
+msgstr "الاحتفاظ به للتشغيل التالي"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"In the folder of this copy, with the names of all files on the drives. Leave "
+"it off for a stick that you use on other PCs"
+msgstr ""
+"في مجلد هذه النسخة، مع أسماء كل الملفات على محركات الأقراص. اتركه متوقفًا "
+"إذا كانت النسخة على ذاكرة USB تستخدمها على أجهزة كمبيوتر أخرى"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Those of the Start menu. Ctrl+Shift+Enter starts one as administrator"
+msgstr "البرامج الموجودة في قائمة ابدأ. يشغّل Ctrl+Shift+Enter البرنامج كمسؤول"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Windows settings"
+msgstr "إعدادات Windows"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Pages of Settings and tasks of the Control Panel"
+msgstr "صفحات الإعدادات ومهام لوحة التحكم"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Bookmarks"
+msgstr "الإشارات المرجعية"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Of Edge, Chrome, Brave, Vivaldi and Firefox. GFiles reads nothing else of a "
+"browser and keeps nothing of it"
+msgstr ""
+"من Edge وChrome وBrave وVivaldi وFirefox. لا يقرأ GFiles أي شيء آخر من "
+"المتصفح ولا يحتفظ بأي شيء منه"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Sums"
+msgstr "العمليات الحسابية"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Works out what you type, such as 12*4, 15% of 80 or 3 GB in MB. Enter copies "
+"the result"
+msgstr "حساب ما تكتبه، مثل 12*4 أو 15% of 80 أو 3 GB in MB. ينسخ Enter النتيجة"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Copy everything here"
+msgstr "نسخ كل شيء إلى هنا"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Move everything here"
+msgstr "نقل كل شيء إلى هنا"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Compress everything"
+msgstr "ضغط كل شيء"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Rename everything together…"
+msgstr "إعادة تسمية كل شيء معًا…"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Compare the two"
+msgstr "مقارنة الاثنين"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Clear the Shelf"
+msgstr "مسح الرف"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Open parent folder"
+msgstr "فتح المجلد الأصل"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Remove from the Shelf"
+msgstr "إزالة من الرف"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Drag files or folders here to use them across tabs"
+msgstr "اسحب الملفات أو المجلدات إلى هنا لاستخدامها عبر علامات التبويب"
+
+#: crates/fg-views/src/shelf.rs
+msgid "With everything…"
+msgstr "مع كل شيء…"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Clear the Shelf: the files stay where they are"
+msgstr "مسح الرف: تبقى الملفات في مكانها"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Shelf, empty"
+msgstr "الرف، فارغ"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Shelf ({n})"
+msgstr "الرف ({n})"
+
+#. the button that closes a folder with a password, so that it takes the password again.
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Lock"
+msgstr "قفل"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Change password…"
+msgstr "تغيير كلمة المرور…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Remove protection…"
+msgstr "إزالة الحماية…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Edit connection…"
+msgstr "تعديل الاتصال…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Remove connection…"
+msgstr "إزالة الاتصال…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Hide {section}"
+msgstr "إخفاء {section}"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Usual order of the sections"
+msgstr "الترتيب المعتاد للأقسام"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "{query} in {place}"
+msgstr "{query} في {place}"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "It didn't work"
+msgstr "لم ينجح ذلك"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Connected"
+msgstr "متصل"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Not connected"
+msgstr "غير متصل"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Unlocked"
+msgstr "غير مقفل"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Not signed in"
+msgstr "لم يتم تسجيل الدخول"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Used before in this program"
+msgstr "المستخدمة سابقًا في هذا البرنامج"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Libraries"
+msgstr "المكتبات"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Cloud drives"
+msgstr "محركات الأقراص السحابية"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "WSL"
+msgstr "WSL"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Resize the sidebar"
+msgstr "تغيير حجم الشريط الجانبي"
+
+#: crates/fg-views/src/sort_menu.rs
+msgid "Clear selection"
+msgstr "إلغاء التحديد"
+
+#: crates/fg-views/src/sources.rs
+msgid "OneDrive isn't installed any more."
+msgstr "لم يعد OneDrive مثبّتًا."
+
+#: crates/fg-views/src/tab_bar.rs
+msgid "Tab actions"
+msgstr "إجراءات علامات التبويب"
+
+#: crates/fg-views/src/tab_bar.rs
+msgid "Profile: {name}"
+msgstr "ملف التعريف: {name}"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Unpin tab"
+msgstr "إلغاء تثبيت علامة التبويب"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Pin tab"
+msgstr "تثبيت علامة التبويب"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Rename tab…"
+msgstr "إعادة تسمية علامة التبويب…"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Move tab to a new window"
+msgstr "نقل علامة التبويب إلى نافذة جديدة"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Pin group to the sidebar"
+msgstr "تثبيت المجموعة في الشريط الجانبي"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs to the left"
+msgstr "إغلاق علامات التبويب إلى اليسار"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs to the right"
+msgstr "إغلاق علامات التبويب إلى اليمين"
+
+#: crates/fg-views/src/tab_search.rs
+msgid "Name or path"
+msgstr "الاسم أو المسار"
+
+#: crates/fg-views/src/tab_search.rs
+msgid "Search tabs"
+msgstr "البحث في علامات التبويب"
+
+#: crates/fg-views/src/tab_search.rs
+msgid "No tab matches"
+msgstr "لا علامة تبويب مطابقة"
+
+#: crates/fg-views/src/themes.rs
+msgid "Mica Alt"
+msgstr "Mica Alt"
+
+#: crates/fg-views/src/themes.rs
+msgid "Acrylic"
+msgstr "أكريليك"
+
+#: crates/fg-views/src/themes.rs
+msgid "Thin acrylic"
+msgstr "أكريليك رقيق"
+
+#: crates/fg-views/src/themes.rs
+msgid "Window"
+msgstr "النافذة"
+
+#: crates/fg-views/src/themes.rs
+msgid "Address bar and the tab in front"
+msgstr "شريط العناوين وعلامة التبويب الأمامية"
+
+#: crates/fg-views/src/themes.rs
+msgid "Files in the other panes"
+msgstr "الملفات في الأجزاء الأخرى"
+
+#: crates/fg-views/src/themes.rs
+msgid "Info pane and Shelf"
+msgstr "جزء المعلومات والرف"
+
+#: crates/fg-views/src/themes.rs
+msgid "My theme"
+msgstr "سمتي"
+
+#: crates/fg-views/src/themes.rs
+msgid "This file is no theme of {app}"
+msgstr "هذا الملف ليس سمة لـ {app}"
+
+#: crates/fg-views/src/themes.rs
+msgid "There are no colors in it"
+msgstr "لا توجد فيه ألوان"
+
+#: crates/fg-views/src/themes.rs
+msgid "Take in a theme"
+msgstr "استيراد سمة"
+
+#: crates/fg-views/src/themes.rs
+msgid "Couldn't take in the theme"
+msgstr "تعذر استيراد السمة"
+
+#: crates/fg-views/src/themes.rs
+msgid "Save the theme as a file"
+msgstr "حفظ السمة كملف"
+
+#: crates/fg-views/src/themes.rs
+msgid "Couldn't save the theme"
+msgstr "تعذر حفظ السمة"
+
+#: crates/fg-views/src/themes.rs
+msgid "Change theme"
+msgstr "تغيير السمة"
+
+#: crates/fg-views/src/themes.rs
+msgid "New theme"
+msgstr "سمة جديدة"
+
+#: crates/fg-views/src/themes.rs
+msgid ""
+"#RRGGBB, or #AARRGGBB with how much of it covers what is behind, from 00 to "
+"FF"
+msgstr ""
+"#RRGGBB، أو #AARRGGBB حيث تحدد AA مقدار تغطية اللون لما خلفه، من 00 إلى FF"
+
+#: crates/fg-views/src/themes.rs
+msgid "Some text will be hard to read on these colors"
+msgstr "ستصعب قراءة بعض النصوص على هذه الألوان"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Customize toolbar"
+msgstr "تخصيص شريط الأدوات"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Line between buttons"
+msgstr "خط بين الأزرار"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "{name} (menu)"
+msgstr "{name} (قائمة)"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Buttons for: {name}"
+msgstr "أزرار: {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These are in the toolbar all the time."
+msgstr "هذه موجودة في شريط الأدوات دائمًا."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These come after the others in the Recycle Bin."
+msgstr "تظهر هذه بعد الأزرار الأخرى في سلة المحذوفات."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These come after the others when nothing special is selected."
+msgstr "تظهر هذه بعد الأزرار الأخرى عندما لا يكون هناك شيء خاص محدد."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These come after the others when such files are selected."
+msgstr "تظهر هذه بعد الأزرار الأخرى عند تحديد ملفات من هذا النوع."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Add {name}"
+msgstr "إضافة {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "All commands"
+msgstr "كل الأوامر"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Show the picture of {name}"
+msgstr "إظهار صورة {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Show the name of {name}"
+msgstr "إظهار اسم {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Move {name} up"
+msgstr "نقل {name} لأعلى"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Move {name} down"
+msgstr "نقل {name} لأسفل"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Nothing yet. Add something from the list beside this."
+msgstr "لا شيء بعد. أضف شيئًا من القائمة المجاورة."
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Set as"
+msgstr "تعيين كـ"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Scripts"
+msgstr "البرامج النصية"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "PowerShell scripts"
+msgstr "برامج PowerShell النصية"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Music and videos"
+msgstr "الموسيقى ومقاطع الفيديو"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Drivers"
+msgstr "برامج التشغيل"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Certificates"
+msgstr "الشهادات"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Everything else"
+msgstr "كل ما عدا ذلك"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Always there"
+msgstr "دائمًا"

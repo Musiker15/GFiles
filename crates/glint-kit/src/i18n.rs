@@ -240,6 +240,10 @@ mod tests {
             Language::Ru,
             Language::Es,
             Language::Pl,
+            Language::PtBr,
+            Language::He,
+            Language::Fr,
+            Language::It,
             Language::Pseudo,
         ] {
             for separator in [Separator::Comma, Separator::Dot, Separator::Sentence, Separator::Slash] {
