@@ -24,6 +24,12 @@ export const ARCHITECTURES = {
 export const ARCH = process.env.GFILES_ARCH?.trim() || (process.arch === "arm64" ? "arm64" : "x64");
 if (!ARCHITECTURES[ARCH]) throw new Error(`GFILES_ARCH is ${ARCH}, not one of ${Object.keys(ARCHITECTURES).join(", ")}.`);
 
+/**
+ * What a program in a release is made for. fd's release for ARM needs the Visual C++ runtime for ARM, which few PCs have, so
+ * there it is the one for x64, which Windows translates.
+ */
+export const madeFor = (program) => (/(^|[\\/])fd\.exe$/.test(program) ? "x64" : ARCH);
+
 /** Rust's name for it. */
 export const TARGET = ARCHITECTURES[ARCH].target;
 

@@ -106,6 +106,7 @@ The review looked at the switch from x64, the release and the assembly. What cam
 - There was no way back to x64, as the next update would have changed it over again.
 - Starting the Packages workflow by hand for 0.4.0 failed, as that release has no setup for ARM.
 - `wipe_stack` left the 16 bytes right below the stack pointer.
+- fd and Difftastic for ARM don't start on a PC without the Visual C++ runtime for ARM. GFiles takes the ones for x64 there.
 - The record of the tools a release was built with had no Clang, which compiles some of the C for ARM.
 - New tests: the processor that Windows reports, also for an x64 program on ARM, the pins of the tools for both processors,
   and that everything in a setup is made for the processor in its name.

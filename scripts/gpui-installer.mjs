@@ -35,7 +35,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { checkSignatures } from "./lib/codesign.mjs";
-import { APP, ARCH, TARGET, appVersion, root } from "./lib/project.mjs";
+import { APP, ARCH, TARGET, appVersion, madeFor, root } from "./lib/project.mjs";
 import { COMMAND, buildRelease, setDates, sourceDate } from "./lib/release-build.mjs";
 import { peArchitecture } from "./lib/pe-imports.mjs";
 import { windows10Report } from "./lib/windows-imports.mjs";
@@ -222,7 +222,7 @@ try {
 // Windows 10 has to be able to start what's packed: Windows refuses a program whose DLLs or functions it lacks
 // before any of its code runs (scripts/lib/windows-imports.mjs, issue #6).
 const programs = readdirSync(stage, { recursive: true }).filter((f) => f.endsWith(".exe")).map((f) => join(stage, f));
-for (const program of programs) if (peArchitecture(program) !== ARCH) fail(`${program} isn't made for ${ARCH}.`);
+for (const program of programs) if (peArchitecture(program) !== madeFor(program)) fail(`${program} isn't made for ${madeFor(program)}.`);
 const imports = windows10Report(programs);
 for (const warning of imports.warnings) console.log(`\n! ${warning}`);
 if (imports.problems.length) fail(`Windows 10 might not start what the installer carries:\n${imports.problems.map((p) => `  - ${p}`).join("\n")}`);

@@ -114,7 +114,7 @@ if ($Before) {
     $search = [Diagnostics.Process]::Start($search)
     Install '/S /UPDATE'
     Assert-Installed $Default
-    foreach ($name in $Files -like '*.exe' -ne 'uninstall.exe') { Assert "$name is made for ARM" ((Get-Machine $name) -eq 'aa64') }
+    foreach ($name in 'GFiles.exe', 'glint-index.exe', 'rg.exe') { Assert "$name is made for ARM" ((Get-Machine $name) -eq 'aa64') }
     Assert 'the command for the terminal is too' ((Get-Machine 'bin\gfiles.exe') -eq 'aa64')
     Assert 'the search was ended' $search.WaitForExit(5000)
     Assert 'it says that it has been here' (Test-Path -LiteralPath $mark)

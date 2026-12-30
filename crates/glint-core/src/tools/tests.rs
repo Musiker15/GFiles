@@ -227,7 +227,7 @@ fn the_bundled_tools_are_pinned_alike() {
     let pinned: serde_json::Value = serde_json::from_str(include_str!("../../../glint/binaries/pinned.json")).unwrap();
     for tool in TOOLS.iter().filter(|tool| tool.bundled) {
         let there = &pinned["tools"][tool.exe];
-        let arm64 = tool.arm64.as_ref().expect("the setup for ARM has one of its own");
+        let arm64 = tool.arm64.as_ref().unwrap_or(&tool.x64);
         for (target, release) in [
             ("x86_64-pc-windows-msvc", &tool.x64),
             ("aarch64-pc-windows-msvc", arm64),
