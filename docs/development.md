@@ -141,7 +141,11 @@ How much of the code the tests run is on the page of the Coverage workflow's run
 
 ## Updating a bundled tool
 
-In `crates/glint/binaries/pinned.json`, set the tool's `version`, the `url` of the `x86_64-pc-windows-msvc` archive in its official GitHub release, `archiveSha256` (the digest GitHub shows for that asset) and `member` (the program's path inside the archive). Run `node scripts/fetch-tools.mjs --pin`: it downloads the archive, verifies it against `archiveSha256`, and writes the program's own digest to `sha256`. Then update the version in `THIRD_PARTY_LICENSES.md`, and run `npm run check-imports -- crates/glint/binaries/<tool>-x86_64-pc-windows-msvc.exe` to see whether the new build imports anything Windows 10 might not have ([why](#calling-a-windows-function)).
+In `crates/glint/binaries/pinned.json`, set the tool's `version` and, for x64 (`x86_64-pc-windows-msvc`) and ARM (`aarch64-pc-windows-msvc`), the `url` of the archive in its official GitHub release, `archiveSha256` (the digest GitHub shows for that asset) and `member` (the program's path inside the archive). Run `node scripts/fetch-tools.mjs --pin`, once as it is and once with `GFILES_ARCH=arm64`: it downloads the archive, verifies it against `archiveSha256`, and writes the program's own digest to `sha256`. Then update the version in `THIRD_PARTY_LICENSES.md`, and run `npm run check-imports -- crates/glint/binaries/<tool>-x86_64-pc-windows-msvc.exe` to see whether the new build imports anything Windows 10 might not have ([why](#calling-a-windows-function)).
+
+### Windows on ARM
+
+The same code builds for `aarch64-pc-windows-msvc`, on a PC with an ARM processor. Two places know the processor: `wipe_stack` in `crates/glint-win/src/memory.rs`, which is assembly, and the lists of downloads (`tools.rs`, `winfsp.rs`, `pinned.json`). CI runs all tests on GitHub's ARM machine after each merge, once a week and before a release, but not for pull requests. If yours could behave otherwise there, start the CI workflow by hand for its branch.
 
 ### What CI runs when
 

@@ -8,7 +8,8 @@ run-name: "Release${{ inputs.dry-run && ' (dry run)' || '' }}"
 #
 #   plan    reads the version, and stops when it isn't newer than the latest release or the update key doesn't work
 #   ci      waits until ci.yml has passed on this commit
-#   build   builds GFiles.exe and the instant search service, packs the installer and signs the update
+#   build   builds GFiles.exe and the instant search service, packs the installer and signs the update. On one machine for
+#           x64 and on one for ARM, like `again`
 #   again   builds and packs the same on another machine, in other folders and without a secret
 #   same    stops when the two aren't the same, byte for byte (docs/reproducible-builds.md)
 #   draft   attests where the installer was built and makes the draft, with the version's notes from CHANGELOG.md
@@ -125,15 +126,27 @@ jobs:
 
   build:
     needs: plan
-    runs-on: windows-latest
+    name: build (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
+    strategy:
+      matrix:
+        include:
+          - { arch: x64, runner: windows-latest }
+          - { arch: arm64, runner: windows-11-arm }
+    # Each machine sets those with its own name.
     outputs:
-      programs: ${{ steps.programs.outputs.sha256 }}
+      programs-x64: ${{ steps.programs.outputs.x64 }}
+      programs-arm64: ${{ steps.programs.outputs.arm64 }}
       # Empty when it was signed: a signature has a time, so no second build has the same one.
-      installer: ${{ steps.installer.outputs.sha256 }}
+      installer-x64: ${{ steps.installer.outputs.x64 }}
+      installer-arm64: ${{ steps.installer.outputs.arm64 }}
     env:
       VERSION: ${{ needs.plan.outputs.version }}
-      INSTALLER: GFiles_${{ needs.plan.outputs.version }}_x64-setup.exe
+      ARCH: ${{ matrix.arch }}
+      INSTALLER: GFiles_${{ needs.plan.outputs.version }}_${{ matrix.arch }}-setup.exe
+      # What isn't a setup has had no architecture in its name from the start.
+      NAMED: GFiles_${{ needs.plan.outputs.version }}${{ matrix.arch != 'x64' && format('_{0}', matrix.arch) || '' }}
       HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
       # A dry run of another branch stays unsigned: nobody has looked at that code yet.
       HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' && github.ref == 'refs/heads/main' }}
@@ -176,7 +189,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\programs" | Out-Null
           Copy-Item target\ui\release\GFiles.exe, target\ui\release\gfiles-cli.exe, target\ui\release\glint-index.exe "$env:RUNNER_TEMP\programs"
-          "sha256=$((Get-FileHash "$env:RUNNER_TEMP\programs\GFiles.exe", "$env:RUNNER_TEMP\programs\gfiles-cli.exe", "$env:RUNNER_TEMP\programs\glint-index.exe").Hash -join ' ')" >> $env:GITHUB_OUTPUT
+          "$env:ARCH=$((Get-FileHash "$env:RUNNER_TEMP\programs\GFiles.exe", "$env:RUNNER_TEMP\programs\gfiles-cli.exe", "$env:RUNNER_TEMP\programs\glint-index.exe").Hash -join ' ')" >> $env:GITHUB_OUTPUT
 
       - name: Zip the programs for SignPath
         if: env.HAS_SIGNPATH == 'true'
@@ -188,7 +201,7 @@ jobs:
         if: env.HAS_SIGNPATH == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unsigned-binaries
+          name: unsigned-binaries-${{ matrix.arch }}
           path: ${{ runner.temp }}/gfiles-binaries.zip
           if-no-files-found: error
 
@@ -225,14 +238,14 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $programs = "$env:RUNNER_TEMP\programs"
           node scripts/gpui-installer.mjs --no-build --exe "$programs\GFiles.exe" --service "$programs\glint-index.exe" --out "$env:RUNNER_TEMP\installer\$env:INSTALLER"
-          if ($env:HAS_SIGNPATH -ne "true") { "sha256=$((Get-FileHash "$env:RUNNER_TEMP\installer\$env:INSTALLER").Hash)" >> $env:GITHUB_OUTPUT }
+          if ($env:HAS_SIGNPATH -ne "true") { "$env:ARCH=$((Get-FileHash "$env:RUNNER_TEMP\installer\$env:INSTALLER").Hash)" >> $env:GITHUB_OUTPUT }
 
       - name: Upload the installer for SignPath
         id: upload-installer
         if: env.HAS_SIGNPATH == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unsigned-installer
+          name: unsigned-installer-${{ matrix.arch }}
           path: ${{ runner.temp }}/installer/${{ env.INSTALLER }}
           if-no-files-found: error
 
@@ -279,28 +292,38 @@ jobs:
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          node scripts/build-tools.mjs | Tee-Object "release\v$env:VERSION\GFiles_$($env:VERSION)_build.json"
+          node scripts/build-tools.mjs | Tee-Object "release\v$env:VERSION\$($env:NAMED)_build.json"
 
       # Every crate in the programs, so that a hole found later can be looked up.
       - name: Write the bill of materials
         shell: pwsh
-        run: node scripts/sbom.mjs --out "release\v$env:VERSION\GFiles_$($env:VERSION).cdx.json"
+        run: node scripts/sbom.mjs --out "release\v$env:VERSION\$env:NAMED.cdx.json"
 
       - name: Upload the release's files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release
+          name: release-${{ matrix.arch }}
           path: release/v${{ env.VERSION }}/
           if-no-files-found: error
           retention-days: 7
 
   again:
     needs: plan
-    runs-on: windows-latest
+    name: again (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
+    strategy:
+      matrix:
+        include:
+          - { arch: x64, runner: windows-latest }
+          - { arch: arm64, runner: windows-11-arm }
+    env:
+      ARCH: ${{ matrix.arch }}
     outputs:
-      programs: ${{ steps.pack.outputs.programs }}
-      installer: ${{ steps.pack.outputs.installer }}
+      programs-x64: ${{ steps.pack.outputs.programs-x64 }}
+      programs-arm64: ${{ steps.pack.outputs.programs-arm64 }}
+      installer-x64: ${{ steps.pack.outputs.installer-x64 }}
+      installer-arm64: ${{ steps.pack.outputs.installer-arm64 }}
     defaults:
       run:
         working-directory: another folder
@@ -342,15 +365,15 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           node scripts/gpui-installer.mjs --no-build
           $release = "target\ui\release"
-          "programs=$((Get-FileHash "$release\GFiles.exe", "$release\gfiles-cli.exe", "$release\glint-index.exe").Hash -join ' ')" >> $env:GITHUB_OUTPUT
-          "installer=$((Get-FileHash "$release\bundle\GFiles-setup.exe").Hash)" >> $env:GITHUB_OUTPUT
+          "programs-$env:ARCH=$((Get-FileHash "$release\GFiles.exe", "$release\gfiles-cli.exe", "$release\glint-index.exe").Hash -join ' ')" >> $env:GITHUB_OUTPUT
+          "installer-$env:ARCH=$((Get-FileHash "$release\bundle\GFiles-setup.exe").Hash)" >> $env:GITHUB_OUTPUT
           node scripts/build-tools.mjs
 
       # To see what differs when the two aren't the same.
       - name: Keep the programs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: programs-again
+          name: programs-again-${{ matrix.arch }}
           path: |
             another folder/target/ui/release/GFiles.exe
             another folder/target/ui/release/gfiles-cli.exe
@@ -360,16 +383,21 @@ jobs:
 
   same:
     needs: [build, again]
+    name: same (${{ matrix.arch }})
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
     steps:
       - name: Compare the two builds
         env:
-          PROGRAMS: ${{ needs.build.outputs.programs }}
-          PROGRAMS_AGAIN: ${{ needs.again.outputs.programs }}
-          INSTALLER: ${{ needs.build.outputs.installer }}
-          INSTALLER_AGAIN: ${{ needs.again.outputs.installer }}
+          PROGRAMS: ${{ needs.build.outputs[format('programs-{0}', matrix.arch)] }}
+          PROGRAMS_AGAIN: ${{ needs.again.outputs[format('programs-{0}', matrix.arch)] }}
+          INSTALLER: ${{ needs.build.outputs[format('installer-{0}', matrix.arch)] }}
+          INSTALLER_AGAIN: ${{ needs.again.outputs[format('installer-{0}', matrix.arch)] }}
         run: |
           echo "GFiles.exe, gfiles-cli.exe and glint-index.exe: $PROGRAMS"
           echo "                                        again: $PROGRAMS_AGAIN"
@@ -410,13 +438,22 @@ jobs:
       - name: Download the release's files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release
-          path: dist
+          pattern: release-*
+          path: parts
+
+      # Both wrote a latest.json. The app reads one, which has to fit both setups.
+      - name: Put the two builds together
+        run: |
+          mkdir dist
+          node scripts/merge-feeds.mjs dist/latest.json parts/release-*/latest.json
+          rm parts/release-*/latest.json
+          mv parts/release-*/* dist
+          for arch in x64 arm64; do node scripts/verify-update.mjs dist/latest.json "dist/GFiles_${VERSION}_$arch-setup.exe"; done
 
       # The setup's own programs with the .portable file beside them (docs/portable.md). Made here and not in the build, as
       # it needs no key, only the setup as it is released.
-      - name: Make the portable zip
-        run: node scripts/portable.mjs "dist/GFiles_${VERSION}_x64-setup.exe"
+      - name: Make the portable zips
+        run: for arch in x64 arm64; do node scripts/portable.mjs "dist/GFiles_${VERSION}_$arch-setup.exe"; done
 
       # A signed record, kept by GitHub, that this workflow built these files from this commit. Anyone can check it:
       # gh attestation verify <file> --repo Musiker15/GFiles
@@ -441,7 +478,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=(dist/GFiles-setup.exe "dist/GFiles_${VERSION}_x64-setup.exe" "dist/GFiles_${VERSION}_x64-setup.exe.sig" dist/latest.json dist/GFiles-portable.zip "dist/GFiles_${VERSION}_build.json" "dist/GFiles_${VERSION}.cdx.json" "dist/GFiles_${VERSION}.intoto.jsonl")
+          files=(dist/latest.json "dist/GFiles_${VERSION}.intoto.jsonl")
+          files+=(dist/GFiles-setup.exe "dist/GFiles_${VERSION}_x64-setup.exe" "dist/GFiles_${VERSION}_x64-setup.exe.sig" dist/GFiles-portable.zip "dist/GFiles_${VERSION}_build.json" "dist/GFiles_${VERSION}.cdx.json")
+          files+=(dist/GFiles-setup-arm64.exe "dist/GFiles_${VERSION}_arm64-setup.exe" "dist/GFiles_${VERSION}_arm64-setup.exe.sig" dist/GFiles-portable-arm64.zip "dist/GFiles_${VERSION}_arm64_build.json" "dist/GFiles_${VERSION}_arm64.cdx.json")
           draft=$(gh release list --limit 20 --json tagName,isDraft --jq ".[] | select(.tagName == \"$TAG\") | .isDraft")
           if [ -z "$draft" ]; then
             gh release create "$TAG" "${files[@]}" --draft --target "$GITHUB_SHA" --title "GFiles $TAG" --notes-file "release/$TAG/notes.md"

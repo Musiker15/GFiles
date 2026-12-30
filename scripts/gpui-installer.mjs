@@ -35,8 +35,9 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { checkSignatures } from "./lib/codesign.mjs";
-import { APP, appVersion, root } from "./lib/project.mjs";
+import { APP, ARCH, TARGET, appVersion, madeFor, root } from "./lib/project.mjs";
 import { COMMAND, buildRelease, setDates, sourceDate } from "./lib/release-build.mjs";
+import { peArchitecture } from "./lib/pe-imports.mjs";
 import { windows10Report } from "./lib/windows-imports.mjs";
 
 const args = process.argv.slice(2);
@@ -108,7 +109,7 @@ const willBuild = !exeOption && !flag("--no-build");
 function tool(name) {
     const beside = join(resolve(appExe, ".."), `${name}.exe`);
     if (existsSync(beside)) return beside;
-    const official = join(root, "crates", "glint", "binaries", `${name}-x86_64-pc-windows-msvc.exe`);
+    const official = join(root, "crates", "glint", "binaries", `${name}-${TARGET}.exe`);
     return existsSync(official) ? official : undefined;
 }
 const files = [
@@ -149,6 +150,7 @@ const nsisArgs = (setup) => [
     `/DVERSION=${version}`,
     `/DVERSIONWITHBUILD=${version}.0`,
     ...(service ? ["/DHAVE_SERVICE"] : []),
+    ...(ARCH === "arm64" ? ["/DFOR_ARM"] : []),
     `/DUNINSTALLERSIGNCOMMAND=${signCommand}`,
     script,
 ];
@@ -219,7 +221,9 @@ try {
 
 // Windows 10 has to be able to start what's packed: Windows refuses a program whose DLLs or functions it lacks
 // before any of its code runs (scripts/lib/windows-imports.mjs, issue #6).
-const imports = windows10Report(readdirSync(stage, { recursive: true }).filter((f) => f.endsWith(".exe")).map((f) => join(stage, f)));
+const programs = readdirSync(stage, { recursive: true }).filter((f) => f.endsWith(".exe")).map((f) => join(stage, f));
+for (const program of programs) if (peArchitecture(program) !== madeFor(program)) fail(`${program} isn't made for ${madeFor(program)}.`);
+const imports = windows10Report(programs);
 for (const warning of imports.warnings) console.log(`\n! ${warning}`);
 if (imports.problems.length) fail(`Windows 10 might not start what the installer carries:\n${imports.problems.map((p) => `  - ${p}`).join("\n")}`);
 console.log(`\nWindows 10 has every DLL and function ${APP}.exe and the service import.`);

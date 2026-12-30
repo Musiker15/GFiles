@@ -1,4 +1,4 @@
-use super::feed::{Available, ReleaseError, from_github, parse_manifest, parse_version};
+use super::feed::{Available, ReleaseError, from_github, parse_manifest, parse_version, targets};
 use super::files::PartError;
 use super::model::Policy;
 use super::publisher;
@@ -137,7 +137,7 @@ pub(super) async fn find(
     match source.manifest().await {
         Ok(None) => return Ok(None),
         Ok(Some(text)) => {
-            if let Ok(release) = parse_manifest(&text) {
+            if let Ok(release) = parse_manifest(&text, targets()) {
                 let newer = parse_version(&release.version).is_some_and(|v| v > *current);
                 return Ok(newer.then(|| Available {
                     url: Available::release_page(&release.version),

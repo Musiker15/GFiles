@@ -6,6 +6,7 @@
 ;   STAGE      the folder holding the files as they are installed
 ;   OUTFILE    the setup program to write
 ;   VERSION    "0.1.0";  VERSIONWITHBUILD  "0.1.0.0"
+;   FOR_ARM    set when the programs are for ARM
 ;   HAVE_SERVICE   set when STAGE has glint-index.exe
 ;   UNINSTALLERSIGNCOMMAND   optional: a command with %1 for the uninstaller's path (code signing)
 Unicode true
@@ -159,6 +160,23 @@ FunctionEnd
 
 ; ---- What the setup and the uninstaller both do ----
 
+; Waits until Windows lets a program that has just ended be written, for five seconds at most. A PC with an ARM processor
+; keeps one that it translates for a moment.
+!macro WaitUntilFree PATH
+  ${For} $0 1 20
+    ${IfNot} ${FileExists} "${PATH}"
+      ${ExitFor}
+    ${EndIf}
+    ClearErrors
+    FileOpen $1 "${PATH}" a
+    ${IfNot} ${Errors}
+      FileClose $1
+      ${ExitFor}
+    ${EndIf}
+    Sleep 250
+  ${Next}
+!macroend
+
 !macro Shared UN
   Function ${UN}SkipIfPassive
     ${IfThen} $PassiveMode = 1 ${|} Abort ${|}
@@ -226,6 +244,11 @@ FunctionEnd
       ${EndIf}
       !insertmacro RestartManager_EndSession $R0
     ${EndIf}
+    !insertmacro WaitUntilFree "$INSTDIR\rg.exe"
+    !insertmacro WaitUntilFree "$INSTDIR\fd.exe"
+    !insertmacro WaitUntilFree "$INSTDIR\glint-index.exe"
+    !insertmacro WaitUntilFree "$INSTDIR\bin\gfiles.exe"
+    ClearErrors
   FunctionEnd
 !macroend
 !insertmacro Shared ""
@@ -262,7 +285,14 @@ Function .onInit
 
   ReadRegStr $Previous HKCU "${APPKEY}" ""
 
-  ; Windows 10 1809. A PC with an ARM processor runs it too, from Windows 11 on.
+  !ifdef FOR_ARM
+    ${IfNot} ${IsNativeARM64}
+      MessageBox MB_OK|MB_ICONSTOP "$(needsArm)" /SD IDOK
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+  !endif
+  ; Windows 10 1809. A PC with an ARM processor needs Windows 11, whichever of the two setups this is.
   StrCpy $0 17763
   ${If} ${IsNativeARM64}
     StrCpy $0 22000
@@ -285,6 +315,17 @@ Function .onInit
     ${EndIf}
   ${EndIf}
 FunctionEnd
+
+; Deletes a program that has just ended. On a PC with an ARM processor Windows keeps one that it translates for a moment.
+!macro DeleteEnded PATH
+  ${For} $1 1 40
+    Delete "${PATH}"
+    ${IfNot} ${FileExists} "${PATH}"
+      ${ExitFor}
+    ${EndIf}
+    Sleep 250
+  ${Next}
+!macroend
 
 ; The program from before, if a setup that broke off left it: what has the program's name then may be half of one.
 Function PutBack
@@ -309,7 +350,7 @@ Section "${NAME}" SecInstall
       Abort "$(notMoved)"
     ${EndIf}
     ; It runs from there, so these are left.
-    Delete "$Previous\uninstall.exe"
+    !insertmacro DeleteEnded "$Previous\uninstall.exe"
     RMDir "$Previous"
   ${EndIf}
   SetOutPath "$INSTDIR"
@@ -354,7 +395,15 @@ Section "${NAME}" SecInstall
     MessageBox MB_OK|MB_ICONSTOP "$(notWritten)" /SD IDOK
     Abort "$(notWritten)"
   ${EndIf}
-  Delete "$INSTDIR\${NAME}.exe.old"
+  !insertmacro DeleteEnded "$INSTDIR\${NAME}.exe.old"
+
+  !ifdef FOR_ARM
+    ; Someone who goes back to the one for x64 keeps it: its updater looks for this (fg_shell's updates.rs).
+    ; Not with CreateDirectory and FileOpen: 7-Zip, which makes the portable zip and which Scoop takes, would unpack those.
+    System::Call 'kernel32::CreateDirectoryW(w "$LOCALAPPDATA\${BUNDLEID}", p 0)'
+    WriteINIStr "$LOCALAPPDATA\${BUNDLEID}\had-arm" "setup" "version" "${VERSION}"
+    ClearErrors
+  !endif
 
   WriteRegStr HKCU "${APPKEY}" "" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${NAME}"

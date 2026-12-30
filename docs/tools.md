@@ -10,7 +10,7 @@ GFiles runs command-line tools for some of its features, most of them written in
 | [fd](https://github.com/sharkdp/fd) (`fd.exe`) | Finding files by name where instant search doesn't |
 | [pdu](https://github.com/KSXGitHub/parallel-disk-usage) (built in) | Folder sizes and disk-usage maps where instant search doesn't |
 
-ripgrep and fd are the official Windows x64 releases, unmodified, installed next to `GFiles.exe`. pdu's engine (the parallel-disk-usage crate) is built into `GFiles.exe`, which runs it in a copy of itself so a measurement no longer wanted stops at once. If ripgrep or fd is missing (a security tool quarantined it, say), GFiles uses one installed on the PC instead, and **Install** puts it back from its official release, the same build that GFiles comes with. `scripts/install.ps1` copies both next to `GFiles.exe`, and downloads them first if the repository doesn't have them yet.
+ripgrep and fd are the official Windows releases, unmodified, installed next to `GFiles.exe`. pdu's engine (the parallel-disk-usage crate) is built into `GFiles.exe`, which runs it in a copy of itself so a measurement no longer wanted stops at once. If ripgrep or fd is missing (a security tool quarantined it, say), GFiles uses one installed on the PC instead, and **Install** puts it back from its official release, the same build that GFiles comes with. `scripts/install.ps1` copies both next to `GFiles.exe`, and downloads them first if the repository doesn't have them yet.
 
 ## Installed when a feature needs them
 
@@ -25,6 +25,8 @@ ripgrep and fd are the official Windows x64 releases, unmodified, installed next
 | [rclone](https://rclone.org/) | [Connections](remote.md#servers-and-clouds) to SFTP, FTP and WebDAV servers, Google Drive, OneDrive and Dropbox. It runs only while something is connected, and its own settings on this PC are left alone | its GitHub release, 1.76.1 |
 
 A connection, and a [folder with a password](locked-folders.md), also takes [WinFsp](https://github.com/winfsp/winfsp) (*WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos*, GPLv3 with an exception for free software), the driver by which Windows shows a program's files as a drive. GFiles downloads its release 2.2 from GitHub, checks it against a pinned SHA-256 and has Windows install it, which asks for an administrator. It is in Windows' list of installed apps, and you remove it there.
+
+**On a PC with an ARM processor**, the GFiles for ARM comes with ripgrep and gets 7-Zip and rclone made for ARM too, and WinFsp brings a driver for it. The fd and Difftastic for ARM need a Visual C++ runtime that few PCs have. jaq, stet and pandoc have no release for ARM, and the FFmpeg here has none either. Those are the x64 ones, which Windows 11 translates.
 
 **From a script.** `GFiles.exe tools install <id>…` installs tools the same way as Settings → Advanced (the ids are in [`tools.rs`](../crates/glint-core/src/tools.rs)). One that's on the PC already is left as it is.
 

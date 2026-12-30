@@ -1,7 +1,8 @@
 # Portable GFiles
 
 `GFiles-portable.zip` is a GFiles that keeps everything it saves in its own folder. It suits a USB stick, or a PC where
-you don't want to install anything.
+you don't want to install anything. `GFiles-portable-arm64.zip` is the one for PCs with an ARM processor. A stick for both kinds of
+PC takes the first, which Windows 11 translates on ARM.
 
 Unpack it into a folder where you may write, and start `GFiles.exe`. Settings, tabs, tags and history go into the folder
 `data` beside it. To back it up or take it along, copy the folder.

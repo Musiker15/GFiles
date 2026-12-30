@@ -30,6 +30,13 @@ pub const VERSION: &str = "2.2.26323";
 const URL: &str = "https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi";
 const SHA256: &str = "36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19";
 
+/// Its library for programs of this one's kind. Its setup brings one for each.
+const LIBRARY: &str = if cfg!(target_arch = "aarch64") {
+    "winfsp-a64.dll"
+} else {
+    "winfsp-x64.dll"
+};
+
 /// Whether it is on this PC.
 #[must_use]
 pub fn is_installed() -> bool {
@@ -47,7 +54,7 @@ pub fn library() -> Option<PathBuf> {
                 .open(key)
                 .and_then(|key| key.get_string("InstallDir"))
                 .ok()?;
-            let library = Path::new(&folder).join(r"bin\winfsp-x64.dll");
+            let library = Path::new(&folder).join("bin").join(LIBRARY);
             library.exists().then_some(library)
         })
 }

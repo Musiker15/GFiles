@@ -70,6 +70,8 @@ pub struct Publisher {
     pub scoop: &'static str,
     /// Whether the setup program installed this copy, which then updates itself with the next one.
     pub installed_by_setup: fn() -> bool,
+    /// Whether a copy made for an ARM processor was installed here once.
+    pub had_one_for_arm: fn() -> bool,
     /// Whether a start that finds saved settings but no note of the version before is told that it was updated: the
     /// app's first versions wrote no such note.
     pub greets_without_a_mark: bool,
@@ -90,6 +92,7 @@ pub const GLINT: Publisher = Publisher {
     public_key: PUBLIC_KEY,
     scoop: "glint",
     installed_by_setup: glint_core::installed_by_setup,
+    had_one_for_arm: || false,
     greets_without_a_mark: true,
     in_background: |_| false,
     is_window: |_| false,

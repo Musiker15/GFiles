@@ -147,7 +147,7 @@ impl ToolInfo {
             name: tool.name.to_string(),
             used_for: tool.used_for,
             source: "release".to_string(),
-            pinned: Some(tool.release.version.to_string()),
+            pinned: Some(tool.release().version.to_string()),
             ..ToolInfo::default()
         })
     }

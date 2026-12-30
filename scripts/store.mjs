@@ -16,7 +16,8 @@
 //   --listing          the Store listing too: screenshots and captions, description and features (listing.json)
 //   --keep-packages    leaves the packages the Store has; by default the new one replaces those of its architecture
 //   --replace-pending  with --draft or --submit: deletes a submission that is pending first (default: stops)
-//   --msix <file>      the package; default release/v<version>/GFiles_<version>_x64.msix (--out names that folder)
+//   --msix <file>      a package, once for each architecture; default release/v<version>/GFiles_<version>_x64.msix and the
+//                      one for ARM beside it, if there is one (--out names that folder)
 //
 // The application's ids and key come from PARTNER_CENTER_TENANT_ID, PARTNER_CENTER_CLIENT_ID and
 // PARTNER_CENTER_CLIENT_SECRET (the names Microsoft's own tools use); the key is asked for when it isn't set.
@@ -25,7 +26,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { APP, appVersion, root } from "./lib/project.mjs";
+import { APP, ARCHITECTURES, appVersion, root } from "./lib/project.mjs";
 import {
     SCREENSHOT,
     StoreError,
@@ -70,19 +71,25 @@ if (!store.storeId) fail("crates/fg-app/msix/store.json has no storeId (the app'
 const partnerCenter = `https://partner.microsoft.com/dashboard/products/${store.storeId}/overview`;
 
 // The package: read and checked before anything is asked of the Store.
-const msixFile = resolve(option("--msix") ?? join(option("--out") ?? join(root, "release", `v${version}`), `${APP}_${version}_x64.msix`));
-let msix;
-let identity = { architecture: "x64" };
-if (existsSync(msixFile)) {
-    msix = readFileSync(msixFile);
-    identity = packageIdentity(msix);
+const given = args.flatMap((arg, i) => (args[i - 1] === "--msix" ? [resolve(arg)] : []));
+const [msixFile, ...others] = Object.keys(ARCHITECTURES).map((arch) => join(resolve(option("--out") ?? join(root, "release", `v${version}`)), `${APP}_${version}_${arch}.msix`));
+const packages = [];
+if (!given.length) for (const file of others) if (!existsSync(file)) console.log(`! There is no ${basename(file)}, so PCs of that kind keep the version they have.`);
+for (const file of given.length ? given : [msixFile, ...others.filter(existsSync)]) {
+    if (!existsSync(file)) {
+        if (sends) fail(`No package at ${file}: npm run msix makes it.`);
+        packages.push({ name: basename(file), architecture: "x64" });
+        continue;
+    }
+    const data = readFileSync(file);
+    const identity = packageIdentity(data);
     const wrong = [];
     if (identity.name !== store.name) wrong.push(`its name is ${identity.name}, not ${store.name} (a test package?)`);
     if (identity.publisher !== store.publisher) wrong.push(`its publisher is ${identity.publisher}, not ${store.publisher}`);
     if (identity.version !== `${version}.0`) wrong.push(`its version is ${identity.version}, not ${version}.0`);
-    if (wrong.length) fail(`${msixFile} isn't this version's Store package: ${wrong.join("; ")}. npm run msix makes it.`);
-} else if (sends) {
-    fail(`No package at ${msixFile}: npm run msix makes it.`);
+    if (packages.some((p) => p.architecture === identity.architecture)) wrong.push(`there is another one for ${identity.architecture}`);
+    if (wrong.length) fail(`${file} isn't this version's Store package: ${wrong.join("; ")}. npm run msix makes it.`);
+    packages.push({ name: basename(file), architecture: identity.architecture ?? "x64", data });
 }
 
 // The listing file: what's new for this version, and the listing's own content for --listing.
@@ -177,9 +184,8 @@ try {
     } else {
         if (!last) fail("The app has no published submission to start from: the first one is made in Partner Center.");
         const options = {
-            packageName: basename(msixFile),
+            packages,
             version,
-            architecture: identity.architecture ?? "x64",
             keepPackages: has("--keep-packages"),
             listing,
             withListing: has("--listing"),
@@ -192,7 +198,7 @@ try {
             console.log(`\nA submission of ${version} would change:`);
             for (const line of plan.changes) console.log(line);
             for (const warning of plan.warnings) console.log(`! ${warning}`);
-            if (!msix) console.log(`! No package at ${msixFile} yet: npm run msix makes it.`);
+            for (const p of packages) if (!p.data) console.log(`! There is no ${p.name} yet: npm run msix makes it.`);
             if (!has("--listing") && existsSync(listingFile)) console.log("  (the listing's screenshots, description and features only with --listing)");
             if (pending) console.log(`! A submission is pending (${(await api.status(pending)).status}): --draft and --submit stop at it unless --replace-pending.`);
             console.log("\nNothing was changed. --draft makes it without committing; --submit sends it.");
@@ -210,7 +216,7 @@ try {
             for (const line of plan.changes) console.log(line);
             for (const warning of plan.warnings) console.log(`! ${warning}`);
             await api.update(created.id, plan.submission);
-            const archive = zip(plan.files.map((f) => ({ name: f.name, data: f.source === "package" ? msix : readFileSync(join(root, f.source)) })));
+            const archive = zip(plan.files.map((f) => ({ name: f.name, data: f.source === "package" ? packages.find((p) => p.name === f.name).data : readFileSync(join(root, f.source)) })));
             let said = 0;
             await upload(created.fileUploadUrl, archive, (sent, total) => {
                 const percent = Math.floor((sent / total) * 100);

@@ -31,17 +31,28 @@ you publish it.
 
 | File | For |
 | :--- | :--- |
-| `GFiles_<version>_x64-setup.exe` | the updater, winget and Scoop |
-| `GFiles-setup.exe` | the same file, for links that always lead to the latest one |
-| `GFiles_<version>_x64-setup.exe.sig` | the update signature |
+| `GFiles_<version>_x64-setup.exe`, `GFiles_<version>_arm64-setup.exe` | the updater, winget and Scoop |
+| `GFiles-setup.exe`, `GFiles-setup-arm64.exe` | the same files, for links that always lead to the latest one |
+| `GFiles_<version>_x64-setup.exe.sig`, `GFiles_<version>_arm64-setup.exe.sig` | the update signatures |
 | `latest.json` | what installed copies read to find a newer version |
-| `GFiles-portable.zip` | [the portable GFiles](portable.md) |
-| `GFiles_<version>_build.json` | the versions of the tools, for whoever wants to [build the same files](reproducible-builds.md) |
-| `GFiles_<version>.cdx.json` | the bill of materials: every crate in the programs, with version and license, in the [CycloneDX](https://cyclonedx.org) format |
+| `GFiles-portable.zip`, `GFiles-portable-arm64.zip` | [the portable GFiles](portable.md) |
+| `GFiles_<version>_build.json`, `GFiles_<version>_arm64_build.json` | the versions of the tools, for whoever wants to [build the same files](reproducible-builds.md) |
+| `GFiles_<version>.cdx.json`, `GFiles_<version>_arm64.cdx.json` | the bills of materials: every crate in the programs, with version and license, in the [CycloneDX](https://cyclonedx.org) format |
 | `GFiles_<version>.intoto.jsonl` | the signed record of where the setup and the zip were built, the same that GitHub keeps |
 
 `gh attestation verify <file> --repo Musiker15/GFiles` proves that the workflow built a file from this repository.
 With `--bundle GFiles_<version>.intoto.jsonl` it reads the record from that file instead of asking GitHub for it.
+
+### x64 and ARM
+
+Each is built and packed on a machine of its own kind, `windows-latest` and `windows-11-arm`, and each is built twice. Both
+write a `latest.json`, and `scripts/merge-feeds.mjs` makes one of them. An installed copy takes the setup for the processor of
+its PC from it. So a GFiles for x64 on an ARM PC becomes the one for ARM with an update. Copies up to 0.4.0 only know the setup
+for x64, and get there with the update after that. The setup for ARM leaves the file `had-arm` in GFiles' folder under
+`%LOCALAPPDATA%`. A copy for x64 that finds it was put there on purpose, and stays x64.
+Scoop goes on with the kind it installed first, so there it takes uninstalling and installing again.
+
+The scripts work for the PC they run on. `GFILES_ARCH=arm64` has those that only pack do it for ARM.
 
 ## Secrets
 

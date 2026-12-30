@@ -12,7 +12,7 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { addToBaseline, checkWindows10, isBundledTool, windows10Report } from "./lib/windows-imports.mjs";
-import { root, targetDir } from "./lib/project.mjs";
+import { TARGET, root, targetDir } from "./lib/project.mjs";
 
 const args = process.argv.slice(2);
 const update = args.includes("--update");
@@ -25,7 +25,7 @@ const files = given.length
           join(release, "GFiles.exe"),
           join(release, "gfiles-cli.exe"),
           join(release, "glint-index.exe"),
-          ...["rg", "fd"].map((t) => [join(release, `${t}.exe`), join(root, "crates", "glint", "binaries", `${t}-x86_64-pc-windows-msvc.exe`)].find(existsSync) ?? join(release, `${t}.exe`)),
+          ...["rg", "fd"].map((t) => [join(release, `${t}.exe`), join(root, "crates", "glint", "binaries", `${t}-${TARGET}.exe`)].find(existsSync) ?? join(release, `${t}.exe`)),
       ];
 const absent = files.filter((f) => !existsSync(f));
 if (absent.length) {

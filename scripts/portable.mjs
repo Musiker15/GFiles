@@ -1,4 +1,4 @@
-// Makes GFiles-portable.zip, the GFiles that keeps its settings in its own folder (docs/portable.md), from a release's setup
+// Makes GFiles-portable.zip (GFiles-portable-arm64.zip of the setup for ARM), the GFiles that keeps its settings in its own folder (docs/portable.md), from a release's setup
 // program. 7-Zip unpacks the setup without running it, what belongs to the setup alone is left out, and the .portable file
 // goes in. The programs in the zip are the setup's own, byte for byte, so nothing is built or signed again.
 //
@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { APP, PORTABLE, REPO } from "./lib/project.mjs";
+import { APP, REPO, portableName, setupArch } from "./lib/project.mjs";
 import { COMMAND, setDates, sourceDate } from "./lib/release-build.mjs";
 
 const args = process.argv.slice(2);
@@ -23,7 +23,7 @@ if (!setup || args.length > 1 || (outIndex >= 0 && !outArg)) {
     console.error("Usage: node scripts/portable.mjs <GFiles_x.y.z_x64-setup.exe> [--out <folder>]");
     process.exit(2);
 }
-const zip = join(resolve(outArg ?? dirname(setup)), PORTABLE);
+const zip = join(resolve(outArg ?? dirname(setup)), portableName(setupArch(setup)));
 
 // NSIS's own folder and the uninstaller, which would have the copy update itself with the setup. The mark that says a copy
 // is installed, which .portable doesn't change (crates/glint-core/src/portable.rs), is written by the setup as it runs, so

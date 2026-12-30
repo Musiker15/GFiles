@@ -1,34 +1,40 @@
 // Writes the winget and Scoop manifests for a release, from its installer's SHA-256.
 // .github/workflows/packages.yml runs it when a release is published, and submits them.
 //
-// Usage: node scripts/packages.mjs <version> [installer-setup.exe] [--out <dir>]
-// Without an installer it downloads the release's setup.exe from GitHub. The manifests land in
+// Usage: node scripts/packages.mjs <version> [setup.exe…] [--out <dir>]
+// Without setups it downloads the one for x64 and the one for ARM from the release. The manifests land in
 // <out>/winget/manifests/m/Musiker15/GFiles/<version>/ (winget-pkgs' layout, ready for
 // `wingetcreate submit`) and <out>/scoop/gfiles.json; <out> defaults to
 // release/v<version>/package-manifests.
 
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { REPO, setupName } from "./lib/project.mjs";
+import { basename, join } from "node:path";
+import { ARCHITECTURES, REPO, setupName } from "./lib/project.mjs";
 
 const args = process.argv.slice(2);
 const outIndex = args.indexOf("--out");
 const outArg = outIndex >= 0 ? args.splice(outIndex, 2)[1] : undefined;
-const [version, installerPath] = args;
+const [version, ...given] = args;
 const out = outArg ?? join("release", `v${version}`, "package-manifests");
 if (!/^\d+\.\d+\.\d+$/.test(version ?? "") || (outIndex >= 0 && !outArg)) {
-    console.error("Usage: node scripts/packages.mjs <version> [installer-setup.exe] [--out <dir>]");
+    console.error("Usage: node scripts/packages.mjs <version> [setup.exe…] [--out <dir>]");
     process.exit(2);
 }
 
 const ID = "Musiker15.GFiles";
 const SHORT = "A fast file manager for Windows with tabs, previews, tags, cloud and SFTP connections, and folders with a password.";
-const installerName = setupName(version);
-const installerUrl = `${REPO}/releases/download/v${version}/${installerName}`;
-
-const installer = installerPath ? readFileSync(installerPath) : await download(installerUrl);
-const sha256 = createHash("sha256").update(installer).digest("hex").toUpperCase();
+/** The setup for each architecture: { name, url, sha256 }. */
+const setups = {};
+for (const arch of Object.keys(ARCHITECTURES)) {
+    const name = setupName(version, arch);
+    const url = `${REPO}/releases/download/v${version}/${name}`;
+    const file = given.find((path) => basename(path) === name);
+    // The releases up to 0.4.0 have none for ARM.
+    if (given.length && !file && arch !== "x64") continue;
+    const data = file ? readFileSync(file) : await download(url);
+    setups[arch] = { name, url, sha256: createHash("sha256").update(data).digest("hex").toUpperCase() };
+}
 
 async function download(url) {
     const response = await fetch(url);
@@ -59,10 +65,9 @@ AppsAndFeaturesEntries:
   Publisher: Musiker15
   ProductCode: GFiles
 Installers:
-- Architecture: x64
-  InstallerUrl: ${installerUrl}
-  InstallerSha256: ${sha256}
-${footer("installer")}`,
+${Object.entries(setups)
+    .map(([arch, { url, sha256 }]) => `- Architecture: ${arch}\n  InstallerUrl: ${url}\n  InstallerSha256: ${sha256}\n`)
+    .join("")}${footer("installer")}`,
     [`${ID}.locale.en-US.yaml`]: `${header("defaultLocale")}PackageLocale: en-US
 Publisher: Musiker15
 PublisherUrl: https://github.com/Musiker15
@@ -113,6 +118,7 @@ if ($cmd -eq 'uninstall') {
         Start-Process "$dir\glint-index.exe" -ArgumentList uninstall -Verb RunAs -Wait
     }
 }`;
+const scoopSetup = (arch) => ({ url: `${setups[arch].url}#/dl.7z`, hash: setups[arch].sha256.toLowerCase() });
 const scoop = {
     version,
     description: SHORT,
@@ -123,23 +129,24 @@ const scoop = {
         "What you turned on in its settings (Win+E, folders, instant search) is taken out by 'scoop uninstall' too.",
     ],
     architecture: {
-        "64bit": {
-            url: `${installerUrl}#/dl.7z`,
-            hash: sha256.toLowerCase(),
-        },
+        "64bit": scoopSetup("x64"),
+        ...(setups.arm64 ? { arm64: scoopSetup("arm64") } : {}),
     },
     pre_install: "Remove-Item \"$dir\\`$PLUGINSDIR\", \"$dir\\uninstall.exe\" -Recurse -Force -ErrorAction SilentlyContinue",
     uninstaller: {
         script: uninstall.trim().split("\n"),
     },
-    // The command for the terminal. Scoop makes it known.
-    bin: String.raw`bin\gfiles.exe`,
+    // The command for the terminal, which came with the same release as the setup for ARM. Scoop makes it known.
+    ...(setups.arm64 ? { bin: String.raw`bin\gfiles.exe` } : {}),
     shortcuts: [["GFiles.exe", "GFiles"]],
     checkver: "github",
     autoupdate: {
         architecture: {
             "64bit": {
                 url: `${REPO}/releases/download/v$version/GFiles_$version_x64-setup.exe#/dl.7z`,
+            },
+            arm64: {
+                url: `${REPO}/releases/download/v$version/GFiles_$version_arm64-setup.exe#/dl.7z`,
             },
         },
     },
@@ -151,4 +158,5 @@ mkdirSync(wingetDir, { recursive: true });
 mkdirSync(scoopDir, { recursive: true });
 for (const [name, text] of Object.entries(winget)) writeFileSync(join(wingetDir, name), text);
 writeFileSync(join(scoopDir, "gfiles.json"), `${JSON.stringify(scoop, null, 4)}\n`);
-console.log(`${installerName} SHA-256 ${sha256}\nwinget: ${wingetDir}\nScoop:  ${join(scoopDir, "gfiles.json")}`);
+for (const { name, sha256 } of Object.values(setups)) console.log(`${name} SHA-256 ${sha256}`);
+console.log(`winget: ${wingetDir}\nScoop:  ${join(scoopDir, "gfiles.json")}`);

@@ -1,13 +1,14 @@
 // Downloads the bundled search tools (ripgrep and fd) into crates/glint/binaries and verifies them.
 //
-// crates/glint/binaries/pinned.json lists, for each tool, the official release archive, the archive's SHA-256
+// GFILES_ARCH=arm64 gets those for ARM (default: those for this PC).
+// crates/glint/binaries/pinned.json lists, for each tool and architecture, the official release archive, the archive's SHA-256
 // (the digest GitHub shows for the release asset), the program's path inside the archive and the program's own
 // SHA-256. The programs themselves are not in git.
 //
 // Usage: node scripts/fetch-tools.mjs [--check | --pin]
 //   (no option)  download each tool that is missing or differs from pinned.json, verify both digests, install it
 //   --check      verify only; exit 1 if a tool is missing or differs
-//   --pin        for updating a tool: after editing version, url, archiveSha256 and member in pinned.json,
+//   --pin        for updating a tool: after editing version, and url, archiveSha256 and member of each architecture in pinned.json,
 //                download it, verify the archive, and write the program's digest back to pinned.json
 //
 // Windows only: the archives are zip files, extracted with the tar.exe that Windows ships.
@@ -18,7 +19,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { root } from "./lib/project.mjs";
+import { TARGET, root } from "./lib/project.mjs";
 
 const dir = join(root, "crates", "glint", "binaries");
 const pinnedPath = join(dir, "pinned.json");
@@ -88,15 +89,15 @@ async function run() {
     const pinned = JSON.parse(readFileSync(pinnedPath, "utf8"));
     let ok = true;
     let repinned = false;
-    for (const [name, tool] of Object.entries(pinned.tools)) {
-        const target = join(dir, `${name}-x86_64-pc-windows-msvc.exe`);
+    for (const [name, { version, [TARGET]: tool }] of Object.entries(pinned.tools)) {
+        const target = join(dir, `${name}-${TARGET}.exe`);
         const present = existsSync(target);
         if (!pin && present && sha256(readFileSync(target)) === tool.sha256) {
-            console.log(`${name} ${tool.version}: present, SHA-256 matches`);
+            console.log(`${name} ${version}: present, SHA-256 matches`);
             continue;
         }
         if (checkOnly) {
-            console.error(`${name} ${tool.version}: ${present ? "SHA-256 differs from pinned.json" : "missing"}. Run: node scripts/fetch-tools.mjs`);
+            console.error(`${name} ${version}: ${present ? "SHA-256 differs from pinned.json" : "missing"}. Run: node scripts/fetch-tools.mjs`);
             ok = false;
             continue;
         }
@@ -110,7 +111,7 @@ async function run() {
         }
         mkdirSync(dir, { recursive: true });
         writeFileSync(target, program);
-        console.log(`${name} ${tool.version}: downloaded and verified (${program.length} bytes, SHA-256 ${digest})`);
+        console.log(`${name} ${version}: downloaded and verified (${program.length} bytes, SHA-256 ${digest})`);
     }
     if (repinned) {
         writeFileSync(pinnedPath, `${JSON.stringify(pinned, null, 4)}\n`);

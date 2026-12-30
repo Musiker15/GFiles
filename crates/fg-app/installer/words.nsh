@@ -14,6 +14,10 @@ LangString stopsHelper ${LANG_ENGLISH} "Stopping the helper for Win+E"
 LangString stopsHelper ${LANG_GERMAN} "Der Helfer für Win+E wird beendet"
 LangString needsWindows ${LANG_ENGLISH} "${NAME} needs Windows 10, version 1809, or later with 64 bits."
 LangString needsWindows ${LANG_GERMAN} "${NAME} benötigt Windows 10, Version 1809, oder neuer mit 64 Bit."
+!ifdef FOR_ARM
+  LangString needsArm ${LANG_ENGLISH} "This ${NAME} is for PCs with an ARM processor. Yours needs GFiles-setup.exe."
+  LangString needsArm ${LANG_GERMAN} "Dieses ${NAME} ist für PCs mit ARM-Prozessor. Ihrer braucht GFiles-setup.exe."
+!endif
 LangString newerInstalled ${LANG_ENGLISH} "${NAME} $0 is installed, which is newer than ${VERSION}. Settings of the newer version may get lost.$\r$\n$\r$\nInstall ${VERSION} anyway?"
 LangString newerInstalled ${LANG_GERMAN} "${NAME} $0 ist installiert und neuer als ${VERSION}. Einstellungen der neueren Version können verloren gehen.$\r$\n$\r$\nTrotzdem ${VERSION} installieren?"
 LangString notWritten ${LANG_ENGLISH} "Not every file could be written to $INSTDIR. Check that the disk has room and that you may write there, then run Setup again."

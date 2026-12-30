@@ -16,6 +16,8 @@ name: CI
 #             zip made of it, and the setup installed, brought up to date and taken off again. Built without the
 #             optimization across crates, which takes longer than all the rest
 #   released  the same with that optimization, as release.yml builds it: on main, once a week and when started by hand
+#   arm       the same tests on a PC with an ARM processor, in two parts, and arm-installer the same as `released` there.
+#             Also only on main, once a week and when started by hand
 #   docs      cargo doc with warnings denied, for every crate
 #   deny      cargo-deny (advisories, licenses, sources) and the third-party notices
 #   scripts   the tests of the scripts in scripts/ (signing, the Microsoft Store, translations, benchmarks), and
@@ -176,16 +178,18 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # The program of its own release, pinned by its SHA-256 digest.
-      - name: Install cargo-nextest
+      - &nextest
+        name: Install cargo-nextest
         shell: pwsh
         env:
           VERSION: "0.9.154"
-          SHA256: 5e12f72b603894c6e0a2b2b8c4421e1a3009633ff6ef49be8c85be61f43a9e83
+          SHA256: ${{ runner.arch == 'ARM64' && 'bc74b7b67ff0abdb955c5797e104c757975ce4bcaf9c8d4a5f440af5ca0ca8b5' || '5e12f72b603894c6e0a2b2b8c4421e1a3009633ff6ef49be8c85be61f43a9e83' }}
+          PROCESSOR: ${{ runner.arch == 'ARM64' && 'aarch64' || 'x86_64' }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $folder = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\nextest" -Force
           $name = "cargo-nextest-$env:VERSION"
-          Invoke-WebRequest "https://github.com/nextest-rs/nextest/releases/download/$name/$name-x86_64-pc-windows-msvc.zip" -OutFile "$folder\nextest.zip" -MaximumRetryCount 3 -RetryIntervalSec 5
+          Invoke-WebRequest "https://github.com/nextest-rs/nextest/releases/download/$name/$name-$env:PROCESSOR-pc-windows-msvc.zip" -OutFile "$folder\nextest.zip" -MaximumRetryCount 3 -RetryIntervalSec 5
           $got = (Get-FileHash "$folder\nextest.zip" -Algorithm SHA256).Hash
           if ($got -ne $env:SHA256) { throw "cargo-nextest has SHA-256 $got, expected $env:SHA256" }
           Expand-Archive "$folder\nextest.zip" $folder
@@ -243,7 +247,8 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # The releases that GFiles installs itself, with their addresses and SHA-256 digests as they are in its code.
-      - name: Install rclone and WinFsp
+      - &servers
+        name: Install rclone and WinFsp
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
@@ -254,7 +259,8 @@ jobs:
             if ($got -ne $Sha256) { throw "$Url has SHA-256 $got, expected $Sha256" }
           }
           $tools = Get-Content crates/glint-core/src/tools.rs -Raw
-          if ($tools -notmatch '"(https://github.com/rclone/rclone/[^"]+)",\s+"([0-9a-f]{64})"') { throw "rclone isn't in tools.rs" }
+          $processor = $env:RUNNER_ARCH -eq "ARM64" ? "arm64" : "amd64"
+          if ($tools -notmatch "`"(https://github.com/rclone/rclone/[^`"]+-windows-$processor\.zip)`",\s+`"([0-9a-f]{64})`"") { throw "rclone isn't in tools.rs" }
           Get-Pinned $Matches[1] $Matches[2] "$folder\rclone.zip"
           Expand-Archive "$folder\rclone.zip" "$folder\rclone"
           Add-Content $env:GITHUB_PATH (Get-ChildItem "$folder\rclone" -Recurse -Filter rclone.exe).DirectoryName
@@ -318,11 +324,25 @@ jobs:
 
       # On this machine, which is thrown away: installed, brought up to date with the app open, and taken off again.
       - name: Install it and take it off
+        timeout-minutes: 15
         shell: pwsh
         run: ./scripts/test-installer.ps1 -Setup target/ui/release/bundle/GFiles-setup.exe
 
+      # As it goes on a PC that had the one for x64: the released one, then this as its update, and back.
+      - name: Go from x64 to ARM and back
+        timeout-minutes: 15
+        if: runner.arch == 'ARM64'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern GFiles-setup.exe --dir "$env:RUNNER_TEMP\x64"
+          ./scripts/test-installer.ps1 -Setup target/ui/release/bundle/GFiles-setup.exe -Before "$env:RUNNER_TEMP\x64\GFiles-setup.exe"
+
       # Windows PowerShell, whose Appx commands the test needs.
       - name: Install the Microsoft Store's package and take it off
+        if: ${{ !cancelled() }}
         shell: powershell
         run: ./scripts/test-msix.ps1
 
@@ -330,6 +350,72 @@ jobs:
     name: installer as released
     if: github.event_name != 'pull_request'
     runs-on: windows-latest
+    timeout-minutes: 120
+    steps: *installer
+
+  arm:
+    name: ARM tests, ${{ matrix.part }}
+    if: github.event_name != 'pull_request'
+    runs-on: windows-11-arm
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [core and servers, windows]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Download rg and fd
+        run: node scripts/fetch-tools.mjs
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> target/ui"
+          key: ${{ matrix.part }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Tests (glint-model, glint-query, glint-num, glint-win, glint-core, glint-index)
+        if: matrix.part != 'windows'
+        run: cargo test -p glint-model -p glint-query -p glint-num -p glint-win -p glint-core -p glint-index --locked --no-fail-fast
+
+      # Translated by Windows, as the copy for x64 that looks for its update.
+      - name: Tests (a program for x64 knows the processor)
+        if: ${{ !cancelled() && matrix.part != 'windows' }}
+        run: |
+          rustup target add x86_64-pc-windows-msvc
+          cargo test -p glint-win --lib --target x86_64-pc-windows-msvc --locked system_information
+
+      - *servers
+
+      - name: Tests (fg-remote and fg-locked, with servers and drives)
+        if: ${{ !cancelled() && matrix.part != 'windows' }}
+        run: cargo test -p fg-remote -p fg-locked --locked --no-fail-fast -- --include-ignored
+
+      - *nextest
+
+      - name: Tests (the others)
+        if: matrix.part == 'windows'
+        run: >-
+          cargo nextest run --profile ci --workspace --locked
+          --exclude glint-model --exclude glint-query --exclude glint-num --exclude glint-win --exclude glint-core
+          --exclude glint-index --exclude fg-remote --exclude fg-locked
+
+  arm-installer:
+    name: installer for ARM as released
+    if: github.event_name != 'pull_request'
+    runs-on: windows-11-arm
     timeout-minutes: 120
     steps: *installer
 
@@ -456,6 +542,9 @@ jobs:
 
       - name: The Microsoft Store submission
         run: npm run test:store
+
+      - name: Test putting the update feeds together
+        run: npm run test:feeds
 
       - name: The translations
         run: npm run test:i18n

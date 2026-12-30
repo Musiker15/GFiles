@@ -181,10 +181,24 @@ pub struct Tool {
     pub bundled: bool,
     /// Its winget package; "" when winget hasn't got it (or not at the version Glint is tested with).
     pub winget: &'static str,
-    /// Its own release, installed where winget isn't on the PC or can't install it.
-    pub release: Release,
+    /// Its own release for a PC with an x64 processor, installed where winget isn't on the PC or can't install it.
+    pub x64: Release,
+    /// The one for a PC with an ARM processor. None where the tool has none that runs on each of them, and Windows
+    /// translates the other there.
+    pub arm64: Option<Release>,
     /// What it does in Glint, in English: the catalog's key, which Settings translates where it says it.
     pub used_for: &'static str,
+}
+
+impl Tool {
+    /// Its release for the processor that this copy of the app was made for.
+    #[must_use]
+    pub fn release(&self) -> &Release {
+        match &self.arm64 {
+            Some(release) if cfg!(target_arch = "aarch64") => release,
+            _ => &self.x64,
+        }
+    }
 }
 
 /// A release on GitHub: the version it holds, its address and SHA-256, the program's path in the zip or
@@ -222,12 +236,18 @@ pub static TOOLS: &[Tool] = &[
         package: "ripgrep",
         bundled: true,
         winget: "BurntSushi.ripgrep.MSVC",
-        release: release(
+        x64: release(
             "16.0.0",
             "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
             "f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931",
             "ripgrep-16.0.0-x86_64-pc-windows-msvc/rg.exe",
         ),
+        arm64: Some(release(
+            "16.0.0",
+            "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-pc-windows-msvc.zip",
+            "3302ede09745d33ca2b287bf3c6434c54cb35c3b408a7d3a265939961add5a1a",
+            "ripgrep-16.0.0-aarch64-pc-windows-msvc/rg.exe",
+        )),
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("Searching inside files"),
     },
@@ -238,12 +258,14 @@ pub static TOOLS: &[Tool] = &[
         package: "sharkdp.fd",
         bundled: true,
         winget: "sharkdp.fd",
-        release: release(
+        x64: release(
             "10.5.2",
             "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip",
             "7edac75ef96b7e9a01ebb251a21ee86ea365a09adcfb865f1ec3346a906153b6",
             "fd-v10.5.2-x86_64-pc-windows-msvc/fd.exe",
         ),
+        // The one for ARM needs the Visual C++ runtime for ARM, which few PCs have.
+        arm64: None,
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("Finding files by name where instant search doesn't"),
     },
@@ -254,12 +276,14 @@ pub static TOOLS: &[Tool] = &[
         package: "wilfred.difftastic",
         bundled: false,
         winget: "Wilfred.difftastic",
-        release: release(
+        x64: release(
             "0.72.0",
             "https://github.com/Wilfred/difftastic/releases/download/0.72.0/difft-0.72.0-x86_64-pc-windows-msvc.zip",
             "7b6295a9a433ba79978b02ad4b4b27f955423b8eb379927409b9ff4e5156379e",
             "difft.exe",
         ),
+        // The one for ARM needs the Visual C++ runtime for ARM, which few PCs have.
+        arm64: None,
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("Comparing code by its structure (Compare files): what changed in it, not its layout"),
     },
@@ -272,13 +296,14 @@ pub static TOOLS: &[Tool] = &[
         package: "gyan.ffmpeg",
         bundled: false,
         winget: "Gyan.FFmpeg.Essentials",
-        release: Release {
+        x64: Release {
             version: "9.1",
             url: "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
             sha256: "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
             member: "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe",
             with: &["ffmpeg-9.1-essentials_build/bin/ffprobe.exe"],
         },
+        arm64: None,
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("A copy that plays of a video the preview can't play"),
     },
@@ -289,12 +314,13 @@ pub static TOOLS: &[Tool] = &[
         package: "01mf02.jaq",
         bundled: false,
         winget: "",
-        release: release(
+        x64: release(
             "3.2.0",
             "https://github.com/01mf02/jaq/releases/download/v3.2.0/jaq-x86_64-pc-windows-msvc.exe",
             "81db75319013c11236baf0f71f371f53e1b794e0a1333546e0fc96147822a7ad",
             "",
         ),
+        arm64: None,
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("jq filters over JSON, YAML and TOML files, in their preview (jq, rewritten in Rust)"),
     },
@@ -307,13 +333,20 @@ pub static TOOLS: &[Tool] = &[
         package: "7zip.7zip",
         bundled: false,
         winget: "",
-        release: Release {
+        x64: Release {
             version: "26.06",
             url: "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe",
             sha256: "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec",
             member: "7z.exe",
             with: &["7z.dll"],
         },
+        arm64: Some(Release {
+            version: "26.06",
+            url: "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-arm64.exe",
+            sha256: "036a00d478ef81f4b4b85fb37b0f934d558341f3f51aa7d36d2a26454740e625",
+            member: "7z.exe",
+            with: &["7z.dll"],
+        }),
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!(
             "Disk images and installers opened like folders: ISO, VHD and VHDX, VMDK, DMG, WIM, ext4 and APFS images, installers, Debian and RPM packages"
@@ -327,12 +360,13 @@ pub static TOOLS: &[Tool] = &[
         package: "andycappdev.stet",
         bundled: false,
         winget: "",
-        release: release(
+        x64: release(
             "0.13.0",
             "https://github.com/AndyCappDev/stet/releases/download/v0.13.0/stet-0.13.0-x86_64-pc-windows-msvc.zip",
             "b5f9f1ff622374ff262626558b931ec7c57120516ff1f96cd00a956a13450994",
             "stet-0.13.0-x86_64-pc-windows-msvc/stet.exe",
         ),
+        arm64: None,
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("EPS drawings, such as Illustrator's, in previews and thumbnails"),
     },
@@ -343,12 +377,13 @@ pub static TOOLS: &[Tool] = &[
         package: "johnmacfarlane.pandoc",
         bundled: false,
         winget: "JohnMacFarlane.Pandoc",
-        release: release(
+        x64: release(
             "3.15",
             "https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-windows-x86_64.zip",
             "e2a4ef90759932b574f4e4afcf624b7f8b9b14cbba8744e86266a9096d351247",
             "pandoc-3.15/pandoc.exe",
         ),
+        arm64: None,
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("Converting documents: Word, OpenDocument, HTML, Markdown, EPUB and others"),
     },
@@ -359,12 +394,18 @@ pub static TOOLS: &[Tool] = &[
         package: "rclone.rclone",
         bundled: false,
         winget: "Rclone.Rclone",
-        release: release(
+        x64: release(
             "1.76.1",
             "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-windows-amd64.zip",
             "dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8",
             "rclone-v1.76.1-windows-amd64/rclone.exe",
         ),
+        arm64: Some(release(
+            "1.76.1",
+            "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-windows-arm64.zip",
+            "66b5f01604aa913284689a6b0c1111523c4d8317d47650232cf995a9fe50f805",
+            "rclone-v1.76.1-windows-arm64/rclone.exe",
+        )),
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!(
             "Servers and clouds opened like a drive: SFTP, FTP, WebDAV, Google Drive, OneDrive and Dropbox"

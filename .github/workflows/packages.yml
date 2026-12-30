@@ -74,15 +74,22 @@ jobs:
           node-version: "26"
 
       # The published installer, checked the way the app checks an update before it installs it.
-      - name: Check the installer and write the manifests
+      - name: Check the installers and write the manifests
         env:
           TAG: ${{ steps.latest.outputs.tag }}
           VERSION: ${{ steps.latest.outputs.version }}
         run: |
-          installer="GFiles_${VERSION}_x64-setup.exe"
-          gh release download "$TAG" --pattern "$installer" --pattern latest.json --dir dist
-          node scripts/verify-update.mjs dist/latest.json "dist/$installer"
-          node scripts/packages.mjs "$VERSION" "dist/$installer" --out manifests
+          x64="GFiles_${VERSION}_x64-setup.exe"
+          arm64="GFiles_${VERSION}_arm64-setup.exe"
+          gh release download "$TAG" --pattern latest.json --dir dist
+          setups=("$x64")
+          # The releases up to 0.4.0 have none for ARM.
+          if jq -e '.platforms | has("windows-aarch64")' dist/latest.json > /dev/null; then setups+=("$arm64"); fi
+          for setup in "${setups[@]}"; do
+            gh release download "$TAG" --pattern "$setup" --dir dist
+            node scripts/verify-update.mjs dist/latest.json "dist/$setup"
+          done
+          node scripts/packages.mjs "$VERSION" "${setups[@]/#/dist/}" --out manifests
 
       - name: Upload the manifests
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

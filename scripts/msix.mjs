@@ -1,6 +1,6 @@
 // Packs GFiles for the Microsoft Store as an MSIX package (crates/fg-app/msix/README.md): GFiles.exe and the instant search
 // service, rg and fd, the notices, the Store's logos at every scale and AppxManifest.xml, laid out in a folder and packed by
-// the Windows SDK's makeappx into release/v<version>/GFiles_<version>_x64.msix. Nothing here signs it: the Store does.
+// the Windows SDK's makeappx into release/v<version>/GFiles_<version>_x64.msix, or _arm64.msix with GFILES_ARCH=arm64. Nothing here signs it: the Store does.
 //
 // The identity is the one Partner Center gives the app, in crates/fg-app/msix/store.json. Until it is there, the package has
 // a test identity, to try here and not for the Store (its name ends in _test).
@@ -16,8 +16,9 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { APP, appVersion, root, targetDir } from "./lib/project.mjs";
+import { APP, ARCH, TARGET, appVersion, madeFor, root, targetDir } from "./lib/project.mjs";
 import { COMMAND, PROGRAMS, buildRelease } from "./lib/release-build.mjs";
+import { peArchitecture } from "./lib/pe-imports.mjs";
 import { windows10Report } from "./lib/windows-imports.mjs";
 
 const args = process.argv.slice(2);
@@ -84,7 +85,7 @@ const built = from ?? join(targetDir(), "release");
 const programs = [`${APP}.exe`, "glint-index.exe", "rg.exe", "fd.exe"];
 for (const exe of programs) {
     // rg and fd are beside the build, else the official ones.
-    const bundled = join(root, "crates", "glint", "binaries", exe.replace(/\.exe$/, "-x86_64-pc-windows-msvc.exe"));
+    const bundled = join(root, "crates", "glint", "binaries", exe.replace(/\.exe$/, `-${TARGET}.exe`));
     const source = [join(built, exe), bundled].find(existsSync);
     if (!source) fail(`${exe} isn't in ${built}: ${/^(rg|fd)/.test(exe) ? "node scripts/fetch-tools.mjs downloads it" : "build first (without --no-build)"}`);
     copyFileSync(source, join(layout, exe));
@@ -95,6 +96,7 @@ const commandSource = [join(built, command), join(built, COMMAND.built)].find(ex
 if (!commandSource) fail(`${COMMAND.built} isn't in ${built}: build first (without --no-build)`);
 copyFileSync(commandSource, join(layout, command));
 programs.push(command);
+for (const exe of programs) if (peArchitecture(join(layout, exe)) !== madeFor(exe)) fail(`${exe} isn't made for ${madeFor(exe)}.`);
 // Windows 10 has to be able to start what's packed (scripts/lib/windows-imports.mjs).
 const imports = windows10Report(programs.map((exe) => join(layout, exe)));
 for (const warning of imports.warnings) console.log(`! ${warning}`);
@@ -105,11 +107,13 @@ for (const notice of ["THIRD_PARTY_NOTICES.md", "THIRD_PARTY_LICENSES.md", "THIR
 console.log("Drawing the logos…");
 run("powershell", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", join(root, "scripts", "msix-assets.ps1"), "-Source", join(files, "icon.png"), "-Out", join(layout, "Assets")]);
 
+// Windows 10 2004, and for ARM the first Windows 11.
+const minVersion = ARCH === "arm64" ? "10.0.22000.0" : "10.0.19041.0";
 // Four numbers, the last 0: the Store keeps that one for itself. The first may be 0, whatever Microsoft's page about it
 // says: Glint is in the Store as 0.27.0.0.
 const xml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 let manifest = readFileSync(join(files, "AppxManifest.xml"), "utf8");
-for (const [key, value] of Object.entries({ ...identity, version: `${version}.0` })) manifest = manifest.replaceAll(`{{${key}}}`, xml(value));
+for (const [key, value] of Object.entries({ ...identity, version: `${version}.0`, architecture: ARCH, minVersion })) manifest = manifest.replaceAll(`{{${key}}}`, xml(value));
 if (/\{\{\w+\}\}/.test(manifest)) fail(`AppxManifest.xml still has ${manifest.match(/\{\{\w+\}\}/)[0]}`);
 writeFileSync(join(layout, "AppxManifest.xml"), manifest);
 
@@ -122,7 +126,7 @@ writeFileSync(priConfig, readFileSync(priConfig, "utf8").replace(/<packaging>[\s
 run(tool("makepri.exe"), ["new", "/pr", layout, "/cf", priConfig, "/mn", join(layout, "AppxManifest.xml"), "/of", join(layout, "resources.pri"), "/o"]);
 rmSync(priConfig, { force: true });
 
-const msix = join(out, `${APP}_${version}_x64${test ? "_test" : ""}.msix`);
+const msix = join(out, `${APP}_${version}_${ARCH}${test ? "_test" : ""}.msix`);
 run(tool("makeappx.exe"), ["pack", "/d", layout, "/p", msix, "/o"]);
 console.log(`✓ ${msix}`);
 

@@ -10,13 +10,13 @@ The first release that this holds for is 0.2.2.
 | File | Same bytes |
 | :--- | :--- |
 | `GFiles.exe`, `gfiles-cli.exe` (`bin\gfiles.exe` once it is packed), `glint-index.exe` | Yes |
-| `GFiles_<version>_x64-setup.exe`, `GFiles-setup.exe` | Yes, as long as releases aren't code-signed. A signature has a time in it, so then only the programs can be compared |
+| The setups, for x64 and for ARM | Yes, as long as releases aren't code-signed. A signature has a time in it, so then only the programs can be compared |
 | `rg.exe`, `fd.exe` | They aren't built here. They are the official releases, checked against their SHA-256 |
-| `GFiles-portable.zip` | The files in it. The zip itself depends on the version of 7-Zip |
-| `GFiles_<version>_x64-setup.exe.sig`, `latest.json` | No. Only the maintainer's key can make the signature |
+| The portable zips | The files in them. A zip itself depends on the version of 7-Zip |
+| The `.sig` files, `latest.json` | No. Only the maintainer's key can make the signature |
 | The package in the Microsoft Store | No. Microsoft signs it |
 
-The release workflow checks this each time. A second machine builds the same commit in other folders, without any secret,
+The release workflow checks this each time, for x64 and for ARM. A second machine builds the same commit in other folders, without any secret,
 and there is no draft unless both came to the same result.
 
 ## Check a release
@@ -35,6 +35,8 @@ node scripts/gpui-installer.mjs --no-build
 Get-FileHash target\ui\release\bundle\GFiles-setup.exe
 ```
 
+The files for ARM take a PC with an ARM processor, and `GFiles_<version>_arm64_build.json`.
+
 `node scripts/build-tools.mjs` prints your versions the same way. If your setup isn't the same as the release's, compare
 `GFiles.exe` with the one that `GFiles-portable.zip` has: that tells you whether the programs or the packing differ.
 
@@ -47,16 +49,17 @@ Without help, two builds would differ in five things:
   (or `SOURCE_DATE_EPOCH`, if that is set). Icons that `rust-embed` puts into the program came with the time
   they were unpacked on the PC. Its feature `deterministic-timestamps` makes that 0, and `fg-app` switches it on.
 - **Folders.** The names of source files are in the messages of a crash. `--remap-path-prefix` replaces the folders of the
-  PC with `/gfiles`, `/cargo` and `/rust`. C code names its files too, and there `/d1trimfile` leaves the folder out. So your
-  user name isn't in a program you build, either.
+  PC with `/gfiles`, `/cargo` and `/rust`. C code names its files too, and there `/d1trimfile` leaves the folder out. For
+  ARM both flags for C are in the variable `CL`, since some crates take Clang there, which doesn't know them. So your user name
+  isn't in a program you build, either.
 - **Line ends.** `.gitattributes` gives every checkout the same ones, whatever Git is set to.
 - **Versions of crates.** `Cargo.lock` has them all, and `--locked` holds the build to it.
 - **Chance.** For one function LLVM made one of two programs, at random, with the same source and in the same folder. It is
   written another way now (`run_step` in [`undo.rs`](../crates/glint-explorer/src/explorer/undo.rs)). If two builds differ
   again and nothing above explains it, compile each crate several times and compare: that is how this one was found.
 
-The release workflow keeps the programs of its second build for a week, as the artifact `programs-again`. The first build's
-are in the setup, which is in the artifact `release`.
+The release workflow keeps the programs of its second build for a week, as the artifacts `programs-again-x64` and
+`programs-again-arm64`. The first build's are in the setups, which are in the artifacts `release-x64` and `release-arm64`.
 
 The first two are in [`scripts/lib/release-build.mjs`](../scripts/lib/release-build.mjs), which every script that builds a
 release uses. A plain `cargo build --release` works as well, but its programs aren't comparable.

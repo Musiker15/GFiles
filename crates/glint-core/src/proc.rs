@@ -281,7 +281,7 @@ fn find(name: &str, package: &str, downloaded: Option<&std::path::Path>) -> Opti
     {
         let packed = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../glint/binaries")
-            .join(format!("{name}-x86_64-pc-windows-msvc.exe"));
+            .join(format!("{name}-{}-pc-windows-msvc.exe", std::env::consts::ARCH));
         if packed.is_file() {
             return Some((packed, Origin::Bundled));
         }

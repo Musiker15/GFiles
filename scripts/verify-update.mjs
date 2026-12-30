@@ -11,7 +11,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { checkSignature, parsePublicKey } from "./lib/minisign.mjs";
-import { KEY_PLACE, updatePubkey } from "./lib/project.mjs";
+import { ARCH, ARCHITECTURES, KEY_PLACE, setupArch, updatePubkey } from "./lib/project.mjs";
 
 const [manifestPath, installerPath, pubkeyArg] = process.argv.slice(2);
 if (!manifestPath || !installerPath) {
@@ -27,9 +27,10 @@ const name = basename(installerPath);
 const problems = [];
 const check = (ok, problem) => ok || problems.push(problem);
 
-const platforms = Object.entries(manifest.platforms ?? {}).filter(([target]) => target.startsWith("windows-x86_64"));
+const feed = ARCHITECTURES[setupArch(name) ?? ARCH].feed;
+const platforms = Object.entries(manifest.platforms ?? {}).filter(([target]) => target.startsWith(feed));
 check(/^\d+\.\d+\.\d+/.test(String(manifest.version)), `latest.json has no valid version (${manifest.version})`);
-check(platforms.length > 0, "latest.json has no windows-x86_64 entry");
+check(platforms.length > 0, `latest.json has no ${feed} entry`);
 check(!!parsePublicKey(pubkey), `no usable public key (${KEY_PLACE})`);
 
 for (const [target, { url, signature }] of parsePublicKey(pubkey) ? platforms : []) {

@@ -64,11 +64,12 @@ fn bundle_tools(manifest_dir: &Path, out_dir: &Path) {
     let Some(profile_dir) = out_dir.ancestors().nth(3) else {
         return;
     };
+    let target = std::env::var("TARGET").unwrap_or_default();
     for tool in ["rg", "fd"] {
-        let source = binaries.join(format!("{tool}-x86_64-pc-windows-msvc.exe"));
+        let source = binaries.join(format!("{tool}-{target}.exe"));
         println!("cargo:rerun-if-changed={}", source.display());
-        let target = profile_dir.join(format!("{tool}.exe"));
-        let fresh = match (fs::metadata(&source), fs::metadata(&target)) {
+        let beside = profile_dir.join(format!("{tool}.exe"));
+        let fresh = match (fs::metadata(&source), fs::metadata(&beside)) {
             (Ok(s), Ok(t)) => s.len() == t.len() && s.modified().ok() <= t.modified().ok(),
             (Ok(_), Err(_)) => false,
             (Err(_), Ok(_)) => true,
@@ -79,7 +80,7 @@ fn bundle_tools(manifest_dir: &Path, out_dir: &Path) {
                 true
             }
         };
-        if !fresh && let Err(err) = fs::copy(&source, &target) {
+        if !fresh && let Err(err) = fs::copy(&source, &beside) {
             println!("cargo:warning=couldn't put {tool}.exe next to Glint.exe: {err}");
         }
     }

@@ -121,7 +121,7 @@ if (existsSync(real)) {
 
 await check("the new package comes and the one it replaces goes; nothing else is touched, nor the input", () => {
     const before = published();
-    const plan = revise(before, { packageName: "GFiles_9.9.9_x64.msix", version: "9.9.9", listing });
+    const plan = revise(before, { packages: [{ name: "GFiles_9.9.9_x64.msix", architecture: "x64" }], version: "9.9.9", listing });
     assert.deepEqual(before, published(), "the submission given is left as it was");
     const [old, added] = plan.submission.applicationPackages;
     assert.equal(old.fileStatus, "PendingDelete");
@@ -134,16 +134,20 @@ await check("the new package comes and the one it replaces goes; nothing else is
 });
 
 await check("a version the Store already has is refused; --keep-packages and another architecture's package stay", () => {
-    assert.throws(() => revise(published(), { packageName: "x.msix", version: "0.9.5" }), /already has version 0\.9\.5/);
-    const kept = revise(published(), { packageName: "new.msix", version: "1.0.0", keepPackages: true });
+    assert.throws(() => revise(published(), { packages: [{ name: "x.msix", architecture: "x64" }], version: "0.9.5" }), /already has version 0\.9\.5/);
+    const kept = revise(published(), { packages: [{ name: "new.msix", architecture: "x64" }], version: "1.0.0", keepPackages: true });
     assert.deepEqual(kept.submission.applicationPackages.map((p) => p.fileStatus), ["Uploaded", "PendingUpload"]);
     const arm = published();
     arm.applicationPackages[0].architecture = "arm64";
-    assert.equal(revise(arm, { packageName: "new.msix", version: "1.0.0" }).submission.applicationPackages[0].fileStatus, "Uploaded");
+    assert.equal(revise(arm, { packages: [{ name: "new.msix", architecture: "x64" }], version: "1.0.0" }).submission.applicationPackages[0].fileStatus, "Uploaded");
+    // One for each architecture: both come, and only what there is for the same goes.
+    const both = revise(published(), { packages: [{ name: "a.msix", architecture: "x64" }, { name: "b.msix", architecture: "arm64" }], version: "1.0.0" });
+    assert.deepEqual(both.submission.applicationPackages.map((p) => p.fileStatus), ["PendingDelete", "PendingUpload", "PendingUpload"]);
+    assert.deepEqual(both.files.map((f) => f.name), ["a.msix", "b.msix"]);
 });
 
 await check("what's new goes on its own version only, and --listing swaps the screenshots and the words", () => {
-    const plan = revise(published(), { packageName: "p.msix", version: listing.whatsNew.version, listing, withListing: true });
+    const plan = revise(published(), { packages: [{ name: "p.msix", architecture: "x64" }], version: listing.whatsNew.version, listing, withListing: true });
     const base = plan.submission.listings["en-us"].baseListing;
     assert.equal(base.releaseNotes, listing.whatsNew["en-us"]);
     assert.equal(base.description, listing["en-us"].description);
@@ -162,7 +166,7 @@ await check("what's new goes on its own version only, and --listing swaps the sc
     assert.equal(german.images.length, listing["de-de"].screenshots.length);
     assert.equal(plan.files.length, 1 + added.length + german.images.length);
     assert.equal(new Set(plan.files.map((f) => f.name)).size, plan.files.length, "every file has a name of its own");
-    assert.throws(() => revise(published(), { packageName: "p.msix", version: "1.0.0", listing: { "fr-fr": { features: ["x"] } }, withListing: true }), /no "fr-fr"/);
+    assert.throws(() => revise(published(), { packages: [{ name: "p.msix", architecture: "x64" }], version: "1.0.0", listing: { "fr-fr": { features: ["x"] } }, withListing: true }), /no "fr-fr"/);
 });
 
 await check("the listing file in the repository is within the Store's limits, and its screenshots are there", () => {
