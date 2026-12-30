@@ -193,14 +193,21 @@ fn a_file_whose_next_part_is_another_file_fails_alone() {
         flags: 16,
         ..File::new(name, b"part")
     };
-    let files = [torn("one"), torn("two"), File::new("three", b"whole"), torn("four")];
+    let files = [
+        File::new("zero", b"before"),
+        torn("one"),
+        torn("two"),
+        File::new("three", b"whole"),
+        torn("four"),
+    ];
     let read = read_all(&folder.archive(&files), None);
-    assert_eq!(read.len(), 4);
-    for (read, name) in read.iter().zip(["one", "two"]) {
+    assert_eq!(read.len(), 5);
+    assert_eq!(read[0], whole("zero", b"before"));
+    for (read, name) in read[1..].iter().zip(["one", "two"]) {
         assert!(failed(read, name, "goes on"), "{read:?}");
     }
-    assert_eq!(read[2], whole("three", b"whole"));
-    assert!(read[3].1.is_err(), "it goes on in a volume that isn't there");
+    assert_eq!(read[3], whole("three", b"whole"));
+    assert!(read[4].1.is_err(), "it goes on in a volume that isn't there");
 }
 
 #[test]
