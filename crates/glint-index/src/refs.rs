@@ -460,6 +460,10 @@ pub(crate) fn entries(raw: &[u8], parent: u128, out: &mut Vec<Found>, subfolders
 ///
 /// As `walk`.
 pub(crate) fn scan(letter: char, progress: &(dyn Fn(u64, u64) -> bool + Sync)) -> io::Result<(Tree, Ids)> {
+    // The service holds this privilege, which lets the walk open folders that belong to other users. Without it such
+    // folders are left out like any other folder that can't be listed. It counts for the whole process, so the tests,
+    // which walk folders of their own, do without.
+    let _ = win::enable_privilege("SeBackupPrivilege");
     walk(&format!(r"\\?\{letter}:\"), progress)
 }
 
@@ -579,9 +583,6 @@ fn walk_listing(
     progress: &(dyn Fn(u64, u64) -> bool + Sync),
     list: impl Fn(&Handle, u128, &mut Vec<Found>, &mut Vec<u128>) -> io::Result<()> + Sync,
 ) -> io::Result<(Tree, Ids)> {
-    // The service holds this privilege, which lets the walk open folders that belong to other users. Without it, as
-    // in a test, such folders are left out like any other folder that can't be listed.
-    let _ = win::enable_privilege("SeBackupPrivilege");
     // The root is opened by its path and listed through that handle. A root that can't be listed fails the walk,
     // rather than leaving the drive indexed as empty. Every folder below it is opened by its id, with this handle
     // as the volume.
