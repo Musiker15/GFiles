@@ -2,7 +2,7 @@
 
 The UI thread draws and takes input, and never waits. Everything that can wait (a disk, a network share, a child process, Windows' shell) runs somewhere else and sends its answer back. This page says where, and what each thread is called in `panics.log` and in a debugger.
 
-GFiles doesn't start all of them. `glint-shortcut`, `glint-jump-list`, `glint-background`, `marks-settle`, `connection-cost` and the threads whose names begin with `dialog-` or `file-dialog` belong to `glint-ui`, the window of Glint, which GFiles doesn't use.
+GFiles doesn't start all of them. `glint-shortcut`, `glint-jump-list`, `glint-background`, `marks-settle` and `connection-cost` belong to `glint-ui`, the window of Glint, which GFiles doesn't use.
 
 ## Where work runs
 
@@ -64,9 +64,9 @@ GFiles doesn't start all of them. `glint-shortcut`, `glint-jump-list`, `glint-ba
 | `shell-sta`, `shell-dialogs` | A shell call in its own apartment, and its dialogs brought to the front. |
 | `dialog-jump` | Puts a file dialog in a folder, off `dialog-hotkey` (a hung dialog mustn't keep the keys held). |
 | `dialog-name` | Puts the typed name back into a file dialog after it moved. |
-| `file-dialog`, `file-dialog-lines` | In the main process, one per dialog box that comes: waits for it to show that it is a file dialog, hides it, starts the process that stands in for it and stays until that one ends, then shows the dialog again if it is still there. The second reads what the process standing in says on its standard output. |
+| `file-dialog`, `file-dialog-start`, `file-dialog-lines` | In the main process, one per dialog box that comes: waits for it to show that it is a file dialog, hides it and asks whether GFiles can answer it, while the second starts the process that stands in for it. Stays until that one ends, then shows the dialog again if it is still there. The third reads what the process standing in says on its standard output. |
 | `file-dialog-heal` | In the main process, at start: shows the file dialogs that an earlier run left hidden. |
-| `file-dialog-read`, `file-dialog-follow` | In a process that stands in for a file dialog: reads what the program asks, before the window opens; then hears the dialog come to the front and go. |
+| `file-dialog-read`, `file-dialog-follow` | In a process that stands in for a file dialog: reads what the program asks and waits for the main process to hand the dialog over, before the window opens; then hears the dialog come to the front and go. |
 | `gallery-dates`, `gallery-save` | Reads the dates of the gallery's pictures; saves its cache a moment after the last change. |
 | `install-watch` | Cancels a tool's install that stalls. |
 | `marks-open`, `marks-wake`, `marks-roots` | The ledger's first read; waiting marks given back to a folder's items; which of an import's roots can be reached. |
