@@ -28,7 +28,10 @@ fn the_apps_own_index_answers_and_ends_as_it_is_told() {
     assert!(own::start(missing, None).is_err());
     assert!(!own::is_running());
 
-    let exe = Path::new(env!("CARGO_BIN_EXE_glint-index"));
+    // cargo-nextest says where the program is when the tests were built on another machine.
+    let program = std::env::var_os("NEXTEST_BIN_EXE_glint-index");
+    let program = program.unwrap_or_else(|| env!("CARGO_BIN_EXE_glint-index").into());
+    let exe = Path::new(&program);
     own::start(exe, None).unwrap();
     // It runs, so this starts no other.
     own::start(exe, None).unwrap();

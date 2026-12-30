@@ -47,10 +47,15 @@ impl TestDisk {
             return None;
         }
         let one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
-        let taken = DriveLetters::now();
-        let letter = ('H'..='W').rev().find(|letter| !taken.contains(*letter))?;
-        // Windows may hold on to the file of a disk that was ejected, so none has the name of one before it.
+        // Windows may hold on to the file of a disk that was ejected, so none has the name of one before it. It also
+        // gives such a disk its letter back when it finds it once more, so each has a letter and a label of its own.
         let number = NEXT.fetch_add(1, Ordering::Relaxed);
+        let label = format!("GLINT{}-{number}", std::process::id());
+        let taken = DriveLetters::now();
+        let letters: Vec<char> = ('H'..='W').rev().collect();
+        let from = number as usize % letters.len();
+        let mut free = letters.iter().cycle().skip(from).take(letters.len());
+        let letter = *free.find(|letter| !taken.contains(**letter))?;
         let file = std::env::temp_dir().join(format!("glint-test-disk-{}-{number}.vhdx", std::process::id()));
         let _ = std::fs::remove_file(&file);
         let disk = Self {
@@ -60,12 +65,12 @@ impl TestDisk {
         };
         let made = disk.diskpart(&format!(
             "create vdisk file=\"{0}\" maximum=64 type=expandable\r\nselect vdisk file=\"{0}\"\r\nattach vdisk\r\n\
-             create partition primary\r\nformat fs=ntfs quick\r\nassign letter={letter}\r\n",
+             create partition primary\r\nformat fs=ntfs quick label={label}\r\nassign letter={letter}\r\n",
             disk.file.display()
         ));
         let until = Instant::now() + Duration::from_secs(20);
-        while !volumes::has_volume(&disk.root()) {
-            assert!(Instant::now() < until, "no disk came: {made}");
+        while !volumes::volume_names(&disk.root()).is_ok_and(|names| names.label == label.as_str()) {
+            assert!(Instant::now() < until, "no disk came, or another one did: {made}");
             std::thread::sleep(Duration::from_millis(100));
         }
         Some(disk)

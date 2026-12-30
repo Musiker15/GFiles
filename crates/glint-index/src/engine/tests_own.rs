@@ -404,7 +404,8 @@ fn a_whole_drive_is_read_followed_and_kept_when_asked() {
     fs::create_dir_all(disk.root().join("old").join("deep")).unwrap();
     let start = |keep| Engine::start_with(data.clone(), Some(vec![disk.letter()]), false, Rights::Own { keep });
 
-    // Without a change journal, which some Windows turn on for a new disk, it can't follow the drive, nor turn one on.
+    // Without a change journal it can't follow the drive, nor turn one on. A new disk has none, unless Windows or
+    // another program was faster.
     let off = Command::new("fsutil")
         .args(["usn", "deletejournal", "/n", &format!("{}:", disk.letter())])
         .output()
