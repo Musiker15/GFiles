@@ -120,7 +120,7 @@ mod tests {
 
     #[test]
     fn what_was_kept_goes_once_nothing_is_to_be_kept() {
-        let copy = tempfile::tempdir().unwrap();
+        let copy = crate::testing::Scratch::new("own-index");
         assert!(!can_run(), "an installed copy has the service");
         let _pretended = as_portable(copy.path());
         assert!(can_run());

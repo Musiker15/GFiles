@@ -78,7 +78,9 @@ fn of_several_changes_only_the_last_is_made(cx: &mut TestAppContext) {
     choose(&visual, ON);
     choose(&visual, OFF);
     assert_eq!(*asked.lock().unwrap(), [ON], "one at a time");
-    release.try_send(()).unwrap();
+    for _ in 0..4 {
+        release.try_send(()).unwrap();
+    }
     visual.run_until_parked();
     assert_eq!(*asked.lock().unwrap(), [ON, OFF]);
 }
