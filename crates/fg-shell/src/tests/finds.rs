@@ -5,6 +5,7 @@ use crate::quick::finds::{self, NotStarted, Pc, What};
 use fg_quick::bookmarks::{Bookmark, Source};
 use fg_quick::started::Started;
 use fg_views::choices::{self, Choices};
+use glint_model::i18n::{Language, speaking};
 use glint_views::components::quick_search::offers::{Offer, OfferEnter, Offered};
 use glint_win::shell::{StartList, Startable};
 use gpui_kit::RenderImage;
@@ -217,6 +218,20 @@ fn programs_come_before_settings_each_once_and_three_at_most(cx: &mut TestAppCon
     found(&visual, "paint");
     assert_eq!(pc.asked("list").len(), 2);
     assert_eq!(pc.asked("icon a").len(), 1);
+    // In another language it does, as Windows' settings are called otherwise there, and once however often it comes up.
+    speaking(Language::De, || {
+        visual.update_app(|cx| {
+            let offered = cx.global::<Offered>().0.clone();
+            offered.shown(cx);
+            offered.shown(cx);
+        });
+        visual.run_until_parked();
+        assert_eq!(
+            names(&found(&visual, "bluetooth")),
+            ["Bluetooth und Geräte", "bluetooth and devices"]
+        );
+    });
+    assert_eq!(pc.asked("list").len(), 4);
 }
 
 #[gpui_kit::test]
