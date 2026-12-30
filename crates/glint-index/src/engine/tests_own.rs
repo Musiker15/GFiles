@@ -224,19 +224,28 @@ fn a_file_that_cant_be_opened_is_known_from_its_folder() {
 #[test]
 fn a_folder_that_cant_be_opened_keeps_what_is_in_it() {
     let mut index = Followed::new("denied-folder");
+    // What is made in it is this account's alone. An administrator's files could else be open to all administrators.
+    let me = format!("*{}", win::current_user_sid().unwrap());
+    permit(&index.dir, &["/inheritance:r", "/grant:r", &format!("{me}:(OI)(CI)F")]);
     let folder = index.dir.join("shut");
     fs::create_dir(&folder).unwrap();
     fs::write(folder.join("a.txt"), b"1").unwrap();
     assert_eq!(index.catch_up().len(), 2);
     // Now it can neither be listed nor asked itself. The journal names it as the folder that `b.txt` is in, not where
     // it is, so there is nothing to say about it: it isn't gone.
-    let may_write = format!("*{}:(WD,AD,DC,X,S,RC,WDAC,DE)", win::current_user_sid().unwrap());
+    let may_write = format!("{me}:(WD,AD,DC,X,S,RC,WDAC,DE)");
     permit(&folder, &["/inheritance:r", "/grant:r", &may_write]);
     index.catch_up();
     fs::write(folder.join("b.txt"), b"12").unwrap();
     let seen = index.catch_up();
+    let rights = Command::new("icacls").arg(&folder).output().unwrap().stdout;
     permit(&folder, &["/reset", "/t"]);
-    assert_eq!(seen, map(&[("shut", 0), (r"shut\a.txt", 1)]));
+    assert_eq!(
+        seen,
+        map(&[("shut", 0), (r"shut\a.txt", 1)]),
+        "{}",
+        String::from_utf8_lossy(&rights)
+    );
     let all = map(&[("shut", 0), (r"shut\a.txt", 1), (r"shut\b.txt", 2)]);
     assert_eq!(index.catch_up(), all, "and once it is open again");
 }
