@@ -52,7 +52,7 @@ can do all that you can, also without GFiles.
 
 | Mistake | What is done |
 | :--- | :--- |
-| Reading or writing outside a buffer, use after free | GFiles is written in Rust. Every `unsafe` block has to say why it is sound, and Clippy enforces that. UnRAR (C++) and the engine of the extensions (C) run in processes of their own |
+| Reading or writing outside a buffer, use after free | GFiles is written in Rust. Every `unsafe` block has to say why it is sound, and Clippy enforces that. The reader of RAR archives and the engine of the extensions (C) run in processes of their own |
 | Paths that lead out of a folder | Built from safe names, and checked before writing. Links in archives become plain files |
 | Zip bombs and other files that take all memory | Limits on size, ratio and memory |
 | Slipping arguments into a command | GFiles builds the arguments of `rg` and `fd` itself, from typed options. An archive's path and password reach its reader through a pipe, never a command line |
