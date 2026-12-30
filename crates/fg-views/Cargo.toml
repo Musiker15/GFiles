@@ -27,6 +27,8 @@ fg-theme = { path = "../fg-theme" }
 async-channel = "2"
 # The pictures in a database's cells.
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "webp"] }
+# What the box for SQL suggests, as the kit's editor takes it.
+lsp-types = "0.97"
 # The cloud folders File Explorer shows (sidebar/sources.rs), as glint-win reads its keys.
 windows-registry = { workspace = true }
 

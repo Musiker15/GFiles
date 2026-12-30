@@ -4,6 +4,7 @@ mod catalog;
 mod change;
 mod rows;
 mod session;
+mod sql;
 mod write;
 
 use crate::*;

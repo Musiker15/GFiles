@@ -15,7 +15,9 @@ mod change;
 mod filter;
 mod open;
 mod rows;
+mod script;
 mod session;
+mod sql;
 mod text;
 mod write;
 
@@ -26,7 +28,9 @@ pub use filter::{Condition, Test};
 pub use glint_win::sqlite::{Kind, Refused, Value};
 pub use open::Open;
 pub use rows::{Asked, Keys, PAGE, PAGE_WITHOUT_KEYS, Page, Which};
-pub use session::{Answer, Session};
+pub use script::{Danger, at_cursor, dangers, is_in_text, names_in, statements};
+pub use session::{Answer, Session, Stopper};
+pub use sql::{MOST_ROWS, NotRun, Outcome, Rows};
 pub use text::{Line, cells_of, pasted, pretty, tabbed, text_of, typed};
 pub use write::{Conflict, How, NotWritten};
 

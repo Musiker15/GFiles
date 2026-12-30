@@ -1,5 +1,7 @@
 //! The windows for databases of `SQLite`: one for each file, beside the main window.
 
+mod history;
+
 use crate::properties::placed;
 use fg_views::database::{DatabaseWindow, Host, sweep_copies};
 use glint_core::locks::who_locks_now;
@@ -38,6 +40,12 @@ pub(crate) fn init(cx: &mut App) {
 fn copies() -> Option<PathBuf> {
     let data = glint_core::host::PathResolver.app_data_dir().ok()?;
     Some(data.join("database-copies"))
+}
+
+/// The file with what was run on each database.
+fn history_file() -> Option<PathBuf> {
+    let data = glint_core::host::PathResolver.app_data_dir().ok()?;
+    Some(data.join(history::FILE))
 }
 
 /// Shows the database at `path`. If it has a window already, that one comes to the front.
@@ -153,6 +161,18 @@ impl Host for Shell {
                 .is_some_and(|root| drive_type(root) == DriveType::Remote)
         };
         is_network_path(&into_text(path.to_path_buf())) || on_drive(path)
+    }
+
+    fn history(&self, path: &Path) -> Vec<String> {
+        history_file().map_or_else(Vec::new, |file| history::of(&file, path))
+    }
+
+    fn keep_history(&self, path: &Path, history: Vec<String>, _: &mut App) {
+        if let Some(file) = history_file()
+            && let Err(error) = history::keep(&file, path, history)
+        {
+            glint_core::crash::note(format_args!("couldn't keep what was run on a database: {error}"));
+        }
     }
 
     fn holders(&self, path: &Path, cx: &mut App) -> Task<Vec<String>> {

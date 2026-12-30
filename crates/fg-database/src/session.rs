@@ -41,13 +41,29 @@ impl Session {
     ///
     /// When that fails.
     pub async fn open(path: &Path) -> Result<Self, Refused> {
+        Self::open_with(path, Open::new).await
+    }
+
+    /// Opens the database at `path` for what someone writes themselves ([`Open::for_sql`]).
+    ///
+    /// # Errors
+    ///
+    /// When that fails.
+    pub async fn for_sql(path: &Path) -> Result<Self, Refused> {
+        Self::open_with(path, Open::for_sql).await
+    }
+
+    /// # Errors
+    ///
+    /// When `opens` fails, or there can be no thread.
+    async fn open_with(path: &Path, opens: fn(&Path) -> Result<Open, Refused>) -> Result<Self, Refused> {
         let path = path.to_path_buf();
         let (says, opened) = async_channel::bounded(1);
         let (jobs, waiting) = mpsc::channel::<Job>();
         let now = Arc::new(Mutex::new(Now::default()));
         let for_thread = now.clone();
         let started = std::thread::Builder::new().name("database".into()).spawn(move || {
-            let mut open = match Open::new(&path) {
+            let mut open = match opens(&path) {
                 Ok(open) => open,
                 Err(refused) => {
                     says.send_blocking(Err(refused)).ok();
@@ -102,28 +118,27 @@ impl Session {
             answer: Box::pin(async move { answer.recv().await.ok() }),
             stops: Stops {
                 is_on: true,
-                is_dropped,
-                now: self.now.clone(),
-                interrupter: self.interrupter.clone(),
+                stopper: Stopper {
+                    is_dropped,
+                    now: self.now.clone(),
+                    interrupter: self.interrupter.clone(),
+                },
             },
         }
     }
 }
 
-/// What ends a question.
-struct Stops {
-    /// Whether it does.
-    is_on: bool,
+/// Ends a question before it is answered.
+#[derive(Clone)]
+pub struct Stopper {
     is_dropped: Arc<AtomicBool>,
     now: Arc<Mutex<Now>>,
     interrupter: Interrupter,
 }
 
-impl Drop for Stops {
-    fn drop(&mut self) {
-        if !self.is_on {
-            return;
-        }
+impl Stopper {
+    /// Has the question end as soon as it can, with [`Kind::Stopped`]. One that is as good as done may still be answered.
+    pub fn stop(&self) {
         // The thread can't go on to the next question meanwhile, which would be ended in the place of this one.
         let now = locked(&self.now);
         self.is_dropped.store(true, Ordering::Relaxed);
@@ -133,6 +148,21 @@ impl Drop for Stops {
             .is_some_and(|running| Arc::ptr_eq(running, &self.is_dropped))
         {
             self.interrupter.interrupt();
+        }
+    }
+}
+
+/// Ends a question whose answer nobody wants any more.
+struct Stops {
+    /// Whether it does.
+    is_on: bool,
+    stopper: Stopper,
+}
+
+impl Drop for Stops {
+    fn drop(&mut self) {
+        if self.is_on {
+            self.stopper.stop();
         }
     }
 }
@@ -153,6 +183,12 @@ impl<R> Answer<R> {
         self.stops.is_on = false;
         self
     }
+
+    /// What ends the question while its answer is still waited for.
+    #[must_use]
+    pub fn stopper(&self) -> Stopper {
+        self.stops.stopper.clone()
+    }
 }
 
 impl<R> Future for Answer<R> {
@@ -162,8 +198,10 @@ impl<R> Future for Answer<R> {
         let answered = self.answer.as_mut().poll(cx);
         answered.map(|answer| {
             answer.unwrap_or_else(|| {
+                // One that was ended before its turn isn't begun.
+                let is_stopped = self.stops.stopper.is_dropped.load(Ordering::Relaxed);
                 Err(Refused {
-                    kind: Kind::Other,
+                    kind: if is_stopped { Kind::Stopped } else { Kind::Other },
                     says: "the database gave no answer".into(),
                 })
             })

@@ -3,8 +3,9 @@
 use super::edits::{Edited, Edits};
 use super::grid::bytes;
 use super::rows::Rows;
+use super::sql::SqlEvent;
 use super::why;
-use super::window::{DatabaseWindow, Opened, State};
+use super::window::{DatabaseWindow, Opened, Shows, State};
 use crate::locked;
 use fg_database::{Conflict, How, Kind, NotWritten, RowId, text_of};
 use fg_theme::FilesPalette;
@@ -41,6 +42,22 @@ pub(super) struct Saving {
     closes: bool,
     /// Why nothing was written.
     trouble: Option<SharedString>,
+}
+
+/// What goes on once it is known whether a copy is made.
+#[derive(Clone, Copy)]
+enum Then {
+    Save(Wants),
+    /// What someone wrote in SQL is run.
+    Run,
+}
+
+/// Whether the database is copied before it is written to.
+enum Backup {
+    /// It is known: the copy goes there, or there is none.
+    Ready(Option<PathBuf>),
+    /// Someone is asked first.
+    Asked,
 }
 
 /// How it is to be saved.
@@ -81,7 +98,7 @@ impl DatabaseWindow {
     /// Something happened to the changes.
     pub(super) fn edited(&mut self, event: &Edited, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            Edited::Stepped(table) => self.show(table, window, cx),
+            Edited::Stepped(table) => self.show_table(table, window, cx),
             Edited::Failed(title, why) => {
                 // Not all of what was to be saved is there.
                 if let Some(open) = self.database() {
@@ -120,8 +137,6 @@ impl DatabaseWindow {
     }
 
     fn save_as_wanted(&mut self, wants: Wants, window: &mut Window, cx: &mut Context<Self>) {
-        let path = self.path.clone();
-        let folder = self.host.copies();
         let Some(open) = self.database() else { return };
         let edits = open.edits.read(cx);
         if edits.is_writing() {
@@ -137,37 +152,101 @@ impl DatabaseWindow {
             }
             return;
         }
-        let copy = if open.saving.copy.is_some() || open.saving.is_without_copy {
-            None
+        if let Backup::Ready(copy) = self.copy_for(Then::Save(wants), window, cx) {
+            self.write(copy, wants, window, cx);
+        }
+    }
+
+    /// Runs what someone wrote in SQL and that may write to the database.
+    pub(super) fn run_sql(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Backup::Ready(copy) = self.copy_for(Then::Run, window, cx) else {
+            return;
+        };
+        self.stop_counting(cx);
+        if let Some(sql) = self.database().and_then(|open| open.sql.clone()) {
+            sql.update(cx, |sql, cx| sql.start(copy, window, cx));
+        }
+    }
+
+    /// What someone wrote in SQL was run, or couldn't be.
+    pub(super) fn on_sql(&mut self, event: &SqlEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            SqlEvent::Writes => self.run_sql(window, cx),
+            SqlEvent::Ended { copy, is_written } => {
+                let copy = copy.clone();
+                if *is_written {
+                    if let Some(open) = self.database() {
+                        open.saving.copy = copy.or_else(|| open.saving.copy.take());
+                    }
+                    self.check_again(window, cx);
+                } else {
+                    if let Some(copy) = copy {
+                        std::fs::remove_file(copy).ok();
+                    }
+                    self.count(cx);
+                }
+            }
+            SqlEvent::NoCopy(refused) => {
+                let reason = t!(
+                    "No copy of the database could be made, so nothing was run: {why}",
+                    why = why(refused)
+                );
+                Self::ask_without_copy(reason, Then::Run, window, cx);
+                self.count(cx);
+            }
+        }
+        cx.notify();
+    }
+
+    /// Goes on with `then` after something was asked.
+    fn go_on(&mut self, then: Then, window: &mut Window, cx: &mut Context<Self>) {
+        match then {
+            Then::Save(wants) => self.save_as_wanted(wants, window, cx),
+            Then::Run => self.run_sql(window, cx),
+        }
+    }
+
+    /// Where the database is to be copied before it is written to, or that it isn't. If that is asked first, the answer goes on
+    /// with `then`.
+    fn copy_for(&mut self, then: Then, window: &mut Window, cx: &mut Context<Self>) -> Backup {
+        let path = self.path.clone();
+        let folder = self.host.copies();
+        let Some(open) = self.database() else {
+            return Backup::Asked;
+        };
+        if open.saving.copy.is_some() || open.saving.is_without_copy {
+            Backup::Ready(None)
         } else if is_in_locked_folder(&path, cx) {
             let reason = t!(
                 "The database is in a folder with a password. A copy to go back to would be outside of it, where anyone at this PC could read it, so GFiles makes none."
             );
-            Self::ask_without_copy(reason, wants, window, cx);
-            return;
+            Self::ask_without_copy(reason, then, window, cx);
+            Backup::Asked
         } else {
             let size = size_of(&path);
             if size > LARGE && !open.saving.is_asked {
-                Self::ask_for_copy(size, wants, window, cx);
-                return;
+                Self::ask_for_copy(size, then, window, cx);
+                return Backup::Asked;
             }
-            folder.map(|folder| folder.join(name_of_copy(&path, SystemTime::now())))
-        };
-        self.write(copy, wants, window, cx);
+            Backup::Ready(folder.map(|folder| folder.join(name_of_copy(&path, SystemTime::now()))))
+        }
     }
 
     /// Asks whether a copy of a database of this `size` is to be made first.
-    fn ask_for_copy(size: u64, wants: Wants, window: &mut Window, cx: &mut Context<Self>) {
+    fn ask_for_copy(size: u64, then: Then, window: &mut Window, cx: &mut Context<Self>) {
         let (this, that) = (cx.weak_entity(), cx.weak_entity());
         let with = Choice::new(
             "fg-database-with-copy",
-            t!("Make a copy and save"),
+            match then {
+                Then::Save(_) => t!("Make a copy and save"),
+                Then::Run => t!("Make a copy and run it"),
+            },
             move |window, cx| {
                 this.update(cx, |this, cx| {
                     if let Some(open) = this.database() {
                         open.saving.is_asked = true;
                     }
-                    this.save_as_wanted(wants, window, cx);
+                    this.go_on(then, window, cx);
                 })
                 .ok();
             },
@@ -182,7 +261,7 @@ impl DatabaseWindow {
             ),
             vec![
                 Choice::leave("fg-database-copy-cancel", t!("Cancel")),
-                without_copy(that, wants),
+                without_copy(that, then),
             ],
             with,
             Question::Plain,
@@ -294,7 +373,7 @@ impl DatabaseWindow {
                     "No copy of the database could be made, so nothing was saved: {why}",
                     why = why(&refused)
                 );
-                Self::ask_without_copy(reason, wants, window, cx);
+                Self::ask_without_copy(reason, Then::Save(wants), window, cx);
             },
             NotWritten::Conflicts(conflicts) => self.ask_about_conflicts(conflicts, wants, window, cx),
         }
@@ -309,7 +388,7 @@ impl DatabaseWindow {
 
     /// Shows `row` of `table`.
     fn go_to(&mut self, table: &str, row: RowId, window: &mut Window, cx: &mut Context<Self>) {
-        self.show(table, window, cx);
+        self.show_table(table, window, cx);
         if let Some(rows) = self.database().and_then(|open| open.rows.clone()) {
             rows.update(cx, |rows: &mut Rows, cx| rows.go_to(row, window, cx));
         }
@@ -343,15 +422,18 @@ impl DatabaseWindow {
     }
 
     /// Asks whether it is to be saved without a copy, for which there is a reason.
-    fn ask_without_copy(reason: SharedString, wants: Wants, window: &mut Window, cx: &mut Context<Self>) {
+    fn ask_without_copy(reason: SharedString, then: Then, window: &mut Window, cx: &mut Context<Self>) {
         let this = cx.weak_entity();
         dialogs::choose(
             window,
             cx,
-            t!("Save without a copy?"),
+            match then {
+                Then::Save(_) => t!("Save without a copy?"),
+                Then::Run => t!("Run it without a copy?"),
+            },
             reason,
             vec![Choice::leave("fg-database-copy-cancel", t!("Cancel"))],
-            without_copy(this, wants),
+            without_copy(this, then),
             Question::Danger,
         );
     }
@@ -601,7 +683,8 @@ impl DatabaseWindow {
             .gap(px(4.))
             .border_b_1()
             .border_color(p.divider)
-            .child(add)
+            .child(Self::tabs(open, p, cx))
+            .children((open.shows == Shows::Data).then_some(add))
             .child(div().flex_1())
             .children(back)
             .child(undo)
@@ -613,16 +696,19 @@ impl DatabaseWindow {
 }
 
 /// The button that saves without making a copy first.
-fn without_copy(this: WeakEntity<DatabaseWindow>, wants: Wants) -> Choice {
+fn without_copy(this: WeakEntity<DatabaseWindow>, then: Then) -> Choice {
     Choice::new(
         "fg-database-without-copy",
-        t!("Save without a copy"),
+        match then {
+            Then::Save(_) => t!("Save without a copy"),
+            Then::Run => t!("Run it without a copy"),
+        },
         move |window, cx| {
             this.update(cx, |this, cx| {
                 if let Some(open) = this.database() {
                     open.saving.is_without_copy = true;
                 }
-                this.save_as_wanted(wants, window, cx);
+                this.go_on(then, window, cx);
             })
             .ok();
         },
@@ -680,7 +766,7 @@ fn short(value: &fg_database::Value) -> String {
 }
 
 /// Whether the database at `path` is in a folder with a password, which is open now.
-fn is_in_locked_folder(path: &Path, cx: &App) -> bool {
+pub(super) fn is_in_locked_folder(path: &Path, cx: &App) -> bool {
     locked::open(cx).iter().any(|open| {
         let place = open.place.to_path_buf();
         let mut parts = path.components();

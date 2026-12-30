@@ -36,6 +36,7 @@ struct Functions {
     finalize: unsafe extern "system" fn(*mut Stmt) -> c_int,
     column_count: unsafe extern "system" fn(*mut Stmt) -> c_int,
     column_name: unsafe extern "system" fn(*mut Stmt, c_int) -> *const c_char,
+    column_decltype: unsafe extern "system" fn(*mut Stmt, c_int) -> *const c_char,
     column_type: unsafe extern "system" fn(*mut Stmt, c_int) -> c_int,
     column_int64: unsafe extern "system" fn(*mut Stmt, c_int) -> i64,
     column_double: unsafe extern "system" fn(*mut Stmt, c_int) -> f64,
@@ -60,10 +61,16 @@ struct Functions {
     backup_finish: unsafe extern "system" fn(*mut Backup) -> c_int,
     backup_remaining: unsafe extern "system" fn(*mut Backup) -> c_int,
     get_autocommit: unsafe extern "system" fn(*mut Db) -> c_int,
+    total_changes: unsafe extern "system" fn(*mut Db) -> c_int,
+    set_authorizer: unsafe extern "system" fn(*mut Db, Option<Authorizer>, *mut c_void) -> c_int,
 }
 
 /// Asked again and again while a statement runs, with what was given for it. Anything but zero ends the statement.
 type Progress = unsafe extern "system" fn(*mut c_void) -> c_int;
+/// Called for each thing that a statement would do while it is made ready, with what that is and two names. Anything but zero refuses
+/// it.
+type Authorizer =
+    unsafe extern "system" fn(*mut c_void, c_int, *const c_char, *const c_char, *const c_char, *const c_char) -> c_int;
 
 const OK: c_int = 0;
 const INTERRUPTED: c_int = 9;
@@ -103,6 +110,7 @@ static FUNCTIONS: LazyLock<Option<Functions>> = LazyLock::new(|| {
             finalize: found(dll, s!("sqlite3_finalize"))?,
             column_count: found(dll, s!("sqlite3_column_count"))?,
             column_name: found(dll, s!("sqlite3_column_name"))?,
+            column_decltype: found(dll, s!("sqlite3_column_decltype"))?,
             column_type: found(dll, s!("sqlite3_column_type"))?,
             column_int64: found(dll, s!("sqlite3_column_int64"))?,
             column_double: found(dll, s!("sqlite3_column_double"))?,
@@ -127,6 +135,8 @@ static FUNCTIONS: LazyLock<Option<Functions>> = LazyLock::new(|| {
             backup_finish: found(dll, s!("sqlite3_backup_finish"))?,
             backup_remaining: found(dll, s!("sqlite3_backup_remaining"))?,
             get_autocommit: found(dll, s!("sqlite3_get_autocommit"))?,
+            total_changes: found(dll, s!("sqlite3_total_changes"))?,
+            set_authorizer: found(dll, s!("sqlite3_set_authorizer"))?,
         })
     }
 });

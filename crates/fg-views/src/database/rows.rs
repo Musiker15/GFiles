@@ -2,7 +2,7 @@
 
 mod edit;
 
-use self::edit::Copied;
+pub(super) use self::edit::Copied;
 use super::cell::CellView;
 use super::edits::{Edited, Edits};
 use super::filter::{Changed, Filter};

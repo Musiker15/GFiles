@@ -83,6 +83,8 @@ pub(super) struct Grid {
     session: Session,
     table: Arc<Table>,
     edits: Entity<Edits>,
+    /// Whether it is what a statement gave, which can't be sorted or filtered by the database.
+    is_result: bool,
     pub(super) editing: Option<Editing>,
     page: Page,
     /// How many rows are on the pages before.
@@ -131,6 +133,7 @@ impl Grid {
             session,
             table,
             edits,
+            is_result: false,
             editing: None,
             page: Page::Cells(Vec::new()),
             before: 0,
@@ -139,6 +142,15 @@ impl Grid {
             heights: None,
             clicked: None,
             refused: None,
+        }
+    }
+
+    /// The grid for what a statement gave: `page`, all of it.
+    pub(super) fn of_result(session: Session, table: Arc<Table>, edits: Entity<Edits>, page: Page) -> Self {
+        Self {
+            is_result: true,
+            page,
+            ..Self::new(session, table, edits)
         }
     }
 
@@ -420,6 +432,9 @@ impl Grid {
         let Shown::Cell(cell) = self.cell(row, column, cx) else {
             return None;
         };
+        if self.is_result {
+            return None;
+        }
         let (value, same, other) = match (&cell.content, cell.text()) {
             (Content::Null, _) => (String::new(), Test::IsNull, Test::IsNotNull),
             (_, Some(text)) if cell.is_whole => (text.into_owned(), Test::Is, Test::IsNot),
@@ -504,7 +519,7 @@ impl TableDelegate for Grid {
         Column::new(format!("column-{ix}"), column.name.clone())
             .width(theme::rem_size(cx) * name.max(least))
             .movable(false)
-            .sort(sort)
+            .when(!self.is_result, |column| column.sort(sort))
             .when(column.is_for_numbers(), Column::text_right)
     }
 

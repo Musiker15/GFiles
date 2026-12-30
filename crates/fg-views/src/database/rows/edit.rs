@@ -491,10 +491,10 @@ impl Rows {
 }
 
 /// What was copied from a table here last.
-pub(super) struct Copied {
-    pub(super) text: String,
+pub(in crate::database) struct Copied {
+    pub(in crate::database) text: String,
     /// Whether it is that of one cell. Pasted here, it is one cell again, whatever is in it.
-    pub(super) is_one: bool,
+    pub(in crate::database) is_one: bool,
 }
 
 impl Global for Copied {}
