@@ -105,6 +105,8 @@ SetFont "Segoe UI" 9
 ; The first one is for every language that has none here.
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "German"
+!insertmacro MUI_LANGUAGE "French"
+!insertmacro MUI_LANGUAGE "Italian"
 !include "${__FILEDIR__}\words.nsh"
 
 VIProductVersion "${VERSIONWITHBUILD}"
@@ -118,6 +120,8 @@ VIProductVersion "${VERSIONWITHBUILD}"
 !macroend
 !insertmacro VersionInfo ${LANG_ENGLISH}
 !insertmacro VersionInfo ${LANG_GERMAN}
+!insertmacro VersionInfo ${LANG_FRENCH}
+!insertmacro VersionInfo ${LANG_ITALIAN}
 
 ; ---- Pictures drawn for the screen's scaling, so that none is stretched ----
 

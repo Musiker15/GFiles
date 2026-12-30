@@ -1,0 +1,6065 @@
+# Glint's interface in he: docs/translating.md says how to translate it.
+msgid ""
+msgstr ""
+"Project-Id-Version: Glint\n"
+"Report-Msgid-Bugs-To: https://github.com/shadijhade/glint/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: he\n"
+"X-Generator: scripts/i18n.mjs\n"
+
+#: crates/fg-convert/src/lib.rs
+msgid "The picture can't be read: {error}"
+msgstr "לא ניתן לקרוא את התמונה: {error}"
+
+#: crates/fg-convert/src/lib.rs
+msgid "The picture is too big to convert"
+msgstr "התמונה גדולה מדי להמרה"
+
+#: crates/fg-convert/src/lib.rs
+msgid "The picture can't be written: {error}"
+msgstr "לא ניתן לכתוב את התמונה: {error}"
+
+#: crates/fg-convert/src/lib.rs
+msgid ""
+"No program for this is installed: Office or LibreOffice makes a PDF of it"
+msgstr "לא מותקנת תוכנית לכך: Office או LibreOffice יוצרים ממנו PDF"
+
+#: crates/fg-convert/src/lib.rs
+msgid "{program} couldn't do it: {error}"
+msgstr "{program} לא הצליח לעשות זאת: {error}"
+
+#: crates/fg-convert/src/lib.rs
+msgid "{program} didn't answer"
+msgstr "{program} לא הגיב"
+
+#: crates/fg-import/src/colors.rs
+msgid "Yellow gold"
+msgstr "זהב צהוב"
+
+#: crates/fg-import/src/colors.rs
+msgid "Orange bright"
+msgstr "כתום בהיר"
+
+#: crates/fg-import/src/colors.rs
+msgid "Brick red"
+msgstr "אדום לבנה"
+
+#: crates/fg-import/src/colors.rs
+msgid "Mod red"
+msgstr "אדום מודרני"
+
+#: crates/fg-import/src/colors.rs
+msgid "Iris pastel"
+msgstr "איריס פסטל"
+
+#: crates/fg-import/src/colors.rs
+msgid "Violet red light"
+msgstr "אדום סגול בהיר"
+
+#: crates/fg-import/src/colors.rs
+msgid "Cool blue bright"
+msgstr "כחול קריר בהיר"
+
+#: crates/fg-import/src/colors.rs
+msgid "Seafoam"
+msgstr "קצף ים"
+
+#: crates/fg-import/src/colors.rs
+msgid "Mint light"
+msgstr "מנטה בהיר"
+
+#: crates/fg-import/src/colors.rs
+msgid "Overcast"
+msgstr "מעונן"
+
+#: crates/fg-import/src/colors.rs
+msgid "Storm"
+msgstr "סערה"
+
+#: crates/fg-import/src/colors.rs
+msgid "Blue gray"
+msgstr "אפור כחול"
+
+#: crates/fg-import/src/colors.rs
+msgid "Gray dark"
+msgstr "אפור כהה"
+
+#: crates/fg-import/src/colors.rs
+msgid "Camouflage"
+msgstr "הסוואה"
+
+#: crates/fg-pdf/src/run.rs
+msgid "GFiles couldn't work with this PDF"
+msgstr "GFiles לא הצליח לעבוד עם PDF זה"
+
+#: crates/fg-pdf/src/run.rs
+msgid "This isn't a PDF"
+msgstr "זה אינו PDF"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF is damaged and can't be read"
+msgstr "ה-PDF פגום ולא ניתן לקרוא אותו"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF needs a password"
+msgstr "ה-PDF דורש סיסמה"
+
+#: crates/fg-pdf/src/run.rs crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "The password is wrong"
+msgstr "הסיסמה שגויה"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF allows changes only with its owner's password"
+msgstr "ה-PDF מאפשר שינויים רק עם סיסמת הבעלים שלו"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF is locked in a way that GFiles doesn't know"
+msgstr "ה-PDF נעול בשיטה ש-GFiles אינו מכיר"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF is too big"
+msgstr "ה-PDF גדול מדי"
+
+#: crates/fg-pdf/src/run.rs
+msgid "A PDF can't have this password"
+msgstr "ל-PDF לא יכולה להיות סיסמה כזו"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF doesn't have these pages"
+msgstr "ב-PDF אין העמודים האלה"
+
+#: crates/fg-pdf/src/run.rs
+msgid "The PDF can't be made smaller this way"
+msgstr "לא ניתן להקטין את ה-PDF בדרך זו"
+
+#: crates/fg-shell/src/about.rs
+msgid ""
+"Built on {engine} by Shadi Saadi, after the design of Files. Both are open "
+"source."
+msgstr ""
+"מבוסס על {engine} מאת Shadi Saadi, לפי העיצוב של Files. שניהם בקוד פתוח."
+
+#: crates/fg-shell/src/about.rs
+msgid "Version {version}"
+msgstr "גרסה {version}"
+
+#: crates/fg-shell/src/again.rs
+msgid "Couldn't start {app} again"
+msgstr "לא ניתן להפעיל מחדש את {app}"
+
+#: crates/fg-shell/src/background.rs
+msgid "Where did {app} go?"
+msgstr "לאן נעלם {app}?"
+
+#: crates/fg-shell/src/background.rs
+msgid ""
+"{app} is still running in the background, so it opens faster. Quit it from "
+"its icon in the notification area."
+msgstr ""
+"{app} עדיין פועל ברקע, כדי להיפתח מהר יותר. ניתן לצאת ממנו דרך הסמל שלו "
+"באזור ההודעות."
+
+#: crates/fg-shell/src/background.rs
+msgid "Only the first profile can start with Windows."
+msgstr "רק הפרופיל הראשון יכול לפעול עם הפעלת Windows."
+
+#: crates/fg-shell/src/background.rs
+msgid "Only an installed {app} can start with Windows."
+msgstr "רק {app} מותקן יכול לפעול עם הפעלת Windows."
+
+#: crates/fg-shell/src/compare.rs
+msgid "Or one in each pane, side by side (Ctrl+Shift+S)."
+msgstr "או אחד בכל חלונית, זה לצד זה (Ctrl+Shift+S)."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Connect to a server or cloud"
+msgstr "התחבר לשרת או לענן"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"WinFsp lets Windows show a server as a drive. It is a driver, so Windows "
+"asks for an administrator."
+msgstr ""
+"WinFsp מאפשר ל-Windows להציג שרת ככונן. זהו מנהל התקן, לכן Windows מבקש "
+"אישור מנהל מערכת."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "The file with the public key"
+msgstr "הקובץ עם המפתח הציבורי"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "The file with the private key"
+msgstr "הקובץ עם המפתח הפרטי"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Password of the key file"
+msgstr "הסיסמה של קובץ המפתח"
+
+#: crates/fg-shell/src/connections/dialog.rs
+#: crates/fg-shell/src/rules/dialog.rs crates/fg-views/src/aliases.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Browse…"
+msgstr "עיון…"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Key file"
+msgstr "קובץ מפתח"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "SSH agent"
+msgstr "סוכן SSH"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Sign in with"
+msgstr "התחבר באמצעות"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"If the agent has many keys, a server may stop before the right one comes. "
+"Then choose the file with the public key, for example id_ed25519.pub."
+msgstr ""
+"אם לסוכן יש מפתחות רבים, ייתכן שהשרת יפסיק לפני שיגיע תורו של המפתח הנכון. "
+"במקרה כזה בחר את הקובץ עם המפתח הציבורי, לדוגמה id_ed25519.pub."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Encrypted (TLS)"
+msgstr "מוצפן (TLS)"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Encrypted from the start"
+msgstr "מוצפן מההתחלה"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Not encrypted"
+msgstr "לא מוצפן"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Encryption"
+msgstr "הצפנה"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Another server"
+msgstr "שרת אחר"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Server"
+msgstr "שרת"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"Google wants everyone to connect with a client ID of their own. Making one "
+"is free and takes about ten minutes."
+msgstr ""
+"Google מבקשת שכל אחד יתחבר עם מזהה לקוח משלו. יצירת מזהה היא בחינם ואורכת "
+"כעשר דקות."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "How to make one"
+msgstr "איך יוצרים מזהה"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Your browser opens to sign in. GFiles never sees your password there."
+msgstr ""
+"הדפדפן שלך נפתח לצורך ההתחברות. GFiles לעולם אינו רואה שם את הסיסמה שלך."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid ""
+"Without encryption, anyone on the way can read your password and your files. "
+"Use this only in your own network."
+msgstr ""
+"ללא הצפנה, כל מי שנמצא בדרך יכול לקרוא את הסיסמה ואת הקבצים שלך. השתמש בזה "
+"רק ברשת שלך."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "GFiles reaches servers and clouds with rclone"
+msgstr "GFiles מתחבר לשרתים ולשירותי ענן באמצעות rclone"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Waiting for you to sign in in the browser…"
+msgstr "ממתין להתחברות שלך בדפדפן…"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Accept the new key"
+msgstr "קבל את המפתח החדש"
+
+#. the number of the port a server answers on.
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Port"
+msgstr "יציאה"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Key of the agent"
+msgstr "מפתח של הסוכן"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Client ID"
+msgstr "מזהה לקוח"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Client secret"
+msgstr "סוד לקוח"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Folder on the server"
+msgstr "תיקייה בשרת"
+
+#: crates/fg-shell/src/connections/dialog.rs
+#: crates/fg-shell/src/network_drive.rs
+msgid "Drive letter"
+msgstr "אות כונן"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Saved. Type to change it"
+msgstr "נשמרה. הקלד כדי לשנות אותה"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Empty to try every key"
+msgstr "השאר ריק כדי לנסות את כל המפתחות"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Empty for the first one"
+msgstr "השאר ריק לשימוש בראשון"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Any that is free"
+msgstr "כל אות פנויה"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Connect to"
+msgstr "התחבר אל"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "As a drive"
+msgstr "ככונן"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "As a folder"
+msgstr "כתיקייה"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Show it"
+msgstr "אופן ההצגה"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "In the folder “GFiles” in your user folder."
+msgstr "בתיקייה \"GFiles\" שבתיקיית המשתמש שלך."
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Save and connect"
+msgstr "שמור והתחבר"
+
+#: crates/fg-shell/src/connections/dialog.rs
+#: crates/fg-shell/src/network_drive.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Connect"
+msgstr "התחבר"
+
+#: crates/fg-shell/src/connections/dialog.rs
+msgid "Connect when GFiles starts"
+msgstr "התחבר כש-GFiles מופעל"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The list of connections can't be read"
+msgstr "לא ניתן לקרוא את רשימת החיבורים"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Connections are made in the first window of GFiles."
+msgstr "חיבורים נוצרים בחלון הראשון של GFiles."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/network_drive.rs
+msgid "Couldn't connect “{name}”"
+msgstr "לא ניתן לחבר את \"{name}\""
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"{files} still on the way to the server. If you disconnect now, they go there "
+"at the next connection."
+msgstr "עדיין בדרך לשרת: {files}. אם תתנתק עכשיו, הם יגיעו לשם בחיבור הבא."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/drives.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Disconnect"
+msgstr "התנתק"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Couldn't disconnect"
+msgstr "לא ניתן להתנתק"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"Remove the connection “{name}”? Its password goes from this PC. Nothing on "
+"the server changes."
+msgstr ""
+"להסיר את החיבור \"{name}\"? הסיסמה שלו תוסר ממחשב זה. בשרת לא ישתנה דבר."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"{files} changed here and not yet on the server would be lost. Connect first "
+"to send them. Remove “{name}” all the same?"
+msgstr ""
+"קבצים שהשתנו כאן ועדיין אינם בשרת יאבדו: {files}. התחבר תחילה כדי לשלוח "
+"אותם. להסיר את \"{name}\" בכל זאת?"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Remove connection"
+msgstr "הסר חיבור"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "rclone isn't installed."
+msgstr "rclone אינו מותקן."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/locked/mod.rs
+msgid "WinFsp isn't installed."
+msgstr "WinFsp אינו מותקן."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The server doesn't accept the user name, the password or the key."
+msgstr "השרת אינו מקבל את שם המשתמש, את הסיסמה או את המפתח."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"There is no private key in this file that GFiles can read. It takes key "
+"files of OpenSSH's and PuTTY's."
+msgstr ""
+"אין בקובץ זה מפתח פרטי ש-GFiles יכול לקרוא. הוא מקבל קובצי מפתח של OpenSSH "
+"ושל PuTTY."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"This password doesn't open the key file. The file has one of its own, not "
+"the server's."
+msgstr "סיסמה זו אינה פותחת את קובץ המפתח. לקובץ יש סיסמה משלו, לא זו של השרת."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"The server stopped the sign-in after too many tries. If the SSH agent has "
+"many keys, choose the one for this server."
+msgstr ""
+"השרת הפסיק את ההתחברות לאחר יותר מדי ניסיונות. אם לסוכן ה-SSH יש מפתחות "
+"רבים, בחר את זה המתאים לשרת הזה."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The SSH agent doesn't have this key."
+msgstr "לסוכן ה-SSH אין מפתח זה."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"This file isn't there or has no public key in it. Its name usually ends in "
+".pub."
+msgstr "קובץ זה אינו שם או שאין בו מפתח ציבורי. שמו מסתיים בדרך כלל ב-.pub."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The sign-in in the browser has run out. Sign in again."
+msgstr "פג הזמן להתחברות בדפדפן. התחבר שוב."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"Windows no longer has the key that opens the saved password. Type the "
+"password again, or sign in again."
+msgstr ""
+"ל-Windows כבר אין המפתח שפותח את הסיסמה השמורה. הקלד את הסיסמה שוב, או התחבר "
+"שוב."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"The server shows another key than last time: {key}. That happens when it was "
+"set up anew, or when someone else answers in its place. Accept the new key "
+"only if you know why it changed."
+msgstr ""
+"השרת מציג מפתח שונה מהפעם הקודמת: {key}. זה קורה כשהוא הוגדר מחדש, או "
+"כשמישהו אחר עונה במקומו. קבל את המפתח החדש רק אם אתה יודע מדוע הוא השתנה."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"This rclone is too old to check the server's key. Update it in Settings → "
+"Tools."
+msgstr ""
+"גרסת rclone זו ישנה מכדי לבדוק את המפתח של השרת. עדכן אותה דרך הגדרות ← כלים."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "There is no server at this address."
+msgstr "אין שרת בכתובת זו."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The server doesn't answer."
+msgstr "השרת אינו מגיב."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "This PC doesn't trust the server's certificate: {why}"
+msgstr "מחשב זה אינו נותן אמון באישור של השרת: {why}"
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The folder isn't on the server."
+msgstr "התיקייה אינה נמצאת בשרת."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "The drive letter is taken."
+msgstr "אות הכונן תפוסה."
+
+#: crates/fg-shell/src/connections/mod.rs crates/fg-shell/src/locked/mod.rs
+msgid "There is something in {folder} already."
+msgstr "כבר יש משהו ב-{folder}."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid "Another GFiles is using this connection."
+msgstr "עותק אחר של GFiles משתמש בחיבור זה."
+
+#: crates/fg-shell/src/connections/mod.rs
+msgid ""
+"{files} changed here and not yet on the server. Connect without changing "
+"anything first, so that nothing is lost."
+msgstr ""
+"קבצים שהשתנו כאן ועדיין אינם בשרת: {files}. התחבר תחילה בלי לשנות דבר, כדי "
+"ששום דבר לא יאבד."
+
+#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/properties/drive.rs
+msgid "Format the drive…"
+msgstr "אתחל את הכונן…"
+
+#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/properties/drive.rs
+msgid "Clean up the drive"
+msgstr "נקה את הכונן"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Eject"
+msgstr "הוצא"
+
+#: crates/fg-shell/src/events.rs
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "No"
+msgstr "לא"
+
+#: crates/fg-shell/src/events.rs
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Yes"
+msgstr "כן"
+
+#: crates/fg-shell/src/events.rs crates/fg-views/src/properties/general.rs
+msgid ""
+"If you change a file name extension, the file might become unusable. Are you "
+"sure you want to change it?"
+msgstr ""
+"אם תשנה את הסיומת של שם קובץ, ייתכן שלא ניתן יהיה להשתמש בקובץ. האם אתה בטוח "
+"שברצונך לשנות אותה?"
+
+#: crates/fg-shell/src/events.rs
+msgid "Nothing has this tag."
+msgstr "לשום פריט אין תגית זו."
+
+#: crates/fg-shell/src/events.rs crates/fg-views/src/home/tags.rs
+msgid "The files under each tag come from instant search, which isn't ready."
+msgstr "הקבצים שתחת כל תגית מגיעים מהחיפוש המיידי, שאינו מוכן."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+#: crates/fg-shell/src/extensions/mod.rs crates/fg-shell/src/kept.rs
+msgid "Extensions"
+msgstr "הרחבות"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Read the files and folders you select when you run it"
+msgstr "לקרוא את הקבצים והתיקיות שאתה בוחר כשאתה מפעיל אותה"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Read everything in the folder you run it in, with all folders below"
+msgstr "לקרוא את כל מה שבתיקייה שבה אתה מפעיל אותה, כולל כל התיקיות שמתחתיה"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"Talk to these servers on the internet, and send them what it sees or reads: "
+"{hosts}"
+msgstr ""
+"לתקשר עם שרתים אלה באינטרנט, ולשלוח להם את מה שהיא רואה או קוראת: {hosts}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"Make new files and folders in the folder you run it in, and rename what you "
+"select"
+msgstr ""
+"ליצור קבצים ותיקיות חדשים בתיקייה שבה אתה מפעיל אותה, ולשנות שמות של מה שאתה "
+"בוחר"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Put text on the clipboard"
+msgstr "להעתיק טקסט ללוח"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"See the names, places and sizes of what you select, and the folder you run "
+"it in"
+msgstr ""
+"לראות את השמות, המיקומים והגדלים של מה שאתה בוחר, ואת התיקייה שבה אתה מפעיל "
+"אותה"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "{kinds} and {count} more"
+msgstr "{kinds} ועוד {count}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Read files of these kinds to show them in the preview: {kinds}"
+msgstr "לקרוא קבצים מסוגים אלה כדי להציג אותם בתצוגה המקדימה: {kinds}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "There is another extension at its address now."
+msgstr "בכתובת שלה נמצאת כעת הרחבה אחרת."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "“{name}” is up to date."
+msgstr "\"{name}\" מעודכנת."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Choose the extension"
+msgstr "בחר את ההרחבה"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Zip files"
+msgstr "קובצי zip"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Remove the extension?"
+msgstr "להסיר את ההרחבה?"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "“{name}” is removed. Files it made stay."
+msgstr "\"{name}\" תוסר. קבצים שהיא יצרה נשארים."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Look for an update of “{name}”"
+msgstr "חפש עדכון עבור \"{name}\""
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Use “{name}”"
+msgstr "השתמש ב-\"{name}\""
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Its files want more than you agreed to. Install it again to allow that."
+msgstr "הקבצים שלה דורשים יותר ממה שהסכמת לו. התקן אותה שוב כדי לאפשר זאת."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Install “{name}” {version}?"
+msgstr "להתקין את \"{name}\" {version}?"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From {address}"
+msgstr "מאת {address}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From your PC"
+msgstr "מהמחשב שלך"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "It takes the place of “{name}”."
+msgstr "היא מחליפה את \"{name}\"."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "That one is from somewhere else: {source}"
+msgstr "ההרחבה הקיימת הגיעה ממקום אחר: {source}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "New: {right}"
+msgstr "חדש: {right}"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "It may"
+msgstr "היא רשאית"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"It can do nothing else. Nobody checked this extension for you: install it "
+"only if you trust where it is from."
+msgstr ""
+"היא אינה יכולה לעשות שום דבר אחר. איש לא בדק את ההרחבה הזאת עבורך: התקן אותה "
+"רק אם אתה סומך על המקור שלה."
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Address of a repository on GitHub"
+msgstr "כתובת של מאגר ב-GitHub"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From a folder…"
+msgstr "מתיקייה…"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "From a zip file…"
+msgstr "מקובץ zip…"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "None installed"
+msgstr "אין הרחבות מותקנות"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid "Copy what the last one wrote down"
+msgstr "העתק את מה שההרחבה האחרונה רשמה"
+
+#: crates/fg-shell/src/extensions/dialog.rs
+msgid ""
+"Extensions add commands to the menus and show more kinds of files in the "
+"preview. Each runs shut off from the rest of your PC and may only do what it "
+"said before you installed it."
+msgstr ""
+"הרחבות מוסיפות פקודות לתפריטים ומציגות סוגי קבצים נוספים בתצוגה המקדימה. כל "
+"אחת פועלת במנותק משאר המחשב ורשאית לעשות רק את מה שהצהירה עליו לפני שהתקנת "
+"אותה."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "There is no extension in it: the file extension.json is missing."
+msgstr "אין בו הרחבה: הקובץ extension.json חסר."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "Its extension.json can't be used: {reason}"
+msgstr "לא ניתן להשתמש בקובץ extension.json שלה: {reason}"
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "It is too large for an extension."
+msgstr "הוא גדול מדי עבור הרחבה."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "The zip file is damaged, or isn't one."
+msgstr "קובץ ה-zip פגום, או שאינו קובץ zip."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "This isn't the address of a repository on GitHub."
+msgstr "זו אינה כתובת של מאגר ב-GitHub."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "There is no public repository at this address."
+msgstr "אין מאגר ציבורי בכתובת זו."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "Couldn't fetch it: {reason}"
+msgstr "לא ניתן להוריד אותה: {reason}"
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "The extension took too long or broke off."
+msgstr "ההרחבה פעלה זמן רב מדי או נקטעה."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "Too much is selected for an extension. Select less at once."
+msgstr "נבחרו יותר מדי פריטים עבור הרחבה. בחר פחות בכל פעם."
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "{extension}: {command}"
+msgstr "{extension}: {command}"
+
+#: crates/fg-shell/src/extensions/mod.rs
+msgid "{command} is running"
+msgstr "{command} פועלת"
+
+#: crates/fg-shell/src/extensions/mod.rs
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "It didn't work: {action}"
+msgstr "זה לא הצליח: {action}"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Convert “{name}”"
+msgstr "המר את \"{name}\""
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Convert {files}"
+msgstr "המר {files}"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Converted"
+msgstr "הומר"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "As it is"
+msgstr "כפי שהוא"
+
+#. how large a picture or video gets at most, in pixels.
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Up to {pixels} px"
+msgstr "עד {pixels} פיקסלים"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Height"
+msgstr "גובה"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Longer side"
+msgstr "הצלע הארוכה"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "GFiles converts documents with pandoc"
+msgstr "GFiles ממיר מסמכים באמצעות pandoc"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "GFiles converts this with FFmpeg"
+msgstr "GFiles ממיר זאת באמצעות FFmpeg"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Office or LibreOffice makes a PDF of these, and neither is installed."
+msgstr "Office או LibreOffice יוצרים מאלה PDF, ואף אחד מהם אינו מותקן."
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Convert to"
+msgstr "המר אל"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Small file"
+msgstr "קובץ קטן"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Balanced"
+msgstr "מאוזן"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Best quality"
+msgstr "האיכות הטובה ביותר"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Beside the originals"
+msgstr "לצד המקורות"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "In the folder “{name}”"
+msgstr "בתיקייה \"{name}\""
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Keep date, place and camera"
+msgstr "שמור תאריך, מיקום ומצלמה"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Made {files}"
+msgstr "נוצרו {files}"
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Couldn't convert “{name}”"
+msgstr "לא ניתן להמיר את \"{name}\""
+
+#: crates/fg-shell/src/file_actions/convert.rs
+msgid "Couldn't convert {files}"
+msgstr "לא ניתן להמיר {files}"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Extract “{name}”"
+msgstr "חלץ את \"{name}\""
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Extract {archives}"
+msgstr "חלץ {archives}"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "{n} archive"
+msgstr "ארכיון אחד"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "{n} archives"
+msgstr "{n} ארכיונים"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} archives"
+msgstr "{n} ארכיונים"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Where to extract to"
+msgstr "לאן לחלץ"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Extract files"
+msgstr "חלץ קבצים"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Each archive gets a folder of its own there."
+msgstr "כל ארכיון מקבל שם תיקייה משלו."
+
+#: crates/fg-shell/src/file_actions/extract.rs
+msgid "Open the folder afterwards"
+msgstr "פתח את התיקייה לאחר מכן"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"{app} writes this file while it runs. Close {app} before you save a change."
+msgstr "{app} כותב לקובץ זה בזמן שהוא פועל. סגור את {app} לפני שתשמור שינוי."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Installed for you"
+msgstr "הותקנו עבורך"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "The lock screen shows this picture now"
+msgstr "מסך הנעילה מציג כעת תמונה זו"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "The pictures take turns on the desktop now"
+msgstr "התמונות מתחלפות כעת על שולחן העבודה"
+
+#. the name of a new shortcut, as File Explorer names it. {name} is what it leads to.
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{name} - Shortcut"
+msgstr "{name} - קיצור דרך"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Only {made} of {all} could be made."
+msgstr "ניתן היה ליצור רק {made} מתוך {all}."
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{n} shortcut"
+msgstr "קיצור דרך אחד"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{n} shortcuts"
+msgstr "{n} קיצורי דרך"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} shortcuts"
+msgstr "{n} קיצורי דרך"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create shortcut"
+msgstr "צור קיצור דרך"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"Windows can't make a shortcut here: {reason} Put it on the desktop instead?"
+msgstr ""
+"Windows לא יכול ליצור כאן קיצור דרך: {reason} לשים אותו על שולחן העבודה "
+"במקום זאת?"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Put on the desktop"
+msgstr "שים על שולחן העבודה"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create folder with selection"
+msgstr "צור תיקייה עם הבחירה"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Flatten folder"
+msgstr "שטח תיקייה"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "There are no files in the folders of “{name}”."
+msgstr "אין קבצים בתיקיות של \"{name}\"."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"Nothing in the folders of “{name}” can move: “{name}” has files with the "
+"same names, or the folders can't be read."
+msgstr ""
+"לא ניתן להעביר דבר מהתיקיות של \"{name}\": ב-\"{name}\" יש קבצים באותם שמות, "
+"או שלא ניתן לקרוא את התיקיות."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"{files} move out of the folders in “{name}” into “{name}” itself. Folders "
+"that are empty then are removed."
+msgstr ""
+"{files} יועברו מהתיקיות שב-\"{name}\" אל \"{name}\" עצמה. תיקיות שיישארו "
+"ריקות יוסרו."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid ""
+"{files} stay where they are, because there is one with that name already."
+msgstr "נשארים במקומם, כי כבר יש קובץ באותו שם: {files}."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "{folders} can't be read and stay as they are."
+msgstr "לא ניתן לקרוא תיקיות אלה והן נשארות כפי שהן: {folders}."
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Flatten"
+msgstr "שטח"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "2026\\January"
+msgstr "2026\\ינואר"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "New folders from a list"
+msgstr "תיקיות חדשות מרשימה"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "{n} folder was there already"
+msgstr "תיקייה אחת כבר הייתה שם"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "{n} folders were there already"
+msgstr "{n} תיקיות כבר היו שם"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} folders were there already"
+msgstr "{n} תיקיות כבר היו שם"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Line {line}: only folders below the one shown can be made"
+msgstr "שורה {line}: ניתן ליצור רק תיקיות שמתחת לתיקייה המוצגת"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Line {line}: {reason}"
+msgstr "שורה {line}: {reason}"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "One folder for each line. A \\ makes a folder in a folder."
+msgstr "תיקייה אחת בכל שורה. התו \\ יוצר תיקייה בתוך תיקייה."
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Makes {n} folder"
+msgstr "תיווצר תיקייה אחת"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Makes {n} folders"
+msgstr "ייווצרו {n} תיקיות"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "Makes {n} folders"
+msgstr "ייווצרו {n} תיקיות"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+msgid "Names of the folders"
+msgstr "שמות התיקיות"
+
+#: crates/fg-shell/src/file_actions/new_folders.rs
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+#: crates/fg-shell/src/file_actions/new_stream.rs
+#: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
+msgid "Create"
+msgstr "צור"
+
+#: crates/fg-shell/src/file_actions/new_item.rs
+msgid "New item"
+msgstr "פריט חדש"
+
+#: crates/fg-shell/src/file_actions/new_item.rs
+msgid "Nothing has that in its name"
+msgstr "אין פריט ששמו מכיל את זה"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "New shortcut"
+msgstr "קיצור דרך חדש"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "A path, a program or a web address"
+msgstr "נתיב, תוכנית או כתובת אינטרנט"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "Where the shortcut leads"
+msgstr "לאן מוביל קיצור הדרך"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "There is nothing at this path, and it is no web address."
+msgstr "אין דבר בנתיב זה, והוא אינו כתובת אינטרנט."
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "A shortcut can't be called that."
+msgstr "קיצור דרך לא יכול להיקרא כך."
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "Leads to"
+msgstr "מוביל אל"
+
+#: crates/fg-shell/src/file_actions/new_shortcut.rs
+msgid "Choose a file…"
+msgstr "בחר קובץ…"
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create alternate data stream"
+msgstr "צור זרם נתונים חלופי"
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid "Created the data stream “{name}”"
+msgstr "נוצר זרם הנתונים \"{name}\""
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid "A name can't have : \\ or / in it."
+msgstr "שם אינו יכול להכיל : \\ או /."
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid ""
+"A stream is more content that travels with the file on NTFS drives. The "
+"properties of the file list them."
+msgstr ""
+"זרם הוא תוכן נוסף שנלווה לקובץ בכונני NTFS. מאפייני הקובץ מציגים את רשימת "
+"הזרמים."
+
+#: crates/fg-shell/src/file_actions/new_stream.rs
+msgid "Name of the stream"
+msgstr "שם הזרם"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Needs its password"
+msgstr "דורש את הסיסמה שלו"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "“{name}”: {reason}"
+msgstr "\"{name}\": {reason}"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Owner's password of “{name}”"
+msgstr "סיסמת הבעלים של \"{name}\""
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Owner's password"
+msgstr "סיסמת הבעלים"
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Password of “{name}”"
+msgstr "הסיסמה של \"{name}\""
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid ""
+"The PDF opens without it, but its author allows changes only with this "
+"password."
+msgstr "ה-PDF נפתח בלעדיה, אך המחבר שלו מאפשר שינויים רק עם סיסמה זו."
+
+#: crates/fg-shell/src/file_actions/pdf/access.rs
+msgid "Unlock"
+msgstr "בטל נעילה"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combine {files}"
+msgstr "שלב {files}"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "{n} PDF"
+msgstr "PDF אחד"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "{n} PDFs"
+msgstr "{n} קובצי PDF"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} PDFs"
+msgstr "{n} קובצי PDF"
+
+#. the name of the new PDF that several were combined into.
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combined"
+msgstr "משולב"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combining {files}"
+msgstr "משלב {files}"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Leave out"
+msgstr "השמט"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "In this order"
+msgstr "בסדר זה"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Alt+Up and Alt+Down move a file, Delete leaves it out"
+msgstr "Alt+Up ו-Alt+Down מזיזים קובץ, Delete משמיט אותו"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "Combine"
+msgstr "שלב"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid "A file can't have this name"
+msgstr "לקובץ לא יכול להיות שם כזה"
+
+#: crates/fg-shell/src/file_actions/pdf/combine.rs
+msgid ""
+"Bookmarks and forms are kept. Each file gets a bookmark with its name, and "
+"the files stay as they are."
+msgstr ""
+"סימניות וטפסים נשמרים. כל קובץ מקבל סימנייה עם שמו, והקבצים נשארים כפי שהם."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid ""
+"This PDF is signed digitally. The signature holds for this file alone, so "
+"the new one has none."
+msgstr ""
+"PDF זה חתום דיגיטלית. החתימה תקפה לקובץ זה בלבד, לכן לקובץ החדש אין חתימה."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid ""
+"“{name}” is signed digitally. The signature holds for that file alone, so "
+"the new one has none."
+msgstr ""
+"\"{name}\" חתום דיגיטלית. החתימה תקפה לקובץ ההוא בלבד, לכן לקובץ החדש אין "
+"חתימה."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid ""
+"{files} are signed digitally. The signatures hold for those files alone, so "
+"the new one has none."
+msgstr ""
+"קבצים חתומים דיגיטלית: {files}. החתימות תקפות לקבצים האלה בלבד, לכן לקובץ "
+"החדש אין חתימה."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "The new PDF has no password."
+msgstr "ל-PDF החדש אין סיסמה."
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "PDF"
+msgstr "PDF"
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Made “{name}”"
+msgstr "נוצר \"{name}\""
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "{made}: {after} instead of {before}"
+msgstr "{made}: {after} במקום {before}"
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Nothing was made of “{name}”"
+msgstr "לא נוצר דבר מתוך \"{name}\""
+
+#: crates/fg-shell/src/file_actions/pdf/mod.rs
+msgid "Nothing was made of {files}"
+msgstr "לא נוצר דבר מתוך {files}"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Pages of “{name}”"
+msgstr "העמודים של \"{name}\""
+
+#. the name of the new PDF with the pages of the PDF {name} in another order.
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{name} (arranged)"
+msgstr "{name} (מסודר)"
+
+#. the name of the new PDF with some pages of the PDF {name}.
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{name} (excerpt)"
+msgstr "{name} (קטע)"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Making a new PDF of “{name}”"
+msgstr "יוצר PDF חדש מתוך \"{name}\""
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Page {number}"
+msgstr "עמוד {number}"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{page}, turned by {degrees}°"
+msgstr "{page}, מסובב ב-{degrees}°"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "{pages}, {count} selected"
+msgstr "{pages}, {count} נבחרו"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Turn left"
+msgstr "סובב שמאלה"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Turn right"
+msgstr "סובב ימינה"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Move forward in the order (Alt+Left)"
+msgstr "הקדם בסדר (Alt+Right)"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Move back in the order (Alt+Right)"
+msgstr "אחר בסדר (Alt+Left)"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Delete pages"
+msgstr "מחק עמודים"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/settings/nav.rs
+msgid "Pages"
+msgstr "עמודים"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Alt with an arrow moves the selected pages, Delete takes them out"
+msgstr "Alt עם מקש חץ מזיז את העמודים שנבחרו, Delete מוציא אותם"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Split"
+msgstr "פצל"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Into parts of equal length"
+msgstr "לחלקים באורך שווה"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Before each selected page"
+msgstr "לפני כל עמוד שנבחר"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Pages in each part"
+msgstr "עמודים בכל חלק"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "It becomes {files}."
+msgstr "יתקבלו {files}."
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Select the pages that begin a new part."
+msgstr "בחר את העמודים שפותחים חלק חדש."
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "That would be one part."
+msgstr "יתקבל חלק אחד בלבד."
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Split…"
+msgstr "פצל…"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Save selected pages"
+msgstr "שמור את העמודים שנבחרו"
+
+#: crates/fg-shell/src/file_actions/pdf/pages.rs
+msgid "Save as a new file"
+msgstr "שמור כקובץ חדש"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Set a password for “{name}”"
+msgstr "הגדר סיסמה עבור \"{name}\""
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Remove the password of “{name}”"
+msgstr "הסר את הסיסמה של \"{name}\""
+
+#. the name of the new PDF that is the PDF {name} with a password.
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "{name} (locked)"
+msgstr "{name} (נעול)"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Setting the password of “{name}”"
+msgstr "מגדיר את הסיסמה של \"{name}\""
+
+#. the name of the new PDF that is the PDF {name} without its password.
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "{name} (unlocked)"
+msgstr "{name} (לא נעול)"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Removing the password of “{name}”"
+msgstr "מסיר את הסיסמה של \"{name}\""
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+#: crates/fg-shell/src/locked/password.rs
+msgid "New password"
+msgstr "סיסמה חדשה"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+#: crates/fg-shell/src/locked/new.rs
+msgid "Password again"
+msgstr "הסיסמה שוב"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "The two passwords differ"
+msgstr "שתי הסיסמאות שונות"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid ""
+"The new PDF is encrypted with AES-256 and opens only with this password. "
+"Nobody can recover it, so keep it well. The file without a password stays as "
+"it is."
+msgstr ""
+"ה-PDF החדש מוצפן ב-AES-256 ונפתח רק עם סיסמה זו. איש לא יוכל לשחזר אותה, לכן "
+"שמור עליה היטב. הקובץ ללא הסיסמה נשאר כפי שהוא."
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Set password"
+msgstr "הגדר סיסמה"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "This PDF has no password."
+msgstr "ל-PDF זה אין סיסמה."
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "Remove password"
+msgstr "הסר סיסמה"
+
+#: crates/fg-shell/src/file_actions/pdf/password.rs
+msgid "The new PDF opens without a password. The locked one stays as it is."
+msgstr "ה-PDF החדש נפתח ללא סיסמה. הקובץ הנעול נשאר כפי שהוא."
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Make “{name}” smaller"
+msgstr "הקטן את \"{name}\""
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Make {files} smaller"
+msgstr "הקטן {files}"
+
+#. the name of the new PDF that is a smaller one of the PDF {name}.
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "{name} (smaller)"
+msgstr "{name} (קטן יותר)"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Making “{name}” smaller"
+msgstr "מקטין את \"{name}\""
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Making {files} smaller"
+msgstr "מקטין {files}"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Without loss"
+msgstr "ללא אובדן"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Everything stays exactly as it is"
+msgstr "הכול נשאר בדיוק כפי שהוא"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "For the screen"
+msgstr "למסך"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Pictures with up to 150 dots per inch"
+msgstr "תמונות עם עד 150 נקודות לאינץ'"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "As small as possible"
+msgstr "קטן ככל האפשר"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Pictures with up to 96 dots per inch"
+msgstr "תמונות עם עד 96 נקודות לאינץ'"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "How small"
+msgstr "מידת ההקטנה"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid "Make smaller"
+msgstr "הקטן"
+
+#: crates/fg-shell/src/file_actions/pdf/smaller.rs
+msgid ""
+"The new file goes beside the old one, which stays as it is. If it wouldn't "
+"be smaller, there is none."
+msgstr ""
+"הקובץ החדש נשמר לצד הישן, שנשאר כפי שהוא. אם הוא לא יהיה קטן יותר, הוא לא "
+"ייווצר."
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Combine…"
+msgstr "שלב…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Pages…"
+msgstr "עמודים…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Make smaller…"
+msgstr "הקטן…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Set password…"
+msgstr "הגדר סיסמה…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Remove password…"
+msgstr "הסר סיסמה…"
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract to “{name}”"
+msgstr "חלץ אל \"{name}\""
+
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract each to a folder of its own"
+msgstr "חלץ כל אחד לתיקייה משלו"
+
+#: crates/fg-shell/src/from_files/reader.rs
+msgid "This file isn't an export of Files' settings."
+msgstr "קובץ זה אינו ייצוא של ההגדרות של Files."
+
+#: crates/fg-shell/src/from_files/reader.rs
+msgid "Choose Files' export"
+msgstr "בחר את קובץ הייצוא של Files"
+
+#: crates/fg-shell/src/from_files/reader.rs
+msgid "Files' settings"
+msgstr "ההגדרות של Files"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
+#: crates/fg-views/src/settings/mod.rs
+msgid "Layout"
+msgstr "פריסה"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Sidebar and home page"
+msgstr "סרגל הצד ודף הבית"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Starting and closing"
+msgstr "הפעלה וסגירה"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} px"
+msgstr "{n} פיקסלים"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{section} in the sidebar"
+msgstr "{section} בסרגל הצד"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{section} on the home page"
+msgstr "{section} בדף הבית"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show files starting with a dot"
+msgstr "הצג קבצים שמתחילים בנקודה"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show protected system files"
+msgstr "הצג קובצי מערכת מוגנים"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/layout_menu.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show extensions for known file types"
+msgstr "הצג סיומות של סוגי קבצים מוכרים"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show warning when changing file extensions"
+msgstr "הצג אזהרה בעת שינוי סיומות קבצים"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Open files with a single click"
+msgstr "פתח קבצים בלחיצה אחת"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Open folders with a single click"
+msgstr "פתח תיקיות בלחיצה אחת"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Select files and folders when hovering over them"
+msgstr "בחר קבצים ותיקיות בעת ריחוף מעליהם"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Double-click a blank space to go up one folder"
+msgstr "לחיצה כפולה על שטח ריק עולה תיקייה אחת למעלה"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show check boxes when selecting items"
+msgstr "הצג תיבות סימון בעת בחירת פריטים"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Open folders in a new tab"
+msgstr "פתח תיקיות בכרטיסייה חדשה"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Always switch to a newly opened tab"
+msgstr "עבור תמיד לכרטיסייה שנפתחה"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Select the previous folder when going up"
+msgstr "בחר את התיקייה הקודמת בעת מעבר למעלה"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show the names of labels and tags after the item's name"
+msgstr "הצג את שמות התוויות והתגיות אחרי שם הפריט"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Show pictures and videos as photos in the adaptive layout"
+msgstr "הצג תמונות וסרטונים כתמונות בפריסה האדפטיבית"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Backdrop material"
+msgstr "חומר הרקע"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Colors of the window"
+msgstr "צבעי החלון"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Background image"
+msgstr "תמונת רקע"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+msgid "Toolbar"
+msgstr "סרגל כלים"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Buttons in the toolbar"
+msgstr "לחצנים בסרגל הכלים"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/filter_bar.rs
+msgid "Filter bar"
+msgstr "סרגל סינון"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Tab actions button"
+msgstr "לחצן פעולות כרטיסייה"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Folder aliases"
+msgstr "כינויי תיקיות"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/nav_toolbar.rs crates/fg-views/src/shelf.rs
+msgid "Shelf"
+msgstr "מדף"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Button for the Shelf"
+msgstr "לחצן למדף"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Button for running operations"
+msgstr "לחצן לפעולות שמתבצעות"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Two panes in new tabs"
+msgstr "שתי חלוניות בכרטיסיות חדשות"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Second pane"
+msgstr "החלונית השנייה"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the rows"
+msgstr "גודל השורות"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/command_bar.rs
+msgid "Info pane"
+msgstr "חלונית מידע"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Order of files and folders"
+msgstr "סדר הקבצים והתיקיות"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Group dates by"
+msgstr "קבץ תאריכים לפי"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Order of the groups"
+msgstr "סדר הקבוצות"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Fit the columns to what is in them"
+msgstr "התאם את העמודות לתוכנן"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Width of the column {column}"
+msgstr "רוחב העמודה {column}"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/layout.rs
+msgid "Default layout"
+msgstr "פריסת ברירת מחדל"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the list"
+msgstr "גודל הרשימה"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the cards"
+msgstr "גודל הכרטיסים"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Width of the sidebar"
+msgstr "רוחב סרגל הצד"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Item count format"
+msgstr "תבנית ספירת הפריטים"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Code editor for folders"
+msgstr "עורך קוד לתיקיות"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Show the button for the code editor"
+msgstr "הצג את הלחצן של עורך הקוד"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Date format"
+msgstr "תבנית תאריך"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Size format"
+msgstr "תבנית גודל"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{entry} in the context menu"
+msgstr "{entry} בתפריט ההקשר"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "What opens at the start"
+msgstr "מה נפתח בהפעלה"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Icon in the tray"
+msgstr "סמל במגש המערכת"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/taskbar.rs
+#: crates/fg-views/src/home/mod.rs crates/fg-views/src/place.rs
+#: crates/fg-views/src/settings/general.rs crates/fg-views/src/sidebar/mod.rs
+msgid "Home page"
+msgstr "דף הבית"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} command changed"
+msgstr "פקודה אחת השתנתה"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} commands changed"
+msgstr "{n} פקודות השתנו"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} commands changed"
+msgstr "{n} פקודות השתנו"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{column}, descending"
+msgstr "{column}, יורד"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{column}, ascending"
+msgstr "{column}, עולה"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Always"
+msgstr "תמיד"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "While something runs"
+msgstr "בזמן שמשהו פועל"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Under the first one"
+msgstr "מתחת לראשונה"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Beside the first one"
+msgstr "לצד הראשונה"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/properties/library.rs
+msgid "Default"
+msgstr "ברירת מחדל"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} button"
+msgstr "לחצן אחד"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{n} buttons"
+msgstr "{n} לחצנים"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} buttons"
+msgstr "{n} לחצנים"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
+msgid "Usual"
+msgstr "רגיל"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "No picture"
+msgstr "ללא תמונה"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{app}'s own"
+msgstr "של {app}"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{step} of 5"
+msgstr "{step} מתוך 5"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "{step} of 4"
+msgstr "{step} מתוך 4"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Unfolded"
+msgstr "מורחב"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Folded"
+msgstr "מכווץ"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Total item count"
+msgstr "ספירת פריטים כוללת"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Separate file and folder counts"
+msgstr "ספירה נפרדת של קבצים ותיקיות"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "The first one found"
+msgstr "הראשון שנמצא"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "In every folder"
+msgstr "בכל תיקייה"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "In Git repositories"
+msgstr "במאגרי Git"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Shown"
+msgstr "מוצג"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Show alternate data streams"
+msgstr "הצג זרמי נתונים חלופיים"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Open items with a single click"
+msgstr "פתח פריטים בלחיצה אחת"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Ask before deleting"
+msgstr "שאל לפני מחיקה"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Open folders from other apps in a tab"
+msgstr "פתח תיקיות מאפליקציות אחרות בכרטיסייה"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Scroll direction over the tabs"
+msgstr "כיוון הגלילה מעל הכרטיסיות"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Search in natural language"
+msgstr "חיפוש בשפה טבעית"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "What happens when a name is taken"
+msgstr "מה קורה כששם תפוס"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Hashes in the properties"
+msgstr "ערכי גיבוב במאפיינים"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Thumbnail cache"
+msgstr "מטמון תמונות ממוזערות"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Smooth scrolling"
+msgstr "גלילה חלקה"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Size of the items in columns"
+msgstr "גודל הפריטים בעמודות"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "Notice that the app keeps running"
+msgstr "הודעה שהאפליקציה ממשיכה לפעול"
+
+#: crates/fg-shell/src/from_files/words.rs
+msgid "How archives are created"
+msgstr "אופן יצירת ארכיונים"
+
+#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Sections of the sidebar"
+msgstr "המקטעים בסרגל הצד"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Its tags and settings can be taken over."
+msgstr "ניתן לייבא את התגיות וההגדרות שלו."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Coming from Files?"
+msgstr "עוברים מ-Files?"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Take a look…"
+msgstr "הצג…"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Not now"
+msgstr "לא עכשיו"
+
+#: crates/fg-shell/src/from_files.rs crates/fg-shell/src/kept.rs
+#: crates/fg-views/src/settings/find.rs
+msgid "Take over from Files"
+msgstr "ייבא מ-Files"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Taken over from Files"
+msgstr "יובא מ-Files"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Moved since, found where they are now"
+msgstr "הועברו מאז, ונמצאו במקומם הנוכחי"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "On a drive that isn't connected, so they wait"
+msgstr "בכונן שאינו מחובר, לכן הם ממתינים"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "With another label, which they keep"
+msgstr "עם תווית אחרת, שנשארת"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Labels and tags couldn't be read"
+msgstr "לא ניתן היה לקרוא את התוויות והתגיות"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Not found, so left out"
+msgstr "לא נמצאו, לכן הושמטו"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "No longer tagged in Files"
+msgstr "כבר אינם מתויגים ב-Files"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "With a tag Files no longer has"
+msgstr "עם תגית שכבר אינה קיימת ב-Files"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "{what}: {n}"
+msgstr "{what}: {n}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Files has no tags that can be read."
+msgstr "ב-Files אין תגיות שניתן לקרוא."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "All of it is here already."
+msgstr "הכול כבר נמצא כאן."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "With another layout here, which they keep"
+msgstr "עם פריסה אחרת כאן, שנשארת"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "More than {app} remembers"
+msgstr "יותר ממה ש-{app} זוכר"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Which folders have a layout of their own couldn't be read."
+msgstr "לא ניתן היה לקרוא לאילו תיקיות יש פריסה משלהן."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Layouts of single folders"
+msgstr "פריסות של תיקיות בודדות"
+
+#: crates/fg-shell/src/from_files.rs
+msgid ""
+"Which items have a tag couldn't be read. In Files, open Settings, Advanced, "
+"and export the settings. Then choose that file below."
+msgstr ""
+"לא ניתן היה לקרוא לאילו פריטים יש תגית. ב-Files, פתח את ההגדרות, מתקדם, "
+"וייצא את ההגדרות. לאחר מכן בחר את הקובץ הזה למטה."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Files' settings couldn't be read."
+msgstr "לא ניתן היה לקרוא את ההגדרות של Files."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "the same already"
+msgstr "כבר זהות"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/from_files.rs
+msgid "{n} setting"
+msgstr "הגדרה אחת"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/from_files.rs
+msgid "{n} settings"
+msgstr "{n} הגדרות"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} settings"
+msgstr "{n} הגדרות"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "What changes: {group}"
+msgstr "מה משתנה: {group}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "not set"
+msgstr "לא מוגדר"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "{setting}: now {before}, then {after}"
+msgstr "{setting}: כעת {before}, לאחר מכן {after}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Without a counterpart"
+msgstr "ללא מקבילה"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "{setting}: {value}"
+msgstr "{setting}: {value}"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Already here: both show what is pinned to Windows' Quick access."
+msgstr "כבר כאן: שניהם מציגים את מה שמוצמד לגישה המהירה של Windows."
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Choose Files' export…"
+msgstr "בחר את קובץ הייצוא של Files…"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Take over"
+msgstr "ייבא"
+
+#: crates/fg-shell/src/from_files.rs
+msgid "Reading what Files has…"
+msgstr "קורא את מה שיש ב-Files…"
+
+#: crates/fg-shell/src/from_files.rs
+msgid ""
+"There is no Files on this PC. An export of its settings from another PC "
+"works too."
+msgstr "אין Files במחשב זה. ניתן להשתמש גם בייצוא של ההגדרות שלו ממחשב אחר."
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Clone repository"
+msgstr "שכפל מאגר"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Clone “{name}”"
+msgstr "שכפל את \"{name}\""
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Cloned into “{name}”"
+msgstr "שוכפל אל \"{name}\""
+
+#: crates/fg-shell/src/git/clone.rs
+msgid ""
+"This is no address of a repository. It begins with https:// or looks like "
+"git@example.org:owner/name."
+msgstr ""
+"זו אינה כתובת של מאגר. כתובת כזו מתחילה ב-https:// או נראית כמו "
+"git@example.org:owner/name."
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Address of the repository"
+msgstr "כתובת המאגר"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Name of the folder"
+msgstr "שם התיקייה"
+
+#: crates/fg-shell/src/git/clone.rs
+msgid "Clone"
+msgstr "שכפל"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Git status"
+msgstr "מצב Git"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Date committed"
+msgstr "תאריך הקומיט"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Commit message"
+msgstr "הודעת הקומיט"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Author of the commit"
+msgstr "מחבר הקומיט"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Commit"
+msgstr "קומיט"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Conflict"
+msgstr "התנגשות"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Added"
+msgstr "נוסף"
+
+#: crates/fg-shell/src/git/columns.rs
+msgid "Untracked"
+msgstr "לא במעקב"
+
+#: crates/fg-shell/src/git/editors.rs
+msgid "Couldn't open {app}"
+msgstr "לא ניתן לפתוח את {app}"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Fetch"
+msgstr "אחזר"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Pull"
+msgstr "משוך"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Push"
+msgstr "דחוף"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/switching.rs
+msgid "Switch branch"
+msgstr "החלף ענף"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Create branch"
+msgstr "צור ענף"
+
+#: crates/fg-shell/src/git/mod.rs crates/fg-shell/src/git/status.rs
+msgid "Delete branch"
+msgstr "מחק ענף"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"The other branch changed the same lines as you. Both are in the files now: "
+"edit them and commit. Your changes are in Git's stash as well, until `git "
+"stash drop` removes them."
+msgstr ""
+"הענף האחר שינה את אותן שורות כמוך. שתי הגרסאות נמצאות כעת בקבצים: ערוך אותם "
+"וצור קומיט. השינויים שלך נמצאים גם ב-Git stash, עד שהפקודה `git stash drop` "
+"תסיר אותם."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Your changes don't fit on this branch. They aren't lost: they wait in Git's "
+"stash, and `git stash pop` brings them back."
+msgstr ""
+"השינויים שלך אינם מתאימים לענף זה. הם לא אבדו: הם ממתינים ב-Git stash, "
+"ו-`git stash pop` מחזירה אותם."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git is still busy: {what}"
+msgstr "Git עדיין עסוק: {what}"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Your changes couldn't be put back after that. They aren't lost: they wait in "
+"Git's stash, and `git stash pop` brings them back."
+msgstr ""
+"לא ניתן היה להחזיר את השינויים שלך לאחר מכן. הם לא אבדו: הם ממתינים ב-Git "
+"stash, ו-`git stash pop` מחזירה אותם."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git took too long to answer."
+msgstr "ל-Git לקח זמן רב מדי להשיב."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"The settings of this repository lead to another computer or can't be read, "
+"so GFiles doesn't have Git look at it."
+msgstr ""
+"ההגדרות של מאגר זה מובילות למחשב אחר או שלא ניתן לקרוא אותן, לכן GFiles אינו "
+"נותן ל-Git לבדוק אותו."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "{what}: switching the branch would lose that. Finish or abort it first."
+msgstr "{what}: החלפת הענף תגרום לאובדן של זה. סיים או בטל זאת תחילה."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"The server doesn't let you in. Git signs in with what it is set up with, "
+"such as Git Credential Manager or an SSH key. {why}"
+msgstr ""
+"השרת אינו מאפשר לך להיכנס. Git מתחבר באמצעי שהוגדר עבורו, כמו Git Credential "
+"Manager או מפתח SSH. {why}"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Your changes that aren't committed would be overwritten. Commit them, put "
+"them into Git's stash, or discard them first."
+msgstr ""
+"השינויים שלך שאינם בקומיט יידרסו. צור קומיט, העבר אותם ל-Git stash או השלך "
+"אותם תחילה."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"Both sides changed the same lines. Git left both in the files: edit them, "
+"then commit, or take the merge back with `git merge --abort`."
+msgstr ""
+"שני הצדדים שינו את אותן שורות. Git השאיר את שתי הגרסאות בקבצים: ערוך אותם "
+"ולאחר מכן צור קומיט, או בטל את המיזוג באמצעות `git merge --abort`."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"This folder belongs to another user, so Git doesn't touch it. If you trust "
+"it, `git config --global --add safe.directory` with its path allows it."
+msgstr ""
+"תיקייה זו שייכת למשתמש אחר, לכן Git אינו נוגע בה. אם אתה סומך עליה, `git "
+"config --global --add safe.directory` עם הנתיב שלה מאפשר זאת."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git isn't installed."
+msgstr "Git אינו מותקן."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Git: {what}"
+msgstr "Git: {what}"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Initialize repository"
+msgstr "אתחל מאגר"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid ""
+"“{branch}” is deleted for good, with the commits that no other branch has."
+msgstr "\"{branch}\" יימחק לצמיתות, עם הקומיטים שאינם נמצאים באף ענף אחר."
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Merging"
+msgstr "מיזוג (merge) מתבצע"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Rebasing"
+msgstr "rebase מתבצע"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Picking a commit"
+msgstr "cherry-pick מתבצע"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Reverting"
+msgstr "היפוך (revert) מתבצע"
+
+#: crates/fg-shell/src/git/mod.rs
+msgid "Bisecting"
+msgstr "bisect מתבצע"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "New branch"
+msgstr "ענף חדש"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "Enter a name"
+msgstr "הזן שם"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "There is a branch of this name already."
+msgstr "כבר יש ענף בשם זה."
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "A branch can't be called that."
+msgstr "ענף לא יכול להיקרא כך."
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "Based on"
+msgstr "מבוסס על"
+
+#: crates/fg-shell/src/git/new_branch.rs
+msgid "Switch to the new branch"
+msgstr "עבור לענף החדש"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Git"
+msgstr "Git"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Manage branches"
+msgstr "נהל ענפים"
+
+#. what Git does, then its own word for the step and how far that is.
+#: crates/fg-shell/src/git/status.rs
+msgid "{what}: {step}, {percent} %"
+msgstr "{what}: {step}, {percent} %"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "{what}…"
+msgstr "{what}…"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Local"
+msgstr "מקומי"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Create branch…"
+msgstr "צור ענף…"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "Remote"
+msgstr "מרוחק"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/git/status.rs
+msgid "{n} commit"
+msgstr "קומיט אחד"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/git/status.rs
+msgid "{n} commits"
+msgstr "{n} קומיטים"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} commits"
+msgstr "{n} קומיטים"
+
+#: crates/fg-shell/src/git/status.rs
+msgid "To send: {out}. To get: {new}."
+msgstr "לשליחה: {out}. לקבלה: {new}."
+
+#: crates/fg-shell/src/git/status.rs
+msgid "This branch isn't on a server."
+msgstr "ענף זה אינו נמצא בשרת."
+
+#: crates/fg-shell/src/git/status.rs
+msgid "{branch} ({what})"
+msgstr "{branch} ({what})"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Discard changes"
+msgstr "השלך שינויים"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid ""
+"Your changes in {files} are lost for good. Neither Undo nor Git brings them "
+"back."
+msgstr ""
+"השינויים שלך ב-{files} יאבדו לצמיתות. לא ביטול הפעולה ולא Git יחזירו אותם."
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Bring my changes to “{branch}”"
+msgstr "העבר את השינויים שלי אל \"{branch}\""
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Leave my changes on “{branch}”"
+msgstr "השאר את השינויים שלי ב-\"{branch}\""
+
+#: crates/fg-shell/src/git/switching.rs
+msgid ""
+"You have changes on this branch that aren't committed, in {files}. What do "
+"you want to do with them?"
+msgstr "יש לך בענף זה שינויים שאינם בקומיט, ב-{files}. מה ברצונך לעשות איתם?"
+
+#: crates/fg-shell/src/git/switching.rs
+msgid "Discard my changes…"
+msgstr "השלך את השינויים שלי…"
+
+#: crates/fg-shell/src/info_pane.rs
+msgid "Resize the info pane"
+msgstr "שינוי גודל חלונית המידע"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Take over…"
+msgstr "ייבא…"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Its tags with what has them, and its settings"
+msgstr "התגיות שלו עם הפריטים שנושאים אותן, וההגדרות שלו"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Undo the settings taken over from Files"
+msgstr "בטל את ההגדרות שיובאו מ-Files"
+
+#: crates/fg-shell/src/kept.rs
+msgid ""
+"The layouts of folders too. Tags stay, and so does what you changed since "
+"then"
+msgstr "גם את הפריסות של התיקיות. התגיות נשארות, וכך גם מה ששינית מאז"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Manage…"
+msgstr "נהל…"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Each has its own settings, tabs, pinned folders, tags and connections"
+msgstr "לכל אחד יש הגדרות, כרטיסיות, תיקיות מוצמדות, תגיות וחיבורים משלו"
+
+#: crates/fg-shell/src/kept.rs crates/fg-shell/src/profiles/dialog.rs
+#: crates/fg-views/src/tab_bar.rs
+msgid "Profiles"
+msgstr "פרופילים"
+
+#: crates/fg-shell/src/kept.rs
+msgid "More commands in the menus and more kinds of files in the preview"
+msgstr "פקודות נוספות בתפריטים וסוגי קבצים נוספים בתצוגה המקדימה"
+
+#: crates/fg-shell/src/kept.rs
+msgid "Restore every option to its default"
+msgstr "שחזר את כל האפשרויות לברירת המחדל"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Pin or unpin the tab"
+msgstr "הצמדת הכרטיסייה או ביטול הצמדתה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Rename the tab…"
+msgstr "שינוי שם הכרטיסייה…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Go to a folder alias"
+msgstr "מעבר לכינוי של תיקייה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Shelf: copy everything here"
+msgstr "מדף: העתקת הכול לכאן"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Shelf: move everything here"
+msgstr "מדף: העברת הכול לכאן"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Connect to a server or cloud…"
+msgstr "התחברות לשרת או לענן…"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Map network drive…"
+msgstr "מיפוי כונן רשת…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "New folder with a password…"
+msgstr "תיקייה חדשה עם סיסמה…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Protect with a password…"
+msgstr "הגנה עם סיסמה…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Rules…"
+msgstr "כללים…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Lock all folders with a password"
+msgstr "נעילת כל התיקיות עם סיסמה"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
+msgid "New profile…"
+msgstr "פרופיל חדש…"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
+msgid "Manage profiles…"
+msgstr "ניהול פרופילים…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Extensions…"
+msgstr "הרחבות…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide files that start with a dot"
+msgstr "הצגה או הסתרה של קבצים שמתחילים בנקודה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide file extensions"
+msgstr "הצגה או הסתרה של סיומות קבצים"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Light theme"
+msgstr "ערכת נושא בהירה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Dark theme"
+msgstr "ערכת נושא כהה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Windows' theme"
+msgstr "ערכת הנושא של Windows"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/commands.rs
+msgid "Customize toolbar…"
+msgstr "התאמה אישית של סרגל הכלים…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the left"
+msgstr "סגירת הכרטיסיות שמשמאל"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the right"
+msgstr "סגירת הכרטיסיות שמימין"
+
+#: crates/fg-shell/src/keys.rs
+msgid "The layout that suits what is in the folder"
+msgstr "הפריסה שמתאימה לתוכן התיקייה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Larger items"
+msgstr "פריטים גדולים יותר"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Items in the usual size"
+msgstr "פריטים בגודל הרגיל"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
+msgid "Show or hide the sidebar"
+msgstr "הצגה או הסתרה של סרגל הצד"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide the toolbar"
+msgstr "הצגה או הסתרה של סרגל הכלים"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Split the tab side by side"
+msgstr "פיצול הכרטיסייה זה לצד זה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Split the tab one over the other"
+msgstr "פיצול הכרטיסייה זה מעל זה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close the pane"
+msgstr "סגירת החלונית"
+
+#: crates/fg-shell/src/keys.rs
+msgid "New item…"
+msgstr "פריט חדש…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open in Terminal as administrator"
+msgstr "פתיחה במסוף כמנהל"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open the log"
+msgstr "פתיחת קובץ היומן"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open the log's folder"
+msgstr "פתיחת התיקייה של קובץ היומן"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Edit the settings file"
+msgstr "עריכת קובץ ההגדרות"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Paste into the folder selected"
+msgstr "הדבקה לתיקייה שנבחרה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Copy the path with quotes"
+msgstr "העתקת הנתיב עם מירכאות"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/general.rs
+msgid "Duplicate"
+msgstr "שכפול"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Extract files…"
+msgstr "חילוץ קבצים…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Extract here (smart)"
+msgstr "חילוץ לכאן (חכם)"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/window.rs
+msgid "Windows' properties"
+msgstr "מאפיינים של Windows"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Duplicate the tab"
+msgstr "שכפול הכרטיסייה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Search tabs…"
+msgstr "חיפוש כרטיסיות…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Close all tabs, and the window"
+msgstr "סגירת כל הכרטיסיות והחלון"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Open the folder in Terminal"
+msgstr "פתיחת התיקייה במסוף"
+
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/shelf.rs
+msgid "Add to the Shelf"
+msgstr "הוספה למדף"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Full screen"
+msgstr "מסך מלא"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Small window in front, or back to the big one"
+msgstr "חלון קטן מלפנים, או חזרה לחלון הגדול"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Switch between light and dark"
+msgstr "מעבר בין בהיר לכהה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Help"
+msgstr "עזרה"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Show or hide the filter bar"
+msgstr "הצגה או הסתרה של סרגל הסינון"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "Folders with a password are opened in the first window of GFiles."
+msgstr "תיקיות עם סיסמה נפתחות בחלון הראשון של GFiles."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "“{name}” has a password already."
+msgstr "ל-\"{name}\" כבר יש סיסמה."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"Programs still have {files} of “{name}” open. What isn't saved there is lost "
+"when you lock it now."
+msgstr ""
+"לתוכניות עדיין פתוחים קבצים של \"{name}\" ({files}). מה שלא נשמר בהם יאבד אם "
+"תנעל אותה עכשיו."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "Lock the folder?"
+msgstr "לנעול את התיקייה?"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "Lock anyway"
+msgstr "נעל בכל זאת"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "“{name}” is still being copied."
+msgstr "\"{name}\" עדיין מועתקת."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"WinFsp can't show the folder ({code}). Restarting Windows helps after WinFsp "
+"was installed."
+msgstr ""
+"WinFsp לא יכול להציג את התיקייה ({code}). הפעלה מחדש של Windows עוזרת לאחר "
+"התקנת WinFsp."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "That is neither the password nor the recovery key."
+msgstr "זו אינה הסיסמה וגם לא מפתח השחזור."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "That is the recovery key of another folder."
+msgstr "זהו מפתח השחזור של תיקייה אחרת."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "The file with the folder's key is damaged, and its copy too."
+msgstr "הקובץ עם המפתח של התיקייה פגום, וגם העותק שלו."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "A newer GFiles made this folder. Update this one to open it."
+msgstr "גרסה חדשה יותר של GFiles יצרה תיקייה זו. עדכן גרסה זו כדי לפתוח אותה."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "“{name}” isn't the same after writing it."
+msgstr "\"{name}\" אינו זהה לאחר הכתיבה."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "This name is too long for a protected folder: {name}"
+msgstr "שם זה ארוך מדי עבור תיקייה מוגנת: {name}"
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid "GFiles is working with this folder already, perhaps in another window."
+msgstr "GFiles כבר עובד עם תיקייה זו, אולי בחלון אחר."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"There isn't enough free memory to try the password. Close other programs and "
+"try again."
+msgstr "אין די זיכרון פנוי כדי לנסות את הסיסמה. סגור תוכניות אחרות ונסה שוב."
+
+#: crates/fg-shell/src/locked/mod.rs
+msgid ""
+"WinFsp lets Windows show the open folder. It is a driver, so Windows asks "
+"for an administrator."
+msgstr ""
+"WinFsp מאפשר ל-Windows להציג את התיקייה הפתוחה. זהו מנהל התקן, לכן Windows "
+"מבקש אישור מנהל מערכת."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "New folder with a password"
+msgstr "תיקייה חדשה עם סיסמה"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Protect “{name}” with a password"
+msgstr "הגן על \"{name}\" עם סיסמה"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Protected"
+msgstr "מוגנת"
+
+#: crates/fg-shell/src/locked/new.rs crates/fg-shell/src/locked/password.rs
+msgid "The password needs at least {count} characters."
+msgstr "הסיסמה חייבת להכיל לפחות {count} תווים."
+
+#: crates/fg-shell/src/locked/new.rs crates/fg-shell/src/locked/password.rs
+msgid "The two passwords are not the same."
+msgstr "שתי הסיסמאות אינן זהות."
+
+#. the name of a folder's copy that has a password. {name} is the folder's.
+#: crates/fg-shell/src/locked/new.rs
+msgid "{name} (protected)"
+msgstr "{name} (מוגנת)"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"Files and their names are encrypted on the disk. The folder opens in GFiles "
+"with its password."
+msgstr "הקבצים ושמותיהם מוצפנים בדיסק. התיקייה נפתחת ב-GFiles עם הסיסמה שלה."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"GFiles copies everything into a new folder beside this one, encrypted, and "
+"compares each file. Then it asks whether to delete the original. Tags, links "
+"and extra data streams don't come along."
+msgstr ""
+"GFiles מעתיק הכול לתיקייה חדשה לצד תיקייה זו, בצורה מוצפנת, ומשווה כל קובץ. "
+"לאחר מכן הוא שואל אם למחוק את המקור. תגיות, קישורים וזרמי נתונים נוספים אינם "
+"עוברים."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Copy the recovery key"
+msgstr "העתק את מפתח השחזור"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Couldn't copy the recovery key"
+msgstr "לא ניתן להעתיק את מפתח השחזור"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"This is the recovery key of the folder. It opens the folder when you have "
+"forgotten the password. GFiles shows it only now and keeps it nowhere."
+msgstr ""
+"זהו מפתח השחזור של התיקייה. הוא פותח את התיקייה אם שכחת את הסיסמה. GFiles "
+"מציג אותו רק עכשיו ואינו שומר אותו בשום מקום."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid ""
+"Without the password and without this key, nobody can open the folder again."
+msgstr "ללא הסיסמה וללא מפתח זה, איש לא יוכל לפתוח שוב את התיקייה."
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "I have put the recovery key in a safe place"
+msgstr "שמרתי את מפתח השחזור במקום בטוח"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Open the folder"
+msgstr "פתח את התיקייה"
+
+#: crates/fg-shell/src/locked/new.rs
+msgid "Copy and encrypt"
+msgstr "העתק והצפן"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "Change the password of “{name}”"
+msgstr "שנה את הסיסמה של \"{name}\""
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "The new password works from now on. The recovery key stays the same."
+msgstr "הסיסמה החדשה פועלת מעכשיו. מפתח השחזור נשאר ללא שינוי."
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "Password until now, or recovery key"
+msgstr "הסיסמה הנוכחית או מפתח השחזור"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "New password again"
+msgstr "הסיסמה החדשה שוב"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid "Change the password"
+msgstr "שנה את הסיסמה"
+
+#: crates/fg-shell/src/locked/password.rs
+msgid ""
+"A copy of the folder made before, in a backup for example, still opens with "
+"the old password."
+msgstr ""
+"עותק של התיקייה שנוצר קודם לכן, למשל בגיבוי, עדיין נפתח עם הסיסמה הישנה."
+
+#: crates/fg-shell/src/locked/password.rs
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Change"
+msgstr "שנה"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Protecting “{name}”"
+msgstr "מגן על \"{name}\""
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Couldn't protect “{name}”"
+msgstr "לא ניתן להגן על \"{name}\""
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{files} are encrypted in “{new}”, and each was read again and compared."
+msgstr "הוצפנו ב-\"{new}\": {files}. כל קובץ נקרא שוב והושווה."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{links} didn't come along, as a protected folder can't have any."
+msgstr "לא עברו: {links}, כי תיקייה מוגנת לא יכולה להכיל קישורים."
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{n} link"
+msgstr "קישור אחד"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{n} links"
+msgstr "{n} קישורים"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} links"
+msgstr "{n} קישורים"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"{files} had more data streams beside the content, which didn't come along: "
+"{first}"
+msgstr ""
+"קבצים שהיו להם זרמי נתונים נוספים לצד התוכן, שלא עברו ({files}): {first}"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"The original “{name}” is still there without protection. Delete it for good? "
+"It doesn't go to the Recycle Bin."
+msgstr ""
+"המקור \"{name}\" עדיין נמצא שם ללא הגנה. למחוק אותו לצמיתות? הוא לא יעבור "
+"לסל המיחזור."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the original?"
+msgstr "למחוק את המקור?"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the original"
+msgstr "מחק את המקור"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Deleting “{name}”"
+msgstr "מוחק את \"{name}\""
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Couldn't delete “{name}”"
+msgstr "לא ניתן למחוק את \"{name}\""
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "This isn't in the copy as it is now, so nothing was deleted: {file}"
+msgstr "פריט זה אינו נמצא בעותק במצבו הנוכחי, לכן לא נמחק דבר: {file}"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"GFiles copies everything in “{name}” into an ordinary folder beside it, "
+"which anyone at this PC can read."
+msgstr ""
+"GFiles מעתיק את כל מה שב-\"{name}\" לתיקייה רגילה לצידה, שכל אחד במחשב זה "
+"יכול לקרוא."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Remove the protection?"
+msgstr "להסיר את ההגנה?"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Remove the protection"
+msgstr "הסר את ההגנה"
+
+#. the name of a protected folder's ordinary copy. {name} is the folder's.
+#: crates/fg-shell/src/locked/protect.rs
+msgid "{name} (not protected)"
+msgstr "{name} (לא מוגנת)"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Removing the protection of “{name}”"
+msgstr "מסיר את ההגנה של \"{name}\""
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Couldn't remove the protection of “{name}”"
+msgstr "לא ניתן להסיר את ההגנה של \"{name}\""
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"{files} are in “{new}” now, without protection. GFiles can't read {others} "
+"in the protected folder, such as a second copy that a cloud made, so that "
+"folder stays: {first}"
+msgstr ""
+"נמצאים כעת ב-\"{new}\" ללא הגנה: {files}. יש דברים בתיקייה המוגנת ש-GFiles "
+"לא יכול לקרוא ({others}), כמו עותק שני ששירות ענן יצר, לכן תיקייה זו נשארת: "
+"{first}"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "The protected folder stays"
+msgstr "התיקייה המוגנת נשארת"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid ""
+"{files} of “{name}” are in “{new}” now, without protection. Delete the "
+"protected folder for good? It doesn't go to the Recycle Bin."
+msgstr ""
+"הקבצים של \"{name}\" ({files}) נמצאים כעת ב-\"{new}\", ללא הגנה. למחוק את "
+"התיקייה המוגנת לצמיתות? היא לא תעבור לסל המיחזור."
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the protected folder?"
+msgstr "למחוק את התיקייה המוגנת?"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "Delete the protected one"
+msgstr "מחק את התיקייה המוגנת"
+
+#: crates/fg-shell/src/locked/protect.rs
+msgid "A program has a file of it open, so nothing was deleted."
+msgstr "תוכנית מחזיקה קובץ שלה פתוח, לכן לא נמחק דבר."
+
+#: crates/fg-shell/src/locked/unlock.rs crates/fg-shell/src/profiles/dialog.rs
+msgid "Open “{name}”"
+msgstr "פתח את \"{name}\""
+
+#: crates/fg-shell/src/locked/unlock.rs
+msgid "Password or recovery key"
+msgstr "סיסמה או מפתח שחזור"
+
+#: crates/fg-shell/src/locked/unlock.rs
+msgid "Open a folder with a password"
+msgstr "פתח תיקייה עם סיסמה"
+
+#: crates/fg-shell/src/locked/unlock.rs
+msgid "It stays open until you lock it in the sidebar or close GFiles."
+msgstr "היא נשארת פתוחה עד שתנעל אותה בסרגל הצד או תסגור את GFiles."
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Map network drive"
+msgstr "מפה כונן רשת"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Disconnected {name}"
+msgstr "{name} נותק"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Couldn't disconnect {name}"
+msgstr "לא ניתן לנתק את {name}"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "{share} is now drive {letter}:"
+msgstr "{share} הוא כעת כונן {letter}:"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Every drive letter is in use."
+msgstr "כל אותיות הכוננים בשימוש."
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Folder on the network"
+msgstr "תיקייה ברשת"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Connect again when I sign in"
+msgstr "התחבר מחדש בעת הכניסה"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid "Use another account"
+msgstr "השתמש בחשבון אחר"
+
+#: crates/fg-shell/src/network_drive.rs
+msgid ""
+"Windows asks for the name and the password itself. GFiles doesn't see them."
+msgstr "Windows מבקש בעצמו את השם והסיסמה. GFiles אינו רואה אותם."
+
+#: crates/fg-shell/src/notices.rs
+msgid "Settings, under Tools, installs 7-Zip."
+msgstr "ניתן להתקין את 7-Zip דרך ההגדרות, תחת כלים."
+
+#: crates/fg-shell/src/notices.rs
+msgid ""
+"Restore it to the folder it was deleted from, or cut it or drag it to "
+"another folder in GFiles."
+msgstr ""
+"שחזר אותו לתיקייה שממנה נמחק, או גזור או גרור אותו לתיקייה אחרת ב-GFiles."
+
+#: crates/fg-shell/src/notices.rs
+msgid "OneDrive isn't running, so it can't be downloaded."
+msgstr "OneDrive אינו פועל, לכן לא ניתן להוריד אותו."
+
+#: crates/fg-shell/src/notices.rs crates/fg-views/src/clouds.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Start OneDrive"
+msgstr "הפעל את OneDrive"
+
+#: crates/fg-shell/src/notices.rs
+msgid ""
+"{app} closed unexpectedly twice while opening them. They are kept in {file}."
+msgstr "{app} נסגר באופן לא צפוי פעמיים בזמן שפתח אותן. הן שמורות ב-{file}."
+
+#: crates/fg-shell/src/notices.rs
+msgid "Your last tabs weren't opened"
+msgstr "הכרטיסיות האחרונות שלך לא נפתחו"
+
+#: crates/fg-shell/src/on_path.rs
+msgid "Couldn't change the PATH of this account"
+msgstr "לא ניתן לשנות את PATH של חשבון זה"
+
+#: crates/fg-shell/src/own_index.rs
+msgid "Couldn't read the drives"
+msgstr "לא ניתן לקרוא את הכוננים"
+
+#: crates/fg-shell/src/own_index.rs
+msgid "Couldn't delete the kept index"
+msgstr "לא ניתן למחוק את האינדקס השמור"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "A profile needs a name."
+msgstr "לפרופיל דרוש שם."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "There is a profile with this name already."
+msgstr "כבר יש פרופיל בשם זה."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "For example Work"
+msgstr "לדוגמה עבודה"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"The settings, tabs, pinned folders and connections of “{name}” are deleted "
+"for good. Your files and their tags stay."
+msgstr ""
+"ההגדרות, הכרטיסיות, התיקיות המוצמדות והחיבורים של \"{name}\" יימחקו לצמיתות. "
+"הקבצים שלך והתגיות שלהם נשארים."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"{files} changed in its connections and not yet on their servers would be "
+"lost. Open the profile and connect first to send them."
+msgstr ""
+"קבצים שהשתנו בחיבורים שלו ועדיין אינם בשרתים שלהם יאבדו: {files}. פתח את "
+"הפרופיל והתחבר תחילה כדי לשלוח אותם."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"Whether files changed in its connections are on their servers can't be said: "
+"{reason}"
+msgstr "לא ניתן לדעת אם קבצים שהשתנו בחיבורים שלו נמצאים בשרתים שלהם: {reason}"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Delete the profile?"
+msgstr "למחוק את הפרופיל?"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Delete the profile"
+msgstr "מחק את הפרופיל"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Name of the profile"
+msgstr "שם הפרופיל"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Rename “{name}”"
+msgstr "שנה שם עבור \"{name}\""
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Delete “{name}”"
+msgstr "מחק את \"{name}\""
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Begin with the settings of this profile"
+msgstr "התחל עם ההגדרות של פרופיל זה"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid ""
+"Each profile has its own settings, tabs, pinned folders, tags and "
+"connections, and a window of its own. Win+E and folders from other programs "
+"open in the one you used last."
+msgstr ""
+"לכל פרופיל יש הגדרות, כרטיסיות, תיקיות מוצמדות, תגיות וחיבורים משלו, וגם "
+"חלון משלו. Win+E ותיקיות מתוכניות אחרות נפתחים בפרופיל שבו השתמשת לאחרונה."
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "New profile"
+msgstr "פרופיל חדש"
+
+#: crates/fg-shell/src/profiles/dialog.rs
+msgid "Name of the new profile"
+msgstr "שם הפרופיל החדש"
+
+#: crates/fg-shell/src/profiles/mod.rs
+msgid "Standard"
+msgstr "רגיל"
+
+#: crates/fg-shell/src/profiles/mod.rs
+msgid "Couldn't open the profile"
+msgstr "לא ניתן לפתוח את הפרופיל"
+
+#: crates/fg-shell/src/profiles/mod.rs
+msgid "The profile is open. Close its window first."
+msgstr "הפרופיל פתוח. סגור תחילה את החלון שלו."
+
+#: crates/fg-shell/src/properties.rs
+msgid "Add a folder to the library"
+msgstr "הוסף תיקייה לספרייה"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "App"
+msgstr "אפליקציה"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Control Panel"
+msgstr "לוח הבקרה"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Windows Settings"
+msgstr "הגדרות Windows"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Setting"
+msgstr "הגדרה"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Bookmark"
+msgstr "סימנייה"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Enter copies the result"
+msgstr "Enter מעתיק את התוצאה"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Result"
+msgstr "תוצאה"
+
+#: crates/fg-shell/src/quick/finds.rs
+msgid "Couldn't start “{name}”"
+msgstr "לא ניתן להפעיל את \"{name}\""
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Display"
+msgstr "תצוגה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "screen resolution scale brightness monitor"
+msgstr "מסך רזולוציה קנה מידה בהירות צג"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Night light"
+msgstr "תאורת לילה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "blue light warm colors evening"
+msgstr "אור כחול צבעים חמים ערב לילה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Sound"
+msgstr "צליל"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "volume speaker microphone audio output input"
+msgstr "עוצמת קול שמע רמקול מיקרופון פלט קלט"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Volume mixer"
+msgstr "מערבל עוצמת הקול"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sound per app"
+msgstr "צליל לכל אפליקציה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Notifications"
+msgstr "הודעות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "banners do not disturb"
+msgstr "התראות באנרים נא לא להפריע"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Power"
+msgstr "צריכת חשמל"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sleep battery energy screen off"
+msgstr "שינה סוללה אנרגיה חשמל כיבוי מסך"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Battery"
+msgstr "סוללה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "energy saver charge"
+msgstr "חיסכון באנרגיה טעינה"
+
+#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/properties/details.rs
+msgid "Storage"
+msgstr "אחסון"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "disk space clean up storage sense temporary"
+msgstr "שטח דיסק ניקוי חיישן אחסון קבצים זמניים"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Multitasking"
+msgstr "ריבוי משימות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "snap windows virtual desktops alt tab"
+msgstr "הצמדת חלונות שולחנות עבודה וירטואליים alt tab"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Projecting to this PC"
+msgstr "הקרנה למחשב זה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wireless display miracast"
+msgstr "תצוגה אלחוטית miracast"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Remote Desktop"
+msgstr "שולחן עבודה מרוחק"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "rdp remote access"
+msgstr "rdp גישה מרחוק"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Clipboard"
+msgstr "לוח"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "history copy paste sync"
+msgstr "היסטוריה העתקה הדבקה סנכרון"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "About this PC"
+msgstr "אודות מחשב זה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "windows version processor memory computer name rename"
+msgstr "גרסת windows מעבד זיכרון שם המחשב שינוי שם"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Bluetooth and devices"
+msgstr "Bluetooth והתקנים"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "headphones pair add device"
+msgstr "בלוטות' אוזניות שיוך הוספת התקן"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Printers and scanners"
+msgstr "מדפסות וסורקים"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "print scan add printer"
+msgstr "הדפסה סריקה הוספת מדפסת"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Mouse"
+msgstr "עכבר"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "pointer speed scroll wheel"
+msgstr "מהירות מצביע גלילה גלגלת"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "gestures taps scroll"
+msgstr "מחוות הקשות גלילה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Pen and Windows Ink"
+msgstr "עט ו-Windows Ink"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "stylus handwriting"
+msgstr "סטיילוס כתב יד"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "AutoPlay"
+msgstr "הפעלה אוטומטית"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "usb stick memory card"
+msgstr "usb דיסק און קי כרטיס זיכרון"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "USB"
+msgstr "USB"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "connection notifications"
+msgstr "הודעות חיבור"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Network and internet"
+msgstr "רשת ואינטרנט"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "connection status data usage"
+msgstr "מצב חיבור שימוש בנתונים"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wlan wireless networks password"
+msgstr "wlan רשתות אלחוטיות סיסמה אינטרנט אלחוטי"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Ethernet"
+msgstr "Ethernet"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "lan cable ip address"
+msgstr "lan אתרנט כבל כתובת ip"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "VPN"
+msgstr "VPN"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "tunnel company network"
+msgstr "מנהרה רשת חברה ארגון"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Mobile hotspot"
+msgstr "נקודה חמה ניידת"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "share internet connection tethering"
+msgstr "שיתוף חיבור אינטרנט נקודת גישה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Airplane mode"
+msgstr "מצב טיסה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wireless off flight"
+msgstr "אלחוטי כבוי טיסה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Proxy"
+msgstr "Proxy"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "server script"
+msgstr "שרת פרוקסי סקריפט"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Background"
+msgstr "רקע"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "wallpaper desktop picture slideshow"
+msgstr "טפט תמונת שולחן העבודה מצגת שקופיות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "accent color dark light mode transparency"
+msgstr "צבע הדגשה מצב כהה בהיר שקיפות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows themes"
+msgstr "ערכות נושא של Windows"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sounds mouse cursor desktop icons"
+msgstr "צלילים סמן עכבר סמלי שולחן העבודה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Lock screen"
+msgstr "מסך הנעילה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "picture screen saver"
+msgstr "תמונה שומר מסך"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Start menu"
+msgstr "תפריט התחל"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "start pinned recent"
+msgstr "התחל מוצמדים אחרונים"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Taskbar"
+msgstr "שורת המשימות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "icons alignment system tray hide"
+msgstr "סמלים יישור מגש המערכת הסתרה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "typeface install font"
+msgstr "גופן טיפוגרפיה התקנת גופן"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Installed apps"
+msgstr "אפליקציות מותקנות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "uninstall remove program"
+msgstr "הסרת התקנה הסרה תוכנית"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Default apps"
+msgstr "אפליקציות ברירת מחדל"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "standard browser file types open with"
+msgstr "דפדפן ברירת מחדל סוגי קבצים פתח באמצעות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Optional features"
+msgstr "תכונות אופציונליות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "windows features add component"
+msgstr "תכונות windows הוספת רכיב"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Startup apps"
+msgstr "אפליקציות הפעלה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "autostart sign in launch"
+msgstr "הפעלה אוטומטית כניסה אתחול"
+
+#. the second text has words that the page before it is searched by.
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Your info"
+msgstr "המידע שלך"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "account picture microsoft account"
+msgstr "חשבון תמונת חשבון חשבון microsoft"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Sign-in options"
+msgstr "אפשרויות כניסה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "password pin windows hello fingerprint face"
+msgstr "סיסמה pin windows hello טביעת אצבע פנים"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Other users"
+msgstr "משתמשים אחרים"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "family add account"
+msgstr "משפחה הוספת חשבון"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Email and accounts"
+msgstr "דואר אלקטרוני וחשבונות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "mail calendar"
+msgstr "דואר לוח שנה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Access work or school"
+msgstr "גישה לעבודה או לבית ספר"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "company domain"
+msgstr "חברה ארגון תחום"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Backup"
+msgstr "גיבוי Windows"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sync settings onedrive"
+msgstr "סנכרון הגדרות onedrive"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Date and time"
+msgstr "תאריך ושעה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "clock time zone"
+msgstr "שעון אזור זמן"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Language and region"
+msgstr "שפה ואזור"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "add language keyboard layout format"
+msgstr "הוספת שפה פריסת מקלדת תבנית"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Typing"
+msgstr "הקלדה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "autocorrect suggestions keyboard"
+msgstr "תיקון אוטומטי הצעות מקלדת"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Game mode"
+msgstr "מצב משחק"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "games performance"
+msgstr "משחקים ביצועים"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Game Bar"
+msgstr "Game Bar"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "xbox controller record"
+msgstr "xbox סרגל המשחקים בקר הקלטה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "larger letters accessibility"
+msgstr "אותיות גדולות יותר נגישות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Magnifier"
+msgstr "זכוכית מגדלת"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "zoom accessibility"
+msgstr "הגדלה זום נגישות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Narrator"
+msgstr "קריין"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "screen reader accessibility"
+msgstr "קורא מסך נגישות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Contrast themes"
+msgstr "ערכות נושא של ניגודיות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "high contrast accessibility"
+msgstr "ניגודיות גבוהה נגישות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Accessibility keyboard"
+msgstr "מקלדת נגישות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "sticky keys on-screen keyboard filter keys"
+msgstr "מקשים דביקים מקלדת על המסך מקשי סינון"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Privacy and security"
+msgstr "פרטיות ואבטחה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "permissions"
+msgstr "הרשאות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Location access"
+msgstr "גישה למיקום"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "position gps permission"
+msgstr "מיקום gps הרשאה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "webcam permission"
+msgstr "מצלמת אינטרנט הרשאה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Microphone"
+msgstr "מיקרופון"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "recording permission"
+msgstr "הקלטה הרשאה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Security"
+msgstr "אבטחת Windows"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "virus threat antivirus firewall defender"
+msgstr "וירוסים איומים אנטי וירוס חומת אש defender"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Update"
+msgstr "Windows Update"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "check for updates restart"
+msgstr "בדיקת עדכונים הפעלה מחדש"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Delivery optimization"
+msgstr "מיטוב מסירה"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "updates from other pcs bandwidth"
+msgstr "עדכונים ממחשבים אחרים רוחב פס"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Recovery"
+msgstr "שחזור"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "reset this pc advanced startup"
+msgstr "איפוס מחשב זה הפעלה מתקדמת"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Activation"
+msgstr "הפעלת Windows"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "product key license"
+msgstr "מפתח מוצר רישיון"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Troubleshoot"
+msgstr "פתרון בעיות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "fix problems"
+msgstr "תיקון תקלות"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "developer mode sudo terminal"
+msgstr "מצב מפתחים sudo מסוף"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "Windows Insider Program"
+msgstr "תוכנית Windows Insider"
+
+#: crates/fg-shell/src/quick/pages.rs
+msgid "preview builds"
+msgstr "גרסאות מקדימות"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Rules for “{name}”"
+msgstr "כללים עבור \"{name}\""
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Part of the name, or a pattern such as {example}"
+msgstr "חלק מהשם, או תבנית כמו {example}"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Type how many megabytes, as a whole number"
+msgstr "הקלד כמה MB, כמספר שלם"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Type how many days, as a whole number"
+msgstr "הקלד כמה ימים, כמספר שלם"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Say which files it is for. A name of {all} is for all of them."
+msgstr "ציין לאילו קבצים הוא מיועד. השם {all} מתאים לכולם."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Choose the folder they go to"
+msgstr "בחר את התיקייה שאליה הם עוברים"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "{token} can't be used here"
+msgstr "לא ניתן להשתמש כאן ב-{token}"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "This pattern makes no name that Windows takes"
+msgstr "תבנית זו אינה יוצרת שם ש-Windows מקבל"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Another window changed these rules. Here they are as they are now."
+msgstr "חלון אחר שינה כללים אלה. הם מוצגים כאן במצבם הנוכחי."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Where the files go"
+msgstr "לאן הקבצים עוברים"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Edit"
+msgstr "ערוך"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid ""
+"A rule says which files it is for and what becomes of them, for example: all "
+"PDFs go to Documents."
+msgstr ""
+"כלל קובע לאילו קבצים הוא מיועד ומה קורה איתם, לדוגמה: כל קובצי ה-PDF עוברים "
+"למסמכים."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "A file goes by the first rule that fits."
+msgstr "על כל קובץ חל הכלל הראשון שמתאים לו."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Add rule…"
+msgstr "הוסף כלל…"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Also for the files in subfolders"
+msgstr "גם עבור הקבצים בתת-תיקיות"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Run by themselves"
+msgstr "הפעל אוטומטית"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid ""
+"Then they are for every file that is in the folder or comes into it, once it "
+"has stayed the same for 30 seconds and no program has it open. They run "
+"while GFiles does, but not while this window is open."
+msgstr ""
+"במצב זה הכללים חלים על כל קובץ שנמצא בתיקייה או מגיע אליה, לאחר שלא השתנה "
+"במשך 30 שניות ואינו פתוח באף תוכנית. הם פועלים כל עוד GFiles פועל, אך לא "
+"כשחלון זה פתוח."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Larger than"
+msgstr "גדול מ-"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Smaller than"
+msgstr "קטן מ-"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Older than"
+msgstr "ישן מ-"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Not older than"
+msgstr "לא ישן מ-"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "What becomes of them"
+msgstr "מה קורה איתם"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Move to a folder"
+msgstr "העבר לתיקייה"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "File extensions"
+msgstr "סיומות קבצים"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "MB"
+msgstr "MB"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "days"
+msgstr "ימים"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "No folder chosen yet"
+msgstr "עדיין לא נבחרה תיקייה"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid ""
+"{name} is the name it has, {date} the day it was changed, {taken} the day a "
+"photo was taken and {n} a number. All others of Batch rename work, too, but "
+"{label} and {tags}. A file whose name looks like that already keeps it."
+msgstr ""
+"{name} הוא השם הקיים, {date} היום שבו הקובץ השתנה, {taken} היום שבו התמונה "
+"צולמה ו-{n} מספר. גם כל האחרים של שינוי שם קבוצתי פועלים כאן, מלבד {label} "
+"ו-{tags}. קובץ ששמו כבר נראה כך שומר עליו."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Pattern of the name"
+msgstr "תבנית השם"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Windows can't read the folder: {reason}"
+msgstr "Windows לא יכול לקרוא את התיקייה: {reason}"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "No file here fits a rule that has something to do."
+msgstr "אין כאן קובץ שמתאים לכלל שיש לו מה לעשות."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Nothing has happened yet. Untick what is to stay as it is."
+msgstr "עדיין לא קרה דבר. בטל את הסימון של מה שצריך להישאר כפי שהוא."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Tidy {what}"
+msgstr "סדר {what}"
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "They changed after the preview."
+msgstr "הם השתנו לאחר התצוגה המקדימה."
+
+#: crates/fg-shell/src/rules/dialog.rs
+msgid "Left as they were: {what}"
+msgstr "נשארו כפי שהיו: {what}"
+
+#: crates/fg-shell/src/rules/mod.rs
+msgid "A newer GFiles made them."
+msgstr "גרסה חדשה יותר של GFiles יצרה אותם."
+
+#: crates/fg-shell/src/rules/mod.rs
+msgid "Couldn't read the rules"
+msgstr "לא ניתן היה לקרוא את הכללים"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "A whole drive can't have rules. Choose a folder on it."
+msgstr "לא ניתן להגדיר כללים לכונן שלם. בחר תיקייה בתוכו."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "The folders of Windows and of programs can't have rules."
+msgstr "לא ניתן להגדיר כללים לתיקיות של Windows ושל תוכניות."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid ""
+"The folder of an account can't have rules. Choose one in it, such as "
+"Downloads."
+msgstr "לא ניתן להגדיר כללים לתיקייה של חשבון. בחר תיקייה בתוכה, כמו הורדות."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "A folder with a password can't have rules."
+msgstr "לא ניתן להגדיר כללים לתיקייה עם סיסמה."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Rules put nothing into folders with a password."
+msgstr "כללים אינם מעבירים דבר לתיקיות עם סיסמה."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Rules put nothing into the folders of Windows and of programs."
+msgstr "כללים אינם מעבירים דבר לתיקיות של Windows ושל תוכניות."
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Name: {name}"
+msgstr "שם: {name}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Extension: {extensions}"
+msgstr "סיומת: {extensions}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Larger than {size} MB"
+msgstr "גדול מ-{size} MB"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Smaller than {size} MB"
+msgstr "קטן מ-{size} MB"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/rules/words.rs
+msgid "Older than {n} day"
+msgstr "ישן מיום אחד"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/rules/words.rs
+msgid "Older than {n} days"
+msgstr "ישן מ-{n} ימים"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "Older than {n} days"
+msgstr "ישן מיומיים"
+
+#. a count of one: {n} is 1
+#: crates/fg-shell/src/rules/words.rs
+msgid "Not older than {n} day"
+msgstr "לא ישן מיום אחד"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-shell/src/rules/words.rs
+msgid "Not older than {n} days"
+msgstr "לא ישן מ-{n} ימים"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "Not older than {n} days"
+msgstr "לא ישן מיומיים"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Move to {folder}"
+msgstr "העבר אל {folder}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Rename to {pattern}"
+msgstr "שנה שם אל {pattern}"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the folder isn't there"
+msgstr "נשאר: התיקייה אינה שם"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: rules put nothing into that folder"
+msgstr "נשאר: כללים אינם מעבירים דבר לתיקייה הזאת"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: Windows has no place for it there"
+msgstr "נשאר: ל-Windows אין שם מקום עבורו"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the file lacks something the pattern asks for"
+msgstr "נשאר: לקובץ חסר משהו שהתבנית דורשת"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the Recycle Bin doesn't take it"
+msgstr "נשאר: סל המיחזור אינו מקבל אותו"
+
+#: crates/fg-shell/src/rules/words.rs
+msgid "Stays: the pattern makes no name that Windows takes"
+msgstr "נשאר: התבנית אינה יוצרת שם ש-Windows מקבל"
+
+#: crates/fg-shell/src/shelf.rs
+msgid "Make the window wider first."
+msgstr "הרחב תחילה את החלון."
+
+#: crates/fg-shell/src/shelf.rs
+msgid "There is no room for the Shelf"
+msgstr "אין מקום למדף"
+
+#: crates/fg-shell/src/shelf.rs
+msgid "All of it is on the Shelf already"
+msgstr "הכול כבר נמצא במדף"
+
+#: crates/fg-shell/src/shelf.rs
+msgid "Added {what} to the Shelf ({total} on it)"
+msgstr "נוספו למדף: {what} ({total} בסך הכול)"
+
+#: crates/fg-shell/src/status_line.rs
+msgid "{items} selected"
+msgstr "נבחרו: {items}"
+
+#: crates/fg-shell/src/status_line.rs
+msgid "{files}, {folders}"
+msgstr "{files}, {folders}"
+
+#: crates/fg-shell/src/taskbar.rs
+msgid "Open {name} in {app}"
+msgstr "פתח את {name} ב-{app}"
+
+#: crates/fg-shell/src/updates.rs
+msgid ""
+"The other windows of Glint are closed too, and a copy, a move or a delete "
+"that still runs stops where it is."
+msgstr ""
+"גם החלונות האחרים של Glint ייסגרו, והעתקה, העברה או מחיקה שעדיין מתבצעות "
+"ייעצרו במקום שבו הן נמצאות."
+
+#: crates/fg-shell/src/updates.rs
+msgid ""
+"A copy, a move or a delete is still running, and installing the update stops "
+"it where it is."
+msgstr ""
+"העתקה, העברה או מחיקה עדיין מתבצעות, והתקנת העדכון תעצור אותן במקום שבו הן "
+"נמצאות."
+
+#: crates/fg-shell/src/updates.rs
+msgid "Install the update now?"
+msgstr "להתקין את העדכון עכשיו?"
+
+#: crates/fg-shell/src/win_e.rs
+msgid "Couldn't change what Win+E opens"
+msgstr "לא ניתן לשנות את מה ש-Win+E פותח"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Change alias"
+msgstr "שנה כינוי"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Add alias"
+msgstr "הוסף כינוי"
+
+#: crates/fg-views/src/aliases.rs
+msgid "A name can't contain \\ or /"
+msgstr "שם אינו יכול להכיל \\ או /"
+
+#: crates/fg-views/src/aliases.rs
+msgid "There is an alias with this name already"
+msgstr "כבר יש כינוי בשם זה"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Folder for the alias"
+msgstr "תיקייה עבור הכינוי"
+
+#: crates/fg-views/src/aliases.rs
+msgid "This folder doesn't exist"
+msgstr "תיקייה זו אינה קיימת"
+
+#: crates/fg-views/src/aliases.rs
+msgid "Folder alias"
+msgstr "כינוי תיקייה"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Choose columns"
+msgstr "בחירת עמודות"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Other"
+msgstr "אחר"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Search columns"
+msgstr "חפש עמודות"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "No column has “{words}” in it"
+msgstr "אין עמודה שמכילה \"{words}\""
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "All columns"
+msgstr "כל העמודות"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Shown, in this order"
+msgstr "מוצגות, בסדר זה"
+
+#: crates/fg-views/src/choose_columns.rs
+msgid "Alt+Up and Alt+Down move a column, Delete removes it"
+msgstr "Alt+Up ו-Alt+Down מזיזים עמודה, Delete מסיר אותה"
+
+#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/keys/dialog.rs
+#: crates/fg-views/src/settings/folders.rs
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Restore defaults"
+msgstr "שחזר ברירות מחדל"
+
+#: crates/fg-views/src/closing.rs
+msgid "Close the window?"
+msgstr "לסגור את החלון?"
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"Files are still being copied or moved. That stops now, and can go on when "
+"GFiles starts again."
+msgstr ""
+"קבצים עדיין מועתקים או מועברים. זה ייעצר עכשיו, ויוכל להמשיך כש-GFiles יופעל "
+"שוב."
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"A copy, a move or a delete is still running, and closing the window stops it "
+"where it is."
+msgstr ""
+"העתקה, העברה או מחיקה עדיין מתבצעות, וסגירת החלון תעצור אותן במקום שבו הן "
+"נמצאות."
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"Programs still have files of a folder with a password open. Closing the "
+"window locks it, and what isn't saved there is lost."
+msgstr ""
+"לתוכניות עדיין פתוחים קבצים של תיקייה עם סיסמה. סגירת החלון נועלת אותה, ומה "
+"שלא נשמר בהם יאבד."
+
+#: crates/fg-views/src/closing.rs
+msgid ""
+"Files are still on their way to a server. The rest goes there when GFiles "
+"starts again."
+msgstr "קבצים עדיין בדרך לשרת. השאר יישלחו כש-GFiles יופעל שוב."
+
+#: crates/fg-views/src/clouds.rs
+msgid "File Explorer doesn't answer"
+msgstr "סייר הקבצים אינו מגיב"
+
+#: crates/fg-views/src/clouds.rs
+msgid "Couldn't start OneDrive"
+msgstr "לא ניתן להפעיל את OneDrive"
+
+#: crates/fg-views/src/clouds.rs
+msgid "Its icon in the notification area may say why."
+msgstr "ייתכן שהסמל שלו באזור ההודעות מסביר מדוע."
+
+#: crates/fg-views/src/clouds.rs
+msgid "OneDrive isn't connected yet"
+msgstr "OneDrive עדיין אינו מחובר"
+
+#: crates/fg-views/src/clouds.rs
+msgid ""
+"OneDrive isn't running. Nothing here is synced, and files that are only "
+"online don't open."
+msgstr ""
+"OneDrive אינו פועל. שום דבר כאן אינו מסונכרן, וקבצים מקוונים בלבד אינם "
+"נפתחים."
+
+#: crates/fg-views/src/clouds.rs
+msgid "Starting OneDrive…"
+msgstr "מפעיל את OneDrive…"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "{name} ({keys})"
+msgstr "{name} ({keys})"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "Selection options"
+msgstr "אפשרויות בחירה"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "Sort and group"
+msgstr "מיון וקיבוץ"
+
+#: crates/fg-views/src/command_bar.rs
+msgid "Layout: {name}"
+msgstr "פריסה: {name}"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/command_bar.rs
+msgid "Info pane ({0})"
+msgstr "חלונית מידע ({0})"
+
+#: crates/fg-views/src/filter_bar.rs
+msgid "Filter this folder by name"
+msgstr "סנן תיקייה זו לפי שם"
+
+#: crates/fg-views/src/filter_bar.rs
+msgid "Close the filter bar"
+msgstr "סגור את סרגל הסינון"
+
+#: crates/fg-views/src/home/menu.rs crates/fg-views/src/settings/general.rs
+msgid "Widgets"
+msgstr "יישומונים"
+
+#: crates/fg-views/src/home/menu.rs
+msgid "Clear recent files…"
+msgstr "נקה קבצים אחרונים…"
+
+#: crates/fg-views/src/home/menu.rs
+msgid "Home page menu"
+msgstr "תפריט דף הבית"
+
+#: crates/fg-views/src/home/mod.rs crates/fg-views/src/sidebar/mod.rs
+msgid "Drives"
+msgstr "כוננים"
+
+#: crates/fg-views/src/home/mod.rs
+msgid "Recent files"
+msgstr "קבצים אחרונים"
+
+#: crates/fg-views/src/home/mod.rs
+msgid "Choose widgets"
+msgstr "בחר יישומונים"
+
+#: crates/fg-views/src/home/mod.rs
+msgid "The widgets that are turned on have nothing to show."
+msgstr "ליישומונים הפעילים אין מה להציג."
+
+#: crates/fg-views/src/home/mod.rs
+msgid "Every widget is turned off."
+msgstr "כל היישומונים כבויים."
+
+#: crates/fg-views/src/home/recent.rs
+msgid "File menu"
+msgstr "תפריט קובץ"
+
+#: crates/fg-views/src/home/recent.rs
+msgid "Clear recent files"
+msgstr "נקה קבצים אחרונים"
+
+#: crates/fg-views/src/home/recent.rs
+msgid ""
+"Windows' list of the files and folders used lately is emptied, for File "
+"Explorer too. The files themselves stay where they are."
+msgstr ""
+"הרשימה של Windows עם הקבצים והתיקיות שהיו בשימוש לאחרונה תרוקן, גם בסייר "
+"הקבצים. הקבצים עצמם נשארים במקומם."
+
+#: crates/fg-views/src/home/recent.rs
+msgid "Couldn't clear the recent files"
+msgstr "לא ניתן לנקות את הקבצים האחרונים"
+
+#: crates/fg-views/src/home/tags.rs crates/fg-views/src/sidebar/menu.rs
+msgid "Open all"
+msgstr "פתח הכול"
+
+#: crates/fg-views/src/home/tags.rs
+msgid "Set up instant search"
+msgstr "הגדר חיפוש מיידי"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "Its right-click menu closes it."
+msgstr "ניתן לסגור אותה דרך תפריט הלחיצה הימנית שלה."
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "This tab is pinned"
+msgstr "כרטיסייה זו מוצמדת"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "The folder's name"
+msgstr "שם התיקייה"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid "Rename tab"
+msgstr "שנה שם לכרטיסייה"
+
+#: crates/fg-views/src/kept_tabs.rs
+msgid ""
+"Up to {count} characters. Leave it empty to call the tab by its folder again."
+msgstr "עד {count} תווים. השאר ריק כדי לקרוא לכרטיסייה שוב על שם התיקייה שלה."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Keys for “{name}”"
+msgstr "מקשים עבור \"{name}\""
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "{keys} belongs to Windows."
+msgstr "{keys} שייך ל-Windows."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "{keys} does “{what}”, and that can't be changed."
+msgstr "{keys} מבצע \"{what}\", ולא ניתן לשנות זאת."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid ""
+"{keys} types or moves something. Hold Ctrl or Alt as well, or take a "
+"function key."
+msgstr "{keys} מקליד או מזיז משהו. החזק גם Ctrl או Alt, או השתמש במקש פונקציה."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "{keys} does “{what}” until now. Should it do this instead?"
+msgstr "{keys} מבצע כעת \"{what}\". לשייך אותו לזה במקום?"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Yes, change it"
+msgstr "כן, שנה"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Leave it"
+msgstr "השאר כפי שהוא"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "It has no key."
+msgstr "אין לו מקש."
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Press the keys… (Esc: not now)"
+msgstr "הקש על המקשים… (Esc: לא עכשיו)"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Add a key"
+msgstr "הוסף מקש"
+
+#: crates/fg-views/src/keys/dialog.rs
+msgid "Its keys"
+msgstr "המקשים שלו"
+
+#: crates/fg-views/src/layout_menu.rs
+msgid "Adaptive"
+msgstr "אדפטיבית"
+
+#: crates/fg-views/src/layout_menu.rs
+msgid "Adaptive isn't available while all folders share one layout"
+msgstr "הפריסה האדפטיבית אינה זמינה כשכל התיקיות חולקות פריסה אחת"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Adaptive ({0})"
+msgstr "אדפטיבית ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Details ({0})"
+msgstr "פרטים ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Cards ({0})"
+msgstr "כרטיסים ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Grid ({0})"
+msgstr "רשת ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Photos ({0})"
+msgstr "תמונות ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Columns ({0})"
+msgstr "עמודות ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Tree ({0})"
+msgstr "עץ ({0})"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/fg-views/src/layout_menu.rs
+msgid "Disk usage ({0})"
+msgstr "שימוש בדיסק ({0})"
+
+#: crates/fg-views/src/nav_toolbar.rs
+msgid "Navigation"
+msgstr "ניווט"
+
+#: crates/fg-views/src/nav_toolbar.rs
+msgid "Nothing is being copied, moved or deleted"
+msgstr "שום דבר אינו מועתק, מועבר או נמחק"
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't pin the folder"
+msgstr "לא ניתן להצמיד את התיקייה"
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't unpin the folder"
+msgstr "לא ניתן לבטל את הצמדת התיקייה"
+
+#: crates/fg-views/src/pins.rs
+msgid "Only the profile's first window can change what is pinned."
+msgstr "רק החלון הראשון של הפרופיל יכול לשנות את מה שמוצמד."
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't pin “{name}”"
+msgstr "לא ניתן להצמיד את \"{name}\""
+
+#: crates/fg-views/src/pins.rs
+msgid "Couldn't unpin “{name}”"
+msgstr "לא ניתן לבטל את ההצמדה של \"{name}\""
+
+#: crates/fg-views/src/profiles.rs
+msgid "Open beside this window"
+msgstr "פתח לצד חלון זה"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "No reduced color"
+msgstr "ללא צמצום צבעים"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "8-bit (256) color"
+msgstr "צבע של 8 סיביות (256)"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "16-bit (65536) color"
+msgstr "צבע של 16 סיביות (65536)"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Do not adjust DPI"
+msgstr "אל תתאים DPI"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "On Windows login"
+msgstr "בכניסה ל-Windows"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "On this program start"
+msgstr "בהפעלת תוכנית זו"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Do not override DPI"
+msgstr "אל תעקוף DPI"
+
+#: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/settings/mod.rs
+msgid "Advanced"
+msgstr "מתקדם"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "System (Enhanced)"
+msgstr "מערכת (משופר)"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Run in 640 × 480 screen resolution"
+msgstr "הפעל ברזולוציית מסך של 640 × 480"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Disable full-screen optimizations"
+msgstr "השבת מיטובי מסך מלא"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Register this program for restart"
+msgstr "רשום תוכנית זו להפעלה מחדש"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Run compatibility troubleshooter"
+msgstr "הפעל את פותר בעיות התאימות"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"There are settings for all users as well, which also apply. Only the "
+"compatibility settings of Windows can change those."
+msgstr ""
+"יש גם הגדרות לכל המשתמשים, שחלות אף הן. רק הגדרות התאימות של Windows יכולות "
+"לשנות אותן."
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Compatibility mode"
+msgstr "מצב תאימות"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Reduced color mode"
+msgstr "מצב צבעים מצומצם"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Use DPI settings of the main monitor"
+msgstr "השתמש בהגדרות ה-DPI של הצג הראשי"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Override high DPI scaling behavior"
+msgstr "עקוף את אופן שינוי קנה המידה ב-DPI גבוה"
+
+#: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Compatibility"
+msgstr "תאימות"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "There are no icons in this file"
+msgstr "אין סמלים בקובץ זה"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Choose an icon"
+msgstr "בחר סמל"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Icons and pictures"
+msgstr "סמלים ותמונות"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Icons"
+msgstr "סמלים"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Convert to an icon"
+msgstr "המר לסמל"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Icon {number}"
+msgstr "סמל {number}"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid ""
+"A picture has to be converted to an icon before it can be used. Choose where "
+"to save the icon."
+msgstr "יש להמיר תמונה לסמל לפני שניתן להשתמש בה. בחר היכן לשמור את הסמל."
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Converting…"
+msgstr "ממיר…"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Convert to an icon…"
+msgstr "המר לסמל…"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "This file is only online. Download it first."
+msgstr "קובץ זה מקוון בלבד. הורד אותו תחילה."
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "There is no such file"
+msgstr "אין קובץ כזה"
+
+#: crates/fg-views/src/properties/customize.rs
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The picture is too large"
+msgstr "התמונה גדולה מדי"
+
+#: crates/fg-views/src/properties/customize.rs
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The picture couldn't be read"
+msgstr "לא ניתן היה לקרוא את התמונה"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "Restore default"
+msgstr "שחזר ברירת מחדל"
+
+#: crates/fg-views/src/properties/customize.rs
+msgid "File with the icons"
+msgstr "הקובץ עם הסמלים"
+
+#: crates/fg-views/src/properties/customize.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Customization"
+msgstr "התאמה אישית"
+
+#: crates/fg-views/src/properties/details.rs
+#: crates/fg-views/src/properties/general.rs
+msgid "(multiple values)"
+msgstr "(ערכים מרובים)"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Available offline"
+msgstr "זמין במצב לא מקוון"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Item path"
+msgstr "נתיב הפריט"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Rating"
+msgstr "דירוג"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Compression"
+msgstr "דחיסה"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Longitude"
+msgstr "קו אורך"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Latitude"
+msgstr "קו רוחב"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Sync status"
+msgstr "מצב סנכרון"
+
+#: crates/fg-views/src/properties/details.rs
+#: crates/fg-views/src/properties/drive.rs
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/settings/mod.rs
+msgid "General"
+msgstr "כללי"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Description"
+msgstr "תיאור"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Media"
+msgstr "מדיה"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Image"
+msgstr "תמונה"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Video"
+msgstr "סרטון"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Document"
+msgstr "מסמך"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Details aren't available for online files"
+msgstr "פרטים אינם זמינים עבור קבצים מקוונים"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Clear all properties"
+msgstr "נקה את כל המאפיינים"
+
+#: crates/fg-views/src/properties/details.rs
+msgid ""
+"Some properties may contain personal information. They are removed from "
+"{files} at once, and Undo doesn't bring them back."
+msgstr ""
+"מאפיינים מסוימים עשויים להכיל מידע אישי. הם יוסרו מיד מתוך {files}, וביטול "
+"הפעולה לא יחזיר אותם."
+
+#: crates/fg-views/src/properties/details.rs
+msgid "This doesn't fit here"
+msgstr "זה אינו מתאים כאן"
+
+#: crates/fg-views/src/properties/details.rs
+msgid "Removing the properties…"
+msgstr "מסיר את המאפיינים…"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "{percent}% used"
+msgstr "{percent}% בשימוש"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "Used space"
+msgstr "שטח בשימוש"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "Free space"
+msgstr "שטח פנוי"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "Capacity"
+msgstr "קיבולת"
+
+#: crates/fg-views/src/properties/drive.rs
+msgid "File system"
+msgstr "מערכת קבצים"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The picture is larger than {size}"
+msgstr "התמונה גדולה מ-{size}"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "The tags of this file can't be changed"
+msgstr "לא ניתן לשנות את נתוני המוזיקה של קובץ זה"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "Change album cover"
+msgstr "שנה את עטיפת האלבום"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "More options"
+msgstr "אפשרויות נוספות"
+
+#: crates/fg-views/src/properties/general/cover.rs
+msgid "Remove album cover"
+msgstr "הסר את עטיפת האלבום"
+
+#: crates/fg-views/src/properties/general/unpacked.rs
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Calculating…"
+msgstr "מחשב…"
+
+#: crates/fg-views/src/properties/general/unpacked.rs
+msgid "Uncompressed size"
+msgstr "גודל ללא דחיסה"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Compress contents"
+msgstr "דחס תוכן"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "All of type {kind}"
+msgstr "כולם מסוג {kind}"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Different types"
+msgstr "סוגים שונים"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "All in {folder}"
+msgstr "כולם ב-{folder}"
+
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Target"
+msgstr "יעד"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Size on disk"
+msgstr "גודל בדיסק"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} location"
+msgstr "מיקום אחד"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} locations"
+msgstr "{n} מיקומים"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} locations"
+msgstr "{n} מיקומים"
+
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/library.rs
+msgid "Locations"
+msgstr "מיקומים"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Created"
+msgstr "נוצר"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Last accessed"
+msgstr "גישה אחרונה"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "They are the folder's own, and not those of what is in it."
+msgstr "הם של התיקייה עצמה, ולא של מה שבתוכה."
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Contents"
+msgstr "תוכן"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} folder couldn't be read"
+msgstr "לא ניתן היה לקרוא תיקייה אחת"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} folders couldn't be read"
+msgstr "לא ניתן היה לקרוא {n} תיקיות"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} folders couldn't be read"
+msgstr "לא ניתן היה לקרוא {n} תיקיות"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "This file came from another computer and might be blocked."
+msgstr "קובץ זה הגיע ממחשב אחר וייתכן שהוא חסום."
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} file came from another computer and might be blocked."
+msgstr "קובץ אחד הגיע ממחשב אחר וייתכן שהוא חסום."
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-views/src/properties/general.rs
+msgid "{n} files came from another computer and might be blocked."
+msgstr "{n} קבצים הגיעו ממחשב אחר וייתכן שהם חסומים."
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} files came from another computer and might be blocked."
+msgstr "{n} קבצים הגיעו ממחשב אחר וייתכן שהם חסומים."
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Unblock downloaded file"
+msgstr "בטל את חסימת הקובץ שהורד"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Album cover"
+msgstr "עטיפת אלבום"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "More details"
+msgstr "פרטים נוספים"
+
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/security.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Security"
+msgstr "אבטחה"
+
+#: crates/fg-views/src/properties/general.rs
+msgid "Attributes"
+msgstr "תכונות"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Another app has the file open and lets nobody read it"
+msgstr "אפליקציה אחרת מחזיקה את הקובץ פתוח ואינה מאפשרת לאיש לקרוא אותו"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "The file was changed while it was read"
+msgstr "הקובץ השתנה בזמן שנקרא"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Hashes aren't available for online files"
+msgstr "ערכי גיבוב אינם זמינים עבור קבצים מקוונים"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Enter a hash to compare"
+msgstr "הזן ערך גיבוב להשוואה"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Compare file"
+msgstr "השווה קובץ"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Matches {hash}"
+msgstr "תואם ל-{hash}"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "No matches found"
+msgstr "לא נמצאו התאמות"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Calculating… {percent}%"
+msgstr "מחשב… {percent}%"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Copy {what}"
+msgstr "העתק {what}"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Select hashes to show"
+msgstr "בחר את ערכי הגיבוב להצגה"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Algorithm"
+msgstr "אלגוריתם"
+
+#: crates/fg-views/src/properties/hashes.rs
+msgid "Hash value"
+msgstr "ערך גיבוב"
+
+#: crates/fg-views/src/properties/hashes.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Hashes"
+msgstr "ערכי גיבוב"
+
+#: crates/fg-views/src/properties/library.rs
+msgid "Set as default save location"
+msgstr "הגדר כמיקום ברירת המחדל לשמירה"
+
+#: crates/fg-views/src/properties/library.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Library"
+msgstr "ספרייה"
+
+#: crates/fg-views/src/properties/library.rs
+msgid "No locations"
+msgstr "אין מיקומים"
+
+#: crates/fg-views/src/properties/parts.rs
+msgid "{size} ({bytes} bytes)"
+msgstr "{size} ({bytes} בתים)"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Traverse folder"
+msgstr "מעבר בתיקייה"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Execute files"
+msgstr "הפעלת קבצים"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "List folder contents"
+msgstr "הצגת תוכן התיקייה"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read data"
+msgstr "קריאת נתונים"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read attributes"
+msgstr "קריאת תכונות"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read extended attributes"
+msgstr "קריאת תכונות מורחבות"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Create files"
+msgstr "יצירת קבצים"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Create folders"
+msgstr "יצירת תיקיות"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Write data"
+msgstr "כתיבת נתונים"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Append data"
+msgstr "הוספת נתונים"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Write attributes"
+msgstr "כתיבת תכונות"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Write extended attributes"
+msgstr "כתיבת תכונות מורחבות"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Delete subfolders and files"
+msgstr "מחיקת תת-תיקיות וקבצים"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Read permissions"
+msgstr "קריאת הרשאות"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Change permissions"
+msgstr "שינוי הרשאות"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Take ownership"
+msgstr "קבלת בעלות"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Full control"
+msgstr "שליטה מלאה"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "This folder, subfolders and files"
+msgstr "תיקייה זו, תת-תיקיות וקבצים"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "This folder and subfolders"
+msgstr "תיקייה זו ותת-תיקיות"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "This folder and files"
+msgstr "תיקייה זו וקבצים"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only subfolders and files"
+msgstr "תת-תיקיות וקבצים בלבד"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only subfolders"
+msgstr "תת-תיקיות בלבד"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only files"
+msgstr "קבצים בלבד"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Only this folder"
+msgstr "תיקייה זו בלבד"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Special"
+msgstr "מיוחדת"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Allow"
+msgstr "אפשר"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Deny"
+msgstr "דחה"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The owner couldn't be changed: {reason}"
+msgstr "לא ניתן היה לשנות את הבעלים: {reason}"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Changing the owner…"
+msgstr "משנה את הבעלים…"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The owner can't be shown."
+msgstr "לא ניתן להציג את הבעלים."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Owner"
+msgstr "בעלים"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Change the owner"
+msgstr "שנה את הבעלים"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Applies to"
+msgstr "חל על"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Access"
+msgstr "גישה"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Show advanced permissions"
+msgstr "הצג הרשאות מתקדמות"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Inherited"
+msgstr "בירושה"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/fg-views/src/properties/security.rs
+msgid "Permissions"
+msgstr "הרשאות"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "Principal"
+msgstr "מנהל אבטחה"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"You can't see the permissions of this item. If you become its owner, you "
+"can: click Change above."
+msgstr ""
+"אינך יכול לראות את ההרשאות של פריט זה. אם תהפוך לבעלים שלו, תוכל: לחץ על "
+"\"שנה\" למעלה."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions have changed in the meantime, so what you had changed here "
+"is gone."
+msgstr "ההרשאות השתנו בינתיים, לכן מה ששינית כאן אבד."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Group or user names"
+msgstr "שמות קבוצות או משתמשים"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"No groups or users have permission to access this item. However, the owner "
+"of this item can assign permissions."
+msgstr ""
+"לאף קבוצה או משתמש אין הרשאת גישה לפריט זה. עם זאת, הבעלים של הפריט יכול "
+"להקצות הרשאות."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "There is no list of permissions, so everyone has full control."
+msgstr "אין רשימת הרשאות, לכן לכולם יש שליטה מלאה."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Permissions for {name}"
+msgstr "הרשאות עבור {name}"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "There are also special permissions that aren't shown here."
+msgstr "יש גם הרשאות מיוחדות שאינן מוצגות כאן."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"You must be the owner of this item, or have permission to change "
+"permissions, to edit these entries."
+msgstr ""
+"כדי לערוך ערכים אלה עליך להיות הבעלים של פריט זה, או שתהיה לך הרשאה לשנות "
+"הרשאות."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Advanced permissions"
+msgstr "הרשאות מתקדמות"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Modify"
+msgstr "שינוי"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Read and execute"
+msgstr "קריאה והפעלה"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Read"
+msgstr "קריאה"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Write"
+msgstr "כתיבה"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"You deny something. That goes before everything that is allowed, also for "
+"the members of a group."
+msgstr ""
+"אתה דוחה משהו. לדחייה יש קדימות על פני כל מה שמותר, גם עבור חברי קבוצה."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions apply to the whole drive and to what inherits them there."
+msgstr "ההרשאות חלות על הכונן כולו ועל כל מה שיורש אותן בו."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The item belongs to Windows, which may stop working with other permissions."
+msgstr "הפריט שייך ל-Windows, שעלול להפסיק לפעול עם הרשאות אחרות."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The entries are in an unusual order. Saving puts them into the usual one, "
+"which may change who has access."
+msgstr ""
+"הערכים מסודרים בסדר לא רגיל. השמירה מחזירה אותם לסדר הרגיל, וזה עשוי לשנות "
+"למי יש גישה."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Do you want to save them?"
+msgstr "לשמור אותם?"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions have changed in the meantime. Check them and change them "
+"again."
+msgstr "ההרשאות השתנו בינתיים. בדוק אותן ושנה אותן שוב."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "You must have Read permissions to view the properties of this item."
+msgstr "דרושה לך הרשאת קריאה כדי להציג את המאפיינים של פריט זה."
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Web link"
+msgstr "קישור אינטרנט"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Normal window"
+msgstr "חלון רגיל"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Minimized"
+msgstr "ממוזער"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Maximized"
+msgstr "מוגדל"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Shortcut type"
+msgstr "סוג קיצור הדרך"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Arguments"
+msgstr "ארגומנטים"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Start in"
+msgstr "התחל ב"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Start window"
+msgstr "חלון בהפעלה"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "Only a web address can stand here, such as https://example.com"
+msgstr "כאן ניתן להזין רק כתובת אינטרנט, כמו https://example.com"
+
+#: crates/fg-views/src/properties/shortcut.rs
+msgid "A shortcut needs a target"
+msgstr "לקיצור דרך דרוש יעד"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Signatures aren't available for online files"
+msgstr "חתימות אינן זמינות עבור קבצים מקוונים"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Valid"
+msgstr "תקפה"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Not valid"
+msgstr "לא תקפה"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Signed through a Windows catalog"
+msgstr "חתום באמצעות קטלוג של Windows"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Version"
+msgstr "גרסה"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Issued by"
+msgstr "הונפק על ידי"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Issued to"
+msgstr "הונפק עבור"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Valid from"
+msgstr "תקף מתאריך"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "Valid to"
+msgstr "תקף עד"
+
+#: crates/fg-views/src/properties/signatures.rs
+msgid "No signature found"
+msgstr "לא נמצאה חתימה"
+
+#: crates/fg-views/src/properties/signatures.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Signatures"
+msgstr "חתימות"
+
+#: crates/fg-views/src/properties/streams.rs
+msgid "Delete the data stream"
+msgstr "מחק את זרם הנתונים"
+
+#: crates/fg-views/src/properties/streams.rs
+msgid ""
+"“{name}” is deleted at once, and Undo doesn't bring it back. The file itself "
+"stays."
+msgstr "\"{name}\" יימחק מיד, וביטול הפעולה לא יחזיר אותו. הקובץ עצמו נשאר."
+
+#: crates/fg-views/src/properties/streams.rs
+msgid "Windows notes here that the file came from the internet."
+msgstr "Windows רושם כאן שהקובץ הגיע מהאינטרנט."
+
+#: crates/fg-views/src/properties/streams.rs
+msgid "This file has no data streams any more."
+msgstr "בקובץ זה כבר אין זרמי נתונים."
+
+#: crates/fg-views/src/properties/streams.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Data streams"
+msgstr "זרמי נתונים"
+
+#: crates/fg-views/src/properties/window.rs
+msgid "Error"
+msgstr "שגיאה"
+
+#: crates/fg-views/src/properties/window.rs
+msgid "There was a problem saving some properties."
+msgstr "אירעה בעיה בשמירת חלק מהמאפיינים."
+
+#: crates/fg-views/src/properties/window.rs
+msgid "{page}, not saved yet"
+msgstr "{page}, עדיין לא נשמר"
+
+#: crates/fg-views/src/properties/window.rs
+msgid "Not everything could be saved"
+msgstr "לא ניתן היה לשמור הכול"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Other keys…"
+msgstr "מקשים אחרים…"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Another program has {shortcut}. Choose other keys."
+msgstr "תוכנית אחרת משתמשת ב-{shortcut}. בחר מקשים אחרים."
+
+#: crates/fg-views/src/quick_keys.rs
+msgid ""
+"These keys open a small window over any program that finds files on every "
+"drive"
+msgstr "מקשים אלה פותחים מעל כל תוכנית חלון קטן שמוצא קבצים בכל הכוננים"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Keys for quick search"
+msgstr "מקשים לחיפוש מהיר"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid ""
+"These won't do. Hold Ctrl and Alt, or the Windows key, with a letter, a "
+"digit, Space or a function key."
+msgstr ""
+"מקשים אלה אינם מתאימים. החזק Ctrl ו-Alt, או את מקש Windows, עם אות, ספרה, "
+"Space או מקש פונקציה."
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Other programs need these keys, and would lose them."
+msgstr "תוכניות אחרות זקוקות למקשים אלה ויאבדו אותם."
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Press the keys now, all at once."
+msgstr "הקש עכשיו על המקשים, כולם יחד."
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "Use “gfiles” in the terminal"
+msgstr "השתמש ב-\"gfiles\" במסוף"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid ""
+"Terminals that you open from then on know the command. “gfiles --help” says "
+"what it does"
+msgstr ""
+"מסופים שתפתח מעתה מכירים את הפקודה. \"gfiles --help\" מסביר מה היא עושה"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "Win+E opens GFiles even when it isn't running"
+msgstr "Win+E פותח את GFiles גם כשהוא אינו פועל"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "A small helper starts with Windows and waits for the key"
+msgstr "תוכנית עזר קטנה מופעלת עם Windows וממתינה למקש"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "What of the desktop shows through the window. Windows 10 shows nothing"
+msgstr "מה משולחן העבודה נראה דרך החלון. Windows 10 אינו מציג דבר"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "New theme…"
+msgstr "ערכת נושא חדשה…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Take in a theme…"
+msgstr "ייבא ערכת נושא…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Change this theme…"
+msgstr "שנה ערכת נושא זו…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Save this theme as a file…"
+msgstr "שמור ערכת נושא זו כקובץ…"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Remove this theme"
+msgstr "הסר ערכת נושא זו"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "A color over the window, or a theme with one for each part of it"
+msgstr "צבע מעל החלון, או ערכת נושא עם צבע לכל חלק בו"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Make themes of your own, or take them from a file"
+msgstr "צור ערכות נושא משלך, או ייבא אותן מקובץ"
+
+#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
+msgid "Themes"
+msgstr "ערכות נושא"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show toolbar"
+msgstr "הצג סרגל כלים"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show status bar"
+msgstr "הצג שורת מצב"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "What the status bar says of a folder"
+msgstr "מה ששורת המצב מציגה על תיקייה"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show the button for tab actions"
+msgstr "הצג את לחצן פעולות הכרטיסייה"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "Show the button for the Shelf"
+msgstr "הצג את לחצן המדף"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "The Shelf keeps files of any folder at hand, at the end of the window"
+msgstr "המדף שומר קבצים מכל תיקייה בהישג יד, בקצה החלון"
+
+#: crates/fg-views/src/settings/commands.rs
+msgid "Without a key"
+msgstr "ללא מקש"
+
+#: crates/fg-views/src/settings/commands.rs
+msgid "Change the keys for “{name}”"
+msgstr "שנה את המקשים עבור \"{name}\""
+
+#: crates/fg-views/src/settings/commands.rs
+msgid "Restore all keys"
+msgstr "שחזר את כל המקשים"
+
+#: crates/fg-views/src/settings/commands.rs
+msgid ""
+"Give every command its first keys back? The ones you chose are gone then."
+msgstr "להחזיר לכל הפקודות את המקשים המקוריים שלהן? המקשים שבחרת יאבדו."
+
+#: crates/fg-views/src/settings/commands.rs
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "No command has “{words}” in it"
+msgstr "אין פקודה שמכילה \"{words}\""
+
+#: crates/fg-views/src/settings/commands.rs crates/fg-views/src/settings/mod.rs
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Find a command"
+msgstr "חפש פקודה"
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Git {version} is installed."
+msgstr "Git {version} מותקן."
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Git isn't installed. GFiles uses the one from git-scm.com."
+msgstr "Git אינו מותקן. GFiles משתמש בזה שמ-git-scm.com."
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Looking for Git…"
+msgstr "מחפש את Git…"
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "Show Git in repositories"
+msgstr "הצג את Git במאגרים"
+
+#: crates/fg-views/src/settings/dev_tools.rs
+msgid "The button is at the end of the status bar"
+msgstr "הלחצן נמצא בקצה שורת המצב"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "As in Windows (1 KB is 1024 bytes)"
+msgstr "כמו ב-Windows (1 KB הוא 1024 בתים)"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Binary (1 KiB is 1024 bytes)"
+msgstr "בינארי (1 KiB הוא 1024 בתים)"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Decimal (1 KB is 1000 bytes)"
+msgstr "עשרוני (1 KB הוא 1000 בתים)"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Change…"
+msgstr "שנה…"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Add alias…"
+msgstr "הוסף כינוי…"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Type @ and the name in the address bar to go to the folder"
+msgstr "הקלד @ ואת השם בשורת הכתובת כדי לעבור לתיקייה"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Short names for folders, such as @documents"
+msgstr "שמות קצרים לתיקיות, כמו @documents"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Ctrl and Shift still select"
+msgstr "Ctrl ו-Shift עדיין בוחרים"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Also on the item the pointer is on"
+msgstr "גם על הפריט שמתחת למצביע"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Once the pointer has rested on one for a second"
+msgstr "לאחר שהמצביע נח על אחד מהם במשך שנייה"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "The list scrolls to it"
+msgstr "הרשימה נגללת אליו"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Files and folders that Windows marks as hidden"
+msgstr "קבצים ותיקיות ש-Windows מסמן כמוסתרים"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Hidden files that Windows itself needs, such as desktop.ini"
+msgstr "קבצים מוסתרים ש-Windows עצמו זקוק להם, כמו desktop.ini"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Files and folders such as .gitignore and .config"
+msgstr "קבצים ותיקיות כמו .gitignore ו-.config"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Without them the whole name is in the tooltip and in the rename box"
+msgstr "בלעדיהן השם המלא מופיע בתיאור הצץ ובתיבת שינוי השם"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "When a file is renamed in the list or among the tiles"
+msgstr "כשמשנים שם של קובץ ברשימה או בין האריחים"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "They tell labels of the same color apart"
+msgstr "הם מבדילים בין תוויות באותו צבע"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Pictures and videos show a small one in place of their type's icon"
+msgstr "תמונות וסרטונים מציגים תמונה קטנה במקום סמל הסוג שלהם"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Show what is in the folder over the list"
+msgstr "הצג את תוכן התיקייה מעל הרשימה"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid ""
+"Its name, what it holds, and a button for each kind that shows only that"
+msgstr "השם שלה, מה היא מכילה, ולחצן לכל סוג שמציג רק אותו"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Same as Windows"
+msgstr "כמו Windows"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "{app} speaks it after a restart"
+msgstr "{app} יעבור לשפה זו לאחר הפעלה מחדש"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Add page"
+msgstr "הוסף דף"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "On startup"
+msgstr "בהפעלה"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Open a new tab"
+msgstr "פתח כרטיסייה חדשה"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Continue where you left off"
+msgstr "המשך מהמקום שבו הפסקת"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Open a specific page or pages"
+msgstr "פתח דף או דפים מסוימים"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Each opens in a tab"
+msgstr "כל אחד נפתח בכרטיסייה"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "The first tab shows"
+msgstr "הכרטיסייה הראשונה מציגה"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "At a start with no other tabs to open"
+msgstr "בהפעלה ללא כרטיסיות אחרות לפתיחה"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "In a window with room for them"
+msgstr "בחלון שיש בו מקום לשתיהן"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Today, yesterday, then the date"
+msgstr "היום, אתמול, ולאחר מכן התאריך"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Relative"
+msgstr "יחסי"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Universal"
+msgstr "אוניברסלי"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "For example: {date}"
+msgstr "לדוגמה: {date}"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Pin to Start"
+msgstr "הצמד לתפריט התחל"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Protect with a password"
+msgstr "הגן עם סיסמה"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Customize the context menu"
+msgstr "התאם אישית את תפריט ההקשר"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Only the menu changes, keys and commands stay"
+msgstr "רק התפריט משתנה, המקשים והפקודות נשארים"
+
+#: crates/fg-views/src/settings/general.rs
+msgid ""
+"Combine PDFs, change their pages, make them smaller or give them a password, "
+"from their menu"
+msgstr ""
+"שלב קובצי PDF, שנה את העמודים שלהם, הקטן אותם או הגדר להם סיסמה, מתוך התפריט "
+"שלהם"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "What the home page shows"
+msgstr "מה דף הבית מציג"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "The sections it has"
+msgstr "המקטעים שבו"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Otherwise it opens in the background"
+msgstr "אחרת היא נפתחת ברקע"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"For every folder where you haven't chosen others with a right-click on the "
+"list's header. Folders of pictures, videos or music begin with columns that "
+"suit them."
+msgstr ""
+"לכל תיקייה שלא בחרת עבורה עמודות אחרות בלחיצה ימנית על כותרת הרשימה. תיקיות "
+"של תמונות, סרטונים או מוזיקה מתחילות עם עמודות שמתאימות להן."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "What the list shows beside the name"
+msgstr "מה הרשימה מציגה לצד השם"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Side by side, each whole and in its own shape. Off, they are shown as a grid."
+msgstr "זו לצד זו, כל אחת בשלמותה ובצורתה. כשהאפשרות כבויה, הן מוצגות כרשת."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"How a folder opens that has no layout of its own yet. Adaptive shows "
+"pictures, videos and music as a grid and other files with their details."
+msgstr ""
+"איך נפתחת תיקייה שעדיין אין לה פריסה משלה. הפריסה האדפטיבית מציגה תמונות, "
+"סרטונים ומוזיקה כרשת, וקבצים אחרים עם הפרטים שלהם."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"All folders share one layout. To choose a default for new ones, turn off the "
+"sync above."
+msgstr ""
+"כל התיקיות חולקות פריסה אחת. כדי לבחור ברירת מחדל לתיקיות חדשות, כבה את "
+"הסנכרון שלמעלה."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Usual, with the newest dates first"
+msgstr "רגיל, עם התאריכים החדשים ביותר תחילה"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Compact"
+msgstr "קומפקטי"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Sync layout and sorting preferences across folders"
+msgstr "סנכרן העדפות פריסה ומיון בין תיקיות"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Off, each folder keeps its columns, its sorting, its groups and its layout "
+"as you last set them there"
+msgstr ""
+"כשהאפשרות כבויה, כל תיקייה שומרת על העמודות, המיון, הקבוצות והפריסה כפי "
+"שקבעת אותם בה לאחרונה"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Sort in descending order"
+msgstr "מיין בסדר יורד"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Each time a folder opens. A column you drag to another width keeps it until "
+"you leave the folder."
+msgstr ""
+"בכל פעם שתיקייה נפתחת. עמודה שתגרור לרוחב אחר שומרת עליו עד שתעזוב את "
+"התיקייה."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Row height"
+msgstr "גובה שורה"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Show the info pane"
+msgstr "הצג את חלונית המידע"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Beside the files, with a preview and the details of what is selected"
+msgstr "לצד הקבצים, עם תצוגה מקדימה ופרטים של מה שנבחר"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"For files that GFiles can't show itself, such as older Office documents and "
+"fonts"
+msgstr "לקבצים ש-GFiles לא יכול להציג בעצמו, כמו מסמכי Office ישנים וגופנים"
+
+#: crates/fg-views/src/settings/mod.rs
+msgid "Dev tools"
+msgstr "כלי פיתוח"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Quick search also finds"
+msgstr "החיפוש המהיר מוצא גם"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Before the files, up to three of each. What you start more often comes first"
+msgstr ""
+"לפני הקבצים, עד שלושה מכל סוג. מה שאתה מפעיל לעתים קרובות יותר מופיע ראשון"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Read the drives while GFiles runs"
+msgstr "קרא את הכוננים בזמן ש-GFiles פועל"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Search as you type and folder sizes on NTFS drives, without a service or "
+"administrator rights. If an installed GFiles runs its service on this PC, "
+"that is used"
+msgstr ""
+"חיפוש תוך כדי הקלדה וגודלי תיקיות בכונני NTFS, ללא שירות או הרשאות מנהל. אם "
+"GFiles מותקן מפעיל את השירות שלו במחשב זה, ייעשה בו שימוש"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Keep it for the next start"
+msgstr "שמור אותו להפעלה הבאה"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"In the folder of this copy, with the names of all files on the drives. Leave "
+"it off for a stick that you use on other PCs"
+msgstr ""
+"בתיקייה של עותק זה, עם השמות של כל הקבצים בכוננים. השאר כבוי אם העותק נמצא "
+"בהתקן USB שאתה משתמש בו במחשבים אחרים"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Those of the Start menu. Ctrl+Shift+Enter starts one as administrator"
+msgstr "אלה שבתפריט התחל. Ctrl+Shift+Enter מפעיל תוכנית כמנהל"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Windows settings"
+msgstr "הגדרות Windows"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Pages of Settings and tasks of the Control Panel"
+msgstr "דפים של ההגדרות ומשימות של לוח הבקרה"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Bookmarks"
+msgstr "סימניות"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Of Edge, Chrome, Brave, Vivaldi and Firefox. GFiles reads nothing else of a "
+"browser and keeps nothing of it"
+msgstr ""
+"של Edge, Chrome, Brave, Vivaldi ו-Firefox. GFiles אינו קורא שום דבר אחר "
+"מהדפדפן ואינו שומר דבר ממנו"
+
+#: crates/fg-views/src/settings/search.rs
+msgid "Sums"
+msgstr "חישובים"
+
+#: crates/fg-views/src/settings/search.rs
+msgid ""
+"Works out what you type, such as 12*4, 15% of 80 or 3 GB in MB. Enter copies "
+"the result"
+msgstr ""
+"מחשב את מה שתקליד, כמו 12*4, 15% of 80 או 3 GB in MB. Enter מעתיק את התוצאה"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Copy everything here"
+msgstr "העתק הכול לכאן"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Move everything here"
+msgstr "העבר הכול לכאן"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Compress everything"
+msgstr "דחס הכול"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Rename everything together…"
+msgstr "שנה שם לכולם יחד…"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Compare the two"
+msgstr "השווה בין השניים"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Clear the Shelf"
+msgstr "נקה את המדף"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Open parent folder"
+msgstr "פתח את תיקיית האב"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Remove from the Shelf"
+msgstr "הסר מהמדף"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Drag files or folders here to use them across tabs"
+msgstr "גרור לכאן קבצים או תיקיות כדי להשתמש בהם בין כרטיסיות"
+
+#: crates/fg-views/src/shelf.rs
+msgid "With everything…"
+msgstr "עם הכול…"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Clear the Shelf: the files stay where they are"
+msgstr "נקה את המדף: הקבצים נשארים במקומם"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Shelf, empty"
+msgstr "מדף, ריק"
+
+#: crates/fg-views/src/shelf.rs
+msgid "Shelf ({n})"
+msgstr "מדף ({n})"
+
+#. the button that closes a folder with a password, so that it takes the password again.
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Lock"
+msgstr "נעל"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Change password…"
+msgstr "שנה סיסמה…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Remove protection…"
+msgstr "הסר הגנה…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Edit connection…"
+msgstr "ערוך חיבור…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Remove connection…"
+msgstr "הסר חיבור…"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Hide {section}"
+msgstr "הסתר את {section}"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Usual order of the sections"
+msgstr "הסדר הרגיל של המקטעים"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "{query} in {place}"
+msgstr "{query} בתוך {place}"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "It didn't work"
+msgstr "זה לא הצליח"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Connected"
+msgstr "מחובר"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Not connected"
+msgstr "לא מחובר"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Unlocked"
+msgstr "לא נעולה"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Not signed in"
+msgstr "לא מחובר לחשבון"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Used before in this program"
+msgstr "שימשו קודם בתוכנית זו"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Libraries"
+msgstr "ספריות"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Cloud drives"
+msgstr "כונני ענן"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "WSL"
+msgstr "WSL"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Resize the sidebar"
+msgstr "שינוי רוחב סרגל הצד"
+
+#: crates/fg-views/src/sort_menu.rs
+msgid "Clear selection"
+msgstr "נקה בחירה"
+
+#: crates/fg-views/src/sources.rs
+msgid "OneDrive isn't installed any more."
+msgstr "OneDrive כבר אינו מותקן."
+
+#: crates/fg-views/src/tab_bar.rs
+msgid "Tab actions"
+msgstr "פעולות כרטיסייה"
+
+#: crates/fg-views/src/tab_bar.rs
+msgid "Profile: {name}"
+msgstr "פרופיל: {name}"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Unpin tab"
+msgstr "בטל הצמדת כרטיסייה"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Pin tab"
+msgstr "הצמד כרטיסייה"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Rename tab…"
+msgstr "שנה שם לכרטיסייה…"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Move tab to a new window"
+msgstr "העבר כרטיסייה לחלון חדש"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Pin group to the sidebar"
+msgstr "הצמד קבוצה לסרגל הצד"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs to the left"
+msgstr "סגור כרטיסיות משמאל"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs to the right"
+msgstr "סגור כרטיסיות מימין"
+
+#: crates/fg-views/src/tab_search.rs
+msgid "Name or path"
+msgstr "שם או נתיב"
+
+#: crates/fg-views/src/tab_search.rs
+msgid "Search tabs"
+msgstr "חפש כרטיסיות"
+
+#: crates/fg-views/src/tab_search.rs
+msgid "No tab matches"
+msgstr "אין כרטיסייה תואמת"
+
+#: crates/fg-views/src/themes.rs
+msgid "Mica Alt"
+msgstr "Mica Alt"
+
+#: crates/fg-views/src/themes.rs
+msgid "Acrylic"
+msgstr "אקריליק"
+
+#: crates/fg-views/src/themes.rs
+msgid "Thin acrylic"
+msgstr "אקריליק דק"
+
+#: crates/fg-views/src/themes.rs
+msgid "Window"
+msgstr "חלון"
+
+#: crates/fg-views/src/themes.rs
+msgid "Address bar and the tab in front"
+msgstr "שורת הכתובת והכרטיסייה הקדמית"
+
+#: crates/fg-views/src/themes.rs
+msgid "Files in the other panes"
+msgstr "קבצים בחלוניות האחרות"
+
+#: crates/fg-views/src/themes.rs
+msgid "Info pane and Shelf"
+msgstr "חלונית המידע והמדף"
+
+#: crates/fg-views/src/themes.rs
+msgid "My theme"
+msgstr "ערכת הנושא שלי"
+
+#: crates/fg-views/src/themes.rs
+msgid "This file is no theme of {app}"
+msgstr "קובץ זה אינו ערכת נושא של {app}"
+
+#: crates/fg-views/src/themes.rs
+msgid "There are no colors in it"
+msgstr "אין בו צבעים"
+
+#: crates/fg-views/src/themes.rs
+msgid "Take in a theme"
+msgstr "ייבא ערכת נושא"
+
+#: crates/fg-views/src/themes.rs
+msgid "Couldn't take in the theme"
+msgstr "לא ניתן לייבא את ערכת הנושא"
+
+#: crates/fg-views/src/themes.rs
+msgid "Save the theme as a file"
+msgstr "שמור את ערכת הנושא כקובץ"
+
+#: crates/fg-views/src/themes.rs
+msgid "Couldn't save the theme"
+msgstr "לא ניתן לשמור את ערכת הנושא"
+
+#: crates/fg-views/src/themes.rs
+msgid "Change theme"
+msgstr "שנה ערכת נושא"
+
+#: crates/fg-views/src/themes.rs
+msgid "New theme"
+msgstr "ערכת נושא חדשה"
+
+#: crates/fg-views/src/themes.rs
+msgid ""
+"#RRGGBB, or #AARRGGBB with how much of it covers what is behind, from 00 to "
+"FF"
+msgstr ""
+"#RRGGBB, או #AARRGGBB שבו AA קובע עד כמה הצבע מכסה את מה שמאחוריו, מ-00 עד FF"
+
+#: crates/fg-views/src/themes.rs
+msgid "Some text will be hard to read on these colors"
+msgstr "חלק מהטקסט יהיה קשה לקריאה על צבעים אלה"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Customize toolbar"
+msgstr "התאמה אישית של סרגל הכלים"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Line between buttons"
+msgstr "קו בין לחצנים"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "{name} (menu)"
+msgstr "{name} (תפריט)"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Buttons for: {name}"
+msgstr "לחצנים עבור: {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These are in the toolbar all the time."
+msgstr "אלה נמצאים בסרגל הכלים כל הזמן."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These come after the others in the Recycle Bin."
+msgstr "אלה מופיעים אחרי האחרים בסל המיחזור."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These come after the others when nothing special is selected."
+msgstr "אלה מופיעים אחרי האחרים כשלא נבחר משהו מיוחד."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "These come after the others when such files are selected."
+msgstr "אלה מופיעים אחרי האחרים כשנבחרים קבצים כאלה."
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Add {name}"
+msgstr "הוסף את {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "All commands"
+msgstr "כל הפקודות"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Show the picture of {name}"
+msgstr "הצג את התמונה של {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Show the name of {name}"
+msgstr "הצג את השם של {name}"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Move {name} up"
+msgstr "הזז את {name} למעלה"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Move {name} down"
+msgstr "הזז את {name} למטה"
+
+#: crates/fg-views/src/toolbar/dialog.rs
+msgid "Nothing yet. Add something from the list beside this."
+msgstr "עדיין אין כאן דבר. הוסף משהו מהרשימה שלצד זה."
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Set as"
+msgstr "הגדר כ"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Scripts"
+msgstr "קובצי Script"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "PowerShell scripts"
+msgstr "קובצי Script של PowerShell"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Music and videos"
+msgstr "מוזיקה וסרטונים"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Drivers"
+msgstr "מנהלי התקנים"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Certificates"
+msgstr "אישורים"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Everything else"
+msgstr "כל השאר"
+
+#: crates/fg-views/src/toolbar/mod.rs
+msgid "Always there"
+msgstr "תמיד"

@@ -3,7 +3,8 @@
 // compiles the catalogs (locales/<code>.po) into Glint; scripts/lib/i18n.mjs says what counts as a text.
 //
 // Usage: node scripts/i18n.mjs <command> [code ...] [--verbose]
-//   extract            write locales/glint.pot: every text in the code, with the files it's in
+//   extract            write locales/glint.pot and locales/gfiles/gfiles.pot: every text in the code, with the files
+//                      it's in. The second has those that only GFiles' own crates (crates/fg-*) have
 //   update [code ...]  extract, then bring locales/<code>.po up to date: new texts come in empty, a text whose
 //                      English changed keeps its old translation as a fuzzy guess (Glint doesn't use it until
 //                      someone checks it and takes the mark off), a text the code dropped goes to the end as
@@ -15,44 +16,50 @@
 //   --verbose          with extract or update: the calls that translate a text from a variable, whose text
 //                      needs english!("…") where it's written for this script to find it
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { catalogStatus, extractAll, merge, parsePo, template, writePo } from "./lib/i18n.mjs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { SETS, catalogStatus, extractAll, merge, parsePo, split, template, writePo } from "./lib/i18n.mjs";
 import { root } from "./lib/project.mjs";
 
 const args = process.argv.slice(2);
 const verbose = args.includes("--verbose");
 const [command, ...codes] = args.filter((a) => a !== "--verbose");
-const locales = join(root, "locales");
-const potFile = join(locales, "glint.pot");
-const catalogs = () => readdirSync(locales).filter((f) => f.endsWith(".po")).map((f) => f.slice(0, -3)).sort();
+// A language has a catalog in each set, so one that is only in the first is listed for both.
+const catalogs = () => readdirSync(join(root, SETS[0].folder)).filter((f) => f.endsWith(".po")).map((f) => f.slice(0, -3)).sort();
 const write = (file, text) => {
     const before = existsSync(file) ? readFileSync(file, "utf8") : null;
+    mkdirSync(dirname(file), { recursive: true });
     if (before !== text) writeFileSync(file, text);
     return before !== text;
 };
 
 function extract() {
     const { entries, variables, files } = extractAll(root);
-    const tmpl = template(entries);
-    const changed = write(potFile, writePo(tmpl));
-    console.log(`${entries.length} texts in ${files} files: locales/glint.pot${changed ? "" : " (unchanged)"}`);
+    const templates = split(entries).map((some, i) => {
+        const tmpl = template(some, SETS[i]);
+        const path = `${SETS[i].folder}/${SETS[i].template}`;
+        const changed = write(join(root, path), writePo(tmpl));
+        console.log(`${some.length} texts in ${files} files: ${path}${changed ? "" : " (unchanged)"}`);
+        return tmpl;
+    });
     if (verbose && variables.length) {
         console.log(`\n${variables.length} calls translate a text from a variable: where that text is written, it needs english!("…") (a table's) or t!:`);
         for (const v of variables) console.log(`  ${v.file}:${v.line}  ${v.call}`);
     }
-    return tmpl;
+    return templates;
 }
 
-function update(tmpl) {
+function update(templates) {
     for (const code of codes.length ? codes : catalogs()) {
         if (!/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(code)) throw new Error(`"${code}" isn't a language code like zh-CN`);
-        const file = join(locales, `${code}.po`);
-        const catalog = existsSync(file) ? parsePo(readFileSync(file, "utf8")) : null;
-        const merged = merge(tmpl, catalog, code);
-        const changed = write(file, writePo(merged));
-        const s = catalogStatus(tmpl, parsePo(writePo(merged)));
-        console.log(`locales/${code}.po: ${catalog ? (changed ? "brought up to date" : "already up to date") : "started"}; ${summary(s)}`);
+        for (const [i, tmpl] of templates.entries()) {
+            const path = `${SETS[i].folder}/${code}.po`;
+            const file = join(root, path);
+            const catalog = existsSync(file) ? parsePo(readFileSync(file, "utf8")) : null;
+            const merged = writePo(merge(tmpl, catalog, code));
+            const changed = write(file, merged);
+            console.log(`${path}: ${catalog ? (changed ? "brought up to date" : "already up to date") : "started"}; ${summary(catalogStatus(tmpl, parsePo(merged)))}`);
+        }
     }
 }
 
@@ -66,19 +73,23 @@ function summary(s) {
 }
 
 function status() {
-    const tmpl = existsSync(potFile) ? parsePo(readFileSync(potFile, "utf8")) : template(extractAll(root).entries);
+    const made = split(extractAll(root).entries);
     let problems = 0;
     for (const code of codes.length ? codes : catalogs()) {
-        const file = join(locales, `${code}.po`);
-        if (!existsSync(file)) {
-            console.log(`locales/${code}.po: there is none (node scripts/i18n.mjs update ${code} starts it)`);
-            continue;
+        for (const [i, set] of SETS.entries()) {
+            const pot = join(root, set.folder, set.template);
+            const tmpl = existsSync(pot) ? parsePo(readFileSync(pot, "utf8")) : template(made[i], set);
+            const path = `${set.folder}/${code}.po`;
+            if (!existsSync(join(root, path))) {
+                console.log(`${path}: there is none (node scripts/i18n.mjs update ${code} starts it)`);
+                continue;
+            }
+            const s = catalogStatus(tmpl, parsePo(readFileSync(join(root, path), "utf8")));
+            console.log(`${path}: ${summary(s)}`);
+            if (s.missing || s.stale) console.log(`  ${s.missing} new texts and ${s.stale} dropped ones since its last update: node scripts/i18n.mjs update ${code}`);
+            for (const p of s.problems) console.log(`  line ${p.line}: ${JSON.stringify(p.msgid)}: ${p.why}`);
+            problems += s.problems.length;
         }
-        const s = catalogStatus(tmpl, parsePo(readFileSync(file, "utf8")));
-        console.log(`locales/${code}.po: ${summary(s)}`);
-        if (s.missing || s.stale) console.log(`  ${s.missing} new texts and ${s.stale} dropped ones since its last update: node scripts/i18n.mjs update ${code}`);
-        for (const p of s.problems) console.log(`  line ${p.line}: ${JSON.stringify(p.msgid)}: ${p.why}`);
-        problems += s.problems.length;
     }
     if (problems) {
         console.log(`\n${problems} translations can't be used as they are; Glint shows their English until they're fixed.`);

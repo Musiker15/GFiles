@@ -137,5 +137,139 @@
         "caption": "Das helle Design"
       }
     ]
+  },
+  "fr-fr": {
+    "description": "GFiles est un gestionnaire de fichiers pour Windows. Il a sa place dans Windows 11, et un dossier de milliers de fichiers s’ouvre en quelques millisecondes.\n\nIl a des onglets, et jusqu’à six volets dans un onglet pour copier d’un dossier à l’autre ou les comparer. La taille de chaque dossier peut s’afficher directement dans la liste, et une carte montre ce qui remplit un lecteur.\n\nLa recherche trouve en une fois les noms et le contenu des fichiers. Avec la recherche instantanée, tout fichier de vos lecteurs NTFS apparaît pendant que vous tapez.\n\n• Aperçu des images, vidéos, PDF, code et fichiers Office avec la barre d’espace\n• Fichiers zip, 7z, RAR, CAB et tar ouverts comme des dossiers\n• Balises et étiquettes de couleur, avec reprise de vos balises de Files\n• Renommage de nombreux fichiers à la fois, avec aperçu et annulation\n• File d’attente de copie avec pause, qui vérifie chaque copie\n• État Git dans la liste, avec les branches et les commits\n• Vos propres thèmes, Mica et acrylique\n• Touches, barre d’outils et colonnes à votre goût\n• Dossiers qui s’ouvrent sur place, en arborescence\n• Conversion d’images, de sons, de vidéos et de documents sur votre PC\n• Serveurs SFTP, FTP et WebDAV, Google Drive, OneDrive et Dropbox ouverts comme un lecteur\n• Dossiers protégés par mot de passe, chiffrés sur le disque\n• Profils pour le travail et la maison, chacun avec ses paramètres et ses onglets\n• Extensions qui ajoutent des commandes et des aperçus\n\nCopier, déplacer et supprimer fonctionnent comme dans l’Explorateur de fichiers, avec la Corbeille, l’annulation et le menu contextuel de Windows.\n\nLa recherche instantanée est désactivée au départ. Quand vous l’activez, Windows demande une fois l’accord d’un administrateur, car un petit service lit alors les tables de fichiers de vos lecteurs. Il ne répond qu’à votre compte et aux administrateurs.\n\nWin+E ouvre GFiles dès que vous l’activez dans les paramètres. Windows ne permet pas aux applications du Microsoft Store d’ajouter des entrées au menu de l’Explorateur de fichiers ni d’ouvrir les dossiers à sa place.\n\nWindows réserve aussi à une application du Store ce qu’elle crée directement dans AppData\\Roaming ou AppData\\Local, et le supprime avec elle. Dans les dossiers qui s’y trouvent, et partout ailleurs, vos fichiers sont là où vous les mettez.\n\nGFiles est une version jeune, gratuite et open source sous licence MIT. Il s’appuie sur Glint de Shadi Saadi et suit la présentation de Files. Il ne recueille aucune donnée.",
+    "features": [
+      "Les dossiers s’ouvrent en quelques millisecondes",
+      "Des onglets, et jusqu’à six volets par onglet",
+      "La taille de chaque dossier dans la liste",
+      "Une carte de ce qui remplit un lecteur",
+      "Une seule recherche pour les noms et le contenu",
+      "Recherche instantanée sur les lecteurs NTFS",
+      "Aperçu avec la barre d’espace",
+      "Les archives s’ouvrent comme des dossiers",
+      "Balises et étiquettes de couleur",
+      "Renommer de nombreux fichiers, avec annulation",
+      "Une file d’attente qui vérifie chaque copie",
+      "État, branches et commits Git",
+      "Vos propres thèmes",
+      "Reprend les balises et paramètres de Files",
+      "Convertir des fichiers sur votre PC",
+      "Serveurs et clouds ouverts comme un lecteur",
+      "Dossiers protégés par mot de passe",
+      "Profils pour le travail et la maison",
+      "Extensions",
+      "Gratuit et open source, ne recueille aucune donnée"
+    ],
+    "screenshots": [
+      {
+        "file": "screenshots/hero.png",
+        "caption": "Un dossier de projet avec étiquettes, balises et aperçu"
+      },
+      {
+        "file": "screenshots/dual-pane.png",
+        "caption": "Deux volets côte à côte dans un onglet"
+      },
+      {
+        "file": "screenshots/instant-search.png",
+        "caption": "Tout fichier de tout lecteur NTFS, pendant la saisie"
+      },
+      {
+        "file": "screenshots/text-search.png",
+        "caption": "Les noms et le contenu des fichiers en une recherche"
+      },
+      {
+        "file": "screenshots/smart-menu.png",
+        "caption": "Un menu contextuel qui dit d’où vient un fichier"
+      },
+      {
+        "file": "screenshots/quick-look.png",
+        "caption": "Une image en taille réelle avec la barre d’espace"
+      },
+      {
+        "file": "screenshots/disk-usage.png",
+        "caption": "Ce qui remplit un lecteur"
+      },
+      {
+        "file": "screenshots/grid-view.png",
+        "caption": "Les photos en grille"
+      },
+      {
+        "file": "screenshots/command-palette.png",
+        "caption": "Ctrl+K pour chaque commande et chaque dossier"
+      },
+      {
+        "file": "screenshots/light.png",
+        "caption": "Le thème clair"
+      }
+    ]
+  },
+  "it-it": {
+    "description": "GFiles è un gestore di file per Windows. Sembra fatto per Windows 11, e una cartella con migliaia di file si apre in pochi millisecondi.\n\nHa le schede, e fino a sei riquadri in una scheda per copiare da una cartella all’altra o confrontarle. La dimensione di ogni cartella può stare direttamente nell’elenco, e una mappa mostra che cosa riempie un’unità.\n\nLa ricerca trova in una volta i nomi e il contenuto dei file. Con la ricerca istantanea attiva, qualsiasi file sulle tue unità NTFS compare mentre scrivi.\n\n• Anteprima di immagini, video, PDF, codice e file di Office con la barra spaziatrice\n• File zip, 7z, RAR, CAB e tar aperti come cartelle\n• Tag ed etichette colorate, con i tag già presenti in Files\n• Molti file rinominati in una volta, con anteprima e annullamento\n• Una coda di copia con pausa che controlla ogni copia\n• Stato di Git nell’elenco, con rami e commit\n• Temi personali, Mica e acrilico\n• Tasti, barra degli strumenti e colonne come li vuoi\n• Cartelle che si aprono sul posto, ad albero\n• Conversione di immagini, audio, video e documenti sul tuo PC\n• Server SFTP, FTP e WebDAV, Google Drive, OneDrive e Dropbox aperti come un’unità\n• Cartelle protette da password, crittografate sul disco\n• Profili per il lavoro e per casa, ognuno con le sue impostazioni e le sue schede\n• Estensioni che aggiungono comandi e anteprime\n\nCopiare, spostare ed eliminare funzionano come in Esplora file, con il Cestino, l’annullamento e il menu di Windows del tasto destro.\n\nAll’inizio la ricerca istantanea è disattivata. Quando la attivi, Windows chiede una volta l’approvazione di un amministratore, perché un piccolo servizio legge le tabelle dei file delle tue unità. Risponde solo al tuo account e agli amministratori.\n\nWin+E apre GFiles quando lo attivi nelle impostazioni. Windows non permette alle app di Microsoft Store di aggiungere voci al menu di Esplora file né di aprire le cartelle al suo posto.\n\nInoltre Windows riserva a un’app dello Store ciò che crea direttamente in AppData\\Roaming o AppData\\Local, e lo rimuove insieme all’app. Nelle cartelle al loro interno, e in qualsiasi altro posto, i tuoi file sono dove li metti.\n\nGFiles è una versione ancora giovane, gratuita e open source con licenza MIT. Si basa su Glint di Shadi Saadi e segue l’aspetto di Files. Non raccoglie dati.",
+    "features": [
+      "Le cartelle si aprono in pochi millisecondi",
+      "Schede, e fino a sei riquadri in una scheda",
+      "La dimensione di ogni cartella nell’elenco",
+      "Una mappa di ciò che riempie un’unità",
+      "Una sola ricerca per nomi e contenuto",
+      "Ricerca istantanea sulle unità NTFS",
+      "Anteprima con la barra spaziatrice",
+      "Gli archivi si aprono come cartelle",
+      "Tag ed etichette colorate",
+      "Rinomina molti file insieme, con annullamento",
+      "Una coda che controlla ogni copia",
+      "Stato, rami e commit di Git",
+      "Temi personali",
+      "Riprende tag e impostazioni di Files",
+      "Converte i file sul tuo PC",
+      "Server e cloud aperti come un’unità",
+      "Cartelle protette da password",
+      "Profili per il lavoro e per casa",
+      "Estensioni",
+      "Gratuito e open source, non raccoglie dati"
+    ],
+    "screenshots": [
+      {
+        "file": "screenshots/hero.png",
+        "caption": "Una cartella di progetto con etichette, tag e anteprima"
+      },
+      {
+        "file": "screenshots/dual-pane.png",
+        "caption": "Due riquadri affiancati in una scheda"
+      },
+      {
+        "file": "screenshots/instant-search.png",
+        "caption": "Qualsiasi file su qualsiasi unità NTFS, mentre scrivi"
+      },
+      {
+        "file": "screenshots/text-search.png",
+        "caption": "Nomi e contenuto dei file in una sola ricerca"
+      },
+      {
+        "file": "screenshots/smart-menu.png",
+        "caption": "Un menu che dice da dove viene un file"
+      },
+      {
+        "file": "screenshots/quick-look.png",
+        "caption": "Un’immagine a grandezza naturale con la barra spaziatrice"
+      },
+      {
+        "file": "screenshots/disk-usage.png",
+        "caption": "Che cosa riempie un’unità"
+      },
+      {
+        "file": "screenshots/grid-view.png",
+        "caption": "Le foto in griglia"
+      },
+      {
+        "file": "screenshots/command-palette.png",
+        "caption": "Ctrl+K per ogni comando e ogni cartella"
+      },
+      {
+        "file": "screenshots/light.png",
+        "caption": "Il tema chiaro"
+      }
+    ]
   }
 }

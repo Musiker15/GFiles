@@ -166,7 +166,10 @@ await check("what's new goes on its own version only, and --listing swaps the sc
     assert.equal(german.images.length, listing["de-de"].screenshots.length);
     assert.equal(plan.files.length, 1 + added.length + german.images.length);
     assert.equal(new Set(plan.files.map((f) => f.name)).size, plan.files.length, "every file has a name of its own");
-    assert.throws(() => revise(published(), { packages: [{ name: "p.msix", architecture: "x64" }], version: "1.0.0", listing: { "fr-fr": { features: ["x"] } }, withListing: true }), /no "fr-fr"/);
+    // A language that the Store's listing doesn't have can't be changed there, and holds nothing else up.
+    const lacking = revise(published(), { packages: [{ name: "p.msix", architecture: "x64" }], version: "1.0.0", listing: { "xx-xx": { features: ["x"] } }, withListing: true });
+    assert.match(lacking.warnings.join(" "), /no "xx-xx" yet/);
+    assert.equal(lacking.submission.listings["xx-xx"], undefined);
 });
 
 await check("the listing file in the repository is within the Store's limits, and its screenshots are there", () => {

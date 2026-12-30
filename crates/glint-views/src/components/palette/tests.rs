@@ -208,6 +208,10 @@ fn in_another_language_a_command_is_found_by_its_english_name_too() {
         Language::Ru,
         Language::Es,
         Language::Pl,
+        Language::PtBr,
+        Language::He,
+        Language::Fr,
+        Language::It,
     ] {
         let all = speaking(language, || commands::all(&inputs()));
         // The same commands in the same order, each name the language changes with its English.
@@ -256,6 +260,10 @@ fn the_baskets_jobs_name_it_in_every_language() {
         Language::Ru,
         Language::Es,
         Language::Pl,
+        Language::PtBr,
+        Language::He,
+        Language::Fr,
+        Language::It,
     ] {
         let name = translate(language, "Basket").to_lowercase();
         let all = speaking(language, || commands::all(&inputs));

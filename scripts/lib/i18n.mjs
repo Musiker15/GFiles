@@ -470,6 +470,18 @@ export const COUNT_FORMS = {
             few: "the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14",
         },
     },
+    he: {
+        rest: "0, 3, 4…",
+        forms: {
+            two: "the count is 2: {n} may be left out",
+        },
+    },
+    fr: {
+        rest: "2, 3, 4…",
+        forms: {
+            zero: "the count is 0, which takes the singular: {n} may be left out",
+        },
+    },
     pl: {
         rest: "0, 5 to 21, 25 to 31…",
         forms: {
@@ -697,12 +709,27 @@ export function catalogHeader(code) {
     return `${TEMPLATE_HEADER}Language: ${code.replace("-", "_")}\nX-Generator: scripts/i18n.mjs\n`;
 }
 
+/**
+ * The two sets of catalogs, each with its template: Glint's in locales/, and in locales/gfiles/ the texts that only
+ * GFiles' own crates have, so that what comes from Glint can be taken over as it is.
+ */
+export const SETS = [
+    { name: "Glint", folder: "locales", template: "glint.pot" },
+    { name: "GFiles", folder: "locales/gfiles", template: "gfiles.pot" },
+];
+
+/** The entries of each of `SETS`, in its order. */
+export function split(entries) {
+    const isOwn = (entry) => entry.refs.every((file) => file.startsWith("crates/fg-"));
+    return [entries.filter((entry) => !isOwn(entry)), entries.filter(isOwn)];
+}
+
 /** The template (locales/glint.pot) for the extracted entries. */
-export function template(entries) {
+export function template(entries, { name, folder } = SETS[0]) {
     return {
         headerComments: [
-            "Glint's interface text, made from the code by `node scripts/i18n.mjs extract`: don't edit it.",
-            "Each language's translation is locales/<code>.po; docs/translating.md says how.",
+            `${name}'s interface text, made from the code by \`node scripts/i18n.mjs extract\`: don't edit it.`,
+            `Each language's translation is ${folder}/<code>.po; docs/translating.md says how.`,
         ],
         header: TEMPLATE_HEADER,
         entries: entries.map((e) => ({ msgid: e.msgid, msgstr: "", notes: e.notes, refs: e.refs })),
