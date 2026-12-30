@@ -135,6 +135,11 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - GFiles for Windows on ARM.
 - More languages, French and Italian first.
 
+**6j, SQLite editor**
+
+- Edit SQLite databases, not only look at them: change cells, add and delete rows, run your own SQL, and change tables and
+  their columns. Nothing is written until you save, and a database that another program has open is left alone.
+
 Later, without a date: installing and repairing MSI packages from the menu, tabs at the side, unlocking BitLocker drives,
 and several preview windows at once.
 
