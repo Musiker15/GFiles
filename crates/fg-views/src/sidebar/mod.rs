@@ -6,7 +6,7 @@ mod menu;
 pub mod model;
 
 use crate::choices::{self, Chosen, choices};
-use crate::clouds::{self, Clouds};
+use crate::clouds::{self, Account, Clouds};
 use crate::connections::{self, Connections, State};
 use crate::drops::{self, Held, OPENS_ROW};
 use crate::eject;
@@ -248,6 +248,7 @@ fn said_of(picture: Picture) -> Option<SharedString> {
         Picture::Unlocked => Some(t!("Unlocked")),
         // For translators: said of OneDrive beside its name, when it isn't running.
         Picture::CloudOff => Some(t!("Off")),
+        Picture::CloudSignedOut => Some(t!("Not signed in")),
         Picture::CloudStarting => Some(t!("Starting…")),
         _ => None,
     }
@@ -267,13 +268,15 @@ fn item_of_unlocked(one: &locked::Open) -> Item {
 }
 
 /// The item of a cloud provider's folder.
-fn item_of_cloud(folder: &CloudFolder, starting: bool) -> Item {
+fn item_of_cloud(folder: &CloudFolder, cx: &App) -> Item {
+    let account = Account::of(folder);
     Item {
         name: folder.name.clone(),
-        picture: match (folder.off, starting) {
-            (false, _) => Picture::Cloud,
-            (true, false) => Picture::CloudOff,
-            (true, true) => Picture::CloudStarting,
+        picture: match account {
+            _ if !folder.off => Picture::Cloud,
+            _ if clouds::is_starting(account, cx) => Picture::CloudStarting,
+            Account::SignedIn => Picture::CloudOff,
+            Account::Missing => Picture::CloudSignedOut,
         },
         target: match &folder.path {
             Some(path) => Target::Place(Location::from_path(path)),
@@ -515,7 +518,7 @@ impl FilesSidebar {
                 .collect(),
             cloud: clouds::folders(cx)
                 .iter()
-                .map(|folder| item_of_cloud(folder, clouds::is_starting(cx)))
+                .map(|folder| item_of_cloud(folder, cx))
                 .chain(connections(true))
                 .collect(),
             network: drives(|kind| kind == DriveKind::Network)
@@ -743,7 +746,7 @@ impl FilesSidebar {
                     Target::Connection { id, place: None } => {
                         cx.emit(FilesSidebarEvent::Connection(Ask::Connect(id.clone())));
                     }
-                    Target::OneDrive => clouds::start(cx),
+                    Target::OneDrive => clouds::start(Account::Missing, cx),
                     // All its folders as one.
                     Target::Library { file, .. } => Self::open_place(&Location::from_path(file), cx),
                     Target::Group(id) => {
@@ -953,7 +956,7 @@ impl FilesSidebar {
                 .size(PICTURE)
                 .text_color(theme::hsl(206., 90., 52.))
                 .into_any_element(),
-            Picture::CloudOff => icon(IconName::CloudOff)
+            Picture::CloudOff | Picture::CloudSignedOut => icon(IconName::CloudOff)
                 .size(PICTURE)
                 .text_color(p.text_secondary)
                 .into_any_element(),
@@ -1292,14 +1295,16 @@ impl FilesSidebar {
             .filter(|_| own_place)
             .and_then(|place| eject::ejectable(place, cx))
             .map(|drive| eject::button(key, &drive, p));
-        let off = (item.picture == Picture::CloudOff).then(|| {
-            div()
-                .flex_none()
-                .px(px(8.))
-                .text_size(theme::size::XS)
-                .text_color(p.text_secondary)
-                .child(t!("Off"))
-        });
+        let off = [Picture::CloudOff, Picture::CloudSignedOut]
+            .contains(&item.picture)
+            .then(|| {
+                div()
+                    .flex_none()
+                    .px(px(8.))
+                    .text_size(theme::size::XS)
+                    .text_color(p.text_secondary)
+                    .children(said_of(item.picture))
+            });
         line.children(Self::start(*depth, chevron, sign))
             .child(Self::name(name))
             .children(off)

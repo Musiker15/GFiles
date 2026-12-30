@@ -20630,6 +20630,21 @@ msgstr "kopieren"
 msgid "as administrator"
 msgstr "als Administrator"
 
+msgid "Not signed in"
+msgstr "Nicht angemeldet"
+
+#: crates/fg-*
+msgid "File Explorer doesn't answer"
+msgstr "Der Datei-Explorer antwortet nicht"
+
+#: crates/fg-*
+msgid "OneDrive isn't connected yet"
+msgstr "OneDrive ist noch nicht verbunden"
+
+#: crates/fg-*
+msgid "Its icon in the notification area may say why."
+msgstr "Warum, sagt vielleicht das Symbol im Infobereich."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

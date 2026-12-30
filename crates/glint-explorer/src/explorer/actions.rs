@@ -48,6 +48,24 @@ impl Explorer {
     /// app picker`. (A file in an archive goes through [`Explorer::open_archived_with`].)
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
     pub fn open_on_disk(&mut self, path: &Path, how: &OpenHow, cx: &mut Context<Self>) -> Task<()> {
+        let listed = self
+            .active_tab()
+            .and_then(|tab| tab.rows.iter().find(|entry| entry.path == path).cloned());
+        let Some(asking) = listed.and_then(|entry| Self::stranded(&entry, cx)) else {
+            return self.open_readable(path, how, cx);
+        };
+        let (path, how) = (path.to_path_buf(), how.clone());
+        cx.spawn(async move |this, cx| {
+            if asking.await {
+                this.update(cx, |_, cx| Self::not_here(&path, cx)).ok();
+            } else if let Ok(opening) = this.update(cx, |this, cx| this.open_readable(&path, &how, cx)) {
+                opening.await;
+            }
+        })
+    }
+
+    /// [`Self::open_on_disk`] for a file that can be read.
+    fn open_readable(&mut self, path: &Path, how: &OpenHow, cx: &mut Context<Self>) -> Task<()> {
         let failure = match how {
             OpenHow::Default => {
                 let opening = self.open_file(path, None, cx);

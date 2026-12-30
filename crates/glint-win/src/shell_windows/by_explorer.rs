@@ -2,6 +2,7 @@
 
 use crate::com::Sta;
 use crate::error::{CallError, Named};
+use crate::window::allow_to_front;
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt as _;
 use std::path::Path;
@@ -11,7 +12,7 @@ use windows::Win32::UI::Shell::{
     CSIDL_DESKTOP, IShellBrowser, IShellDispatch2, IShellFolderViewDual, IShellWindows, SID_STopLevelBrowser,
     SVGIO_BACKGROUND, SWC_DESKTOP, SWFO_NEEDDISPATCH, ShellWindows,
 };
-use windows::Win32::UI::WindowsAndMessaging::{SHOW_WINDOW_CMD, SW_SHOWNORMAL};
+use windows::Win32::UI::WindowsAndMessaging::{ASFW_ANY, SHOW_WINDOW_CMD, SW_SHOWNORMAL};
 use windows::core::{BSTR, Interface as _};
 
 /// Has File Explorer, which runs the desktop, start `program` with the command line `given`. It runs as a program that was
@@ -22,6 +23,9 @@ use windows::core::{BSTR, Interface as _};
 ///
 /// When no File Explorer runs the desktop, or it doesn't take it. Whether the program starts isn't said.
 pub fn start_by_explorer(program: &Path, given: &OsStr) -> Result<(), CallError> {
+    // It isn't started by the app in front, and would come up behind it. Whichever process this names, it is over with
+    // the next press of a key.
+    allow_to_front(ASFW_ANY);
     start(program, given, SW_SHOWNORMAL)
 }
 

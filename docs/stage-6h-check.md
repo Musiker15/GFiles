@@ -44,16 +44,23 @@ When OneDrive is installed and signed in but not running, its entry in the sideb
 
 - A bar over the folder says that nothing is synced, with **Start OneDrive** in it. The same is in the entry's right-click
   menu.
-- Opening a file that is only online says so and offers to start OneDrive. Before, the app for the file reported an error.
-- Without an account, the entry is there and a click on it starts OneDrive, which asks for the sign-in itself.
+- Opening a file that is only online says so and offers to start OneDrive, however it is opened: with a double-click, with
+  **Open with**, or as an archive. Before, the app for the file reported an error. GFiles asks OneDrive once more before it
+  says that, and opens the file if it runs by now.
+- Without an account, the entry says **Not signed in**, and a click on it starts OneDrive, which asks for the sign-in itself.
 - A personal account and one of a company or a school have an entry each, and each says its own state.
 
 GFiles never starts OneDrive by itself, and reads nothing of an account but where its folder is. There is no such entry where
 OneDrive isn't installed or where you hid it in File Explorer. Where a company turned it off, GFiles doesn't offer to start
 it.
 
-GFiles asks Windows whether OneDrive takes care of a folder. It looks again each time its window comes to the front, and every
-second while OneDrive starts, for half a minute at most.
+GFiles asks Windows whether OneDrive takes care of a folder. It looks again each time its window comes to the front, every five
+seconds while the bar is shown, and every second while OneDrive starts. If it isn't connected after half a minute, GFiles says
+so.
+
+Libraries of SharePoint and Teams that OneDrive syncs under a company's name have no **Off**, as nothing in their entry says that
+they are OneDrive's. While an entry says **Off**, its menu has the start and the ways to open the folder, and not the rest of a
+folder's menu.
 
 ### Checked
 
@@ -75,7 +82,7 @@ what you typed. Over the Open or Save dialog of another program it finds only fi
 - **Programs**: those of the Start menu with their icons, those of the Microsoft Store too. A program is also found by the name
   of its file (`winword`) and by the English name its maker gives it (`calculator`). `Enter` starts it, `Ctrl+Shift+Enter` as
   administrator, and `Alt+Enter` shows its file in GFiles.
-- **Windows settings**: 65 pages of the Settings app, by name and by other words, and the tasks of the Control Panel, which
+- **Windows settings**: 67 pages of the Settings app, by name and by other words, and the tasks of the Control Panel, which
   Windows names in its own language.
 - **Bookmarks** of Edge, Chrome, Brave, Vivaldi and Firefox, by name or server. They are off until you switch them on. GFiles
   then reads the files that hold the bookmarks, no passwords, cookies or history, and keeps them in memory only. It opens
