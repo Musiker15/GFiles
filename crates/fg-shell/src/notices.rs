@@ -2,7 +2,7 @@
 //! `glint-ui/src/startup/toasts.rs` (`notice_for`, private there), so its translations hold.
 
 use crate::NAME;
-use fg_views::clouds;
+use fg_views::clouds::{self, Account};
 use glint_explorer::explorer::{self, Notice};
 use glint_explorer::persistence::{self, SaveError, Unsaved};
 use glint_kit::actions;
@@ -108,7 +108,7 @@ fn notification(notice: &Notice) -> Option<Notification> {
                     .label(t!("Start OneDrive"))
                     .on_click(|_, window, cx| {
                         window.remove_notification::<OnlineToast>(cx);
-                        clouds::start(cx);
+                        clouds::start(Account::SignedIn, cx);
                     })
             }),
         Notice::CouldNotOpenFile { path, message } => {

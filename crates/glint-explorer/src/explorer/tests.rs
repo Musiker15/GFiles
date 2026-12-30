@@ -1682,12 +1682,20 @@ fn a_file_that_is_only_online_is_left_closed_while_nothing_brings_it(cx: &mut Te
         cx.foreground_executor().block_test(task)
     };
     assert!(opens(cx, &online("report.txt")), "no app says anything of it");
-    cx.update(|cx| cx.set_global(CloudIsOff(|path, _| path.ends_with("report.txt"))));
-    assert!(!opens(cx, &online("report.txt")));
-    let path = "C:\\a\\report.txt".to_string();
-    assert_eq!(h.notices().last(), Some(&Notice::NotHere { path }));
+    let off = CloudIsOff(|path, _| (!path.ends_with("another.txt")).then(|| gpui_kit::Task::ready(true)));
+    cx.update(|cx| cx.set_global(off));
+    // What it would open in makes no difference.
+    for name in ["report.txt", "photos.zip", "disk.iso"] {
+        assert!(!opens(cx, &online(name)), "{name}");
+        let path = format!("C:\\a\\{name}");
+        assert_eq!(h.notices().last(), Some(&Notice::NotHere { path }));
+    }
     assert!(opens(cx, &online("another.txt")), "its cloud runs");
     assert!(opens(cx, &made("report.txt", 0)), "it is on this PC");
+    // It was started meanwhile, and only now that is seen.
+    let started = CloudIsOff(|_, _| Some(gpui_kit::Task::ready(false)));
+    cx.update(|cx| cx.set_global(started));
+    assert!(opens(cx, &online("report.txt")));
 }
 
 #[gpui_kit::test]

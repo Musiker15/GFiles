@@ -203,7 +203,6 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
             crate::first_start(cx);
         }
         explorer::init_with(cx, disk.source());
-        cx.set_global(explorer::CloudIsOff(fg_views::clouds::is_off_at));
         crate::remember(RESTORE.take().unwrap_or(Restore::Session), cx);
         if let Some(source) = THUMBS.take() {
             thumbnail::init_with(cx, source);

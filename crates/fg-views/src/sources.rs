@@ -17,7 +17,7 @@ use glint_model::file_dialog::Wants;
 use glint_model::location::{Location, Place};
 use glint_win::shell::home::{self, Pin, pinned};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 use windows_registry::CURRENT_USER;
@@ -361,12 +361,12 @@ fn cloud_folders() -> Vec<CloudFolder> {
                 .ok();
             let title = class.get_string("").ok()?;
             let folder = cloud_folder(&provider, &title, target, can_start, |name| match name {
-                PERSONAL => fg_actions::personal_folder().or_else(|| std::env::var_os(name).map(PathBuf::from)),
+                PERSONAL => personal_folder(fg_actions::personal_folder(), fg_actions::says_folders(), || {
+                    std::env::var_os(name).map(PathBuf::from)
+                }),
                 _ => std::env::var_os(name).map(PathBuf::from),
             })?;
-            let off = can_start
-                && title.starts_with(ONE_DRIVE)
-                && !folder.path.as_deref().is_some_and(fg_actions::takes_care_of);
+            let off = is_off(&title, folder.path.as_deref(), can_start, fg_actions::takes_care_of);
             Some(CloudFolder { off, ..folder })
         })
         .collect();
@@ -377,6 +377,17 @@ fn cloud_folders() -> Vec<CloudFolder> {
 /// What `OneDrive`'s classes are called first, and the part of the environment that has the folder of a personal account.
 const ONE_DRIVE: &str = "OneDrive";
 const PERSONAL: &str = "OneDriveConsumer";
+
+/// The folder of the personal account: what `OneDrive` says, or the environment if it doesn't say any (`says`). The
+/// environment has the folder of an account that was signed out since this app started.
+fn personal_folder(said: Option<PathBuf>, says: bool, env: impl FnOnce() -> Option<PathBuf>) -> Option<PathBuf> {
+    said.or_else(|| env().filter(|_| !says))
+}
+
+/// Whether the folder at `path` that is called `title` is `OneDrive`'s, could be taken care of (`can_start`) and isn't.
+fn is_off(title: &str, path: Option<&Path>, can_start: bool, takes_care_of: impl Fn(&Path) -> bool) -> bool {
+    can_start && title.starts_with(ONE_DRIVE) && !path.is_some_and(takes_care_of)
+}
 
 /// The folder a class stands for: `provider` is what its key says, `title` what File Explorer shows, `target` where it
 /// is. `None` for what is no cloud folder: a phone (Files leaves it out too), or a class without a folder. `OneDrive`
@@ -451,6 +462,31 @@ mod tests {
         assert_eq!(path(false, &|_| None), None);
         // Another provider without a folder is none.
         assert_eq!(cloud_folder("Proton", "Proton", None, true, default), None);
+    }
+
+    #[test]
+    fn only_onedrive_can_be_off_and_only_where_it_can_be_started() {
+        let at = Some(Path::new("C:\\x"));
+        assert!(is_off("OneDrive - Work", at, true, |_| false));
+        assert!(!is_off("OneDrive - Work", at, true, |_| true));
+        assert!(
+            !is_off("OneDrive - Work", at, false, |_| false),
+            "there is no program for it"
+        );
+        assert!(
+            !is_off("Proton Drive", at, true, |_| false),
+            "nothing is known of another one"
+        );
+        assert!(is_off("OneDrive", None, true, |_| true), "nobody is signed in");
+    }
+
+    #[test]
+    fn the_environment_says_the_personal_folder_only_where_onedrive_doesnt() {
+        let (new, old) = (PathBuf::from("D:\\New"), PathBuf::from("C:\\Old"));
+        let env = || Some(old.clone());
+        assert_eq!(personal_folder(Some(new.clone()), true, env), Some(new));
+        assert_eq!(personal_folder(None, true, env), None, "it was signed out");
+        assert_eq!(personal_folder(None, false, env), Some(old.clone()));
     }
 
     #[test]

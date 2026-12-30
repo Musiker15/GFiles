@@ -152,6 +152,8 @@ pub enum Picture {
     Cloud,
     /// `OneDrive`'s, while it doesn't run.
     CloudOff,
+    /// `OneDrive`'s, while nobody is signed in.
+    CloudSignedOut,
     /// `OneDrive`'s, while it starts.
     CloudStarting,
     /// A folder with a password that is open.
