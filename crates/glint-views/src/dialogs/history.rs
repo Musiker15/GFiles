@@ -68,7 +68,9 @@ impl HistoryDialog {
         let watching = cx.observe(&index, |this, index, cx| {
             let index = index.read(cx);
             // A portable copy's own index has no history to read.
-            let on = index.info().is_some_and(|info| info.state == IndexState::On && !info.own);
+            let on = index
+                .info()
+                .is_some_and(|info| info.state == IndexState::On && !info.own);
             if on
                 && this
                     .history

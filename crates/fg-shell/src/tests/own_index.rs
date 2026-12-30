@@ -48,7 +48,9 @@ fn the_index_runs_while_the_settings_want_it(cx: &mut TestAppContext) {
     let asked = follow(&visual, None);
     assert!(asked.lock().unwrap().is_empty(), "nobody wants it yet");
     // Another setting has nothing to do with it.
-    TestAppContext::update(&visual, |cx| choices::change(cx, |choices| choices.shelf = !choices.shelf));
+    TestAppContext::update(&visual, |cx| {
+        choices::change(cx, |choices| choices.shelf = !choices.shelf)
+    });
     visual.run_until_parked();
     assert!(asked.lock().unwrap().is_empty());
     choose(&visual, ON);

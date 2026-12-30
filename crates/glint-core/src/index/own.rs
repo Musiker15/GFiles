@@ -128,12 +128,13 @@ mod tests {
         assert!(kept.starts_with(copy.path()), "beside the copy, and nowhere on the PC");
         std::fs::create_dir_all(&kept).unwrap();
         std::fs::write(kept.join("1.idx"), "names").unwrap();
-        // Also when the start before ended without having deleted it, and nothing else has changed.
-        block_on(set(Wanted { on: false, keep: true })).unwrap();
+        let off = Wanted { on: false, keep: true };
+        block_on(set(off)).unwrap();
         assert!(!kept.exists());
+        // Also when nothing else has changed: a start that failed can have left it.
         std::fs::create_dir_all(&kept).unwrap();
-        block_on(set(Wanted::default())).unwrap();
+        block_on(set(off)).unwrap();
         assert!(!kept.exists());
-        block_on(set(Wanted::default())).unwrap();
+        block_on(set(off)).unwrap();
     }
 }
