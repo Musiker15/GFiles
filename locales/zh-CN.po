@@ -62,7 +62,7 @@ msgstr "全部速查表：任意位置按 F1 或 Ctrl+/"
 msgid "About"
 msgstr "关于"
 
-#: crates/fg-shell/src/actions.rs
+#: crates/fg-shell/src/actions.rs crates/fg-views/src/settings/changed.rs
 #: crates/glint-ui/src/workspace/commands/cleanup.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/settings/cleanup.rs
@@ -319,7 +319,7 @@ msgid "Open {what}"
 msgstr "打开 {what}"
 
 #: crates/fg-shell/src/events.rs crates/fg-shell/src/rules/dialog.rs
-#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/forms.rs crates/fg-views/src/pin_groups.rs
 #: crates/fg-views/src/properties/general.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -351,7 +351,8 @@ msgstr "移除“{name}”"
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
 #: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/jobs.rs
 #: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
-#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
+#: crates/fg-views/src/pin_groups.rs crates/fg-views/src/properties/window.rs
+#: crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -590,6 +591,7 @@ msgid "Files and folders"
 msgstr "文件和文件夹"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/settings/instant.rs
 #: crates/glint-views/src/components/settings/overview.rs
 msgid "On"
@@ -597,7 +599,7 @@ msgstr "开启"
 
 #. said of OneDrive beside its name, when it isn't running.
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/quick_keys.rs
-#: crates/fg-views/src/sidebar/mod.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/sidebar/mod.rs
 #: crates/glint-views/src/components/settings/general.rs
 #: crates/glint-views/src/components/settings/overview.rs
 msgid "Off"
@@ -713,29 +715,34 @@ msgstr "在托盘中保持运行"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/fg-views/src/settings/general.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "System"
 msgstr "系统"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 #: crates/glint-views/src/components/preview/picture.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Light"
 msgstr "浅色"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 #: crates/glint-views/src/components/preview/picture.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Dark"
 msgstr "深色"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Mica"
 msgstr "Mica"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Solid"
 msgstr "纯色"
@@ -780,6 +787,7 @@ msgstr "日"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/fg-views/src/settings/dev_tools.rs
 #: crates/glint-views/src/components/settings/general.rs
 msgid "None"
@@ -1018,7 +1026,8 @@ msgstr "重置设置"
 msgid "Reset all settings to their defaults? Your search history is kept."
 msgstr "将所有设置重置为默认值？你的搜索历史会保留。"
 
-#: crates/fg-shell/src/kept.rs crates/glint-ui/src/about.rs
+#: crates/fg-shell/src/kept.rs crates/fg-views/src/settings/changed.rs
+#: crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/settings/text.rs
 #: crates/glint-views/src/components/settings/wallpaper.rs
 #: crates/glint-views/src/components/sidebar/edit.rs
@@ -1564,7 +1573,8 @@ msgstr "仍要关闭"
 msgid "More"
 msgstr "更多"
 
-#: crates/fg-views/src/command_bar.rs crates/fg-views/src/settings/commands.rs
+#: crates/fg-views/src/command_bar.rs crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/commands.rs
 #: crates/fg-views/src/settings/find.rs
 #: crates/glint-views/src/components/command_bar/mod.rs
 #: crates/glint-views/src/components/palette/mod.rs
@@ -1654,6 +1664,7 @@ msgstr "{n} 行"
 #: crates/fg-views/src/database/rows.rs
 #: crates/fg-views/src/database/sql/result.rs
 #: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
 #: crates/glint-views/src/components/preview/previewer.rs
 #: crates/glint-views/src/components/preview/text.rs
@@ -1946,6 +1957,103 @@ msgstr "快速搜索"
 msgid "Win+E opens Glint"
 msgstr "Win+E 打开 Glint"
 
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/disk_usage/words.rs
+#: crates/glint-views/src/components/preview/player/draw.rs
+#: crates/glint-views/src/components/preview/toolbar.rs
+#: crates/glint-views/src/components/settings/appearance.rs
+#: crates/glint-views/src/components/settings/level.rs
+#: crates/glint-views/src/components/this_pc/mod.rs
+#: crates/glint-views/src/components/this_pc/tiles.rs
+#: crates/glint-views/src/dialogs/compare_files/pictures.rs
+msgid "{n}%"
+msgstr "{n}%"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-explorer/src/platform/tray.rs crates/glint-ui/src/about.rs
+#: crates/glint-views/src/components/settings/appearance.rs
+#: crates/glint-views/src/components/settings/pages.rs
+#: crates/glint-views/src/dialogs/marks_export.rs
+msgid "Glint"
+msgstr "Glint"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/appearance.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "Windows"
+msgstr "Windows"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+#: crates/glint-views/src/dialogs/compress.rs
+msgid "Small"
+msgstr "小"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Medium"
+msgstr "中"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Large"
+msgstr "大"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Extra large"
+msgstr "特大"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Regular"
+msgstr "常规"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Semibold"
+msgstr "半粗"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Bold"
+msgstr "粗体"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/files.rs
+msgid "No limit"
+msgstr "无限制"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/files.rs
+msgid "{n} MB/s"
+msgstr "{n} MB/秒"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/transfer.rs
+msgid "Search history"
+msgstr "搜索历史"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Wallpaper"
+msgstr "壁纸"
+
+#. a copy button's tooltip for a moment after it was pressed.
+#: crates/fg-views/src/settings/changed.rs crates/glint-views/src/clipboard.rs
+#: crates/glint-views/src/components/preview/pdf/copy.rs
+#: crates/glint-views/src/components/quick_search/mod.rs
+msgid "Copied"
+msgstr "已复制"
+
 #: crates/fg-views/src/settings/commands.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/menus/item/submenus.rs
@@ -2116,31 +2224,6 @@ msgstr "降序"
 msgid "Nothing"
 msgstr "无"
 
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-#: crates/glint-views/src/dialogs/compress.rs
-msgid "Small"
-msgstr "小"
-
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Medium"
-msgstr "中"
-
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Large"
-msgstr "大"
-
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Extra large"
-msgstr "特大"
-
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -2193,6 +2276,13 @@ msgstr "在侧边栏中重命名…"
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Unpin group"
 msgstr "取消固定组"
+
+#. the group goes, and its folders stay pinned.
+#: crates/fg-views/src/sidebar/menu.rs
+#: crates/glint-views/src/components/address_bar/panes.rs
+#: crates/glint-views/src/components/tab_strip/mod.rs
+msgid "Ungroup"
+msgstr "取消分组"
 
 #: crates/fg-views/src/sidebar/menu.rs
 #: crates/glint-views/src/components/sidebar/draw.rs
@@ -4423,13 +4513,6 @@ msgstr "退出 Glint"
 msgid "Glint (portable)"
 msgstr "Glint（便携版）"
 
-#: crates/glint-explorer/src/platform/tray.rs crates/glint-ui/src/about.rs
-#: crates/glint-views/src/components/settings/appearance.rs
-#: crates/glint-views/src/components/settings/pages.rs
-#: crates/glint-views/src/dialogs/marks_export.rs
-msgid "Glint"
-msgstr "Glint"
-
 #: crates/glint-kit/src/actions.rs
 #: crates/glint-views/src/components/menus/item/more.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -5813,13 +5896,6 @@ msgstr "{n} 个路径"
 msgid "{n} paths"
 msgstr "{n} 个路径"
 
-#. a copy button's tooltip for a moment after it was pressed.
-#: crates/glint-views/src/clipboard.rs
-#: crates/glint-views/src/components/preview/pdf/copy.rs
-#: crates/glint-views/src/components/quick_search/mod.rs
-msgid "Copied"
-msgstr "已复制"
-
 #: crates/glint-views/src/components/address_bar/field.rs
 msgid "Path suggestions"
 msgstr "路径建议"
@@ -6064,11 +6140,6 @@ msgstr "放大此窗格"
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Pin group"
 msgstr "固定组"
-
-#: crates/glint-views/src/components/address_bar/panes.rs
-#: crates/glint-views/src/components/tab_strip/mod.rs
-msgid "Ungroup"
-msgstr "取消分组"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/glint-views/src/components/address_bar/panes.rs
@@ -7525,17 +7596,6 @@ msgstr ""
 #: crates/glint-views/src/components/disk_usage/words.rs
 msgid "0%"
 msgstr "0%"
-
-#: crates/glint-views/src/components/disk_usage/words.rs
-#: crates/glint-views/src/components/preview/player/draw.rs
-#: crates/glint-views/src/components/preview/toolbar.rs
-#: crates/glint-views/src/components/settings/appearance.rs
-#: crates/glint-views/src/components/settings/level.rs
-#: crates/glint-views/src/components/this_pc/mod.rs
-#: crates/glint-views/src/components/this_pc/tiles.rs
-#: crates/glint-views/src/dialogs/compare_files/pictures.rs
-msgid "{n}%"
-msgstr "{n}%"
 
 #: crates/glint-views/src/components/disk_usage/words.rs
 msgid "<0.1%"
@@ -10516,10 +10576,6 @@ msgid "Rotate"
 msgstr "旋转"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
-msgid "Wallpaper"
-msgstr "壁纸"
-
-#: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Backdrop: {name}"
 msgstr "背景：{name}"
 
@@ -11127,11 +11183,6 @@ msgid "Glint's pink, or the color chosen in Windows"
 msgstr "Glint 的粉色，或 Windows 中选择的颜色"
 
 #: crates/glint-views/src/components/settings/appearance.rs
-#: crates/glint-views/src/components/settings/pages.rs
-msgid "Windows"
-msgstr "Windows"
-
-#: crates/glint-views/src/components/settings/appearance.rs
 msgid "Mica needs Windows 11: the window stays solid here"
 msgstr "Mica 需要 Windows 11：此处窗口保持纯色"
 
@@ -11615,14 +11666,6 @@ msgstr "每个副本都会从磁盘读回并与其原始文件比较（BLAKE3）
 #: crates/glint-views/src/components/settings/files.rs
 msgid "Copying and moving"
 msgstr "复制和移动"
-
-#: crates/glint-views/src/components/settings/files.rs
-msgid "No limit"
-msgstr "无限制"
-
-#: crates/glint-views/src/components/settings/files.rs
-msgid "{n} MB/s"
-msgstr "{n} MB/秒"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -12599,18 +12642,6 @@ msgstr "天地玄黄，宇宙洪荒"
 msgid "Heavier letters are easier to read on a large screen, or from afar"
 msgstr "在大屏幕上或从远处看时，较粗的字更容易阅读"
 
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Regular"
-msgstr "常规"
-
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Semibold"
-msgstr "半粗"
-
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Bold"
-msgstr "粗体"
-
 #: crates/glint-views/src/components/settings/tools.rs
 msgid "{stage} · {done} of {total}"
 msgstr "{stage} · {total} 中的 {done}"
@@ -12696,10 +12727,6 @@ msgstr "未安装"
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Remote connections"
 msgstr "远程连接"
-
-#: crates/glint-views/src/components/settings/transfer.rs
-msgid "Search history"
-msgstr "搜索历史"
 
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Folders Ctrl+K ranks"

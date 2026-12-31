@@ -62,7 +62,7 @@ msgstr "كلها في ورقة واحدة: F1 أو Ctrl+/ من أي مكان"
 msgid "About"
 msgstr "حول"
 
-#: crates/fg-shell/src/actions.rs
+#: crates/fg-shell/src/actions.rs crates/fg-views/src/settings/changed.rs
 #: crates/glint-ui/src/workspace/commands/cleanup.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/settings/cleanup.rs
@@ -340,7 +340,7 @@ msgid "Open {what}"
 msgstr "فتح الملفات ({what})"
 
 #: crates/fg-shell/src/events.rs crates/fg-shell/src/rules/dialog.rs
-#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/forms.rs crates/fg-views/src/pin_groups.rs
 #: crates/fg-views/src/properties/general.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -372,7 +372,8 @@ msgstr "إزالة «{name}»"
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
 #: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/jobs.rs
 #: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
-#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
+#: crates/fg-views/src/pin_groups.rs crates/fg-views/src/properties/window.rs
+#: crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -653,6 +654,7 @@ msgid "Files and folders"
 msgstr "الملفات والمجلدات"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/settings/instant.rs
 #: crates/glint-views/src/components/settings/overview.rs
 msgid "On"
@@ -660,7 +662,7 @@ msgstr "قيد التشغيل"
 
 #. said of OneDrive beside its name, when it isn't running.
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/quick_keys.rs
-#: crates/fg-views/src/sidebar/mod.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/sidebar/mod.rs
 #: crates/glint-views/src/components/settings/general.rs
 #: crates/glint-views/src/components/settings/overview.rs
 msgid "Off"
@@ -776,29 +778,34 @@ msgstr "مواصلة التشغيل في منطقة الإعلامات"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/fg-views/src/settings/general.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "System"
 msgstr "النظام"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 #: crates/glint-views/src/components/preview/picture.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Light"
 msgstr "فاتح"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 #: crates/glint-views/src/components/preview/picture.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Dark"
 msgstr "داكن"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Mica"
 msgstr "Mica"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Solid"
 msgstr "مصمتة"
@@ -843,6 +850,7 @@ msgstr "اليوم"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/fg-views/src/settings/dev_tools.rs
 #: crates/glint-views/src/components/settings/general.rs
 msgid "None"
@@ -1124,7 +1132,8 @@ msgid "Reset all settings to their defaults? Your search history is kept."
 msgstr ""
 "هل تريد إعادة تعيين كل الإعدادات إلى قيمها الافتراضية؟ يُحتفظ بسجل البحث."
 
-#: crates/fg-shell/src/kept.rs crates/glint-ui/src/about.rs
+#: crates/fg-shell/src/kept.rs crates/fg-views/src/settings/changed.rs
+#: crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/settings/text.rs
 #: crates/glint-views/src/components/settings/wallpaper.rs
 #: crates/glint-views/src/components/sidebar/edit.rs
@@ -1679,7 +1688,8 @@ msgstr "الإغلاق على أي حال"
 msgid "More"
 msgstr "المزيد"
 
-#: crates/fg-views/src/command_bar.rs crates/fg-views/src/settings/commands.rs
+#: crates/fg-views/src/command_bar.rs crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/commands.rs
 #: crates/fg-views/src/settings/find.rs
 #: crates/glint-views/src/components/command_bar/mod.rs
 #: crates/glint-views/src/components/palette/mod.rs
@@ -1790,6 +1800,7 @@ msgstr "{n} صفًا"
 #: crates/fg-views/src/database/rows.rs
 #: crates/fg-views/src/database/sql/result.rs
 #: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
 #: crates/glint-views/src/components/preview/previewer.rs
 #: crates/glint-views/src/components/preview/text.rs
@@ -2103,6 +2114,103 @@ msgstr "البحث السريع"
 msgid "Win+E opens Glint"
 msgstr "يفتح Win+E برنامج Glint"
 
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/disk_usage/words.rs
+#: crates/glint-views/src/components/preview/player/draw.rs
+#: crates/glint-views/src/components/preview/toolbar.rs
+#: crates/glint-views/src/components/settings/appearance.rs
+#: crates/glint-views/src/components/settings/level.rs
+#: crates/glint-views/src/components/this_pc/mod.rs
+#: crates/glint-views/src/components/this_pc/tiles.rs
+#: crates/glint-views/src/dialogs/compare_files/pictures.rs
+msgid "{n}%"
+msgstr "{n}%"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-explorer/src/platform/tray.rs crates/glint-ui/src/about.rs
+#: crates/glint-views/src/components/settings/appearance.rs
+#: crates/glint-views/src/components/settings/pages.rs
+#: crates/glint-views/src/dialogs/marks_export.rs
+msgid "Glint"
+msgstr "Glint"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/appearance.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "Windows"
+msgstr "Windows"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+#: crates/glint-views/src/dialogs/compress.rs
+msgid "Small"
+msgstr "صغير"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Medium"
+msgstr "متوسط"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Large"
+msgstr "كبير"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Extra large"
+msgstr "كبير جدًا"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Regular"
+msgstr "عادي"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Semibold"
+msgstr "شبه عريض"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Bold"
+msgstr "عريض"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/files.rs
+msgid "No limit"
+msgstr "بلا حد"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/files.rs
+msgid "{n} MB/s"
+msgstr "{n} MB/s"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/transfer.rs
+msgid "Search history"
+msgstr "سجل البحث"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Wallpaper"
+msgstr "خلفية سطح المكتب"
+
+#. a copy button's tooltip for a moment after it was pressed.
+#: crates/fg-views/src/settings/changed.rs crates/glint-views/src/clipboard.rs
+#: crates/glint-views/src/components/preview/pdf/copy.rs
+#: crates/glint-views/src/components/quick_search/mod.rs
+msgid "Copied"
+msgstr "تم النسخ"
+
 #: crates/fg-views/src/settings/commands.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/menus/item/submenus.rs
@@ -2273,31 +2381,6 @@ msgstr "تنازلي"
 msgid "Nothing"
 msgstr "لا شيء"
 
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-#: crates/glint-views/src/dialogs/compress.rs
-msgid "Small"
-msgstr "صغير"
-
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Medium"
-msgstr "متوسط"
-
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Large"
-msgstr "كبير"
-
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Extra large"
-msgstr "كبير جدًا"
-
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -2350,6 +2433,13 @@ msgstr "إعادة تسمية في الشريط الجانبي…"
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Unpin group"
 msgstr "إلغاء تثبيت المجموعة"
+
+#. the group goes, and its folders stay pinned.
+#: crates/fg-views/src/sidebar/menu.rs
+#: crates/glint-views/src/components/address_bar/panes.rs
+#: crates/glint-views/src/components/tab_strip/mod.rs
+msgid "Ungroup"
+msgstr "فك المجموعة"
 
 #: crates/fg-views/src/sidebar/menu.rs
 #: crates/glint-views/src/components/sidebar/draw.rs
@@ -4866,13 +4956,6 @@ msgstr "الخروج من Glint"
 msgid "Glint (portable)"
 msgstr "Glint (نسخة محمولة)"
 
-#: crates/glint-explorer/src/platform/tray.rs crates/glint-ui/src/about.rs
-#: crates/glint-views/src/components/settings/appearance.rs
-#: crates/glint-views/src/components/settings/pages.rs
-#: crates/glint-views/src/dialogs/marks_export.rs
-msgid "Glint"
-msgstr "Glint"
-
 #: crates/glint-kit/src/actions.rs
 #: crates/glint-views/src/components/menus/item/more.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -6362,13 +6445,6 @@ msgctxt "many"
 msgid "{n} paths"
 msgstr "{n} مسارًا"
 
-#. a copy button's tooltip for a moment after it was pressed.
-#: crates/glint-views/src/clipboard.rs
-#: crates/glint-views/src/components/preview/pdf/copy.rs
-#: crates/glint-views/src/components/quick_search/mod.rs
-msgid "Copied"
-msgstr "تم النسخ"
-
 #: crates/glint-views/src/components/address_bar/field.rs
 msgid "Path suggestions"
 msgstr "اقتراحات المسار"
@@ -6615,11 +6691,6 @@ msgstr "تكبير هذا الجزء"
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Pin group"
 msgstr "تثبيت المجموعة"
-
-#: crates/glint-views/src/components/address_bar/panes.rs
-#: crates/glint-views/src/components/tab_strip/mod.rs
-msgid "Ungroup"
-msgstr "فك المجموعة"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/glint-views/src/components/address_bar/panes.rs
@@ -8173,17 +8244,6 @@ msgstr ""
 #: crates/glint-views/src/components/disk_usage/words.rs
 msgid "0%"
 msgstr "0%"
-
-#: crates/glint-views/src/components/disk_usage/words.rs
-#: crates/glint-views/src/components/preview/player/draw.rs
-#: crates/glint-views/src/components/preview/toolbar.rs
-#: crates/glint-views/src/components/settings/appearance.rs
-#: crates/glint-views/src/components/settings/level.rs
-#: crates/glint-views/src/components/this_pc/mod.rs
-#: crates/glint-views/src/components/this_pc/tiles.rs
-#: crates/glint-views/src/dialogs/compare_files/pictures.rs
-msgid "{n}%"
-msgstr "{n}%"
 
 #: crates/glint-views/src/components/disk_usage/words.rs
 msgid "<0.1%"
@@ -11609,10 +11669,6 @@ msgid "Rotate"
 msgstr "تدوير"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
-msgid "Wallpaper"
-msgstr "خلفية سطح المكتب"
-
-#: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Backdrop: {name}"
 msgstr "الخلفية: {name}"
 
@@ -12354,11 +12410,6 @@ msgid "Glint's pink, or the color chosen in Windows"
 msgstr "وردي Glint، أو اللون المختار في Windows"
 
 #: crates/glint-views/src/components/settings/appearance.rs
-#: crates/glint-views/src/components/settings/pages.rs
-msgid "Windows"
-msgstr "Windows"
-
-#: crates/glint-views/src/components/settings/appearance.rs
 msgid "Mica needs Windows 11: the window stays solid here"
 msgstr "يتطلب Mica نظام Windows 11: تبقى النافذة مصمتة هنا"
 
@@ -12886,14 +12937,6 @@ msgstr ""
 #: crates/glint-views/src/components/settings/files.rs
 msgid "Copying and moving"
 msgstr "النسخ والنقل"
-
-#: crates/glint-views/src/components/settings/files.rs
-msgid "No limit"
-msgstr "بلا حد"
-
-#: crates/glint-views/src/components/settings/files.rs
-msgid "{n} MB/s"
-msgstr "{n} MB/s"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -13982,18 +14025,6 @@ msgstr "نص حكيم له سر قاطع وذو شأن عظيم مكتوب عل�
 msgid "Heavier letters are easier to read on a large screen, or from afar"
 msgstr "الأحرف الأثخن أسهل قراءةً على شاشة كبيرة أو من بعيد"
 
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Regular"
-msgstr "عادي"
-
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Semibold"
-msgstr "شبه عريض"
-
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Bold"
-msgstr "عريض"
-
 #: crates/glint-views/src/components/settings/tools.rs
 msgid "{stage} · {done} of {total}"
 msgstr "{stage} · {done} من {total}"
@@ -14082,10 +14113,6 @@ msgstr "غير مثبّت"
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Remote connections"
 msgstr "الاتصالات البعيدة"
-
-#: crates/glint-views/src/components/settings/transfer.rs
-msgid "Search history"
-msgstr "سجل البحث"
 
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Folders Ctrl+K ranks"

@@ -49,20 +49,9 @@ fn kept(file: &Path) -> Option<Look> {
     std::fs::read(file).ok().map(|bytes| look::parse(&bytes))
 }
 
-#[gpui_kit::test]
-fn the_look_comes_back(cx: &mut TestAppContext) {
-    let _guard = testing::lock();
-    let dir = Dir::new("back");
-    let mut visual = open_with(cx, &dir.file());
-    visual.update(|_, cx| {
-        set_width(cx, px(320.));
-        set_row_size(cx, 4);
-        set_names_size(5);
-        set_cards_size(3);
-    });
-    press(&mut visual, "ctrl-b");
-    press(&mut visual, "ctrl-shift-b");
-    let chosen = Choices {
+/// Every choice as nobody has it from the start.
+fn all_chosen() -> Choices {
+    Choices {
         hidden_parts: ["drives".to_string()].into(),
         hidden_sections: ["wsl".to_string()].into(),
         toolbar: false,
@@ -121,7 +110,30 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         quick_sums: false,
         own_index: true,
         own_index_kept: true,
-    };
+        same_desktop: false,
+        dialog_keys: None,
+        pin_groups: vec![choices::PinGroup {
+            name: "Work".into(),
+            folders: vec!["D:\\Work".into(), "D:\\Mail".into()],
+            folded: true,
+        }],
+    }
+}
+
+#[gpui_kit::test]
+fn the_look_comes_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let dir = Dir::new("back");
+    let mut visual = open_with(cx, &dir.file());
+    visual.update(|_, cx| {
+        set_width(cx, px(320.));
+        set_row_size(cx, 4);
+        set_names_size(5);
+        set_cards_size(3);
+    });
+    press(&mut visual, "ctrl-b");
+    press(&mut visual, "ctrl-shift-b");
+    let chosen = all_chosen();
     visual.update(|_, cx| choices::change(cx, |choices| choices.clone_from(&chosen)));
     wait(&mut visual, 600);
     let expected = Look {
@@ -546,5 +558,134 @@ fn the_theme_that_a_file_has_on_is_the_one_that_is_on(cx: &mut TestAppContext) {
         look::import(&serde_json::json!({ "themes": themes, "coloring": on }), false, cx);
         let now = look::now(cx).choices;
         assert_eq!(now.coloring.theme(&now.themes).dark, theme("x", "#FF111111").dark);
+    });
+}
+
+#[gpui_kit::test]
+fn a_later_window_has_the_groups_and_the_dialog_keys_of_the_first(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let file = br#"{"dialog_keys": "", "pin_groups": [{"name": "Work", "folders": ["C:\\x"], "folded": false}]}"#;
+    visual.update(|_, cx| {
+        look::take_over(file, cx);
+        assert_eq!(choices(cx).dialog_keys, None);
+        assert_eq!(choices(cx).pin_groups[0].name, "Work");
+        assert_eq!(look::changed_groups(cx), None, "the first window has them");
+        choices::change(cx, |choices| choices.pin_groups[0].folded = true);
+        let change = look::changed_groups(cx).expect("that is news");
+        assert_eq!(look::changed_groups(cx), None, "told once");
+        // The first window gets it.
+        choices::change(cx, |choices| {
+            choices.pin_groups.clear();
+            choices.status_bar = false;
+        });
+        look::keep_for_another(&change, cx);
+        assert!(choices(cx).pin_groups[0].folded);
+        assert!(!choices(cx).status_bar, "nothing else changes");
+        look::keep_for_another("{}", cx);
+        look::keep_for_another("no json", cx);
+        assert_eq!(choices(cx).pin_groups.len(), 1);
+        choices::change(cx, |choices| *choices = Choices::default());
+    });
+}
+
+/// In the tray nothing is drawn, and what a later window changed there would be gone with the app.
+#[gpui_kit::test]
+fn what_a_later_window_changed_is_written_without_a_frame(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let dir = Dir::new("told");
+    let mut visual = open_with(cx, &dir.file());
+    visual.update(|_, cx| {
+        look::keep_for_another(r#"{"pin_groups": [{"name": "Work", "folders": ["C:\\x"]}]}"#, cx);
+        look::flush(cx);
+    });
+    let written: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.file()).unwrap()).unwrap();
+    assert_eq!(written["pin_groups"][0]["name"], "Work");
+    visual.update(|_, cx| choices::change(cx, |choices| *choices = Choices::default()));
+}
+
+/// The first window's file comes a little later than what it is told, and has the state from before until then.
+#[gpui_kit::test]
+fn quick_changes_in_a_later_window_dont_undo_each_other(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let file = |folded: [bool; 2]| {
+        let [a, b] = folded;
+        serde_json::json!({ "pin_groups": [
+            { "name": "A", "folders": ["C:\\a"], "folded": a }, { "name": "B", "folders": ["C:\\b"], "folded": b }
+        ]})
+        .to_string()
+    };
+    let folded = |cx: &App| {
+        choices(cx)
+            .pin_groups
+            .iter()
+            .map(|group| group.folded)
+            .collect::<Vec<_>>()
+    };
+    let fold = |at: usize, cx: &mut App| {
+        choices::change(cx, |choices| choices.pin_groups[at].folded = true);
+        assert!(look::changed_groups(cx).is_some());
+    };
+    visual.update(|_, cx| {
+        look::take_over(file([false, false]).as_bytes(), cx);
+        fold(0, cx);
+        fold(1, cx);
+        look::take_over(file([true, false]).as_bytes(), cx);
+        assert_eq!(folded(cx), [true, true], "the file is from before the second");
+        look::take_over(file([true, true]).as_bytes(), cx);
+        // It has it all, and what comes now is news.
+        look::take_over(file([false, true]).as_bytes(), cx);
+        assert_eq!(folded(cx), [false, true]);
+        assert_eq!(look::changed_groups(cx), None);
+        fold(0, cx);
+        look::take_over(file([false, false]).as_bytes(), cx);
+        assert_eq!(folded(cx), [true, true]);
+    });
+    // The first window never took it, or another one changed the groups too.
+    wait(&mut visual, 6000);
+    visual.update(|_, cx| {
+        assert_eq!(folded(cx), [false, false]);
+        assert_eq!(look::changed_groups(cx), None);
+        choices::change(cx, |choices| *choices = Choices::default());
+    });
+}
+
+#[gpui_kit::test]
+fn a_file_with_groups_leaves_those_that_are_here(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let group = |name: &str| choices::PinGroup {
+        name: name.into(),
+        folders: vec!["C:\\x".into()],
+        folded: false,
+    };
+    visual.update(|_, cx| {
+        let given = serde_json::json!({ "pin_groups": [{ "name": "Theirs", "folders": ["C:\\y"] }] });
+        choices::change(cx, |choices| choices.pin_groups = vec![group("Mine")]);
+        look::import(&given, false, cx);
+        assert_eq!(choices(cx).pin_groups, [group("Mine")]);
+        choices::change(cx, |choices| choices.pin_groups.clear());
+        look::import(&given, false, cx);
+        assert_eq!(choices(cx).pin_groups[0].name, "Theirs");
+        choices::change(cx, |choices| *choices = Choices::default());
+    });
+}
+
+#[gpui_kit::test]
+fn the_keys_for_dialogs_are_those_of_the_settings(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    visual.update(|_, cx| {
+        let keys = |chosen: Option<&str>, cx: &mut App| {
+            choices::change(cx, |choices| choices.dialog_keys = chosen.map(Into::into));
+            crate::dialog_keys(cx)
+        };
+        assert_eq!(keys(None, cx), (None, false));
+        // Ctrl+Alt+G too, but not where that is how a letter is typed.
+        let types_a_letter = fg_import::types_with_alt_gr(u32::from(b'G'));
+        assert_eq!(keys(Some("Ctrl+G"), cx), (Some((2, 0x47)), !types_a_letter));
+        assert_eq!(keys(Some("Ctrl+Shift+J"), cx), (Some((6, 0x4A)), false));
+        choices::change(cx, |choices| *choices = Choices::default());
     });
 }

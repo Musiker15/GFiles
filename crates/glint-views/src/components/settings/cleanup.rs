@@ -22,7 +22,7 @@ const SIZES: [u64; 5] = [
 ];
 
 /// The size the dialog uses when none is set (1 GB, its middle choice): shown as chosen until one is picked.
-const DEFAULT_SIZE: u64 = SIZES[2];
+pub const DEFAULT_SIZE: u64 = SIZES[2];
 
 impl SettingsView {
     /// The Clean up page: two switches, the Big files size, and the ignored paths.

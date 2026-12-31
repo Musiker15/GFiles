@@ -119,6 +119,23 @@ pub struct Choices {
     pub own_index: bool,
     /// Whether what it read is kept beside it for the next start.
     pub own_index_kept: bool,
+    /// Whether a folder that another program opens gets a window on the virtual desktop in front.
+    pub same_desktop: bool,
+    /// The keys that take the Open or Save dialog in front to the folder shown here, as Settings writes them.
+    pub dialog_keys: Option<String>,
+    /// The groups of the pinned folders, in their order.
+    pub pin_groups: Vec<PinGroup>,
+}
+
+/// Pinned folders that stand together in the sidebar, under a name. Windows knows nothing of it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PinGroup {
+    /// What it is called. No two have the same name.
+    pub name: String,
+    /// Its folders, as their places' text, in their order.
+    pub folders: Vec<String>,
+    /// Whether it shows its name alone.
+    pub folded: bool,
 }
 
 /// What a new tab opens that is opened for no folder.
@@ -215,6 +232,9 @@ impl Default for Choices {
             quick_sums: true,
             own_index: false,
             own_index_kept: false,
+            same_desktop: true,
+            dialog_keys: Some("Ctrl+G".to_string()),
+            pin_groups: Vec::new(),
         }
     }
 }

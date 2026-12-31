@@ -180,8 +180,8 @@ fn the_arrows_go_through_the_pages(cx: &mut TestAppContext) {
         ("down", "appearance"),
         ("down", "layout"),
         ("up", "appearance"),
-        ("end", "about"),
-        ("down", "about"),
+        ("end", "changed"),
+        ("down", "changed"),
         ("home", "general"),
         ("up", "general"),
     ] {

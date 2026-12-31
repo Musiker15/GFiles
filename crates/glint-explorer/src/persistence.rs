@@ -561,7 +561,16 @@ pub(crate) fn follow(cx: &mut App, moves: &Moves) {
     if let Err(why) = try_update_app_if(cx, |app| app.follow(moves)) {
         note_refused(why);
     }
+    if let Some(FollowsToo(also)) = cx.try_global::<FollowsToo>().copied() {
+        also(moves, cx);
+    }
 }
+
+/// What an app keeps of places beside the saved state goes along with what was moved through this.
+#[derive(Clone, Copy)]
+pub struct FollowsToo(pub fn(&Moves, &mut App));
+
+impl Global for FollowsToo {}
 
 /// Whether `after` changes, past `before`, what the main window keeps for every window: all but a secondary window's
 /// own parts, which are its last search and the search switches, the views and visits of its folders, its tabs and

@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::look;
+use fg_views::choices::PinGroup;
 use fg_views::settings::SettingsPage;
 use glint_explorer::state;
 use glint_model::store::{Accent, StartFolder};
@@ -146,6 +147,12 @@ fn a_reset_gives_the_settings_of_the_first_start(cx: &mut TestAppContext) {
         odd.choices.toolbar = false;
         odd.choices.hidden_parts = ["recent".to_string()].into();
         odd.choices.start_pages = vec!["C:\\x".to_string()];
+        (odd.choices.same_desktop, odd.choices.dialog_keys) = (false, None);
+        odd.choices.pin_groups = vec![PinGroup {
+            name: "Work".into(),
+            folders: vec!["C:\\x".into()],
+            folded: true,
+        }];
         look::change(&odd, cx);
         crate::kept::reset(cx);
         let now = state::settings(cx);

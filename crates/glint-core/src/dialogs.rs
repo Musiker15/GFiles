@@ -28,6 +28,33 @@ static FOLDER: Mutex<String> = Mutex::new(String::new());
 /// thread and jumps it from another.
 static DIALOG: Mutex<Option<Hwnd>> = Mutex::new(None);
 
+/// The keys an app that builds on this chose in place of Glint's. Process-wide, as the thread that holds them is.
+static CHOICE: Mutex<Choice> = Mutex::new(Choice::Glints);
+
+/// A key with the modifiers held for it, by Windows' numbers.
+type Stroke = (u32, u32);
+
+/// Listary's Quick Switch key, Ctrl+G.
+const CTRL_G: Stroke = (MOD_CONTROL.0, 0x47);
+const CTRL_ALT_G: Stroke = (MOD_CONTROL.0 | MOD_ALT.0, 0x47);
+
+/// Which keys take a dialog to the folder shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Choice {
+    /// Ctrl+Alt+G, and Ctrl+G where that leaves Listary its own.
+    Glints,
+    /// These, and Ctrl+Alt+G beside them where it says so.
+    These(Stroke, bool),
+    None,
+}
+
+/// Has `keys` (the modifiers and the key, by Windows' numbers) take the dialog in front to the folder shown, whatever else
+/// was in front before, and Ctrl+Alt+G too with `ctrl_alt_g`. Without any, no keys do.
+pub fn choose_keys(keys: Option<(u32, u32)>, ctrl_alt_g: bool) {
+    let choice = keys.map_or(Choice::None, |keys| Choice::These(keys, ctrl_alt_g));
+    *CHOICE.lock().unwrap_or_else(PoisonError::into_inner) = choice;
+}
+
 /// How often a dialog box in front is looked at again until it shows a file dialog's parts (about 200 ms after it came
 /// to the front, here)…
 const LOOK_AGAIN: Duration = Duration::from_millis(100);
@@ -39,7 +66,7 @@ const GPUI_WINDOW: &str = "Zed::Window";
 
 thread_local! {
     /// The keys held: `dialog-hotkey`'s, the thread that holds them and hears which window is in front.
-    static HELD: RefCell<Held> = const { RefCell::new(Held { ctrl_alt_g: None, ctrl_g: None }) };
+    static HELD: RefCell<Held> = const { RefCell::new(Held { ctrl_alt_g: None, quick: None }) };
     /// The dialog box in front that doesn't show a file dialog's parts yet, looked at again for a while.
     static LOOKING: Cell<Option<Looking>> = const { Cell::new(None) };
 }
@@ -70,51 +97,63 @@ enum Above {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Keys {
     ctrl_alt_g: bool,
-    /// Listary's Quick Switch key too.
-    ctrl_g: bool,
+    /// Listary's Quick Switch key too, or the ones chosen.
+    quick: Option<Stroke>,
 }
 
 impl Keys {
     const NONE: Self = Self {
         ctrl_alt_g: false,
-        ctrl_g: false,
+        quick: None,
     };
 
     /// The keys this Glint holds, from the windows above the dialog that have a say, the highest (the one used last)
     /// first: Ctrl+Alt+G when its window is the Glint window used last, or when no Glint window is shown (its own is
-    /// in the tray); Ctrl+G when its window was used after every File Explorer window too.
-    fn above(windows: impl IntoIterator<Item = Above>) -> Self {
+    /// in the tray); Ctrl+G when its window was used after every File Explorer window too. Keys that were chosen are
+    /// held where Ctrl+Alt+G would be.
+    fn above(choice: Choice, windows: impl IntoIterator<Item = Above>) -> Self {
         let mut windows = windows.into_iter().peekable();
-        let ctrl_g = windows.peek() == Some(&Above::Mine);
+        let used_last = windows.peek() == Some(&Above::Mine);
         let last_glint = windows.find(|window| *window != Above::Explorer);
-        Self {
-            ctrl_alt_g: last_glint != Some(Above::Glint),
-            ctrl_g,
+        let turn = last_glint != Some(Above::Glint);
+        match choice {
+            Choice::Glints => Self {
+                ctrl_alt_g: turn,
+                quick: used_last.then_some(CTRL_G),
+            },
+            Choice::These(keys, ctrl_alt_g) if turn => Self {
+                ctrl_alt_g: ctrl_alt_g || keys == CTRL_ALT_G,
+                quick: Some(keys).filter(|keys| *keys != CTRL_ALT_G),
+            },
+            Choice::These(..) | Choice::None => Self::NONE,
         }
     }
 }
 
 /// The keys held, each until it is dropped.
 struct Held {
-    ctrl_alt_g: Option<Hotkey>,
-    ctrl_g: Option<Hotkey>,
+    ctrl_alt_g: Option<(Stroke, Hotkey)>,
+    quick: Option<(Stroke, Hotkey)>,
 }
 
 impl Held {
     /// Holds the keys `wanted` has and these haven't, and lets go of those these have and `wanted` hasn't. A key
     /// another app holds can't be had.
     fn hold(&mut self, wanted: Keys) {
-        hold_key(&mut self.ctrl_alt_g, MOD_CONTROL.0 | MOD_ALT.0, wanted.ctrl_alt_g);
-        hold_key(&mut self.ctrl_g, MOD_CONTROL.0, wanted.ctrl_g);
+        hold_key(&mut self.ctrl_alt_g, wanted.ctrl_alt_g.then_some(CTRL_ALT_G));
+        hold_key(&mut self.quick, wanted.quick);
     }
 }
 
-/// Holds G with `modifiers` in `key`, or lets go of it.
-fn hold_key(key: &mut Option<Hotkey>, modifiers: u32, wanted: bool) {
-    match (key.is_some(), wanted) {
-        (false, true) => *key = Hotkey::register(modifiers, u32::from(b'G')).ok(),
-        (true, false) => *key = None,
-        _ => {}
+/// Holds the key `wanted` in `key`, or lets go of the one there.
+fn hold_key(key: &mut Option<(Stroke, Hotkey)>, wanted: Option<Stroke>) {
+    if key.as_ref().map(|(stroke, _)| *stroke) != wanted {
+        // The one before first, or Windows would still know it.
+        *key = None;
+        *key = wanted.and_then(|(modifiers, code)| {
+            let held = Hotkey::register(modifiers, code).ok()?;
+            Some(((modifiers, code), held))
+        });
     }
 }
 
@@ -262,9 +301,10 @@ pub fn listen() {
         match hook {
             Some(_) => follow(window::foreground()),
             None => HELD.with(|held| {
+                let on = *CHOICE.lock().unwrap_or_else(PoisonError::into_inner) != Choice::None;
                 held.borrow_mut().hold(Keys {
-                    ctrl_alt_g: true,
-                    ctrl_g: false,
+                    ctrl_alt_g: on,
+                    quick: None,
                 });
             }),
         }
@@ -282,7 +322,10 @@ pub fn listen() {
 fn follow(front: Option<Hwnd>) {
     let dialog = front.filter(|&front| is_file_dialog(front));
     let wanted = match dialog {
-        Some(dialog) if folder().is_some() => Keys::above(above(dialog)),
+        Some(dialog) if folder().is_some() => {
+            let choice = *CHOICE.lock().unwrap_or_else(PoisonError::into_inner);
+            Keys::above(choice, above(dialog))
+        }
         _ => Keys::NONE,
     };
     HELD.with(|held| held.borrow_mut().hold(wanted));
@@ -321,12 +364,12 @@ fn pressed(following: bool) {
 #[cfg(test)]
 mod tests {
     use super::Above::{Explorer, Glint, Mine};
-    use super::{Above, Keys};
+    use super::{Above, CTRL_ALT_G, CTRL_G, Choice, Keys};
 
     /// Ctrl+Alt+G's and Ctrl+G's answers for the windows above the dialog, the highest first.
     fn keys(windows: &[Above]) -> (bool, bool) {
-        let keys = Keys::above(windows.iter().copied());
-        (keys.ctrl_alt_g, keys.ctrl_g)
+        let keys = Keys::above(Choice::Glints, windows.iter().copied());
+        (keys.ctrl_alt_g, keys.quick == Some(CTRL_G))
     }
 
     #[test]
@@ -351,6 +394,27 @@ mod tests {
     fn a_glint_in_the_tray_holds_ctrl_alt_g_alone_while_no_glint_window_is_shown() {
         assert_eq!(keys(&[]), (true, false));
         assert_eq!(keys(&[Explorer]), (true, false));
+    }
+
+    #[test]
+    fn keys_that_were_chosen_go_with_the_glint_whose_turn_it_is() {
+        const CTRL_SHIFT_J: super::Stroke = (6, 0x4A);
+        let held = |choice, windows: &[Above]| {
+            let keys = Keys::above(choice, windows.iter().copied());
+            (keys.ctrl_alt_g, keys.quick)
+        };
+        let chosen = Choice::These(CTRL_SHIFT_J, false);
+        for turn in [&[][..], &[Mine], &[Explorer, Mine], &[Explorer]] {
+            assert_eq!(held(chosen, turn), (false, Some(CTRL_SHIFT_J)), "{turn:?}");
+        }
+        assert_eq!(held(Choice::These(CTRL_G, true), &[Mine]), (true, Some(CTRL_G)));
+        assert_eq!(held(chosen, &[Glint, Mine]), (false, None), "another one answers");
+        assert_eq!(
+            held(Choice::These(CTRL_ALT_G, false), &[Mine]),
+            (true, None),
+            "a key can be had once"
+        );
+        assert_eq!(held(Choice::None, &[Mine]), (false, None), "switched off");
     }
 
     #[test]

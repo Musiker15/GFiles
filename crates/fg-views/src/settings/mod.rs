@@ -4,6 +4,7 @@
 
 mod advanced;
 mod appearance;
+mod changed;
 mod commands;
 mod dev_tools;
 mod find;
@@ -16,6 +17,7 @@ pub(crate) mod rows;
 mod search;
 
 pub use advanced::{InTerminal, InTerminalChoice, WinE, WinEChoice};
+pub use changed::First;
 pub use dev_tools::{DevTools, editor};
 #[cfg(test)]
 pub(crate) use find::words_for;
@@ -94,11 +96,13 @@ pub enum SettingsPage {
     Advanced,
     /// What this app is.
     About,
+    /// What isn't as it came.
+    Changed,
 }
 
 impl SettingsPage {
     /// Every page, in the list's order.
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::General,
         Self::Appearance,
         Self::Layout,
@@ -109,6 +113,7 @@ impl SettingsPage {
         Self::DevTools,
         Self::Advanced,
         Self::About,
+        Self::Changed,
     ];
 
     /// Its word in the ids of its item.
@@ -125,6 +130,7 @@ impl SettingsPage {
             Self::DevTools => "dev-tools",
             Self::Advanced => "advanced",
             Self::About => "about",
+            Self::Changed => "changed",
         }
     }
 
@@ -142,6 +148,7 @@ impl SettingsPage {
             Self::DevTools => t!("Dev tools"),
             Self::Advanced => t!("Advanced"),
             Self::About => t!("About"),
+            Self::Changed => t!("Changed settings"),
         }
     }
 
@@ -157,6 +164,7 @@ impl SettingsPage {
             Self::DevTools => IconName::Code,
             Self::Advanced => IconName::Wrench,
             Self::About => IconName::Info,
+            Self::Changed => IconName::ListChecks,
         }
     }
 
@@ -176,7 +184,7 @@ impl SettingsPage {
             ],
             Self::Actions => &["context-menu"],
             Self::Tags => &["labels", "marks"],
-            Self::DevTools => &[],
+            Self::DevTools | Self::Changed => &[],
             Self::Advanced => &[
                 KEPT,
                 "main-explorer",
@@ -253,6 +261,10 @@ pub struct SettingsTab {
     marked: Option<find::Shown>,
     /// The cards that are unfolded, by their rows' keys.
     unfolded: BTreeSet<String>,
+    /// GFiles' rows as they came, for the page of what is changed. Asked as that opens.
+    first_rows: Vec<Row>,
+    /// The top of that page, for the keyboard.
+    top: FocusHandle,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -311,6 +323,8 @@ impl SettingsTab {
             kept,
             marked: None,
             unfolded: BTreeSet::new(),
+            first_rows: Vec::new(),
+            top: cx.focus_handle(),
             _subscriptions: subscriptions,
         };
         this.answer(window, cx);
@@ -361,6 +375,9 @@ impl SettingsTab {
         if self.page != page {
             self.page = page;
             self.order.clear();
+        }
+        if page == SettingsPage::Changed {
+            self.first_rows = changed::first_rows(cx);
         }
         widgets::mark(None);
         self.marked = None;
@@ -434,6 +451,9 @@ impl SettingsTab {
                 let section = div().w_full().flex_none().pt(px(12.)).children(title).child(section);
                 contents.push(section.into_any_element());
             }
+        }
+        if page == SettingsPage::Changed {
+            contents.extend(self.all_changed(cx));
         }
         // They are many, so they come last.
         if page == SettingsPage::Actions {

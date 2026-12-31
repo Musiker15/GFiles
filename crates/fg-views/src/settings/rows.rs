@@ -25,9 +25,9 @@ pub(super) type Act<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
 /// One value of a choice.
 pub(crate) struct Pick {
-    name: SharedString,
-    chosen: bool,
-    choose: Act<()>,
+    pub(super) name: SharedString,
+    pub(super) chosen: bool,
+    pub(super) choose: Act<()>,
 }
 
 impl Pick {

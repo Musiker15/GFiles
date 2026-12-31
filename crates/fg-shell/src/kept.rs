@@ -1,8 +1,8 @@
 //! Settings → Advanced: the settings themselves. Export and import, the folder they are in, what can be taken over from
 //! Files, and the way back to the first ones.
 
-use crate::{extensions, first_start, from_files, look, profiles};
-use fg_views::settings::KeptSlot;
+use crate::{extensions, first_settings, from_files, look, profiles};
+use fg_views::settings::{First, KeptSlot};
 use glint_explorer::core_bridge::Core;
 use glint_explorer::persistence::{self, Unsaved};
 use glint_explorer::{explorer, state};
@@ -23,6 +23,7 @@ pub(crate) fn init(cx: &mut App) {
         give: look::export,
         take: look::import,
     });
+    cx.set_global(First(|| (first_settings(), look::Look::default())));
     cx.set_global(KeptSlot(|cx| {
         let backend = Arc::new(CoreBackend::new(cx.global::<Core>().app.clone()));
         let transfer = cx.new(|_| Transfer::new(backend));
@@ -89,8 +90,7 @@ fn open_folder(folder: &Path, cx: &mut App) {
 
 /// Every setting as at the first start, which isn't Glint's.
 pub(crate) fn reset(cx: &mut App) {
-    state::update(cx, |settings| *settings = persistence::first_settings());
-    first_start(cx);
+    state::update(cx, |settings| *settings = first_settings());
     look::change(&look::Look::default(), cx);
 }
 

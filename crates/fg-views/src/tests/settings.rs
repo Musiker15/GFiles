@@ -17,7 +17,7 @@ use glint_views::components::settings::pages::{Page, SEARCH};
 use glint_views::components::settings::widgets;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt;
-use gpui_kit::{App, TestAppContext, VisualTestContext};
+use gpui_kit::{App, ElementId, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext, VisualTestContext};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -485,6 +485,13 @@ fn cases(page: SettingsPage) -> Vec<Case> {
             turns!("info-pane", preview.show_preview_pane, "true", "false"),
             turns!("windows-previewers", preview.windows_previewers, "true", "false"),
         ],
+        SettingsPage::Advanced => vec![(
+            "same-desktop",
+            Do::Turn,
+            |cx| choices(cx).same_desktop.to_string(),
+            "true",
+            "false",
+        )],
         SettingsPage::Folders => folder_cases(),
         SettingsPage::Search => search_cases(),
         _ => Vec::new(),
@@ -522,7 +529,7 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
         let cases = cases(page);
         let mut rows = visual.update(|_, cx| page.own(cx));
         // Those with a menu are tried on their own, the aliases in `tests::aliases`.
-        let menu = |key: &str| key.starts_with("alias-") || ["themes", "quick-search"].contains(&key);
+        let menu = |key: &str| key.starts_with("alias-") || ["themes", "quick-search", "dialog-keys"].contains(&key);
         rows.retain(|(key, _)| !folds.contains(&key.as_str()) && !menu(key));
         let mut rows: Vec<String> = rows.into_iter().map(|(key, _)| key).collect();
         let mut tested: Vec<String> = cases.iter().map(|case| case.0.to_string()).collect();
@@ -1000,7 +1007,7 @@ fn the_keys_of_quick_search_are_pressed(cx: &mut TestAppContext) {
     choose(&mut visual, "quick-search", 0);
     visual.update(|_, cx| assert_eq!(key(cx), None, "off"));
     choose(&mut visual, "quick-search", 1);
-    visual.update(crate::quick_keys::open);
+    visual.update(|window, cx| crate::quick_keys::open(crate::quick_keys::For::QuickSearch, window, cx));
     frame(&mut visual);
     let press = |visual: &mut VisualTestContext, keys: &str| {
         visual.update(|window, cx| window.press(keys, cx));
@@ -1032,4 +1039,311 @@ fn a_sort_chosen_there_is_the_only_one(cx: &mut TestAppContext) {
     let settings = visual.update(|_, cx| state::settings(cx).clone());
     assert_ne!(settings.sort.key, glint_model::entries::SortKey::Name);
     assert!(settings.then.is_empty());
+}
+
+#[gpui_kit::test]
+fn the_keys_for_dialogs_are_offered_pressed_and_turned_off(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    let key = |visual: &mut VisualTestContext| visual.update(|_, cx| choices(cx).dialog_keys.clone());
+    show(&mut visual, &view, SettingsPage::Advanced);
+    assert_eq!(key(&mut visual).as_deref(), Some("Ctrl+G"));
+    choose(&mut visual, "dialog-keys", 2);
+    assert_eq!(key(&mut visual).as_deref(), Some("Ctrl+Alt+G"));
+    choose(&mut visual, "dialog-keys", 0);
+    assert_eq!(key(&mut visual), None);
+    visual.update(|window, cx| crate::quick_keys::open(crate::quick_keys::For::Dialogs, window, cx));
+    frame(&mut visual);
+    for (keys, then) in [("ctrl-v", None), ("ctrl-shift-j", Some("Ctrl+Shift+J"))] {
+        visual.update(|window, cx| window.press(keys, cx));
+        frame(&mut visual);
+        assert_eq!(key(&mut visual).as_deref(), then, "{keys}");
+    }
+    visual.update(|_, cx| {
+        let quick = state::settings(cx).quick_shortcut.clone();
+        assert_eq!(quick, Settings::default().quick_shortcut, "those are others");
+    });
+}
+
+/// The ids of what is changed, or of the buttons that set it back.
+fn changed_ids(visual: &mut VisualTestContext, view: &Entity<SettingsTab>, word: &str) -> Vec<ElementId> {
+    let keys = visual.update(|_, cx| view.read(cx).changed_keys(cx));
+    keys.iter().map(|key| widgets::id(&[word, key]).into()).collect()
+}
+
+/// The names on the page of what is changed, with what each says.
+fn listed(visual: &mut VisualTestContext, view: &Entity<SettingsTab>) -> Vec<String> {
+    changed_ids(visual, view, "fg-settings-changed")
+        .into_iter()
+        .map(|id| glint::by_id(visual, id).label().unwrap_or_default().to_string())
+        .collect()
+}
+
+/// Presses the button that sets the `at`th of them back.
+fn set_back(visual: &mut VisualTestContext, view: &Entity<SettingsTab>, at: usize) {
+    let id = changed_ids(visual, view, "fg-settings-changed-back").remove(at);
+    glint::click(visual, id);
+    frame(visual);
+}
+
+/// The page of what is changed, once `change` was, with nothing else on it.
+fn only_changed(visual: &mut VisualTestContext, view: &Entity<SettingsTab>, change: impl FnOnce(&mut App)) {
+    visual.update(|_, cx| {
+        state::update(cx, |settings| settings.backdrop = Settings::default().backdrop);
+        crate::layout_menu::set_row_size(cx, fg_import::WindowLook::default().row_size);
+        change(cx);
+    });
+    show(visual, view, SettingsPage::Changed);
+}
+
+#[gpui_kit::test]
+fn what_is_changed_is_listed_goes_back_and_leads_to_its_row(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    visual.update(|_, cx| {
+        state::update(cx, |settings| settings.backdrop = Settings::default().backdrop);
+        crate::layout_menu::set_row_size(cx, fg_import::WindowLook::default().row_size);
+    });
+    let before = visual.update(|_, cx| (state::settings(cx).clone(), choices(cx).clone(), row_size(cx)));
+    show(&mut visual, &view, SettingsPage::Changed);
+    assert_eq!(listed(&mut visual, &view), [""; 0]);
+    assert!(glint::has_id(&mut visual, "fg-settings-nothing-changed"));
+    let same = visual.update(|_, cx| {
+        let now = (state::settings(cx).clone(), choices(cx).clone(), row_size(cx));
+        now == before
+    });
+    assert!(same, "looking at the first settings leaves those here alone");
+    visual.update(|_, cx| {
+        state::update(cx, |settings| {
+            settings.show_hidden = true;
+            settings.transfers.limit = 50;
+            settings.quick_renames = vec!["My client {n}".into()];
+        });
+        choices::change(cx, |choices| {
+            choices.status_bar = false;
+            choices.hidden_parts.insert("recent".into());
+            choices.aliases = Some(Vec::new());
+        });
+    });
+    frame(&mut visual);
+    let expected = [
+        "Widgets › Recent files: Off, originally On",
+        "Show status bar: Off, originally On",
+        "Show hidden items: On, originally Off",
+        "Speed limit: 50 MB/s, originally No limit",
+        "Quick renames: 1, originally 3",
+        "Folder aliases: Changed, originally Usual",
+    ];
+    assert_eq!(listed(&mut visual, &view), expected);
+    set_back(&mut visual, &view, 3);
+    visual.update(|_, cx| assert_eq!(state::settings(cx).transfers.limit, 0));
+    set_back(&mut visual, &view, 1);
+    visual.update(|_, cx| assert!(choices(cx).status_bar));
+    // What someone put together is only gone once they say so.
+    set_back(&mut visual, &view, 2);
+    visual.update(|_, cx| assert_eq!(state::settings(cx).quick_renames.len(), 1, "asked first"));
+    glint::press(&mut visual, "enter");
+    frame(&mut visual);
+    visual.update(|_, cx| assert_eq!(state::settings(cx).quick_renames, Settings::default().quick_renames));
+    let first = changed_ids(&mut visual, &view, "fg-settings-changed").remove(0);
+    glint::click(&mut visual, first);
+    frame(&mut visual);
+    visual.update(|_, cx| assert_eq!(view.read(cx).page(), SettingsPage::General));
+    assert!(there_and_marked(&mut visual, "widget-recent"));
+}
+
+/// Whether the row `key` is drawn, and marked as the one that was looked for.
+fn there_and_marked(visual: &mut VisualTestContext, key: &str) -> bool {
+    glint::has_id(visual, control_id(key)) && widgets::marked_at().is_some()
+}
+
+#[gpui_kit::test]
+fn the_text_for_a_report_has_no_path_and_no_name_of_the_person(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    visual.update(|_, cx| {
+        state::update(cx, |settings| {
+            settings.editor_path = PathBuf::from("C:\\Secret\\edit.exe");
+            settings.gallery_folders = vec![PathBuf::from("C:\\Secret\\pictures")];
+            settings.exclusions = vec!["Secret".into()];
+            settings.quick_folders = vec!["Secret".into()];
+        });
+        choices::change(cx, |choices| {
+            choices.themes = vec![fg_import::Theme {
+                name: "Secret".into(),
+                light: choices::Coloring::Usual.theme(&[]).light,
+                dark: choices::Coloring::Usual.theme(&[]).dark,
+            }];
+            choices.coloring = choices::Coloring::Own("Secret".into());
+            choices.start_pages = vec!["C:\\Secret".into()];
+            choices.new_tab = choices::NewTab::Picked;
+            choices.new_tab_folder = "C:\\Secret".into();
+            choices.keys.insert("Secret".into(), vec!["ctrl-j".into()]);
+            choices.aliases = Some(vec![glint_model::aliases::Alias {
+                name: "Secret".into(),
+                path: "C:\\Secret".into(),
+            }]);
+        });
+    });
+    show(&mut visual, &view, SettingsPage::Changed);
+    glint::click(&mut visual, "fg-settings-changed-copy");
+    frame(&mut visual);
+    let text = visual.update(|_, cx| cx.read_from_clipboard().and_then(|item| item.text()));
+    let text = text.expect("something was copied");
+    assert!(!text.contains("Secret") && !text.contains(":\\"), "{text}");
+    for line in [
+        "- Appearance › Colors of the window: one of my own (originally Usual)",
+        "- Search › Open files with: A program of your own (originally None)",
+    ] {
+        assert!(text.contains(line), "{line} in {text}");
+    }
+}
+
+#[gpui_kit::test]
+fn the_programs_left_to_windows_are_only_forgotten_once_asked(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    only_changed(&mut visual, &view, |cx| {
+        state::update(cx, |settings| settings.file_dialogs.leave_to_windows("cad.exe"));
+    });
+    assert_eq!(
+        listed(&mut visual, &view),
+        ["Programs that keep Windows' dialogs: 1, originally None"]
+    );
+    let left =
+        |visual: &mut VisualTestContext| visual.update(|_, cx| state::settings(cx).file_dialogs.left_to_windows.len());
+    set_back(&mut visual, &view, 0);
+    assert_eq!(left(&mut visual), 1, "asked first");
+    glint::press(&mut visual, "enter");
+    frame(&mut visual);
+    assert_eq!(left(&mut visual), 0);
+    assert!(glint::has_id(&mut visual, "fg-settings-nothing-changed"));
+}
+
+#[gpui_kit::test]
+fn what_someone_put_together_only_goes_once_asked(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    only_changed(&mut visual, &view, |cx| {
+        choices::change(cx, |choices| {
+            choices.keys.insert("LayoutGrid".into(), vec!["f8".into()]);
+            choices.toolbar_items = Some(choices::Choices::default().toolbar_items.unwrap_or_default());
+            choices.section_order = vec!["cloud".into()];
+            choices.aliases = Some(Vec::new());
+        });
+    });
+    let before = visual.update(|_, cx| choices(cx).clone());
+    let all = listed(&mut visual, &view).len();
+    assert_eq!(all, 4);
+    for at in 0..all {
+        set_back(&mut visual, &view, at);
+        glint::press(&mut visual, "escape");
+        frame(&mut visual);
+    }
+    let after = visual.update(|_, cx| choices(cx).clone());
+    assert!(after == before, "no was the answer each time");
+}
+
+#[gpui_kit::test]
+fn what_has_no_name_or_only_comes_with_another_is_listed_too(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let _pretended = glint_core::portable::testing::as_portable(r"E:\Glint");
+    let (mut visual, view) = settings(cx);
+    visual.update(|_, cx| {
+        cx.set_global(InTerminal {
+            offered: true,
+            on: true,
+        });
+        cx.set_global(InTerminalChoice(|on, _, cx| {
+            cx.set_global(InTerminal { offered: true, on });
+        }));
+    });
+    only_changed(&mut visual, &view, |cx| {
+        choices::change(cx, |choices| {
+            // It isn't installed.
+            choices.editor = Some("zed".into());
+            choices.own_index = true;
+            choices.own_index_kept = true;
+        });
+    });
+    let all = listed(&mut visual, &view);
+    let has = |word: &str| all.iter().filter(|one| one.contains(word)).count();
+    assert_eq!(
+        has("Code editor for folders: Changed, originally The first one found"),
+        1,
+        "{all:?}"
+    );
+    assert_eq!(has("in the terminal: On, originally Off"), 1, "{all:?}");
+    assert_eq!(has("Keep it for the next start: On, originally Off"), 1, "{all:?}");
+    let at = all
+        .iter()
+        .position(|one| one.contains("in the terminal"))
+        .expect("listed");
+    set_back(&mut visual, &view, at);
+    assert!(!visual.update(|_, cx| cx.global::<InTerminal>().on));
+}
+
+#[gpui_kit::test]
+fn each_line_says_which_setting_it_is(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    only_changed(&mut visual, &view, |cx| {
+        state::update(cx, |settings| {
+            settings.file_ops.confirm_delete ^= true;
+            settings.cleanup.confirm_before_recycle ^= true;
+            settings.max_history_items += 1;
+        });
+    });
+    let all = listed(&mut visual, &view);
+    let names: Vec<_> = all.iter().filter_map(|one| Some(one.split_once(": ")?.0)).collect();
+    assert_eq!(
+        names,
+        [
+            "Search history › Keep up to",
+            "Ask before moving to the Recycle Bin",
+            "Clean up › Ask before moving to the Recycle Bin",
+        ]
+    );
+}
+
+#[gpui_kit::test]
+fn a_double_click_or_a_second_enter_sets_one_back(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    only_changed(&mut visual, &view, |cx| {
+        choices::change(cx, |choices| {
+            choices.status_bar = false;
+            choices.git = false;
+            choices.tab_actions = false;
+        });
+    });
+    assert_eq!(listed(&mut visual, &view).len(), 3);
+    let first = changed_ids(&mut visual, &view, "fg-settings-changed-back").remove(0);
+    let at = glint::by_id(&mut visual, first).bounds().center();
+    for click_count in [1, 2] {
+        visual.simulate_event(MouseDownEvent {
+            position: at,
+            button: MouseButton::Left,
+            click_count,
+            ..MouseDownEvent::default()
+        });
+        visual.simulate_event(MouseUpEvent {
+            position: at,
+            button: MouseButton::Left,
+            click_count,
+            ..MouseUpEvent::default()
+        });
+        frame(&mut visual);
+    }
+    assert_eq!(
+        listed(&mut visual, &view).len(),
+        2,
+        "the next one is under the pointer by then"
+    );
+    // By the keyboard: from the top of the page over the button that copies and the first one's words.
+    for key in ["tab", "tab", "tab", "enter", "enter"] {
+        glint::press(&mut visual, key);
+        frame(&mut visual);
+    }
+    assert_eq!(listed(&mut visual, &view).len(), 1);
 }

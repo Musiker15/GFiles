@@ -714,6 +714,8 @@ fn hear_later_launches(cx: &mut App) {
             core_bridge::post_to_ui(reveal_main);
         }
         launch::LaunchEvent::QuickSearch => quick_search(cx),
+        // No window of Glint's says so.
+        launch::LaunchEvent::Change(_) => {}
         // A secondary window's Settings are opened here, where they are kept (`open-settings`).
         launch::LaunchEvent::Settings { section } => {
             open_settings_in_main(cx, section.as_deref());

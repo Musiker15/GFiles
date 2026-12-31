@@ -1,7 +1,7 @@
 //! The search over all settings, GFiles' own and Glint's: by the name a setting has on screen, by its English one, and by
 //! other words people use for it. What is found opens its page at its row, which stays marked for a moment.
 
-use super::rows::mark_of;
+use super::rows::{Row, mark_of};
 use super::{SettingsPage, SettingsTab};
 use crate::properties::parts::{RADIUS, card};
 use fg_theme::{FilesPalette, palette};
@@ -46,6 +46,14 @@ const WORDS: &[(&str, &str)] = &[
     ("section-wsl", "wsl sidebar linux"),
     ("section-tags", "tags sidebar labels"),
     ("section-searches", "saved searches sidebar find"),
+    (
+        "same-desktop",
+        "open folders on the desktop i am on virtual desktops task view window other program explorer",
+    ),
+    (
+        "dialog-keys",
+        "bring open and save dialogs to my folder keys shortcut ctrl+g listary quick switch jump save as",
+    ),
     (
         "folder-head",
         "show what is in the folder over the list head header title filter kinds chips",
@@ -298,6 +306,11 @@ const OTHERS: &[(SettingsPage, &str, &str)] = &[
         "restore defaults factory clear",
     ),
     (
+        SettingsPage::Changed,
+        english!("Changed settings"),
+        "differences modified defaults report bug copy as text reset",
+    ),
+    (
         SettingsPage::About,
         english!("Keyboard shortcuts"),
         "keys hotkeys sheet help",
@@ -373,6 +386,39 @@ pub struct Found {
     mark: SharedString,
 }
 
+impl Found {
+    /// GFiles' own `row`, which is on the card of `over`.
+    pub(super) fn of_row(page: SettingsPage, row: &Row, over: Option<&Row>) -> Self {
+        Self {
+            page,
+            label: row.label.clone(),
+            within: over.map(|card| card.label.clone()),
+            unfold: over.map(|card| card.key.clone()),
+            mark: mark_of(&row.key),
+        }
+    }
+
+    /// It in the section called `english`, if its own name says too little.
+    pub(super) fn within(self, english: Option<&'static str>) -> Self {
+        Self {
+            within: english.map(i18n::translate),
+            ..self
+        }
+    }
+
+    /// What is drawn with the name `english`, by Glint or beside the rows.
+    pub(super) fn drawn(page: SettingsPage, english: &'static str) -> Self {
+        let label = i18n::translate(english);
+        Self {
+            page,
+            mark: label.clone(),
+            label,
+            within: None,
+            unfold: None,
+        }
+    }
+}
+
 /// The other words for GFiles' own row `key`. None for those that come and go, such as the pages of a start.
 pub(crate) fn words_for(key: &str) -> Option<&'static str> {
     WORDS.iter().find(|(row, _)| *row == key).map(|(_, words)| *words)
@@ -409,21 +455,14 @@ pub fn found(typed: &str, cx: &App) -> Vec<Found> {
     };
     for page in SettingsPage::ALL {
         for row in page.rows(cx) {
-            let mut own = |key: &str, label: &SharedString, card: Option<&SharedString>, unfold: Option<&String>| {
-                if let Some(words) = words_for(key) {
-                    let found = Found {
-                        page,
-                        label: label.clone(),
-                        within: card.cloned(),
-                        unfold: unfold.cloned(),
-                        mark: mark_of(key),
-                    };
-                    offer("", words, found);
+            let mut own = |inner: &Row, over: Option<&Row>| {
+                if let Some(words) = words_for(&inner.key) {
+                    offer("", words, Found::of_row(page, inner, over));
                 }
             };
-            own(&row.key, &row.label, None, None);
+            own(&row, None);
             for inner in &row.inside {
-                own(&inner.key, &inner.label, Some(&row.label), Some(&row.key));
+                own(inner, Some(&row));
             }
         }
         let others = OTHERS.iter().filter(|(on, ..)| *on == page);
@@ -432,15 +471,7 @@ pub fn found(typed: &str, cx: &App) -> Vec<Found> {
             .map(|&(_, label, words)| (label, words))
             .chain(glints.map(|entry| (entry.label, entry.words)));
         for (english, words) in drawn {
-            let label = i18n::translate(english);
-            let found = Found {
-                page,
-                mark: label.clone(),
-                label,
-                within: None,
-                unfold: None,
-            };
-            offer(english, words, found);
+            offer(english, words, Found::drawn(page, english));
         }
     }
     hits.sort_by_key(|(named, _)| !*named);
@@ -463,7 +494,7 @@ impl SettingsTab {
     }
 
     /// Opens what was found: its page and its card, the search put away, its row marked and in view.
-    fn open_found(&mut self, found: &Found, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn open_found(&mut self, found: &Found, window: &mut Window, cx: &mut Context<Self>) {
         self.show(found.page, None, window, cx);
         self.unfolded.extend(found.unfold.clone());
         widgets::mark(Some(found.mark.clone()));

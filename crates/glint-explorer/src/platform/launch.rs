@@ -53,8 +53,11 @@ pub struct Request {
     /// (`open_main_settings`).
     pub settings: Option<SettingsAsk>,
     /// Items to select in folders a launch handed over just before: what an app's "Show in folder" asked for
-    /// (`shell_window`). Each in the tab showing its folder.
+    /// (`shell_window`). Each in the tab showing its folder. One without an item only has the window come forward.
     pub reveal: Vec<Target>,
+    /// From a secondary window: what was changed there of the settings that only the main one keeps, as the app that builds
+    /// on this writes it.
+    pub change: Option<String>,
 }
 
 /// A secondary window's request for the main window's Settings.
@@ -390,12 +393,18 @@ pub fn set_main_window(window: &Window) {
     }
 }
 
+/// The window [`set_main_window`] stored.
+#[must_use]
+pub fn main_window() -> Option<Hwnd> {
+    let raw = MAIN_WINDOW.load(Ordering::Acquire);
+    (raw != 0).then(|| Hwnd::from_raw(raw))
+}
+
 /// Shows the main window (out of the tray or minimised) and brings it forward. Does nothing before
 /// [`set_main_window`].
 pub fn bring_to_front() {
-    let raw = MAIN_WINDOW.load(Ordering::Acquire);
-    if raw != 0 {
-        bring_forward(Hwnd::from_raw(raw));
+    if let Some(window) = main_window() {
+        bring_forward(window);
     }
 }
 
@@ -442,6 +451,7 @@ pub fn begin() -> Startup {
     match secondary_startup(args) {
         Ok(Some((window, startup))) => {
             crate::platform::secondary::enter(window);
+            hear_as_window(std::process::id());
             return startup;
         }
         Ok(None) => {}
@@ -524,6 +534,38 @@ pub fn copy_name() -> &'static str {
     }
 }
 
+/// The name that the secondary window of process `pid` is known by.
+fn window_name(pid: u32) -> String {
+    format!("{}.window.{pid}", instance_name())
+}
+
+/// This process, the secondary window `pid`, takes requests of its own from now on, which [`hand_to_window`] gives it.
+fn hear_as_window(pid: u32) {
+    if let Some(Claim::First(endpoint)) = claim(&window_name(pid)) {
+        *lock(&INSTANCE) = Some(endpoint);
+    }
+}
+
+/// Whether process `pid` is a secondary window of this copy, which takes requests.
+#[must_use]
+pub fn is_window_of_ours(pid: u32) -> bool {
+    find_listener(&window_name(pid)).is_some()
+}
+
+/// Gives `request` to the secondary window of process `pid`, which comes to the front for it. Waits a few seconds for one
+/// that is just starting: call it off the UI thread. True once the window took it.
+#[must_use]
+pub fn hand_to_window(pid: u32, request: &Request) -> bool {
+    forward(&window_name(pid), request, FORWARD_PATIENCE)
+}
+
+/// Takes what a later launch asked for to another window, and gives back what is left for this one. It is asked off the
+/// UI thread.
+#[derive(Clone, Copy)]
+pub struct Elsewhere(pub fn(Request) -> Option<Request>);
+
+impl Global for Elsewhere {}
+
 /// From a secondary window: asks the main instance to open Settings (at `section` when given) and come to the
 /// front. Blocks up to `FORWARD_PATIENCE`: call it off the UI thread. True once the main instance took it.
 #[must_use]
@@ -540,6 +582,17 @@ fn ask_main_for_settings_with(name: &str, section: Option<&str>, patience: Durat
         ..Request::default()
     };
     forward(name, &request, patience)
+}
+
+/// From a secondary window: has the main instance keep `change`. It stays where it is. Blocks up to
+/// `FORWARD_PATIENCE`: call it off the UI thread. True once the main instance took it.
+#[must_use]
+pub fn ask_main_to_keep(change: String) -> bool {
+    let request = Request {
+        change: Some(change),
+        ..Request::default()
+    };
+    forward(instance_name(), &request, FORWARD_PATIENCE)
 }
 
 /// The part of [`begin`] that is about instances, with the name, the patience and how long the folders handed over
@@ -610,7 +663,7 @@ fn hand_over(
 fn with_asked(mut request: Request, asked: Request) -> Request {
     for item in asked.reveal {
         match request.open.iter_mut().find(|target| target.path == item.path) {
-            Some(target) => target.select = item.select,
+            Some(target) => target.select = item.select.or_else(|| target.select.take()),
             None => request.open.push(item),
         }
     }
@@ -620,7 +673,7 @@ fn with_asked(mut request: Request, asked: Request) -> Request {
 /// While `hold` lasts, each folder `request` opens waits among the shell's windows ([`shell_window`]) for an app's
 /// "Show in folder" to say which item in it to select. Only when folders open in Glint, the only way such a request
 /// reaches it, and only for folders on disk. What each heard asks for goes to `send` as a request: the item to select,
-/// or the window to come forward (an empty request brings it).
+/// or the window to come forward (the folder alone).
 fn stand_in_for(
     request: &Request,
     hold: Duration,
@@ -640,15 +693,16 @@ fn stand_in_for(
             let folder = target.path.clone();
             let send = send.clone();
             shell_window::stand_in(folder.clone(), hold, move |heard| {
-                send(match heard {
-                    Heard::Selected(item) => Request {
-                        reveal: vec![Target {
-                            path: folder.clone(),
-                            select: Some(item),
-                        }],
-                        ..Request::default()
-                    },
-                    Heard::Activated => Request::default(),
+                let select = match heard {
+                    Heard::Selected(item) => Some(item),
+                    Heard::Activated => None,
+                };
+                send(Request {
+                    reveal: vec![Target {
+                        path: folder.clone(),
+                        select,
+                    }],
+                    ..Request::default()
                 });
             })
         })
@@ -904,6 +958,8 @@ pub enum LaunchEvent {
     Open(Vec<Target>),
     /// The taskbar's Quick search task: summon quick search (the window is not brought forward).
     QuickSearch,
+    /// A secondary window changed something that this one keeps ([`ask_main_to_keep`]; the window is not brought forward).
+    Change(String),
     /// A secondary window asked for Settings (`open-settings`): open them here, at the section when one is named.
     /// The window has already been brought forward.
     Settings {
@@ -948,10 +1004,16 @@ pub fn init(cx: &mut App) -> Entity<LaunchEvents> {
     if let Some(incoming) = incoming {
         let sink = events.clone();
         cx.spawn(async move |cx| {
-            while let Ok(request) = incoming.recv().await {
+            while let Ok(mut request) = incoming.recv().await {
+                if let Some(Elsewhere(take)) = cx.update(|cx| cx.try_global::<Elsewhere>().copied()) {
+                    match cx.background_spawn(async move { take(request) }).await {
+                        Some(left) => request = left,
+                        None => continue,
+                    }
+                }
                 // Outside any update: ShowWindow and SetForegroundWindow send GPUI's window procedure messages
                 // at once, and its handlers need the app, which an update holds.
-                if !request.quick_search {
+                if !request.quick_search && request.change.is_none() {
                     bring_to_front();
                 }
                 sink.update(cx, |_, cx| deliver(request, cx));
@@ -1002,6 +1064,10 @@ fn deliver(request: Request, cx: &mut Context<LaunchEvents>) {
         cx.emit(LaunchEvent::QuickSearch);
         return;
     }
+    if let Some(change) = request.change {
+        cx.emit(LaunchEvent::Change(change));
+        return;
+    }
     // The window came forward before this update (see `init`).
     if !request.open.is_empty() {
         cx.emit(LaunchEvent::Open(request.open));
@@ -1033,6 +1099,25 @@ mod tests {
         let _pretended = glint_core::portable::testing::as_portable(r"E:\Glint");
         assert_eq!(Some(instance_name()), glint_core::portable::name());
         assert_ne!(instance_name(), other);
+    }
+
+    #[test]
+    fn a_folder_that_only_comes_forward_keeps_the_item_asked_for_before() {
+        let target = |select: Option<&str>| Target {
+            path: "C:\\a".into(),
+            select: select.map(Into::into),
+        };
+        let asked = |select| Request {
+            reveal: vec![target(select)],
+            ..Request::default()
+        };
+        let open = Request {
+            open: vec![target(None)],
+            ..Request::default()
+        };
+        let selected = with_asked(open, asked(Some("C:\\a\\x.txt")));
+        assert_eq!(selected.open, [target(Some("C:\\a\\x.txt"))]);
+        assert_eq!(with_asked(selected.clone(), asked(None)), selected);
     }
 
     /// A folder of the test's own: tests run in parallel, and each deletes its folder when done.
@@ -1727,11 +1812,22 @@ mod tests {
                     cx,
                 );
                 deliver(Request::default(), cx);
+                deliver(
+                    Request {
+                        change: Some("groups".into()),
+                        ..Request::default()
+                    },
+                    cx,
+                );
             });
         });
         assert_eq!(
             events.borrow().as_slice(),
-            [LaunchEvent::Open(vec![folder]), LaunchEvent::Reveal(vec![item])]
+            [
+                LaunchEvent::Open(vec![folder]),
+                LaunchEvent::Reveal(vec![item]),
+                LaunchEvent::Change("groups".into())
+            ]
         );
     }
 }

@@ -11,9 +11,11 @@ use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::fake::{FakeDisk, folder};
 use glint_explorer::explorer::{self, explorer};
+use glint_explorer::platform::dragdrop::{Answer, DropAnswers, DropEvent};
+use glint_explorer::platform::secondary;
 use glint_explorer::{persistence, state};
 use glint_kit::kit::prelude::*;
-use glint_model::location::Location;
+use glint_model::location::{Location, Moves};
 use glint_model::marks::Label;
 use glint_model::mosaic::{Side, Spot};
 use glint_model::store::{AppState, SavedSearch};
@@ -22,6 +24,7 @@ use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -457,7 +460,7 @@ fn with_every_section_hidden_the_home_page_and_its_menu_are_left(cx: &mut TestAp
 #[gpui_kit::test]
 fn a_librarys_menu_opens_its_properties(cx: &mut TestAppContext) {
     thread_local! {
-        static ASKED: RefCell<Vec<std::path::PathBuf>> = const { RefCell::new(Vec::new()) };
+        static ASKED: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
     }
     let _guard = glint::lock();
     let (mut visual, _) = with_library(cx, &[]);
@@ -1045,4 +1048,220 @@ fn the_bar_is_there_with_the_section_hidden(cx: &mut TestAppContext) {
     frame(&mut visual);
     go(&mut visual, "C:\\OneDrive");
     assert!(there(&mut visual, ("fg-cloud-bar", 0_usize).into()));
+}
+
+/// The id of the row of a group, or of the folder `inside` it.
+fn in_group(name: &str, inside: Option<&str>) -> ElementId {
+    let group = format!("{}/folders:{name}", Section::Pinned.key());
+    let key = inside.map_or_else(
+        || group.clone(),
+        |path| format!("{group}/{}", Location::parse(path).fold_key()),
+    );
+    id_of("fg-side", &key)
+}
+
+/// The folders of the tabs, in their order.
+fn tabs(visual: &mut VisualTestContext) -> Vec<String> {
+    visual.update(|_, cx| {
+        let explorer = explorer(cx).read(cx);
+        let tabs = explorer.panes()[explorer.active_pane()].tabs.iter();
+        tabs.filter_map(|id| Some(explorer.tab(*id)?.location.text().into_owned()))
+            .collect()
+    })
+}
+
+#[gpui_kit::test]
+fn pinned_folders_in_a_group_fold_and_open_all_at_once(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, asked) = pinning(cx);
+    let windows = || vec![Location::parse("C:\\Windows")];
+    visual.update(|window, cx| {
+        crate::pin_groups::add("Work", vec![Location::parse("C:\\Users")], window, cx);
+        crate::pin_groups::add("Work", windows(), window, cx);
+    });
+    frame(&mut visual);
+    let done: Vec<String> = asked.borrow().iter().filter(|one| one.contains(' ')).cloned().collect();
+    assert_eq!(done, ["pin C:\\Windows"], "the other one was pinned already");
+    assert!(there(&mut visual, in_group("Work", None)));
+    assert!(
+        !there(&mut visual, row(Section::Pinned, "C:\\Users")),
+        "it is in the group"
+    );
+    assert!(there(&mut visual, in_group("Work", Some("C:\\Users"))));
+    let before = tabs(&mut visual);
+    right_click_on(&mut visual, in_group("Work", None));
+    choose(&mut visual, "Open all in tabs");
+    let after = tabs(&mut visual);
+    assert_eq!(
+        after[before.len()..],
+        ["C:\\Users".to_string(), "C:\\Windows".to_string()]
+    );
+    click(&mut visual, in_group("Work", None));
+    assert!(!there(&mut visual, in_group("Work", Some("C:\\Users"))), "it is folded");
+    assert!(
+        visual.update(|_, cx| choices::choices(cx).pin_groups[0].folded),
+        "for good"
+    );
+    // Unpinned, a folder is in no group any more, and one without folders is gone.
+    visual.update(|window, cx| {
+        crate::pins::set(vec![Location::parse("C:\\Users")], false, window, cx);
+        crate::pins::set(windows(), false, window, cx);
+    });
+    frame(&mut visual);
+    assert!(!there(&mut visual, in_group("Work", None)));
+    visual.update(|_, cx| assert_eq!(choices::choices(cx).pin_groups.first(), None));
+}
+
+fn right_click_on(visual: &mut VisualTestContext, id: ElementId) {
+    let at = glint::by_id(visual, id).bounds().center();
+    right_click(visual, at);
+}
+
+#[gpui_kit::test]
+fn a_group_is_named_renamed_and_taken_apart(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = pinning(cx);
+    let names = |visual: &mut VisualTestContext| {
+        visual.update(|_, cx| {
+            let groups = &choices::choices(cx).pin_groups;
+            groups.iter().map(|group| group.name.clone()).collect::<Vec<_>>()
+        })
+    };
+    let called = |visual: &mut VisualTestContext, name: &str| {
+        visual.simulate_input(name);
+        glint::press(visual, "enter");
+        frame(visual);
+    };
+    visual.update(|window, cx| crate::pin_groups::ask_new(vec![Location::parse("C:\\Users")], window, cx));
+    frame(&mut visual);
+    called(&mut visual, "Work");
+    assert_eq!(names(&mut visual), ["Work"]);
+    visual.update(|window, cx| crate::pin_groups::add("Home", vec![Location::parse("C:\\Windows")], window, cx));
+    frame(&mut visual);
+    right_click_on(&mut visual, in_group("Home", None));
+    choose(&mut visual, "Rename group…");
+    called(&mut visual, "work");
+    assert!(there(&mut visual, "fg-group-taken".into()), "there is one called so");
+    glint::press(&mut visual, "ctrl-a");
+    called(&mut visual, "Garden");
+    assert_eq!(names(&mut visual), ["Work", "Garden"]);
+    right_click_on(&mut visual, in_group("Garden", None));
+    choose(&mut visual, "Move up");
+    assert_eq!(names(&mut visual), ["Garden", "Work"]);
+    right_click_on(&mut visual, in_group("Garden", None));
+    choose(&mut visual, "Ungroup");
+    assert_eq!(names(&mut visual), ["Work"]);
+    assert!(
+        there(&mut visual, row(Section::Pinned, "C:\\Windows")),
+        "it stays pinned"
+    );
+}
+
+#[gpui_kit::test]
+fn a_group_follows_a_folder_that_is_renamed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = pinning(cx);
+    visual.update(|window, cx| {
+        crate::pin_groups::add("Work", vec![Location::parse("C:\\Users")], window, cx);
+        let moves: Moves = [("C:\\Users", "C:\\People")].into_iter().collect();
+        let also = cx.global::<persistence::FollowsToo>().0;
+        also(&moves, cx);
+        let folders = &choices::choices(cx).pin_groups[0].folders;
+        assert_eq!(folders, &["C:\\People"]);
+    });
+}
+
+/// The first window hears later than another one that a folder is pinned again.
+#[gpui_kit::test]
+fn a_later_window_goes_by_the_pins_it_shows(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = pinning(cx);
+    let _secondary = secondary::as_secondary(secondary::window_on("C:\\x"));
+    visual.update(|window, cx| {
+        let [users, windows] = ["C:\\Users", "C:\\Windows"].map(Location::parse);
+        crate::pin_groups::change(cx, |groups| {
+            crate::pin_groups::put(groups, "Work", std::slice::from_ref(&users));
+        });
+        persistence::update_app(cx, |app| app.pinned.clear());
+        crate::pins::seen(&[users.clone(), windows.clone()], cx);
+        assert_eq!(crate::pin_groups::places("Work", cx), std::slice::from_ref(&users));
+        crate::pin_groups::add("Work", vec![windows], window, cx);
+        assert_eq!(choices::choices(cx).pin_groups[0].folders, ["C:\\Users", "C:\\Windows"]);
+    });
+}
+
+#[gpui_kit::test]
+fn a_group_whose_folders_were_unpinned_elsewhere_is_in_nobodys_way(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = pinning(cx);
+    visual.update(|_, cx| {
+        crate::pin_groups::change(cx, |groups| {
+            crate::pin_groups::put(groups, "Work", &[Location::parse("D:\\gone")]);
+            crate::pin_groups::put(
+                groups,
+                "Home",
+                &[Location::parse("C:\\Users"), Location::parse("D:\\gone too")],
+            );
+        });
+        let shown: Vec<_> = crate::pin_groups::shown(cx)
+            .iter()
+            .map(|group| group.name.clone())
+            .collect();
+        assert_eq!(shown, ["Home"]);
+        assert_eq!(
+            crate::pin_groups::places("Home", cx),
+            [Location::parse("C:\\Users")],
+            "what isn't pinned doesn't open with the others"
+        );
+        assert!(!crate::pin_groups::can_step("Home", true, cx));
+    });
+    frame(&mut visual);
+    assert!(!there(&mut visual, in_group("Work", None)));
+    visual.update(|window, cx| {
+        crate::pin_groups::add("work", vec![Location::parse("C:\\Users")], window, cx);
+        let groups = &choices::choices(cx).pin_groups;
+        assert_eq!(groups.len(), 2, "{groups:?}");
+        assert_eq!(
+            groups[1].folders,
+            ["C:\\Users"],
+            "a new one, without the folder nobody saw"
+        );
+    });
+}
+
+#[gpui_kit::test]
+fn a_folder_dropped_on_a_group_is_pinned_there(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, asked) = pinning(cx);
+    visual.update(|window, cx| {
+        crate::pin_groups::add("Work", vec![Location::parse("C:\\Users")], window, cx);
+    });
+    frame(&mut visual);
+    let at = glint::by_id(&mut visual, in_group("Work", None)).bounds().center();
+    let (x, y) = (f32::from(at.x), f32::from(at.y));
+    // Whether it is a folder is asked of the disk, which has this one.
+    let paths = vec![PathBuf::from("C:\\Windows")];
+    let answers = DropAnswers::default();
+    let mut send = |event: DropEvent| {
+        visual.update(|window, cx| glint_views::drops::dispatch(event, &answers, window, cx));
+        frame(&mut visual);
+    };
+    send(DropEvent::Enter {
+        paths: paths.clone(),
+        x,
+        y,
+    });
+    send(DropEvent::Over { x, y });
+    assert!(matches!(answers.get(), Answer::Accept(_)));
+    send(DropEvent::Drop {
+        paths,
+        x,
+        y,
+        drag: glint::plain_drag(),
+    });
+    assert!(asked.borrow().contains(&"pin C:\\Windows".to_string()));
+    visual.update(|_, cx| {
+        let folders = &choices::choices(cx).pin_groups[0].folders;
+        assert_eq!(folders, &["C:\\Users", "C:\\Windows"]);
+    });
 }

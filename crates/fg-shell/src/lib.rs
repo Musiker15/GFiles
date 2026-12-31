@@ -17,6 +17,7 @@ mod compact;
 mod compare;
 mod connections;
 mod database;
+mod desktops;
 mod drives;
 mod events;
 mod extensions;
@@ -61,10 +62,10 @@ mod tests;
 pub use window::FilesWindow;
 
 use async_channel::Receiver;
-use fg_views::choices::choices;
+use fg_views::choices::{Chosen, choices};
 use fg_views::tab_bar;
 use glint_explorer::explorer::{self, ExplorerEvent, LaunchTarget, Memory};
-use glint_explorer::platform::{file_dialog, launch, secondary, window_state};
+use glint_explorer::platform::{file_dialog, launch, secondary, tray as platform_tray, window_state};
 use glint_explorer::{aware, core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions as glint_keys, interface_size, kit, perf, theme};
@@ -351,12 +352,23 @@ fn choose_for_files(first: bool, cx: &mut App) {
 /// (`Services/Settings/InfoPaneSettingsService.cs:8-36`), the accent is Windows' (`SystemAccentColor`), without
 /// tabs to bring back it opens the home page, and it runs on when the window is closed (`BackgroundSettings.cs:13`).
 fn first_start(cx: &mut App) {
-    state::update(cx, |settings| {
-        settings.preview.show_preview_pane = false;
-        settings.accent = Accent::Windows;
-        settings.start_folder = StartFolder::ThisPc;
-        settings.startup.keep_in_tray = true;
-    });
+    state::update(cx, as_files);
+}
+
+fn as_files(settings: &mut Settings) {
+    settings.preview.show_preview_pane = false;
+    settings.accent = Accent::Windows;
+    settings.start_folder = StartFolder::ThisPc;
+    settings.startup.keep_in_tray = true;
+}
+
+/// The settings of a first start, with all that [`choose_for_files`] sets.
+fn first_settings() -> Settings {
+    let mut settings = persistence::first_settings();
+    as_files(&mut settings);
+    settings.folder.show_readme = false;
+    settings.quick_shortcut = None;
+    settings
 }
 
 /// `WinUI`'s corners, which Files keeps: 4 px on rows and tiles (`ControlCornerRadius`), 8 px on what floats
@@ -592,9 +604,13 @@ fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut Ap
         cx.update(|cx| {
             glint_kit::rest::start(may_rest, cx);
             if keeps(cx) {
-                // Ctrl+Alt+G takes the Open or Save dialog in front to the folder shown here. It also hears those dialogs
+                // Ctrl+G takes the Open or Save dialog in front to the folder shown here. It also hears those dialogs
                 // come, for the setting below.
+                follow_dialog_keys(cx);
                 glint_core::dialogs::listen();
+            }
+            if secondary::is_secondary() {
+                launches::hear_here(cx);
             }
             if !background::has_icon(cx) {
                 return;
@@ -603,6 +619,7 @@ fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut Ap
                 background::start(cx, false);
             }
             launches::hear(cx);
+            desktops::follow(cx);
             go_on_with_copies(cx);
             // Other programs' Open and Save dialogs, where the settings want them here.
             file_dialog::serve(cx);
@@ -614,6 +631,24 @@ fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut Ap
         });
     })
     .detach();
+}
+
+/// The keys for Open and Save dialogs, by Windows' numbers, and whether Ctrl+Alt+G is one too: beside Ctrl+G, as it was
+/// before there was a choice, but not where a keyboard types a letter with it.
+fn dialog_keys(cx: &App) -> (Option<(u32, u32)>, bool) {
+    let chosen = choices(cx).dialog_keys.as_deref();
+    let ctrl_alt_g = chosen == Some("Ctrl+G") && !fg_import::types_with_alt_gr(u32::from(b'G'));
+    (chosen.and_then(platform_tray::parse), ctrl_alt_g)
+}
+
+/// The keys that take an Open or Save dialog to the folder shown are those of the settings.
+fn follow_dialog_keys(cx: &mut App) {
+    let choose = |cx: &mut App| {
+        let (keys, ctrl_alt_g) = dialog_keys(cx);
+        glint_core::dialogs::choose_keys(keys, ctrl_alt_g);
+    };
+    choose(cx);
+    cx.observe_global::<Chosen>(choose).detach();
 }
 
 /// Where the queue writes down how far its copies are.
