@@ -2,7 +2,8 @@
 
 use super::edits::{Edited, Edits};
 use super::rows::Rows;
-use super::save::Saving;
+use super::save::{Saving, is_in_locked_folder};
+use super::sql::{SqlEvent, SqlView};
 use super::{Host, why};
 use fg_database::{Catalog, Refused, Session, Table, TableKind};
 use fg_theme::{FilesPalette, palette};
@@ -18,6 +19,15 @@ use std::sync::Arc;
 /// How wide the list of the tables is.
 const SIDE: Pixels = px(210.);
 const ITEM: Pixels = px(32.);
+
+/// What is shown beside the list of the tables.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Shows {
+    /// The rows of a table.
+    Data,
+    /// The box for SQL, and what came of it.
+    Sql,
+}
 
 /// What there is of the database.
 pub(super) enum State {
@@ -36,6 +46,9 @@ pub(super) struct Opened {
     /// The table shown, by its name.
     shown: Option<String>,
     pub(super) rows: Option<Entity<Rows>>,
+    pub(super) shows: Shows,
+    /// Where SQL is written, once someone has wanted that.
+    pub(super) sql: Option<Entity<SqlView>>,
     /// What was changed and isn't written yet.
     pub(super) edits: Entity<Edits>,
     pub(super) saving: Saving,
@@ -45,6 +58,7 @@ pub(super) struct Opened {
     version: i64,
     counting: Task<()>,
     followed: Option<Subscription>,
+    followed_sql: Option<Subscription>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -58,6 +72,8 @@ struct Said {
 /// A database's window.
 pub struct DatabaseWindow {
     pub(super) path: PathBuf,
+    /// Whether it is in a folder with a password. What is in it stays there, even if the folder is locked while the window is open.
+    pub(super) is_private: bool,
     pub(super) host: Rc<dyn Host>,
     pub(super) state: State,
     /// Whether the file is on another computer.
@@ -68,14 +84,14 @@ pub struct DatabaseWindow {
     _subscriptions: Vec<Subscription>,
 }
 
-/// Opens the database at `path` twice: to read it, and to count its rows.
+/// Opens the database at `path` twice: to read it, and to count its rows. Nothing of a private one is put into a file elsewhere.
 ///
 /// # Errors
 ///
 /// When it can't be opened or read.
-async fn open(path: PathBuf) -> Result<(Session, Session, Said), Refused> {
-    let session = Session::open(&path).await?;
-    let counter = Session::open(&path).await?;
+async fn open(path: PathBuf, is_private: bool) -> Result<(Session, Session, Said), Refused> {
+    let session = Session::open(&path).await?.private(is_private).await?;
+    let counter = Session::open(&path).await?.private(is_private).await?;
     let said = session.ask(|open| said(open)).await?;
     Ok((session, counter, said))
 }
@@ -120,6 +136,7 @@ impl DatabaseWindow {
         focus.focus(window, cx);
         let mut this = Self {
             is_remote: host.is_remote(&path),
+            is_private: is_in_locked_folder(&path, cx),
             path,
             host,
             state: State::Opening,
@@ -140,9 +157,9 @@ impl DatabaseWindow {
 
     fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state = State::Opening;
-        let path = self.path.clone();
+        let (path, is_private) = (self.path.clone(), self.is_private);
         self.opening = cx.spawn_in(window, async move |this, cx| {
-            let opened = open(path).await;
+            let opened = open(path, is_private).await;
             this.update_in(cx, |this, window, cx| {
                 match opened {
                     Ok((session, counter, said)) => this.opened(session, counter, said, window, cx),
@@ -172,12 +189,15 @@ impl DatabaseWindow {
             counts: HashMap::new(),
             shown: None,
             rows: None,
+            shows: Shows::Data,
+            sql: None,
             edits,
             saving: Saving::default(),
             is_frozen: said.is_frozen,
             version: said.version,
             counting: Task::ready(()),
             followed: None,
+            followed_sql: None,
             _subscriptions: subscriptions,
         }));
         if let Some(first) = first {
@@ -225,6 +245,40 @@ impl DatabaseWindow {
         {
             rows.update(cx, |rows, cx| rows.commit(window, cx));
         }
+    }
+
+    /// Shows the rows of the table called `name`, and not the box for SQL.
+    pub(super) fn show_table(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if let State::Open(open) = &mut self.state {
+            open.shows = Shows::Data;
+        }
+        self.show(name, window, cx);
+        cx.notify();
+    }
+
+    /// Shows the rows of a table, or the box for SQL.
+    pub(super) fn turn_to(&mut self, shows: Shows, window: &mut Window, cx: &mut Context<Self>) {
+        self.commit(window, cx);
+        let (path, host, is_private) = (self.path.clone(), self.host.clone(), self.is_private);
+        let State::Open(open) = &mut self.state else { return };
+        open.shows = shows;
+        if shows == Shows::Sql {
+            if open.sql.is_none() {
+                let (session, edits) = (open.session.clone(), open.edits.clone());
+                let sql = cx.new(|cx| SqlView::new((path, is_private), host, session, edits, window, cx));
+                open.followed_sql = Some(cx.subscribe_in(&sql, window, |this, _, event: &SqlEvent, window, cx| {
+                    this.on_sql(event, window, cx);
+                }));
+                open.sql = Some(sql);
+            }
+            if let Some(sql) = &open.sql {
+                sql.update(cx, |sql, cx| {
+                    sql.set_tables(open.tables.clone());
+                    sql.focus(window, cx);
+                });
+            }
+        }
+        cx.notify();
     }
 
     /// Shows the table called `name`.
@@ -297,6 +351,11 @@ impl DatabaseWindow {
                 self.show(&to, window, cx);
             }
         }
+        if let State::Open(open) = &self.state
+            && let Some(sql) = &open.sql
+        {
+            sql.read(cx).set_tables(open.tables.clone());
+        }
         self.count(cx);
         cx.notify();
     }
@@ -315,6 +374,7 @@ impl DatabaseWindow {
             "y" if is_control => self.step(true, window, cx),
             "f" if is_control => {
                 if let State::Open(open) = &self.state
+                    && open.shows == Shows::Data
                     && let Some(rows) = &open.rows
                 {
                     rows.update(cx, |rows, cx| rows.find(window, cx));
@@ -334,6 +394,15 @@ impl DatabaseWindow {
             self.check(window, cx);
         } else {
             self.open(window, cx);
+        }
+    }
+
+    /// The box for SQL, for tests.
+    #[cfg(test)]
+    pub(crate) fn sql(&self) -> Option<Entity<SqlView>> {
+        match &self.state {
+            State::Open(open) => open.sql.clone(),
+            _ => None,
         }
     }
 
@@ -374,7 +443,7 @@ impl DatabaseWindow {
 
     /// A table in the list.
     fn item(open: &Opened, table: &Arc<Table>, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
-        let is_shown = open.shown.as_ref() == Some(&table.name);
+        let is_shown = open.shows == Shows::Data && open.shown.as_ref() == Some(&table.name);
         // What the rows know is newer than what was counted for the list.
         let known = open
             .rows
@@ -424,7 +493,45 @@ impl DatabaseWindow {
                     .text_color(p.text_secondary)
                     .child(count)
             }))
-            .on_click(cx.listener(move |this, _, window, cx| this.show(&to, window, cx)))
+            .on_click(cx.listener(move |this, _, window, cx| this.show_table(&to, window, cx)))
+            .into_any_element()
+    }
+
+    /// What there is to be shown beside the tables.
+    pub(super) fn tabs(open: &Opened, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+        let tab = |id: &'static str, words: SharedString, shows: Shows| {
+            let is_shown = open.shows == shows;
+            let (hover, ring) = (p.subtle_secondary, p.accent);
+            row_start()
+                .id(id)
+                .role(Role::Tab)
+                .aria_label(words.clone())
+                .aria_selected(is_shown)
+                .tab_index(0)
+                .test_support()
+                .h(px(28.))
+                .flex_none()
+                .px(px(10.))
+                .rounded(px(4.))
+                .border_1()
+                .border_color(transparent_black())
+                .text_size(size::SM)
+                .text_color(if is_shown { p.text } else { p.text_secondary })
+                .when(is_shown, |tab| tab.bg(p.control).font_weight(FontWeight::SEMIBOLD))
+                .hover(move |style| style.bg(hover))
+                .focus_visible(move |style| style.border_color(ring))
+                .child(words)
+                .on_click(cx.listener(move |this, _, window, cx| this.turn_to(shows, window, cx)))
+        };
+        row_start()
+            .id("fg-database-tabs")
+            .role(Role::TabList)
+            .aria_label(t!("View"))
+            .flex_none()
+            .gap(px(2.))
+            .pr(px(8.))
+            .child(tab("fg-database-tab-data", t!("Data"), Shows::Data))
+            .child(tab("fg-database-tab-sql", "SQL".into(), Shows::Sql))
             .into_any_element()
     }
 
@@ -457,7 +564,7 @@ impl DatabaseWindow {
                 cx.stop_propagation();
                 if let Some(table) = to.and_then(|to| open.tables.get(to)) {
                     let name = table.name.clone();
-                    this.show(&name, window, cx);
+                    this.show_table(&name, window, cx);
                 }
             }))
             .children(items)
@@ -495,9 +602,10 @@ impl Render for DatabaseWindow {
                 Self::middle("fg-database-not-open", why(refused), &p, Some(again))
             }
             State::Open(open) => {
-                let shown = match &open.rows {
-                    Some(rows) => rows.clone().into_any_element(),
-                    None => Self::middle("fg-database-empty", t!("There are no tables in it."), &p, None),
+                let shown = match (open.shows, &open.sql, &open.rows) {
+                    (Shows::Sql, Some(sql), _) => sql.clone().into_any_element(),
+                    (_, _, Some(rows)) => rows.clone().into_any_element(),
+                    _ => Self::middle("fg-database-empty", t!("There are no tables in it."), &p, None),
                 };
                 let note = if open.is_frozen {
                     Some(t!(

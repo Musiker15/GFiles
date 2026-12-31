@@ -217,10 +217,80 @@ fn a_copy_comes_to_an_end_while_another_program_writes_all_the_time() {
         }
     });
     let copy = Connection::make(&folder.0.join("b.db")).expect("a file");
-    database.copy_to(&copy, most).expect("copied");
+    database.copy_to(&copy, most, &|| false).expect("copied");
     is_over.store(true, Ordering::Relaxed);
     assert!(since.elapsed() < most, "it began anew for ever");
     writing.join().expect("it wrote");
     let count = copy.rows("SELECT count(*) FROM t", &[]).expect("read");
     assert_eq!(count, [[Value::Integer(7000)]]);
+    // One that is stopped leaves the other as it was.
+    let asked = std::cell::Cell::new(0);
+    let third = |is_so| {
+        asked.set(asked.get() + 1);
+        is_so && asked.get() > 2
+    };
+    let stopped = Connection::make(&folder.0.join("c.db")).expect("a file");
+    let refused = database
+        .copy_to(&stopped, most, &|| third(true))
+        .expect_err("it was stopped");
+    assert_eq!(refused.kind, Kind::Stopped);
+    assert!(stopped.rows("SELECT * FROM t", &[]).is_err(), "there is no table");
+}
+
+#[test]
+fn a_statement_that_stays_within_reaches_no_other_file() {
+    let folder = Folder::new("within");
+    let database = made(
+        &folder.0.join("a.db"),
+        &["CREATE TABLE t(a)", "INSERT INTO t VALUES (1)"],
+    );
+    let out = folder.0.join("out.db");
+    let name = out.to_str().expect("a name");
+    let ways = [
+        format!("ATTACH '{name}' AS other"),
+        format!("VACUUM INTO '{name}'"),
+        "SELECT load_extension('nothing')".into(),
+        "PRAGMA writable_schema = 1".into(),
+        "PRAGMA Temp_Store_Directory = 'C:\\'".into(),
+    ];
+    database.stay_within(true).expect("set");
+    for way in &ways {
+        assert!(database.rows(way, &[]).is_err(), "{way}");
+        assert!(!out.exists(), "{way}");
+    }
+    // What concerns only this one goes on, and so does a worked out name of no file.
+    for sql in [
+        "VACUUM",
+        "PRAGMA user_version = 5",
+        "UPDATE t SET a = abs(-2)",
+        "ANALYZE",
+    ] {
+        database
+            .rows(sql, &[])
+            .unwrap_or_else(|refused| panic!("{sql}: {refused:?}"));
+    }
+    assert!(database.rows("ATTACH 'o' || 'ut.db' AS other", &[]).is_err());
+    database.stay_within(false).expect("set");
+    database.rows(&ways[1], &[]).expect("it isn't kept from it any more");
+    assert!(out.exists());
+}
+
+#[test]
+fn rows_are_counted_with_those_of_triggers_and_columns_say_their_types() {
+    let folder = Folder::new("counted");
+    let database = made(
+        &folder.0.join("a.db"),
+        &[
+            "CREATE TABLE t(a VARCHAR(20), b)",
+            "CREATE TABLE log(a)",
+            "CREATE TRIGGER logs AFTER INSERT ON t BEGIN INSERT INTO log VALUES (NEW.a); END",
+        ],
+    );
+    let before = database.all_changes();
+    database
+        .run("INSERT INTO t VALUES (1, 2), (3, 4)", &[])
+        .expect("written");
+    assert_eq!(database.all_changes() - before, 4);
+    let statement = database.prepare("SELECT a, b, a + 1 FROM t").expect("ready");
+    assert_eq!(statement.declared(), ["VARCHAR(20)", "", ""]);
 }

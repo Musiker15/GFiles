@@ -107,3 +107,61 @@ texts, the questions about conflicts and at closing. 33 faults were built in, on
 - Cells pasted from Excel and LibreOffice, and copied back.
 - A database on a NAS or a mapped drive. SQLite relies on the locks of the server there.
 - The question about the copy, with a database of more than 1 GB.
+
+## 3. SQL of your own
+
+The tab **SQL** beside **Data** has a box to write in, and under it is what the last statement gave.
+
+- `Ctrl+Enter` runs what is selected, or else the statement the cursor is in. `Ctrl+Shift+Enter` runs all that is in the box.
+- While you write, GFiles suggests tables, the columns of the tables that are in the statement, and words of SQL. After a table's
+  name or its short name and a point there are only its columns. `Enter` or `Tab` takes a suggestion, and names that need quotes
+  get them.
+- The result can be selected, copied and looked at like the rows of a table. Up to 100,000 rows or 256 MB are kept of it, and
+  GFiles says so if there were more. It can't be changed, sorted or filtered in the window, as SQL does that.
+- **Stop** ends what runs, and nothing is changed then. That holds while the copy is made, while it waits for another program, at
+  the beginning or at the end, and between two statements too. Closing the window does the same.
+- **History** has what was run on this database before, the last 50, and the menu shows 20 of them. It is kept in
+  `database-history.json` beside the settings, for the 30 databases used last. **Clear history** empties it for this one. Of a
+  database in an open [folder with a password](locked-folders.md) nothing is kept, even if the folder is locked while the window
+  is still there. What SQLite puts aside while it sorts stays in memory for such a database, and
+  `PRAGMA temp_store` is refused there.
+- What you have changed in the tables and not saved isn't in the database yet, so the results don't have it. A line says that.
+
+### What is changed
+
+- Everything that is run together is one transaction. If a statement fails, nothing is changed, and the cursor is put
+  before it. `BEGIN` and `COMMIT` in a script are left out for that, so a dump from another program can be run. By themselves they
+  would do nothing, and GFiles says so. `ROLLBACK` is refused.
+- `PRAGMA synchronous` and `temp_store` at the beginning of a script are set before the transaction, since SQLite refuses them in
+  one. If the script fails, the settings it has changed are what they were before.
+- `VACUUM`, `PRAGMA wal_checkpoint` and `PRAGMA journal_mode = …` can't be taken back with the rest, so each has to be run by
+  itself. From `WAL` back to another mode needs the database for itself, and the window has it open. GFiles says so.
+- GFiles says how many rows were changed, and how many more by triggers and foreign keys.
+- `DELETE` and `UPDATE` without `WHERE` and `DROP` are asked about first. Of many, six are named.
+- A statement with a placeholder such as `?` or `:name` isn't run, as there is no value for it. SQLite would take it for `NULL`.
+- The copy from [part 2](#how-it-is-written) is made here too, before anything is written for the first time. What only reads
+  needs none, and the database is open with every write switched off until then.
+  Only the first copy leads back, whether it was made for SQL or for saving. SQL and saving wait for each other.
+- Foreign keys are switched on. `PRAGMA foreign_keys` works at the beginning and at the end of a script, which is where scripts
+  that build a table anew have it. In the middle SQLite would ignore it, so there it is refused. If the script fails, or
+  doesn't set it at its end, the setting is what it was before.
+- `ATTACH`, `VACUUM INTO` and extensions are switched off, and so are the settings that would lead to other folders or let a
+  statement write to the list of the tables.
+
+### What the tests cover
+
+Where a statement ends, also in triggers, texts and comments, and which one the cursor is in. What a statement does, with names
+that are words of SQL, and what is asked about first. What is run together is all or nothing: a statement that fails, a file on
+the way to the copy, and stopping it while the copy is made, while it waits for a lock at the beginning and at the end, between statements and by closing the
+window. Foreign keys that are switched at the beginning, in the middle and at the end, rows that go with others, placeholders,
+a savepoint that is left open, settings before the transaction and after a failure, what has to be run by itself, and that no statement reaches another file. The limits of a
+result, and a file that can't be written to. In the window: running the statement at the cursor, what is selected and all of it,
+the suggestions, the questions, the history, the way back after several changes, saving and SQL at the same time, and that nothing
+of a database in a folder with a password is kept, even once it is locked. 33 faults were built in, one after the other, and each
+made a test fail. Three reviews of this part found faults in stopping, in the settings and in the way back, which are fixed.
+
+### By hand
+
+- A dump of your own with some thousand lines, pasted and run.
+- A question that takes long, stopped, and the window closed while one runs.
+- The suggestions with a database of many tables, and with a screen reader.

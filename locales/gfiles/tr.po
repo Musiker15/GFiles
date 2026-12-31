@@ -3171,6 +3171,7 @@ msgid "Enter copies the result"
 msgstr "Enter sonucu kopyalar"
 
 #: crates/fg-shell/src/quick/finds.rs
+#: crates/fg-views/src/database/sql/result.rs
 msgid "Result"
 msgstr "Sonuç"
 
@@ -4429,6 +4430,16 @@ msgid "Columns that aren't shown: {n}"
 msgstr "Gösterilmeyen sütunlar: {n}"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved, as SQL is running. Save again once it is done."
+msgstr "SQL çalıştığı için hiçbir şey kaydedilmedi. Bitince yeniden kaydedin."
+
+#: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was run: {why}"
+msgstr ""
+"Veritabanının kopyası oluşturulamadı, bu yüzden hiçbir şey çalıştırılmadı: "
+"{why}"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "The database is in a folder with a password. A copy to go back to would be "
 "outside of it, where anyone at this PC could read it, so GFiles makes none."
@@ -4440,6 +4451,10 @@ msgstr ""
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy and save"
 msgstr "Kopya oluştur ve kaydet"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and run it"
+msgstr "Kopya oluştur ve çalıştır"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy of the database first?"
@@ -4466,11 +4481,11 @@ msgstr ""
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"Nothing was saved. Another program has changed how {table} is built. Discard "
-"the changes to go on with it."
+"Nothing was saved. {table} is built in another way than when you changed it. "
+"Discard the changes to go on with it."
 msgstr ""
-"Hiçbir şey kaydedilmedi. Başka bir program {table} tablosunun yapısını "
-"değiştirdi. Devam etmek için değişikliklerden vazgeçin."
+"Hiçbir şey kaydedilmedi. {table}, değiştirdiğiniz zamankinden farklı bir "
+"yapıda. Devam etmek için değişikliklerden vazgeçin."
 
 #: crates/fg-views/src/database/save.rs
 msgid "No copy of the database could be made, so nothing was saved: {why}"
@@ -4495,6 +4510,10 @@ msgid "Save without a copy?"
 msgstr "Kopya olmadan kaydedilsin mi?"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Run it without a copy?"
+msgstr "Kopya olmadan çalıştırılsın mı?"
+
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
 msgid "And {n} more"
 msgstr "Ve {n} tane daha"
 
@@ -4528,11 +4547,11 @@ msgstr "Veritabanı geri yüklensin mi?"
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"It becomes what it was before you saved for the first time in this window. "
+"It becomes what it was before this window wrote to it for the first time. "
 "What other programs have written since is lost too."
 msgstr ""
-"Bu pencerede ilk kez kaydetmenizden önceki hâline döner. Diğer programların "
-"o zamandan beri yazdıkları da kaybolur."
+"Bu pencere ona ilk kez yazmadan önceki hâline döner. Diğer programların o "
+"zamandan beri yazdıkları da kaybolur."
 
 #: crates/fg-views/src/database/save.rs
 msgid "Put back"
@@ -4563,8 +4582,8 @@ msgid "Add row"
 msgstr "Satır ekle"
 
 #: crates/fg-views/src/database/save.rs
-msgid "Put back what was there before you saved"
-msgstr "İlk kaydetmeden önceki duruma dön"
+msgid "Put back what was there before the first change"
+msgstr "İlk değişiklikten önceki hâline döndür"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Save ({n})"
@@ -4573,6 +4592,10 @@ msgstr "Kaydet ({n})"
 #: crates/fg-views/src/database/save.rs
 msgid "Save without a copy"
 msgstr "Kopya olmadan kaydet"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Run it without a copy"
+msgstr "Kopya olmadan çalıştır"
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
@@ -4597,6 +4620,131 @@ msgstr "{table}, satır {row}: değiştirildi ve burada silinecek."
 msgid "{table}, row {row}, {column}: theirs is “{theirs}”, yours is “{mine}”."
 msgstr ""
 "{table}, satır {row}, {column}: onlarınki “{theirs}”, sizinki “{mine}”."
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Write SQL here, such as SELECT * FROM …"
+msgstr "Buraya SQL yazın, örneğin SELECT * FROM …"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Nothing was run, as your changes are being saved. Run it again once they are."
+msgstr ""
+"Değişiklikleriniz kaydedildiği için hiçbir şey çalıştırılmadı. Kaydedilince "
+"yeniden çalıştırın."
+
+#: crates/fg-views/src/database/sql.rs
+msgid "There is nothing to run."
+msgstr "Çalıştırılacak bir şey yok."
+
+#: crates/fg-views/src/database/sql.rs
+msgid "This deletes all rows, as it has no WHERE: {sql}"
+msgstr "WHERE olmadığı için bu, tüm satırları siler: {sql}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "This changes all rows, as it has no WHERE: {sql}"
+msgstr "WHERE olmadığı için bu, tüm satırları değiştirir: {sql}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "This deletes what is in it for good: {sql}"
+msgstr "Bu, içindekileri kalıcı olarak siler: {sql}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run it?"
+msgstr "Çalıştırılsın mı?"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "The first {n} rows are shown. There are more."
+msgstr "İlk {n} satır gösteriliyor. Daha fazlası var."
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Rows changed: {n}, and {more} more by triggers or foreign keys"
+msgstr ""
+"Değiştirilen satır: {n}, tetikleyiciler veya yabancı anahtarlarla {more} "
+"satır daha"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Rows changed: {n}"
+msgstr "Değiştirilen satır: {n}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "It was stopped. Nothing was changed."
+msgstr "Durduruldu. Hiçbir şey değiştirilmedi."
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Nothing was run: {why}"
+msgstr "Hiçbir şey çalıştırılmadı: {why}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Nothing was changed: {why}"
+msgstr "Hiçbir şey değiştirilmedi: {why}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"GFiles runs what you run together as one transaction, so BEGIN and COMMIT do "
+"nothing by themselves."
+msgstr ""
+"GFiles birlikte çalıştırdıklarınızı tek bir işlemde çalıştırır, bu yüzden "
+"BEGIN ve COMMIT tek başlarına bir şey yapmaz."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Foreign keys can only be switched on or off at the beginning or at the end. "
+"Nothing was changed."
+msgstr ""
+"Yabancı anahtarlar yalnızca başta veya sonda açılıp kapatılabilir. Hiçbir "
+"şey değiştirilmedi."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be run by itself, not together with other statements. Nothing "
+"was changed."
+msgstr ""
+"Bu yalnızca tek başına çalıştırılabilir, diğer deyimlerle birlikte değil. "
+"Hiçbir şey değiştirilmedi."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be changed while nothing else has the database open, and this "
+"window has it open itself. Nothing was changed."
+msgstr ""
+"Bu, yalnızca veritabanı başka hiçbir yerde açık değilken değiştirilebilir ve "
+"bu pencerenin kendisi onu açık tutuyor. Hiçbir şey değiştirilmedi."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"There is a placeholder such as ? or :name in it, which has no value here. "
+"Nothing was changed."
+msgstr ""
+"İçinde ? veya :name gibi, burada değeri olmayan bir yer tutucu var. Hiçbir "
+"şey değiştirilmedi."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"GFiles runs all of it as one transaction, so ROLLBACK can't be used here. "
+"Nothing was changed."
+msgstr ""
+"GFiles hepsini tek bir işlemde çalıştırır, bu yüzden burada ROLLBACK "
+"kullanılamaz. Hiçbir şey değiştirilmedi."
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run what is selected, or the statement the cursor is in (Ctrl+Enter)"
+msgstr "Seçileni veya imlecin bulunduğu ifadeyi çalıştır (Ctrl+Enter)"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run all"
+msgstr "Tümünü çalıştır"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run all statements as one (Ctrl+Shift+Enter)"
+msgstr "Tüm ifadeleri tek seferde çalıştır (Ctrl+Shift+Enter)"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "What you changed in the tables and didn't save isn't in the results."
+msgstr "Tablolarda değiştirip kaydetmedikleriniz sonuçlarda yer almaz."
+
+#: crates/fg-views/src/database/window.rs
+msgid "Data"
+msgstr "Veriler"
 
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."

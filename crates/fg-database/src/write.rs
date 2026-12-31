@@ -68,7 +68,7 @@ impl Open {
     ///
     /// Why nothing was written.
     pub fn write(&self, changes: &Changes, tables: &[Table], how: &How) -> Result<(), NotWritten> {
-        let writer = Self::to_write(self.path())?;
+        let writer = self.to_write()?;
         if let Some(copy) = &how.copy {
             writer.copy_to(copy).map_err(NotWritten::NoCopy)?;
         }
@@ -88,13 +88,16 @@ impl Open {
         ended
     }
 
-    /// Opens the database at `path` to be written to.
+    /// Opens the same database to be written to.
     ///
     /// # Errors
     ///
     /// When that can't be.
-    fn to_write(path: &Path) -> Result<Self, Refused> {
-        let open = Self::as_it_is(path, Access::Write)?;
+    pub(crate) fn to_write(&self) -> Result<Self, Refused> {
+        let open = Self::as_it_is(self.path(), Access::Write)?;
+        if self.is_private() {
+            open.keep_private()?;
+        }
         open.connection.run("PRAGMA query_only = OFF", &[])?;
         Ok(open)
     }
@@ -445,7 +448,7 @@ impl Open {
     pub fn copy_to(&self, path: &Path) -> Result<(), Refused> {
         // Where this fails there is a file already, which is someone else's.
         let copy = Connection::make(path)?;
-        let copied = self.connection.copy_to(&copy, WAIT_FOR_COPY);
+        let copied = self.connection.copy_to(&copy, WAIT_FOR_COPY, &|| self.is_stopped());
         drop(copy);
         if copied.is_err() {
             std::fs::remove_file(path).ok();
@@ -459,9 +462,9 @@ impl Open {
     ///
     /// When that fails. Nothing has changed then.
     pub fn back_to(&self, copy: &Path) -> Result<(), Refused> {
-        let writer = Self::to_write(self.path())?;
+        let writer = self.to_write()?;
         let copy = Self::new(copy)?;
-        copy.connection.copy_to(&writer.connection, WAIT_FOR_COPY)
+        copy.connection.copy_to(&writer.connection, WAIT_FOR_COPY, &|| false)
     }
 }
 

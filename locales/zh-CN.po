@@ -132,8 +132,8 @@ msgid "Connecting…"
 msgstr "正在连接…"
 
 #: crates/fg-shell/src/connections/dialog.rs
-#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/sidebar/menu.rs
-#: crates/glint-ui/src/startup/toasts.rs
+#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/sidebar/menu.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/disk_usage/view.rs
 #: crates/glint-views/src/components/file_list/cells.rs
@@ -340,7 +340,8 @@ msgstr "移除“{name}”"
 
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
 #: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/properties/window.rs
+#: crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -362,7 +363,8 @@ msgstr "安装"
 msgid "Continue"
 msgstr "继续"
 
-#: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/keys/dialog.rs
+#: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/keys/dialog.rs
 #: crates/glint-views/src/components/copy_queue/job.rs
 #: crates/glint-views/src/components/settings/custom_menu.rs
 #: crates/glint-views/src/components/sidebar/edit.rs
@@ -1588,6 +1590,7 @@ msgid "No rows"
 msgstr "没有行"
 
 #: crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/sql/result.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
 #: crates/glint-views/src/components/preview/previewer.rs
 #: crates/glint-views/src/components/preview/text.rs
@@ -1597,14 +1600,14 @@ msgstr "无法复制文本"
 
 #. a count of one: {n} is 1
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} row"
 msgstr "{n} 行"
 
 #. a count other than one: {n} is the number
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} rows"
 msgstr "{n} 行"
@@ -1630,6 +1633,37 @@ msgstr "{name} 的行"
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Changes"
 msgstr "更改"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/properties/compatibility.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Run"
+msgstr "运行"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/pane_head/lenses.rs
+#: crates/glint-views/src/components/settings/general.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "History"
+msgstr "历史"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/settings/general.rs
+msgid "Clear history"
+msgstr "清除历史"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Running…"
+msgstr "正在运行…"
+
+#: crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/answer_bar/draw.rs
+#: crates/glint-views/src/components/command_bar/groups.rs
+#: crates/glint-views/src/components/command_bar/mod.rs
+#: crates/glint-views/src/components/menus/folder.rs
+msgid "View"
+msgstr "查看"
 
 #: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/sheet.rs
@@ -1746,11 +1780,6 @@ msgstr "应用程序"
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "Run as administrator"
 msgstr "以管理员身份运行"
-
-#: crates/fg-views/src/properties/compatibility.rs
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Run"
-msgstr "运行"
 
 #: crates/fg-views/src/properties/customize.rs
 #: crates/glint-views/src/components/settings/custom_menu.rs
@@ -6111,13 +6140,6 @@ msgid "Grid, with thumbnails ({0})"
 msgstr "带缩略图的网格（{0}）"
 
 #: crates/glint-views/src/components/answer_bar/draw.rs
-#: crates/glint-views/src/components/command_bar/groups.rs
-#: crates/glint-views/src/components/command_bar/mod.rs
-#: crates/glint-views/src/components/menus/folder.rs
-msgid "View"
-msgstr "查看"
-
-#: crates/glint-views/src/components/answer_bar/draw.rs
 msgid "Waiting for {program}…"
 msgstr "正在等待 {program}…"
 
@@ -9483,12 +9505,6 @@ msgid "{shown} of {count} shown"
 msgstr "已显示 {count} 个中的 {shown} 个"
 
 #: crates/glint-views/src/components/pane_head/lenses.rs
-#: crates/glint-views/src/components/settings/general.rs
-#: crates/glint-views/src/components/settings/pages.rs
-msgid "History"
-msgstr "历史"
-
-#: crates/glint-views/src/components/pane_head/lenses.rs
 msgid "Time Machine: scrub back through this folder's history (Ctrl+Shift+H)"
 msgstr "时光机：回溯此文件夹的历史（Ctrl+Shift+H）"
 
@@ -9723,10 +9739,6 @@ msgstr "读取"
 #: crates/glint-views/src/components/preview/data/draw.rs
 msgid "jaq"
 msgstr "jaq"
-
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Running…"
-msgstr "正在运行…"
 
 #: crates/glint-views/src/components/preview/data/draw.rs
 #: crates/glint-views/src/components/preview/data/rows.rs
@@ -11790,10 +11802,6 @@ msgstr "历史中的 {n} 次搜索"
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "{n} searches in the history"
 msgstr "历史中的 {n} 次搜索"
-
-#: crates/glint-views/src/components/settings/general.rs
-msgid "Clear history"
-msgstr "清除历史"
 
 #: crates/glint-views/src/components/settings/general.rs
 msgid "The command palette (Ctrl+K) offers the folders you use most first"

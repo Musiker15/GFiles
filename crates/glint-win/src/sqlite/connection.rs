@@ -1,7 +1,7 @@
 //! A database that stays open to be looked through and changed, as other programs have it open too.
 
-use super::{Db, FUNCTIONS, Functions, Stmt, Value, into_text, uri_of};
-use std::ffi::{CStr, CString, c_char, c_int};
+use super::{Db, FUNCTIONS, Functions, INTERRUPTED, Stmt, Value, into_text, uri_of};
+use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::marker::PhantomData;
 use std::path::Path;
 use std::ptr::{null, null_mut};
@@ -26,6 +26,21 @@ const KEEP_THE_LOG: c_int = 1006;
 const DEFENSIVE: c_int = 1010;
 /// `SQLITE_DBCONFIG_TRUSTED_SCHEMA`
 const TRUSTED_SCHEMA: c_int = 1017;
+/// `SQLITE_DENY`
+const DENY: c_int = 1;
+/// What a statement would do: `SQLITE_PRAGMA`, `SQLITE_ATTACH` and `SQLITE_FUNCTION`
+const PRAGMA: c_int = 19;
+const ATTACH: c_int = 24;
+const FUNCTION: c_int = 31;
+/// Settings that lead to other files, let a connection do what it was kept from, or keep other programs out.
+const REFUSED_SETTINGS: [&str; 6] = [
+    "data_store_directory",
+    "locking_mode",
+    "query_only",
+    "temp_store_directory",
+    "trusted_schema",
+    "writable_schema",
+];
 
 /// How a database is opened.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -233,6 +248,25 @@ impl Connection {
         usize::try_from(unsafe { (self.handle.functions.changes)(self.handle.db) }).unwrap_or_default()
     }
 
+    /// How many rows were written since it was opened, those that triggers wrote among them.
+    #[must_use]
+    pub fn all_changes(&self) -> usize {
+        // SAFETY: a live handle.
+        usize::try_from(unsafe { (self.handle.functions.total_changes)(self.handle.db) }).unwrap_or_default()
+    }
+
+    /// Keeps statements that are made ready from now on within this database, if `is_kept`: they can't open another file, load a
+    /// program, or change the settings that see to that. `VACUUM` still works.
+    ///
+    /// # Errors
+    ///
+    /// When that can't be set.
+    pub fn stay_within(&self, is_kept: bool) -> Result<(), Refused> {
+        let asked = is_kept.then_some(is_within as super::Authorizer);
+        // SAFETY: a live handle, and a function that needs nothing of its own.
+        self.checked(unsafe { (self.handle.functions.set_authorizer)(self.handle.db, asked, null_mut()) })
+    }
+
     /// Whether a transaction was begun and hasn't ended. A statement that fails may have ended it.
     #[must_use]
     pub fn is_in_transaction(&self) -> bool {
@@ -311,12 +345,12 @@ impl Connection {
     }
 
     /// Makes `to` a copy of all of this one, in one go: `to` stays as it was if that fails. What other programs write meanwhile is
-    /// in the copy too. A lock of one of them is waited for as long as `wait`.
+    /// in the copy too. A lock of one of them is waited for as long as `wait`. It ends once `is_stopped` says so.
     ///
     /// # Errors
     ///
-    /// When it can't be read, or `to` can't be written.
-    pub fn copy_to(&self, to: &Self, wait: Duration) -> Result<(), Refused> {
+    /// When it can't be read, `to` can't be written, or it was stopped.
+    pub fn copy_to(&self, to: &Self, wait: Duration, is_stopped: &dyn Fn() -> bool) -> Result<(), Refused> {
         let functions = self.handle.functions;
         // SAFETY: two live handles, and names that end in a zero.
         let copying =
@@ -327,6 +361,9 @@ impl Connection {
         let mut since = Instant::now();
         let (mut left, mut restarts) = (c_int::MAX, 0);
         let last = loop {
+            if is_stopped() {
+                break INTERRUPTED;
+            }
             // A program that writes all the time would have it begin anew for ever. It waits once, for all of it, instead.
             let pages = if restarts < MOST_RESTARTS { PAGES } else { -1 };
             // SAFETY: a copy that was begun and isn't finished, between two handles that are still open.
@@ -344,9 +381,11 @@ impl Connection {
         };
         // SAFETY: as above, finished once. What isn't all there is taken back.
         let finished = unsafe { (functions.backup_finish)(copying) };
-        // It says nothing of a lock.
-        if matches!(last & 0xFF, BUSY | LOCKED) {
-            return Err(Refused::new(last, "database is locked".into()));
+        // It says nothing of a lock, or of being stopped.
+        match last & 0xFF {
+            BUSY | LOCKED => return Err(Refused::new(last, "database is locked".into())),
+            INTERRUPTED => return Err(Refused::new(last, "interrupted".into())),
+            _ => {}
         }
         to.checked(finished)
     }
@@ -365,6 +404,34 @@ impl Connection {
         }
         Ok(rows)
     }
+}
+
+/// Says whether a statement may do `what`, which is about `first` and `second`.
+///
+/// # Safety
+///
+/// The names are null or end in a zero.
+unsafe extern "system" fn is_within(
+    _: *mut c_void,
+    what: c_int,
+    first: *const c_char,
+    second: *const c_char,
+    _: *const c_char,
+    _: *const c_char,
+) -> c_int {
+    let name_of = |name: *const c_char| {
+        // SAFETY: `SQLite` gives null, or a text of its own that ends in a zero and stays until this returns.
+        (!name.is_null()).then(|| unsafe { CStr::from_ptr(name) }.to_bytes())
+    };
+    let is_one_of = |names: &[&str], name: &[u8]| names.iter().any(|one| name.eq_ignore_ascii_case(one.as_bytes()));
+    let is_refused = match what {
+        // `VACUUM` works with one that has no name, which is gone afterwards. A name that isn't known yet isn't given.
+        ATTACH => name_of(first).is_none_or(|name| !name.is_empty()),
+        FUNCTION => name_of(second).is_some_and(|name| is_one_of(&["load_extension"], name)),
+        PRAGMA => name_of(first).is_none_or(|name| is_one_of(&REFUSED_SETTINGS, name)),
+        _ => false,
+    };
+    if is_refused { DENY } else { OK }
 }
 
 /// A statement that was made ready.
@@ -435,18 +502,29 @@ impl Statement<'_> {
     /// The names of its columns. There are none if it gives no rows.
     #[must_use]
     pub fn columns(&self) -> Vec<String> {
-        // SAFETY: a live statement and its own columns. The names end in a zero and are copied at once.
+        self.of_columns(self.functions().column_name)
+    }
+
+    /// The types its columns are declared with in their tables. One that is worked out has none, which is an empty text here.
+    #[must_use]
+    pub fn declared(&self) -> Vec<String> {
+        self.of_columns(self.functions().column_decltype)
+    }
+
+    /// What `asks` says of each column.
+    fn of_columns(&self, asks: unsafe extern "system" fn(*mut Stmt, c_int) -> *const c_char) -> Vec<String> {
+        // SAFETY: a live statement and its own columns. The texts end in a zero and are copied at once.
         unsafe {
             let count = (self.functions().column_count)(self.stmt);
-            let names = (0..count).map(|column| {
-                let name = (self.functions().column_name)(self.stmt, column);
-                if name.is_null() {
+            let texts = (0..count).map(|column| {
+                let text = asks(self.stmt, column);
+                if text.is_null() {
                     String::new()
                 } else {
-                    into_text(CStr::from_ptr(name).to_bytes())
+                    into_text(CStr::from_ptr(text).to_bytes())
                 }
             });
-            names.collect()
+            texts.collect()
         }
     }
 

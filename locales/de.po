@@ -132,8 +132,8 @@ msgid "Connecting…"
 msgstr "Verbindung wird hergestellt…"
 
 #: crates/fg-shell/src/connections/dialog.rs
-#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/sidebar/menu.rs
-#: crates/glint-ui/src/startup/toasts.rs
+#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/sidebar/menu.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/disk_usage/view.rs
 #: crates/glint-views/src/components/file_list/cells.rs
@@ -340,7 +340,8 @@ msgstr "„{name}“ entfernen"
 
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
 #: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/properties/window.rs
+#: crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -362,7 +363,8 @@ msgstr "Installieren"
 msgid "Continue"
 msgstr "Weiter"
 
-#: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/keys/dialog.rs
+#: crates/fg-shell/src/extensions/mod.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/keys/dialog.rs
 #: crates/glint-views/src/components/copy_queue/job.rs
 #: crates/glint-views/src/components/settings/custom_menu.rs
 #: crates/glint-views/src/components/sidebar/edit.rs
@@ -1607,6 +1609,7 @@ msgid "No rows"
 msgstr "Keine Zeilen"
 
 #: crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/sql/result.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
 #: crates/glint-views/src/components/preview/previewer.rs
 #: crates/glint-views/src/components/preview/text.rs
@@ -1616,14 +1619,14 @@ msgstr "Der Text konnte nicht kopiert werden"
 
 #. a count of one: {n} is 1
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} row"
 msgstr "{n} Zeile"
 
 #. a count other than one: {n} is the number
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} rows"
 msgstr "{n} Zeilen"
@@ -1649,6 +1652,37 @@ msgstr "Zeilen von {name}"
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Changes"
 msgstr "Änderungen"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/properties/compatibility.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Run"
+msgstr "Ausführen"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/pane_head/lenses.rs
+#: crates/glint-views/src/components/settings/general.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "History"
+msgstr "Verlauf"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/settings/general.rs
+msgid "Clear history"
+msgstr "Verlauf löschen"
+
+#: crates/fg-views/src/database/sql.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Running…"
+msgstr "Läuft…"
+
+#: crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/answer_bar/draw.rs
+#: crates/glint-views/src/components/command_bar/groups.rs
+#: crates/glint-views/src/components/command_bar/mod.rs
+#: crates/glint-views/src/components/menus/folder.rs
+msgid "View"
+msgstr "Ansicht"
 
 #: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/sheet.rs
@@ -1765,11 +1799,6 @@ msgstr "Anwendung"
 #: crates/glint-views/src/components/menus/item/rows.rs
 msgid "Run as administrator"
 msgstr "Als Administrator ausführen"
-
-#: crates/fg-views/src/properties/compatibility.rs
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Run"
-msgstr "Ausführen"
 
 #: crates/fg-views/src/properties/customize.rs
 #: crates/glint-views/src/components/settings/custom_menu.rs
@@ -6463,13 +6492,6 @@ msgid "Grid, with thumbnails ({0})"
 msgstr "Raster mit Miniaturansichten ({0})"
 
 #: crates/glint-views/src/components/answer_bar/draw.rs
-#: crates/glint-views/src/components/command_bar/groups.rs
-#: crates/glint-views/src/components/command_bar/mod.rs
-#: crates/glint-views/src/components/menus/folder.rs
-msgid "View"
-msgstr "Ansicht"
-
-#: crates/glint-views/src/components/answer_bar/draw.rs
 msgid "Waiting for {program}…"
 msgstr "Warten auf {program}…"
 
@@ -10003,12 +10025,6 @@ msgid "{shown} of {count} shown"
 msgstr "{shown} von {count} angezeigt"
 
 #: crates/glint-views/src/components/pane_head/lenses.rs
-#: crates/glint-views/src/components/settings/general.rs
-#: crates/glint-views/src/components/settings/pages.rs
-msgid "History"
-msgstr "Verlauf"
-
-#: crates/glint-views/src/components/pane_head/lenses.rs
 msgid "Time Machine: scrub back through this folder's history (Ctrl+Shift+H)"
 msgstr ""
 "Zeitmaschine: durch den Verlauf dieses Ordners zurückspulen (Ctrl+Shift+H)"
@@ -10260,10 +10276,6 @@ msgstr "gelesen"
 #: crates/glint-views/src/components/preview/data/draw.rs
 msgid "jaq"
 msgstr "jaq"
-
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Running…"
-msgstr "Läuft…"
 
 #: crates/glint-views/src/components/preview/data/draw.rs
 #: crates/glint-views/src/components/preview/data/rows.rs
@@ -12437,10 +12449,6 @@ msgstr "{n} Suche im Verlauf"
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "{n} searches in the history"
 msgstr "{n} Suchen im Verlauf"
-
-#: crates/glint-views/src/components/settings/general.rs
-msgid "Clear history"
-msgstr "Verlauf löschen"
 
 #: crates/glint-views/src/components/settings/general.rs
 msgid "The command palette (Ctrl+K) offers the folders you use most first"

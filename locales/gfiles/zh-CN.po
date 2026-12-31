@@ -3013,6 +3013,7 @@ msgid "Enter copies the result"
 msgstr "按 Enter 复制结果"
 
 #: crates/fg-shell/src/quick/finds.rs
+#: crates/fg-views/src/database/sql/result.rs
 msgid "Result"
 msgstr "结果"
 
@@ -4237,6 +4238,14 @@ msgid "Columns that aren't shown: {n}"
 msgstr "未显示的列：{n}"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved, as SQL is running. Save again once it is done."
+msgstr "SQL 正在运行，因此未保存任何内容。请在其完成后重新保存。"
+
+#: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was run: {why}"
+msgstr "无法创建数据库的副本，因此未执行任何内容：{why}"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "The database is in a folder with a password. A copy to go back to would be "
 "outside of it, where anyone at this PC could read it, so GFiles makes none."
@@ -4245,6 +4254,10 @@ msgstr "该数据库位于带密码的文件夹中。用于恢复的副本会位
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy and save"
 msgstr "创建副本并保存"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and run it"
+msgstr "创建副本并执行"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy of the database first?"
@@ -4267,9 +4280,9 @@ msgstr "未保存任何内容。数据库不接受 {table} 的行 {row}：{why}"
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"Nothing was saved. Another program has changed how {table} is built. Discard "
-"the changes to go on with it."
-msgstr "未保存任何内容。另一个程序更改了 {table} 的结构。请放弃更改后再继续。"
+"Nothing was saved. {table} is built in another way than when you changed it. "
+"Discard the changes to go on with it."
+msgstr "未保存任何内容。{table} 的结构与您更改时不同。请放弃更改以继续。"
 
 #: crates/fg-views/src/database/save.rs
 msgid "No copy of the database could be made, so nothing was saved: {why}"
@@ -4290,6 +4303,10 @@ msgid "Save without a copy?"
 msgstr "是否不创建副本直接保存？"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Run it without a copy?"
+msgstr "不创建副本直接执行？"
+
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
 msgid "And {n} more"
 msgstr "还有 {n} 个"
 
@@ -4323,9 +4340,9 @@ msgstr "是否恢复数据库？"
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"It becomes what it was before you saved for the first time in this window. "
+"It becomes what it was before this window wrote to it for the first time. "
 "What other programs have written since is lost too."
-msgstr "它将恢复到您在此窗口中首次保存之前的状态。其他程序此后写入的内容也会丢失。"
+msgstr "它将恢复为此窗口首次写入之前的状态。其他程序此后写入的内容也会丢失。"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Put back"
@@ -4356,8 +4373,8 @@ msgid "Add row"
 msgstr "添加行"
 
 #: crates/fg-views/src/database/save.rs
-msgid "Put back what was there before you saved"
-msgstr "恢复到首次保存之前的状态"
+msgid "Put back what was there before the first change"
+msgstr "恢复首次更改之前的内容"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Save ({n})"
@@ -4366,6 +4383,10 @@ msgstr "保存 ({n})"
 #: crates/fg-views/src/database/save.rs
 msgid "Save without a copy"
 msgstr "不创建副本直接保存"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Run it without a copy"
+msgstr "不创建副本直接执行"
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
@@ -4385,6 +4406,115 @@ msgstr "{table}，行 {row}：已被更改，而此处要将其删除。"
 #: crates/fg-views/src/database/save.rs
 msgid "{table}, row {row}, {column}: theirs is “{theirs}”, yours is “{mine}”."
 msgstr "{table}，行 {row}，{column}：对方的是“{theirs}”，您的是“{mine}”。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Write SQL here, such as SELECT * FROM …"
+msgstr "在此处编写 SQL，例如 SELECT * FROM …"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Nothing was run, as your changes are being saved. Run it again once they are."
+msgstr "正在保存您的更改，因此未执行任何内容。请在保存后重新执行。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "There is nothing to run."
+msgstr "没有可执行的内容。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "This deletes all rows, as it has no WHERE: {sql}"
+msgstr "这会删除所有行，因为没有 WHERE：{sql}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "This changes all rows, as it has no WHERE: {sql}"
+msgstr "这会更改所有行，因为没有 WHERE：{sql}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "This deletes what is in it for good: {sql}"
+msgstr "这会永久删除其中的内容：{sql}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run it?"
+msgstr "要执行吗？"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "The first {n} rows are shown. There are more."
+msgstr "显示前 {n} 行。还有更多。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Rows changed: {n}, and {more} more by triggers or foreign keys"
+msgstr "已更改的行：{n}，触发器或外键另外更改了 {more} 行"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Rows changed: {n}"
+msgstr "已更改的行：{n}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "It was stopped. Nothing was changed."
+msgstr "已停止。未更改任何内容。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Nothing was run: {why}"
+msgstr "未执行任何内容：{why}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Nothing was changed: {why}"
+msgstr "未更改任何内容：{why}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"GFiles runs what you run together as one transaction, so BEGIN and COMMIT do "
+"nothing by themselves."
+msgstr "GFiles 会在一个事务中执行您一起运行的内容，因此单独的 BEGIN 和 COMMIT 不起作用。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Foreign keys can only be switched on or off at the beginning or at the end. "
+"Nothing was changed."
+msgstr "外键只能在开头或结尾处打开或关闭。未更改任何内容。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be run by itself, not together with other statements. Nothing "
+"was changed."
+msgstr "这只能单独运行，不能与其他语句一起运行。未作任何更改。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be changed while nothing else has the database open, and this "
+"window has it open itself. Nothing was changed."
+msgstr "只有在没有其他程序打开该数据库时才能更改，而此窗口本身正打开着它。未作任何更改。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"There is a placeholder such as ? or :name in it, which has no value here. "
+"Nothing was changed."
+msgstr "其中有 ? 或 :name 之类的占位符，在此处没有值。未更改任何内容。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"GFiles runs all of it as one transaction, so ROLLBACK can't be used here. "
+"Nothing was changed."
+msgstr "GFiles 在一个事务中执行全部内容，因此此处不能使用 ROLLBACK。未更改任何内容。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run what is selected, or the statement the cursor is in (Ctrl+Enter)"
+msgstr "执行所选内容，或光标所在的语句 (Ctrl+Enter)"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run all"
+msgstr "全部执行"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "Run all statements as one (Ctrl+Shift+Enter)"
+msgstr "将所有语句作为一个整体执行 (Ctrl+Shift+Enter)"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "What you changed in the tables and didn't save isn't in the results."
+msgstr "您在表中更改但未保存的内容不在结果中。"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Data"
+msgstr "数据"
 
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."

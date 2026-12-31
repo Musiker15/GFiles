@@ -2762,6 +2762,7 @@ dependencies = [
  "glint-win",
  "gpui-kit",
  "image",
+ "lsp-types",
  "windows-registry 0.101.0",
 ]
 

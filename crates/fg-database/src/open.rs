@@ -2,19 +2,28 @@
 
 use crate::{Kind, Refused, Value};
 use glint_win::sqlite::{Access, Connection};
+use std::cell::{Cell, RefCell};
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 /// How long a question waits for the lock of another program.
 const WAIT: Duration = Duration::from_secs(5);
+/// How long it waits at a time where it can be stopped meanwhile.
+const WAIT_AT_ONCE: Duration = Duration::from_millis(50);
 
 /// A database that is open, on the thread of its [`Session`](crate::Session).
 pub struct Open {
     pub(crate) connection: Connection,
     path: PathBuf,
     is_frozen: bool,
+    /// Whether nothing of what is in it may be put into a file elsewhere, not even for a moment.
+    is_private: Cell<bool>,
+    /// What says that nobody waits any more for what is done now.
+    stop: RefCell<Arc<AtomicBool>>,
 }
 
 impl Open {
@@ -57,7 +66,82 @@ impl Open {
             connection,
             path: path.to_path_buf(),
             is_frozen: access == Access::Frozen,
+            is_private: Cell::default(),
+            stop: RefCell::default(),
         })
+    }
+
+    /// Keeps what it needs for a moment in memory, such as the rows it sorts, and not in a file in the folder for those.
+    ///
+    /// # Errors
+    ///
+    /// When that can't be set.
+    pub fn keep_private(&self) -> Result<(), Refused> {
+        self.is_private.set(true);
+        self.connection.run("PRAGMA temp_store = MEMORY", &[])
+    }
+
+    pub(crate) fn is_private(&self) -> bool {
+        self.is_private.get()
+    }
+
+    /// What is done from now on ends once `stop` is so.
+    pub(crate) fn stop_with(&self, stop: Arc<AtomicBool>) {
+        self.stop.replace(stop);
+    }
+
+    /// Whether nobody waits any more for what is done now.
+    pub(crate) fn is_stopped(&self) -> bool {
+        self.stop.borrow().load(Ordering::Relaxed)
+    }
+
+    /// # Errors
+    ///
+    /// When it was stopped.
+    pub(crate) fn go_on(&self) -> Result<(), Refused> {
+        if self.is_stopped() {
+            return Err(Refused {
+                kind: Kind::Stopped,
+                says: "interrupted".into(),
+            });
+        }
+        Ok(())
+    }
+
+    /// Does `work` again and again as long as another program has the database locked, but not for longer than for anything else.
+    /// `SQLite` itself can't be stopped while it waits for that.
+    ///
+    /// # Errors
+    ///
+    /// Those of `work`, and when it was stopped.
+    pub(crate) fn patiently<R, E: From<Refused>>(
+        &self,
+        is_locked: impl Fn(&E) -> bool,
+        mut work: impl FnMut() -> Result<R, E>,
+    ) -> Result<R, E> {
+        let since = Instant::now();
+        self.connection.wait_for_locks(WAIT_AT_ONCE);
+        let done = loop {
+            if let Err(stopped) = self.go_on() {
+                break Err(stopped.into());
+            }
+            match work() {
+                Err(refused) if is_locked(&refused) && since.elapsed() < WAIT => {}
+                done => break done,
+            }
+        };
+        self.connection.wait_for_locks(WAIT);
+        done
+    }
+
+    /// Runs `BEGIN IMMEDIATE` or `COMMIT`, which wait for other programs.
+    ///
+    /// # Errors
+    ///
+    /// When another program doesn't let go of its lock, or it was stopped.
+    pub(crate) fn run_patiently(&self, sql: &str) -> Result<(), Refused> {
+        let is_locked = |refused: &Refused| refused.kind == Kind::Locked;
+        self.patiently(is_locked, || self.connection.run(sql, &[]))
     }
 
     /// Where it is.

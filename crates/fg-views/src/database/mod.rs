@@ -7,6 +7,7 @@ mod filter;
 mod grid;
 mod rows;
 mod save;
+mod sql;
 mod window;
 
 pub use edits::has_unsaved;
@@ -15,6 +16,8 @@ pub use window::DatabaseWindow;
 
 #[cfg(test)]
 pub(crate) use rows::Rows;
+#[cfg(test)]
+pub(crate) use sql::SqlView;
 
 use fg_database::{Kind, Refused};
 use glint_kit::kit::prelude::*;
@@ -31,6 +34,12 @@ pub trait Host {
 
     /// Whether the file at `path` is on another computer.
     fn is_remote(&self, path: &Path) -> bool;
+
+    /// What was run on the database at `path` before, the last first.
+    fn history(&self, path: &Path) -> Vec<String>;
+
+    /// Keeps `history` as what was run on the database at `path`. Nothing is kept if it is empty.
+    fn keep_history(&self, path: &Path, history: Vec<String>, cx: &mut App);
 
     /// The names of the programs that have the file at `path` open.
     fn holders(&self, path: &Path, cx: &mut App) -> Task<Vec<String>>;

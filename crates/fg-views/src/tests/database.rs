@@ -1,6 +1,7 @@
 //! The window for a database: what it shows of a real one, and what becomes of that when another program changes it.
 
 mod edit;
+mod sql;
 
 use super::properties::Folder;
 use crate::database::{DatabaseWindow, Host, Rows};
@@ -23,6 +24,7 @@ struct FakeHost {
     to: Option<PathBuf>,
     copies: Option<PathBuf>,
     is_remote: bool,
+    history: RefCell<Vec<String>>,
     names: RefCell<Vec<String>>,
 }
 
@@ -38,6 +40,14 @@ impl Host for FakeHost {
 
     fn is_remote(&self, _: &Path) -> bool {
         self.is_remote
+    }
+
+    fn history(&self, _: &Path) -> Vec<String> {
+        self.history.borrow().clone()
+    }
+
+    fn keep_history(&self, _: &Path, history: Vec<String>, _: &mut App) {
+        self.history.replace(history);
     }
 
     fn holders(&self, _: &Path, _: &mut App) -> Task<Vec<String>> {
