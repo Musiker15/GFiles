@@ -2,6 +2,7 @@
 
 mod edit;
 mod sql;
+mod structure;
 
 use super::properties::Folder;
 use crate::database::{DatabaseWindow, Host, Rows};
@@ -22,6 +23,7 @@ use std::time::{Duration, Instant};
 #[derive(Default)]
 struct FakeHost {
     to: Option<PathBuf>,
+    rows: Option<PathBuf>,
     copies: Option<PathBuf>,
     is_remote: bool,
     history: RefCell<Vec<String>>,
@@ -32,6 +34,10 @@ impl Host for FakeHost {
     fn save_as(&self, name: &str, _: &mut Window, _: &mut App) -> Task<Option<PathBuf>> {
         self.names.borrow_mut().push(name.to_owned());
         Task::ready(self.to.clone())
+    }
+
+    fn open_rows(&self, _: &mut Window, _: &mut App) -> Task<Option<PathBuf>> {
+        Task::ready(self.rows.clone())
     }
 
     fn copies(&self) -> Option<PathBuf> {

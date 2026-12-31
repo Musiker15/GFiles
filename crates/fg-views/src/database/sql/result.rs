@@ -68,6 +68,11 @@ impl ResultView {
         }
     }
 
+    /// What it shows.
+    pub(super) const fn rows(&self) -> &Arc<Rows> {
+        &self.rows
+    }
+
     fn look_at(&mut self, row: usize, column: usize, window: &mut Window, cx: &mut Context<Self>) {
         let value = self.rows.rows.get(row).and_then(|row| row.get(column));
         let look = value.map(|value| Look {

@@ -1,6 +1,6 @@
 //! Which rows of a table are shown.
 
-use crate::{Column, Value, quoted};
+use crate::{Column, Table, Value};
 
 /// What a row is tested for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,11 +38,11 @@ pub struct Condition {
 
 /// The rest of a statement that takes the rows that meet all of `conditions`, beginning with `WHERE`, and what goes in the place of
 /// its question marks. Nothing if there is no condition.
-pub(crate) fn clause(conditions: &[Condition], columns: &[Column]) -> (String, Vec<Value>) {
+pub(crate) fn clause(conditions: &[Condition], table: &Table) -> (String, Vec<Value>) {
     let mut values = Vec::new();
     let parts: Vec<String> = conditions
         .iter()
-        .map(|condition| one(condition, columns, &mut values))
+        .map(|condition| one(condition, table, &mut values))
         .collect();
     if parts.is_empty() {
         (String::new(), values)
@@ -51,7 +51,7 @@ pub(crate) fn clause(conditions: &[Condition], columns: &[Column]) -> (String, V
     }
 }
 
-fn one(condition: &Condition, columns: &[Column], values: &mut Vec<Value>) -> String {
+fn one(condition: &Condition, table: &Table, values: &mut Vec<Value>) -> String {
     let (test, is_turned) = match condition.test {
         // A comment at its end would take the bracket along.
         Test::Sql => return format!("({}\n)", condition.value),
@@ -61,12 +61,12 @@ fn one(condition: &Condition, columns: &[Column], values: &mut Vec<Value>) -> St
         test => (test, false),
     };
     let about = match condition.column {
-        Some(at) => columns.get(at..=at).unwrap_or_default(),
-        None => columns,
+        Some(at) => table.columns.get(at..=at).unwrap_or_default(),
+        None => &table.columns,
     };
     let any: Vec<String> = about
         .iter()
-        .map(|column| meets(column, test, &condition.value, values))
+        .map(|column| meets(&table.asked_column(column), column, test, &condition.value, values))
         .collect();
     let met = if any.is_empty() {
         "0".to_owned()
@@ -77,9 +77,8 @@ fn one(condition: &Condition, columns: &[Column], values: &mut Vec<Value>) -> St
     if is_turned { format!("NOT {met}") } else { met }
 }
 
-/// That `column` meets `test`, as SQL.
-fn meets(column: &Column, test: Test, value: &str, values: &mut Vec<Value>) -> String {
-    let name = quoted(&column.name);
+/// That `column`, which has this `name`, meets `test`, as SQL.
+fn meets(name: &str, column: &Column, test: Test, value: &str, values: &mut Vec<Value>) -> String {
     let mut put = |value: Value| {
         values.push(value);
         "?"

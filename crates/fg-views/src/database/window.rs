@@ -1,9 +1,12 @@
 //! The window itself: its title, the tables at the start, and the one shown.
 
 use super::edits::{Edited, Edits};
+use super::jobs::{Asks, Jobs};
 use super::rows::Rows;
 use super::save::{Saving, is_in_locked_folder};
 use super::sql::{SqlEvent, SqlView};
+use super::structure::StructureView;
+use super::transfer::with_formats;
 use super::{Host, why};
 use fg_database::{Catalog, Refused, Session, Table, TableKind};
 use fg_theme::{FilesPalette, palette};
@@ -11,6 +14,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_kit::theme::{self, size};
 use glint_model::format::{format_count, plural};
+use gpui_kit::component::menu::{ContextMenuExt as _, DropdownMenu as _, PopupMenu, PopupMenuItem};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -25,6 +29,8 @@ const ITEM: Pixels = px(32.);
 pub(super) enum Shows {
     /// The rows of a table.
     Data,
+    /// What the table is made of.
+    Structure,
     /// The box for SQL, and what came of it.
     Sql,
 }
@@ -44,14 +50,19 @@ pub(super) struct Opened {
     /// How many rows each table has, by its name, as far as they were counted.
     counts: HashMap<String, u64>,
     /// The table shown, by its name.
-    shown: Option<String>,
+    pub(super) shown: Option<String>,
+    /// The table that is to be shown once it is there.
+    pub(super) next: Option<String>,
     pub(super) rows: Option<Entity<Rows>>,
     pub(super) shows: Shows,
     /// Where SQL is written, once someone has wanted that.
     pub(super) sql: Option<Entity<SqlView>>,
+    /// What the table shown is made of, once someone has wanted that.
+    structure: Option<(Entity<StructureView>, Subscription)>,
     /// What was changed and isn't written yet.
     pub(super) edits: Entity<Edits>,
     pub(super) saving: Saving,
+    pub(super) jobs: Jobs,
     /// Whether what other programs write may not be seen.
     is_frozen: bool,
     /// The number the database had when it was read.
@@ -90,8 +101,8 @@ pub struct DatabaseWindow {
 ///
 /// When it can't be opened or read.
 async fn open(path: PathBuf, is_private: bool) -> Result<(Session, Session, Said), Refused> {
-    let session = Session::open(&path).await?.private(is_private).await?;
-    let counter = Session::open(&path).await?.private(is_private).await?;
+    let session = Session::open(&path, is_private).await?;
+    let counter = Session::open(&path, is_private).await?;
     let said = session.ask(|open| said(open)).await?;
     Ok((session, counter, said))
 }
@@ -188,11 +199,14 @@ impl DatabaseWindow {
             tables,
             counts: HashMap::new(),
             shown: None,
+            next: None,
             rows: None,
             shows: Shows::Data,
             sql: None,
+            structure: None,
             edits,
             saving: Saving::default(),
+            jobs: Jobs::default(),
             is_frozen: said.is_frozen,
             version: said.version,
             counting: Task::ready(()),
@@ -256,7 +270,38 @@ impl DatabaseWindow {
         cx.notify();
     }
 
-    /// Shows the rows of a table, or the box for SQL.
+    /// Shows the table called `name` in the way one is shown now, or its rows instead of the box for SQL.
+    fn pick(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if let State::Open(open) = &mut self.state
+            && open.shows == Shows::Sql
+        {
+            open.shows = Shows::Data;
+        }
+        self.show(name, window, cx);
+        cx.notify();
+    }
+
+    /// Reads what the table shown is made of, if that is to be seen.
+    fn read_structure(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let State::Open(open) = &mut self.state else { return };
+        let table = open
+            .tables
+            .iter()
+            .find(|table| Some(&table.name) == open.shown.as_ref());
+        open.structure = table.cloned().filter(|_| open.shows == Shows::Structure).map(|table| {
+            let (session, can_change) = (open.session.clone(), !open.is_frozen);
+            let view = cx.new(|cx| StructureView::new(&session, table, can_change, cx));
+            let followed = cx.subscribe_in(&view, window, |this, _, asks: &Asks, window, cx| {
+                let State::Open(open) = &this.state else { return };
+                let shown = open.shown.clone();
+                this.ask_for(asks, shown.as_deref(), window, cx);
+            });
+            (view, followed)
+        });
+        cx.notify();
+    }
+
+    /// Shows the rows of a table, what it is made of, or the box for SQL.
     pub(super) fn turn_to(&mut self, shows: Shows, window: &mut Window, cx: &mut Context<Self>) {
         self.commit(window, cx);
         let (path, host, is_private) = (self.path.clone(), self.host.clone(), self.is_private);
@@ -278,7 +323,7 @@ impl DatabaseWindow {
                 });
             }
         }
-        cx.notify();
+        self.read_structure(window, cx);
     }
 
     /// Shows the table called `name`.
@@ -297,7 +342,7 @@ impl DatabaseWindow {
         open.followed = Some(cx.observe(&rows, |_, _, cx| cx.notify()));
         open.rows = Some(rows);
         open.shown = Some(name.to_owned());
-        cx.notify();
+        self.read_structure(window, cx);
     }
 
     /// Looks whether another program has changed the database since it was read, and reads it again then.
@@ -356,6 +401,11 @@ impl DatabaseWindow {
         {
             sql.read(cx).set_tables(open.tables.clone());
         }
+        let State::Open(open) = &mut self.state else { return };
+        if let Some(next) = open.next.take() {
+            self.show(&next, window, cx);
+        }
+        self.read_structure(window, cx);
         self.count(cx);
         cx.notify();
     }
@@ -443,7 +493,7 @@ impl DatabaseWindow {
 
     /// A table in the list.
     fn item(open: &Opened, table: &Arc<Table>, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
-        let is_shown = open.shows == Shows::Data && open.shown.as_ref() == Some(&table.name);
+        let is_shown = open.shows != Shows::Sql && open.shown.as_ref() == Some(&table.name);
         // What the rows know is newer than what was counted for the list.
         let known = open
             .rows
@@ -493,7 +543,12 @@ impl DatabaseWindow {
                     .text_color(p.text_secondary)
                     .child(count)
             }))
-            .on_click(cx.listener(move |this, _, window, cx| this.show_table(&to, window, cx)))
+            .on_click(cx.listener(move |this, _, window, cx| this.pick(&to, window, cx)))
+            .context_menu({
+                let (this, name) = (cx.weak_entity(), table.name.clone());
+                let (is_table, can_change) = (table.kind == TableKind::Table, !open.is_frozen);
+                move |menu, _, _| table_menu(menu, &this, &name, is_table, can_change)
+            })
             .into_any_element()
     }
 
@@ -531,22 +586,73 @@ impl DatabaseWindow {
             .gap(px(2.))
             .pr(px(8.))
             .child(tab("fg-database-tab-data", t!("Data"), Shows::Data))
+            .child(tab("fg-database-tab-structure", t!("Structure"), Shows::Structure))
             .child(tab("fg-database-tab-sql", "SQL".into(), Shows::Sql))
             .into_any_element()
+    }
+
+    /// What there is to do with the database, over its tables.
+    fn head(open: &Opened, p: &FilesPalette, cx: &Context<Self>) -> Div {
+        let can_change = !open.is_frozen;
+        let is_working = open.jobs.is_working();
+        let this = cx.weak_entity();
+        let new = Button::new("fg-database-new-table")
+            .ghost()
+            .xsmall()
+            .icon(IconName::Plus)
+            .accessibility_label(t!("New table…"))
+            .tooltip(t!("New table…"))
+            .disabled(!can_change)
+            .on_click(cx.listener(|this, _, window, cx| this.ask_for(&Asks::NewTable, None, window, cx)));
+        let more = Button::new("fg-database-more")
+            .ghost()
+            .xsmall()
+            .icon(IconName::Ellipsis)
+            .accessibility_label(t!("More for the database"))
+            .tooltip(t!("More for the database"))
+            .dropdown_menu(move |menu, _, _| {
+                let item = |words: SharedString, sign: IconName, asks: Asks, can: bool| {
+                    let this = this.clone();
+                    PopupMenuItem::new(words)
+                        .icon(sign)
+                        .disabled(!can || is_working)
+                        .on_click(move |_, window, cx| {
+                            this.update(cx, |this, cx| this.ask_for(&asks, None, window, cx)).ok();
+                        })
+                };
+                menu.item(item(t!("New table…"), IconName::Plus, Asks::NewTable, can_change))
+                    .item(item(t!("Import rows…"), IconName::FileUp, Asks::Import, can_change))
+                    .separator()
+                    .item(item(t!("Check the database"), IconName::ShieldCheck, Asks::Check, true))
+                    .item(item(
+                        t!("Make the database smaller"),
+                        IconName::Minimize2,
+                        Asks::Compact,
+                        can_change,
+                    ))
+            });
+        row_start()
+            .flex_none()
+            .h(px(32.))
+            .pl(px(10.))
+            .gap(px(2.))
+            .text_size(size::XS)
+            .text_color(p.text_secondary)
+            .child(div().flex_1().text_start().child(t!("Tables")))
+            .child(new)
+            .child(more)
     }
 
     /// The tables, whose arrow keys go from one to the next.
     fn side(open: &Opened, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let items = open.tables.iter().map(|table| Self::item(open, table, p, cx));
-        col()
+        let list = col()
             .id("fg-database-tables")
             .role(Role::TabList)
             .aria_label(t!("Tables"))
             .test_support()
-            .w(SIDE)
-            .flex_none()
-            .h_full()
-            .p(px(8.))
+            .flex_1()
+            .min_h_0()
             .gap(px(2.))
             .overflow_y_scroll()
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
@@ -564,10 +670,18 @@ impl DatabaseWindow {
                 cx.stop_propagation();
                 if let Some(table) = to.and_then(|to| open.tables.get(to)) {
                     let name = table.name.clone();
-                    this.show_table(&name, window, cx);
+                    this.pick(&name, window, cx);
                 }
             }))
-            .children(items)
+            .children(items);
+        col()
+            .w(SIDE)
+            .flex_none()
+            .h_full()
+            .p(px(8.))
+            .gap(px(4.))
+            .child(Self::head(open, p, cx))
+            .child(list)
             .into_any_element()
     }
 
@@ -604,6 +718,10 @@ impl Render for DatabaseWindow {
             State::Open(open) => {
                 let shown = match (open.shows, &open.sql, &open.rows) {
                     (Shows::Sql, Some(sql), _) => sql.clone().into_any_element(),
+                    (Shows::Structure, _, Some(_)) if open.structure.is_some() => {
+                        let view = open.structure.as_ref().map(|(view, _)| view.clone());
+                        div().size_full().children(view).into_any_element()
+                    }
                     (_, _, Some(rows)) => rows.clone().into_any_element(),
                     _ => Self::middle("fg-database-empty", t!("There are no tables in it."), &p, None),
                 };
@@ -652,7 +770,8 @@ impl Render for DatabaseWindow {
                             })
                             .child(Self::bar(open, &p, cx))
                             .children(note)
-                            .children(open.saving.trouble(cx))
+                            .children(open.saving.trouble(open.jobs.trouble.clone(), cx))
+                            .children(open.jobs.line(cx))
                             .child(div().flex_1().min_h_0().child(shown)),
                     )
                     .into_any_element()
@@ -672,6 +791,50 @@ impl Render for DatabaseWindow {
             .child(self.title(&p))
             .child(div().flex_1().min_h_0().child(body))
     }
+}
+
+/// What can be done with the table called `name`.
+fn table_menu(
+    menu: PopupMenu,
+    this: &WeakEntity<DatabaseWindow>,
+    name: &str,
+    is_table: bool,
+    can_change: bool,
+) -> PopupMenu {
+    let ask = |asks: Asks| {
+        let (this, name) = (this.clone(), name.to_owned());
+        move |window: &mut Window, cx: &mut App| {
+            this.update(cx, |this, cx| this.ask_for(&asks, Some(&name), window, cx))
+                .ok();
+        }
+    };
+    let item = |words: SharedString, sign: IconName, asks: Asks| {
+        let ask = ask(asks);
+        PopupMenuItem::new(words)
+            .icon(sign)
+            .disabled(!can_change)
+            .on_click(move |_, window, cx| ask(window, cx))
+    };
+    let menu = if is_table {
+        menu.item(item(t!("Rename…"), IconName::Pencil, Asks::RenameTable))
+            .item(item(t!("Import rows…"), IconName::FileUp, Asks::Import))
+    } else {
+        menu
+    };
+    let menu = menu
+        .item(item(t!("Delete…"), IconName::Trash, Asks::DropTable))
+        .separator()
+        .label(t!("Export as"));
+    let (this, name) = (this.clone(), name.to_owned());
+    with_formats(
+        menu,
+        &(Rc::new(move |format, window: &mut Window, cx: &mut App| {
+            this.update(cx, |this, cx| {
+                this.ask_for(&Asks::Export(format), Some(&name), window, cx);
+            })
+            .ok();
+        }) as Rc<dyn Fn(_, &mut Window, &mut App)>),
+    )
 }
 
 /// The tables `now`, but for those that `edits` are about: these stay as they `were`, since the changes are for their columns. They

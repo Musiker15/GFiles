@@ -1,7 +1,7 @@
 //! The rows of a table: which there are, and what is in them.
 
 use crate::catalog::Key;
-use crate::{Cell, Condition, Open, Refused, Table, Value, cell, change, filter, quoted};
+use crate::{Cell, Column, Condition, Open, Refused, Table, Value, cell, change, filter, quoted};
 use glint_win::sqlite::Prepared;
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -116,16 +116,21 @@ impl Table {
         let columns: Vec<String> = self
             .columns
             .iter()
-            .map(|column| cell::asked(&quoted(&column.name)))
+            .map(|column| cell::asked(&self.asked_column(column)))
             .collect();
         columns.join(", ")
+    }
+
+    /// `column` with its table before it. By itself, one that is gone would be a text of that name for `SQLite`.
+    pub(crate) fn asked_column(&self, column: &Column) -> String {
+        format!("{}.{}", quoted(&self.name), quoted(&column.name))
     }
 
     /// What its key is, in SQL.
     pub(crate) fn key_columns(&self) -> Vec<String> {
         match &self.key {
             Key::Number(name) => vec![(*name).to_owned()],
-            Key::Columns(columns) => columns.iter().map(|at| quoted(&self.columns[*at].name)).collect(),
+            Key::Columns(columns) => columns.iter().map(|at| self.asked_column(&self.columns[*at])).collect(),
             Key::None => Vec::new(),
         }
     }
@@ -134,14 +139,14 @@ impl Table {
 /// The rest of a statement that takes the rows of `table` that are asked for, `count` of them after the first `from`, and what goes in
 /// the place of its question marks.
 fn rest_of(table: &Table, asked: &Asked, from: usize, count: usize) -> (String, Vec<Value>) {
-    let (clause, values) = filter::clause(&asked.conditions, &table.columns);
+    let (clause, values) = filter::clause(&asked.conditions, table);
     let mut order: Vec<String> = Vec::new();
     if let Some((at, is_down)) = asked.sort
         && let Some(column) = table.columns.get(at)
     {
         order.push(format!(
             "{}{}",
-            quoted(&column.name),
+            table.asked_column(column),
             if is_down { " DESC" } else { "" }
         ));
     }
@@ -172,7 +177,7 @@ impl Open {
     ///
     /// When it can't be read, or a condition in SQL is none.
     pub fn count(&self, table: &Table, conditions: &[Condition]) -> Result<u64, Refused> {
-        let (clause, values) = filter::clause(conditions, &table.columns);
+        let (clause, values) = filter::clause(conditions, table);
         let sql = format!("SELECT count(*) FROM main.{}{clause}", quoted(&table.name));
         let rows = self.connection.rows(&sql, &values)?;
         Ok(match rows.concat().first() {
@@ -290,7 +295,7 @@ impl Open {
         let columns: Vec<String> = columns
             .iter()
             .filter_map(|at| table.columns.get(*at))
-            .map(|column| quoted(&column.name))
+            .map(|column| table.asked_column(column))
             .collect();
         if columns.is_empty() {
             return Ok(());

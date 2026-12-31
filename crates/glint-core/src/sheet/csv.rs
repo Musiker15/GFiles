@@ -58,12 +58,28 @@ pub async fn save_as_csv(path: PathBuf, sheet: String, to: PathBuf) -> Result<()
     .await?
 }
 
+/// The sheet called `sheet` of the workbook at `path` as the text [`save_as_csv`] writes.
+///
+/// # Errors
+///
+/// When the workbook can't be opened or read, or the task fails.
+pub async fn sheet_as_csv(path: PathBuf, sheet: String) -> Result<String, Error> {
+    spawn_blocking(move || {
+        let mut book = Book::open(&path, &extension(&path))?;
+        let mut text = Vec::new();
+        write(&mut book, &sheet, &mut text)?;
+        let text = text.strip_prefix(UTF_8_MARK).unwrap_or(&text);
+        Ok(String::from_utf8_lossy(text).into_owned())
+    })
+    .await?
+}
+
 /// Writes the sheet called `sheet` to `file`.
 ///
 /// # Errors
 ///
 /// When the sheet can't be read, or the file can't be written.
-fn write(book: &mut Book, sheet: &str, file: &mut File) -> Result<(), Error> {
+fn write(book: &mut Book, sheet: &str, file: &mut impl Write) -> Result<(), Error> {
     let filled = book.read(
         sheet,
         |_| None,
@@ -475,6 +491,27 @@ mod tests {
         save(&workbook, "Good", &saved).unwrap();
         assert_eq!(records(&saved), [["1"]]);
         assert_eq!(fs::read_dir(&*dir).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn a_sheet_is_the_text_that_is_saved_of_it() {
+        let dir = Scratch::new("sheet-as-csv");
+        let (workbook, saved) = (dir.join("book.xlsx"), dir.join("out.csv"));
+        let cell = |at: &str, text: &str| format!(r#"<c r="{at}" t="inlineStr"><is><t>{text}</t></is></c>"#);
+        let rows = format!(
+            r#"<row r="1">{}{}</row><row r="2">{}<c r="B2"><v>2.5</v></c></row>"#,
+            cell("A1", "Größe, neu"),
+            cell("B1", "n"),
+            cell("A2", "a")
+        );
+        write_workbook(&workbook, &[("One", ""), ("Two", &rows)]);
+        let read = |sheet: &str| crate::host::async_runtime::block_on(sheet_as_csv(workbook.clone(), sheet.to_owned()));
+        let text = read("Two").unwrap();
+        assert_eq!(text, "\"Größe, neu\",n\r\na,2.5\r\n");
+        save(&workbook, "Two", &saved).unwrap();
+        // The file has a mark in front, which is no part of the first name.
+        assert_eq!(fs::read_to_string(&saved).unwrap(), format!("\u{feff}{text}"));
+        assert!(matches!(read("None such"), Err(Error::Xlsx(_))));
     }
 
     /// One far cell in every row is not a file of gigabytes: the fields are counted as they are written, and the

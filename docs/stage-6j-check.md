@@ -165,3 +165,66 @@ made a test fail. Three reviews of this part found faults in stopping, in the se
 - A dump of your own with some thousand lines, pasted and run.
 - A question that takes long, stopped, and the window closed while one runs.
 - The suggestions with a database of many tables, and with a screen reader.
+
+## 4. Tables, columns, files
+
+The tab **Structure** between **Data** and **SQL** shows what a table is made of: its columns with type, key, `NOT NULL` and
+default, its indexes, foreign keys and triggers, and the SQL that makes it, which can be copied.
+
+- **New table** is the plus over the list of tables. **Rename** and **Delete** are in the tab and in the right-click menu of a
+  table. Indexes, triggers, foreign keys and views that name the table or column are changed with it.
+- A column can be added, renamed, deleted and changed: type, `NOT NULL` and default.
+- An index is made of the columns in the order in which they are ticked, and can keep each value unique. Indexes and triggers can
+  be deleted. For a new trigger there is the tab SQL.
+- **Import rows** in the menu over the tables reads CSV and other delimited texts up to 1 GB, and a sheet of an Excel or
+  OpenDocument workbook, into a new table or one that is there. GFiles finds out the separator and the types, and shows for each
+  column some of what is in it. Names, types and which columns are read can be changed first. A number such as `007`, a code such
+  as `1E5` or a long card number stays a text, and `1.234,50` becomes a number where all of the column is written like that. Where
+  values look like `1,234`, which is another number here than there, and no other value of the column says which, it stays text and
+  the dialog says why. An empty
+  field becomes `NULL`. Up to 300 fields of a row can be read.
+- Into a table that is there, the rows get the types of its columns. If values would become others by that, such as `007` in a
+  whole number or in a type that SQLite doesn't know, like `STRING`, GFiles says how many and asks. If the table leaves rows out by a rule such as `ON CONFLICT IGNORE`, it says how many.
+- **Export** writes the rows shown, with their filter and order, or what a statement gave, as CSV, JSON or SQL statements. The file
+  is only there once it is whole. What isn't saved yet isn't in it, and GFiles says so. The tab SQL keeps up to 100,000 rows of a
+  result, and an export of one that had more says that rows are missing.
+- **Check the database** asks SQLite whether the file is in order, and counts rows that point to others that aren't there.
+  A foreign key that leads to no key is among the findings. **Make the database smaller** gives back the room that deleted rows have left.
+- **New → SQLite database** in a folder makes an empty one, whose name can be typed at once. It is in the toolbar, the
+  right-click menu, **New item** and `Ctrl+K`.
+
+### How it is changed
+
+- Each change is a transaction of its own and is done at once, not with `Ctrl+S`. What is changed in the rows has to be saved or
+  discarded before. The copy from [part 2](#how-it-is-written) is made here too, before anything is written for the first time.
+- SQLite can't change a column's type, `NOT NULL` or default. GFiles makes a new table with the new column, copies the rows, checks
+  that there are as many as before and that the values of the changed column are the same, gives it the old name and makes the
+  indexes and triggers again, as SQLite's documentation has it. At the end it checks the foreign keys, the views, and that the
+  table differs in nothing but this column. If anything isn't as it should be, nothing is changed.
+- Deleting a table can delete or change rows of other tables whose foreign keys say so. GFiles names those tables and asks.
+- If values would become others in the new type, such as `007` in a whole number, GFiles says how many and names one, and asks.
+- A table that GFiles can't make anew without losing something is left alone, with a message. That goes for virtual tables and
+  tables whose SQL it doesn't understand completely, and for a key that would become the number of the row, as `TEXT PRIMARY KEY`
+  does as `INTEGER`.
+- If another program has changed the table, index or trigger since it was shown, nothing is changed or exported.
+- One thing is done at a time: a change, an import, saving or SQL. **Stop** ends it, and nothing is changed then. Closing the
+  window does the same with what writes.
+- An import is all or nothing. The message names the row that doesn't fit, counted as a spreadsheet does.
+
+### What the tests cover
+
+The structure of tables with keys, foreign keys, generated columns, `STRICT` and `WITHOUT ROWID`, names in quotes and comments in
+the SQL. Every change, with its indexes, triggers and views, a table that is made anew and what stops that, values that would be
+others, a change by another program, a lock, and stopping. Reading files with every separator, quotes, line breaks in a field,
+numbers with a comma, a row that is too short and one that doesn't fit. Writing the three formats, and reading them again. Checking
+and making smaller. In the window: the dialogs and what they refuse, the menus, import from a CSV and from a workbook, export of a
+table, of filtered rows and of a result, the questions about the copy and about values, a folder with a password, one thing at a
+time, and closing while a change waits.
+
+### By hand
+
+- A table of your own with some hundred thousand rows, whose column gets another type.
+- A CSV from Excel, from your bank or from another program, and its sheet as a workbook.
+- An export opened in Excel, and the SQL run in another program.
+- A database that its program has open, while a table of it is renamed.
+- The dialogs with a screen reader and with the keyboard alone.

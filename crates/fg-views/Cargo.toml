@@ -40,3 +40,4 @@ glint-views = { path = "../glint-views", features = ["test-support"] }
 glint-query = { path = "../glint-query" }
 glint-win = { path = "../glint-win" }
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
+zip = { version = "9.10.1", default-features = false }

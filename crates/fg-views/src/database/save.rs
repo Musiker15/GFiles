@@ -2,8 +2,10 @@
 
 use super::edits::{Edited, Edits};
 use super::grid::bytes;
+use super::jobs::{Asks, Exported};
 use super::rows::Rows;
-use super::sql::{SqlEvent, SqlView};
+use super::sql::SqlEvent;
+use super::transfer::export_button;
 use super::why;
 use super::window::{DatabaseWindow, Opened, Shows, State};
 use crate::locked;
@@ -28,7 +30,7 @@ const MOST_NAMED: usize = 6;
 #[derive(Default)]
 pub(super) struct Saving {
     /// The copy that was made before the first time something was written.
-    copy: Option<PathBuf>,
+    pub(super) copy: Option<PathBuf>,
     /// Whether nobody wants one.
     is_without_copy: bool,
     /// Whether it was asked about, as the database is large.
@@ -41,7 +43,7 @@ pub(super) struct Saving {
     /// Whether the window closes once all is written.
     closes: bool,
     /// Why nothing was written.
-    trouble: Option<SharedString>,
+    pub(super) trouble: Option<SharedString>,
 }
 
 /// What goes on once it is known whether a copy is made.
@@ -50,6 +52,8 @@ enum Then {
     Save(Wants),
     /// What someone wrote in SQL is run.
     Run,
+    /// What is wanted of the whole database is done.
+    Job,
 }
 
 /// Whether the database is copied before it is written to.
@@ -70,8 +74,8 @@ struct Wants {
 
 impl Saving {
     /// Why nothing was written, over the rows.
-    pub(super) fn trouble(&self, cx: &App) -> Option<AnyElement> {
-        let says = self.trouble.clone()?;
+    pub(super) fn trouble(&self, of_job: Option<SharedString>, cx: &App) -> Option<AnyElement> {
+        let says = self.trouble.clone().or(of_job)?;
         let line = div()
             .id("fg-database-trouble")
             .role(Role::Alert)
@@ -89,13 +93,13 @@ impl Saving {
 
 impl Opened {
     /// Whether SQL runs. Even what only reads can keep others from writing.
-    fn runs_sql(&self, cx: &App) -> bool {
+    pub(super) fn runs_sql(&self, cx: &App) -> bool {
         self.sql.as_ref().is_some_and(|sql| sql.read(cx).is_working())
     }
 }
 
 impl DatabaseWindow {
-    fn database(&mut self) -> Option<&mut Opened> {
+    pub(super) fn database(&mut self) -> Option<&mut Opened> {
         match &mut self.state {
             State::Open(open) => Some(open),
             _ => None,
@@ -166,6 +170,13 @@ impl DatabaseWindow {
             );
             return;
         }
+        if open.jobs.is_working() {
+            self.say(
+                t!("Something else is being done with the database. Try again once that is done."),
+                cx,
+            );
+            return;
+        }
         if let Backup::Ready(copy) = self.copy_for(Then::Save(wants), window, cx) {
             self.write(copy, wants, window, cx);
         }
@@ -175,8 +186,9 @@ impl DatabaseWindow {
     pub(super) fn run_sql(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(open) = self.database() else { return };
         let Some(sql) = open.sql.clone() else { return };
-        if open.edits.read(cx).is_writing() {
-            sql.update(cx, SqlView::has_to_wait);
+        let is_working = open.jobs.is_working();
+        if is_working || open.edits.read(cx).is_writing() {
+            sql.update(cx, |sql, cx| sql.has_to_wait(is_working, cx));
             return;
         }
         let Backup::Ready(copy) = self.copy_for(Then::Run, window, cx) else {
@@ -190,6 +202,10 @@ impl DatabaseWindow {
     pub(super) fn on_sql(&mut self, event: &SqlEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
             SqlEvent::Writes => self.run_sql(window, cx),
+            SqlEvent::Export(rows, format) => {
+                let what = Exported::Result(rows.clone());
+                self.export(what, "result", *format, window, cx);
+            }
             SqlEvent::Ended { copy, is_written } => {
                 let copy = copy.clone();
                 if *is_written {
@@ -217,11 +233,30 @@ impl DatabaseWindow {
         cx.notify();
     }
 
+    /// Where the database is to be copied before something is done with all of it. `None` if that is asked first.
+    #[expect(clippy::option_option, reason = "asked first, no copy, or this one")]
+    pub(super) fn copy_of_job(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Option<PathBuf>> {
+        match self.copy_for(Then::Job, window, cx) {
+            Backup::Ready(copy) => Some(copy),
+            Backup::Asked => None,
+        }
+    }
+
+    /// Asks whether something is to be done with all of the database though no copy of it could be made.
+    pub(super) fn ask_job_without_copy(refused: &fg_database::Refused, window: &mut Window, cx: &mut Context<Self>) {
+        let reason = t!(
+            "No copy of the database could be made, so nothing was changed: {why}",
+            why = why(refused)
+        );
+        Self::ask_without_copy(reason, Then::Job, window, cx);
+    }
+
     /// Goes on with `then` after something was asked.
     fn go_on(&mut self, then: Then, window: &mut Window, cx: &mut Context<Self>) {
         match then {
             Then::Save(wants) => self.save_as_wanted(wants, window, cx),
             Then::Run => self.run_sql(window, cx),
+            Then::Job => self.do_wanted(window, cx),
         }
     }
 
@@ -260,6 +295,7 @@ impl DatabaseWindow {
             match then {
                 Then::Save(_) => t!("Make a copy and save"),
                 Then::Run => t!("Make a copy and run it"),
+                Then::Job => t!("Make a copy and go on"),
             },
             move |window, cx| {
                 this.update(cx, |this, cx| {
@@ -308,7 +344,14 @@ impl DatabaseWindow {
                 // Where that fails, the copy does too, and says why.
                 std::fs::create_dir_all(folder).ok();
             }
-            Ok(open.write(&changes, &tables, &how))
+            let written = open.write(&changes, &tables, &how);
+            if let (Err(why), Some(copy)) = (&written, &how.copy)
+                && !matches!(why, NotWritten::NoCopy(_))
+            {
+                // The window, which could do this too, may be gone by now.
+                std::fs::remove_file(copy).ok();
+            }
+            Ok(written)
         });
         // It is written to its end, whatever becomes of the window.
         let answer = answer.to_the_end();
@@ -331,13 +374,8 @@ impl DatabaseWindow {
         let Some(open) = self.database() else { return };
         open.saving.writing = None;
         let edits = open.edits.clone();
-        // A copy that was made is there, even if nothing was written then.
-        if let Some(copy) = copy.filter(|_| !matches!(written, Err(NotWritten::NoCopy(_)))) {
-            if written.is_ok() {
-                open.saving.copy = Some(copy);
-            } else {
-                std::fs::remove_file(copy).ok();
-            }
+        if let (Ok(()), Some(copy)) = (&written, copy) {
+            open.saving.copy = Some(copy);
         }
         let closes = wants.closes || std::mem::take(&mut open.saving.closes);
         edits.update(cx, |edits, cx| {
@@ -399,7 +437,7 @@ impl DatabaseWindow {
         }
     }
 
-    fn say(&mut self, says: SharedString, cx: &mut Context<Self>) {
+    pub(super) fn say(&mut self, says: SharedString, cx: &mut Context<Self>) {
         if let Some(open) = self.database() {
             open.saving.trouble = Some(says);
         }
@@ -450,6 +488,7 @@ impl DatabaseWindow {
             match then {
                 Then::Save(_) => t!("Save without a copy?"),
                 Then::Run => t!("Run it without a copy?"),
+                Then::Job => t!("Go on without a copy?"),
             },
             reason,
             vec![Choice::leave("fg-database-copy-cancel", t!("Cancel"))],
@@ -568,7 +607,7 @@ impl DatabaseWindow {
     fn put_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.stop_counting(cx);
         let Some(open) = self.database() else { return };
-        if open.runs_sql(cx) {
+        if open.runs_sql(cx) || open.jobs.is_working() {
             return;
         }
         let Some(copy) = open.saving.copy.clone() else { return };
@@ -598,6 +637,9 @@ impl DatabaseWindow {
     pub(super) fn may_close(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         self.commit(window, cx);
         let Some(open) = self.database() else { return true };
+        if open.jobs.ends() {
+            return true;
+        }
         let edits = open.edits.read(cx);
         if edits.is_writing() {
             open.saving.closes = true;
@@ -662,6 +704,20 @@ impl DatabaseWindow {
                     rows.update(cx, |rows, cx| rows.add(window, cx));
                 }
             }));
+        let this = cx.weak_entity();
+        let shown = open.shown.clone();
+        let is_working = open.jobs.is_working();
+        let export = export_button(
+            "fg-database-export",
+            is_working || shown.is_none(),
+            move |format, window, cx| {
+                let shown = shown.clone();
+                this.update(cx, |this, cx| {
+                    this.ask_for(&Asks::Export(format), shown.as_deref(), window, cx);
+                })
+                .ok();
+            },
+        );
         let undo = quiet("fg-database-undo", IconName::Undo2, t!("Undo"))
             .disabled(is_busy || !changes.can_undo())
             .on_click(cx.listener(|this, _, window, cx| this.step(false, window, cx)));
@@ -674,7 +730,7 @@ impl DatabaseWindow {
                 IconName::RotateCcwClock,
                 t!("Put back what was there before the first change"),
             )
-            .disabled(is_busy || open.runs_sql(cx) || !changes.is_empty())
+            .disabled(is_busy || open.runs_sql(cx) || open.jobs.is_working() || !changes.is_empty())
             .on_click(cx.listener(|_, _, window, cx| Self::go_back(window, cx)))
         });
         let count = changes.count();
@@ -708,6 +764,7 @@ impl DatabaseWindow {
             .border_color(p.divider)
             .child(Self::tabs(open, p, cx))
             .children((open.shows == Shows::Data).then_some(add))
+            .children((open.shows == Shows::Data).then_some(export))
             .child(div().flex_1())
             .children(back)
             .child(undo)
@@ -725,6 +782,7 @@ fn without_copy(this: WeakEntity<DatabaseWindow>, then: Then) -> Choice {
         match then {
             Then::Save(_) => t!("Save without a copy"),
             Then::Run => t!("Run it without a copy"),
+            Then::Job => t!("Go on without a copy"),
         },
         move |window, cx| {
             this.update(cx, |this, cx| {

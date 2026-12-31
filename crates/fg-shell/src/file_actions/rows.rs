@@ -171,6 +171,7 @@ fn new(cx: &App) -> Vec<Node> {
         row(FileAction::NewShortcut),
         row(FileAction::NewItem),
         row(FileAction::NewFolders),
+        row(FileAction::NewDatabase),
         row(FileAction::NewLocked),
     ]
 }

@@ -533,6 +533,14 @@ msgstr "Veritabanını düzenle"
 msgid "Save as a file"
 msgstr "Dosya olarak kaydet"
 
+#: crates/fg-shell/src/database.rs crates/fg-views/src/database/transfer.rs
+msgid "Import rows"
+msgstr "Satırları içe aktar"
+
+#: crates/fg-shell/src/database.rs
+msgid "Tables and texts"
+msgstr "Tablolar ve metinler"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -990,6 +998,15 @@ msgstr "Okunamadığı için olduğu gibi kalıyor: {folders}."
 msgid "Flatten"
 msgstr "Düzleştir"
 
+#. the name a new database is given on the disk, before its ".sqlite".
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New database"
+msgstr "Yeni veritabanı"
+
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New SQLite database"
+msgstr "Yeni SQLite veritabanı"
+
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "2026\\January"
 msgstr "2026\\Ocak"
@@ -1039,8 +1056,13 @@ msgstr "Klasörlerin adları"
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 #: crates/fg-shell/src/file_actions/new_stream.rs
 #: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
+#: crates/fg-views/src/database/forms.rs
 msgid "Create"
 msgstr "Oluştur"
+
+#: crates/fg-shell/src/file_actions/new_item.rs
+msgid "SQLite database"
+msgstr "SQLite veritabanı"
 
 #: crates/fg-shell/src/file_actions/new_item.rs
 msgid "New item"
@@ -1159,6 +1181,7 @@ msgid "Combining {files}"
 msgstr "Birleştiriliyor: {files}"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
+#: crates/fg-views/src/database/transfer.rs
 msgid "Leave out"
 msgstr "Dışarıda bırak"
 
@@ -2820,7 +2843,7 @@ msgstr ""
 "Klasörün daha önce, örneğin yedekte oluşturulmuş bir kopyası hâlâ eski "
 "parolayla açılır."
 
-#: crates/fg-shell/src/locked/password.rs
+#: crates/fg-shell/src/locked/password.rs crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Change"
@@ -4300,6 +4323,112 @@ msgstr "Koşul"
 msgid "Add another condition"
 msgstr "Başka bir koşul ekle"
 
+#: crates/fg-views/src/database/forms.rs
+msgid "Names that begin with sqlite_ are SQLite's own."
+msgstr "sqlite_ ile başlayan adlar SQLite'a aittir."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "There is one of this name already."
+msgstr "Bu adda bir öğe zaten var."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "No type"
+msgstr "Tür yok"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Rename table"
+msgstr "Tabloyu yeniden adlandır"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"Indexes, triggers, foreign keys and views that name the table are changed "
+"too."
+msgstr ""
+"Tablonun adını kullanan dizinler, tetikleyiciler, yabancı anahtarlar ve "
+"görünümler de değiştirilir."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Change column"
+msgstr "Sütunu değiştir"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Add column"
+msgstr "Sütun ekle"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"A new column that can't be NULL needs a default, as the rows that are there "
+"get it."
+msgstr ""
+"NULL olamayan yeni bir sütunun varsayılan değeri olmalıdır; var olan "
+"satırlar bu değeri alır."
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"For another type, NOT NULL or default GFiles builds the table anew and "
+"checks that all its rows are there."
+msgstr ""
+"Tür, NOT NULL veya varsayılan değer değişirse GFiles tabloyu yeniden "
+"oluşturur ve tüm satırların orada olduğunu denetler."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Only the name of this column can be changed here."
+msgstr "Bu sütunun burada yalnızca adı değiştirilebilir."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Default value"
+msgstr "Varsayılan değer"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Can't be NULL (NOT NULL)"
+msgstr "NULL olamaz (NOT NULL)"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "New table"
+msgstr "Yeni tablo"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "There are two columns called {name}."
+msgstr "{name} adında iki sütun var."
+
+#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/transfer.rs
+msgid "Name of column {n}"
+msgstr "{n}. sütunun adı"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Key"
+msgstr "Anahtar"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Remove column {n}"
+msgstr "{n}. sütunu kaldır"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "An INTEGER column that is the only key numbers the rows by itself."
+msgstr ""
+"Tek anahtar olan bir INTEGER sütunu satırları kendiliğinden numaralandırır."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "New index"
+msgstr "Yeni dizin"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "In this order: {columns}"
+msgstr "Bu sırayla: {columns}"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Each value only once (UNIQUE)"
+msgstr "Her değer yalnızca bir kez (UNIQUE)"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"It makes finding and sorting by these columns faster, and writing a little "
+"slower."
+msgstr ""
+"Bu sütunlara göre aramayı ve sıralamayı hızlandırır, yazmayı biraz "
+"yavaşlatır."
+
 #: crates/fg-views/src/database/grid.rs
 msgid "Copy with the names of the columns"
 msgstr "Sütun adlarıyla kopyala"
@@ -4360,6 +4489,177 @@ msgstr "{row}, silinecek"
 msgid "{value}, changed"
 msgstr "{value}, değiştirildi"
 
+#: crates/fg-views/src/database/jobs.rs
+msgid "Changing the table…"
+msgstr "Tablo değiştiriliyor…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Importing…"
+msgstr "İçe aktarılıyor…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Making the database smaller…"
+msgstr "Veritabanı küçültülüyor…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Checking the database…"
+msgstr "Veritabanı denetleniyor…"
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Something else is being done with the database. Try again once that is done."
+msgstr ""
+"Veritabanıyla şu anda başka bir işlem yapılıyor. Bitince yeniden deneyin."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Save or discard your changes first."
+msgstr "Önce değişikliklerinizi kaydedin veya atın."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The rows can't be written over the database they are from."
+msgstr "Satırlar, alındıkları veritabanının üzerine yazılamaz."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}. Left out by a rule of the table: {n}"
+msgstr "İçe aktarıldı: {rows}. Tablonun bir kuralı nedeniyle atlanan: {n}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}"
+msgstr "İçe aktarıldı: {rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Exported: {rows}. The statement gave more, which GFiles doesn't keep, so "
+"they aren't in the file."
+msgstr ""
+"Dışa aktarıldı: {rows}. İfade, GFiles'ın tuttuğundan fazlasını verdi; geri "
+"kalanı dosyada yok."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Exported: {rows}. What you haven't saved isn't in the file."
+msgstr "Dışa aktarıldı: {rows}. Kaydetmedikleriniz dosyada yok."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Exported: {rows}"
+msgstr "Dışa aktarıldı: {rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The database is {after} now. It was {before}."
+msgstr "Veritabanı artık {after}. Önceden {before} idi."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The database can't be made smaller."
+msgstr "Veritabanı daha fazla küçültülemez."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Nothing is wrong with the database."
+msgstr "Veritabanında bir sorun yok."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Rows that point to others that aren't there: {n}"
+msgstr "Var olmayan satırlara başvuran satırlar: {n}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Something is wrong with the database"
+msgstr "Veritabanında bir sorun var"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Delete {name}?"
+msgstr "{name} silinsin mi?"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Rows of other tables point to it, and are deleted or changed with it: "
+"{tables}. If these tables have triggers, they run too."
+msgstr ""
+"Başka tabloların satırları buna başvuruyor ve onunla birlikte silinir veya "
+"değişir: {tables}. Bu tabloların tetikleyicileri varsa onlar da çalışır."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Change values too?"
+msgstr "Değerler de değiştirilsin mi?"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Values that would be others in the type of their column: {n}. For example, "
+"“{one}” would become “{two}”."
+msgstr ""
+"Sütunlarının türünde farklı olacak değerler: {n}. Örneğin “{one}”, “{two}” "
+"olurdu."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Change them"
+msgstr "Değiştir"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The view is deleted. The tables it shows stay as they are."
+msgstr "Görünüm silinir. Gösterdiği tablolar olduğu gibi kalır."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The table is deleted with all its rows, indexes and triggers."
+msgstr "Tablo tüm satırları, dizinleri ve tetikleyicileriyle silinir."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The column is deleted with everything in it."
+msgstr "Sütun, içindeki her şeyle birlikte silinir."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The trigger is deleted. The rows stay as they are."
+msgstr "Tetikleyici silinir. Satırlar olduğu gibi kalır."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The index is deleted. The rows stay as they are."
+msgstr "Dizin silinir. Satırlar olduğu gibi kalır."
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/mod.rs
+msgid "It was stopped."
+msgstr "Durduruldu."
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/sql.rs
+msgid "It was stopped. Nothing was changed."
+msgstr "Durduruldu. Hiçbir şey değiştirilmedi."
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/sql.rs
+msgid "Nothing was changed: {why}"
+msgstr "Hiçbir şey değiştirilmedi: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was changed. {table} is built in another way now, since another "
+"program has changed it."
+msgstr ""
+"Hiçbir şey değiştirilmedi. Başka bir program değiştirdiği için {table} artık "
+"farklı yapıda."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was changed. GFiles can't rebuild {table} without losing something "
+"of it. You can still do it with SQL of your own."
+msgstr ""
+"Hiçbir şey değiştirilmedi. GFiles, bir şey kaybetmeden {table} tablosunu "
+"yeniden oluşturamıyor. Bunu yine de kendi SQL'inizle yapabilirsiniz."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Nothing was imported. Row {n} doesn't fit: {why}"
+msgstr "Hiçbir şey içe aktarılmadı. {n}. satır uymuyor: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The file couldn't be written: {why}"
+msgstr "Dosya yazılamadı: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was exported. {table} is built in another way now, since another "
+"program has changed it."
+msgstr ""
+"Hiçbir şey dışa aktarılmadı. Başka bir program değiştirdiği için {table} "
+"artık farklı bir yapıda."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The table has too many columns to be exported."
+msgstr "Tablonun dışa aktarılamayacak kadar çok sütunu var."
+
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."
 msgstr "Buradaki Windows'ta SQLite yok."
@@ -4367,10 +4667,6 @@ msgstr "Buradaki Windows'ta SQLite yok."
 #: crates/fg-views/src/database/mod.rs
 msgid "Another program has the database locked."
 msgstr "Veritabanını başka bir program kilitledi."
-
-#: crates/fg-views/src/database/mod.rs
-msgid "It was stopped."
-msgstr "Durduruldu."
 
 #: crates/fg-views/src/database/mod.rs
 msgid "The database can't be written to."
@@ -4440,6 +4736,12 @@ msgstr ""
 "{why}"
 
 #: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was changed: {why}"
+msgstr ""
+"Veritabanının kopyası oluşturulamadı, bu yüzden hiçbir şey değiştirilmedi: "
+"{why}"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "The database is in a folder with a password. A copy to go back to would be "
 "outside of it, where anyone at this PC could read it, so GFiles makes none."
@@ -4455,6 +4757,10 @@ msgstr "Kopya oluştur ve kaydet"
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy and run it"
 msgstr "Kopya oluştur ve çalıştır"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and go on"
+msgstr "Kopya oluştur ve devam et"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy of the database first?"
@@ -4513,7 +4819,12 @@ msgstr "Kopya olmadan kaydedilsin mi?"
 msgid "Run it without a copy?"
 msgstr "Kopya olmadan çalıştırılsın mı?"
 
+#: crates/fg-views/src/database/save.rs
+msgid "Go on without a copy?"
+msgstr "Kopya olmadan devam edilsin mi?"
+
 #: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/database/structure.rs
 msgid "And {n} more"
 msgstr "Ve {n} tane daha"
 
@@ -4598,6 +4909,10 @@ msgid "Run it without a copy"
 msgstr "Kopya olmadan çalıştır"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Go on without a copy"
+msgstr "Kopya olmadan devam et"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "{table}, row {row}: it was deleted, so what you changed in it can't be saved."
 msgstr ""
@@ -4667,16 +4982,8 @@ msgid "Rows changed: {n}"
 msgstr "Değiştirilen satır: {n}"
 
 #: crates/fg-views/src/database/sql.rs
-msgid "It was stopped. Nothing was changed."
-msgstr "Durduruldu. Hiçbir şey değiştirilmedi."
-
-#: crates/fg-views/src/database/sql.rs
 msgid "Nothing was run: {why}"
 msgstr "Hiçbir şey çalıştırılmadı: {why}"
-
-#: crates/fg-views/src/database/sql.rs
-msgid "Nothing was changed: {why}"
-msgstr "Hiçbir şey değiştirilmedi: {why}"
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""
@@ -4742,9 +5049,187 @@ msgstr "Tüm ifadeleri tek seferde çalıştır (Ctrl+Shift+Enter)"
 msgid "What you changed in the tables and didn't save isn't in the results."
 msgstr "Tablolarda değiştirip kaydetmedikleriniz sonuçlarda yer almaz."
 
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/window.rs
+msgid "Rename…"
+msgstr "Yeniden adlandır…"
+
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/window.rs
+msgid "Delete…"
+msgstr "Sil…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Change {name}"
+msgstr "{name} öğesini değiştir"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Delete {name}"
+msgstr "{name} öğesini sil"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "unique"
+msgstr "benzersiz"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "only some rows"
+msgstr "yalnızca bazı satırlar"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "part of the table"
+msgstr "tablonun parçası"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Add column…"
+msgstr "Sütun ekle…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "New index…"
+msgstr "Yeni dizin…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Indexes"
+msgstr "Dizinler"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Foreign keys"
+msgstr "Yabancı anahtarlar"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Triggers"
+msgstr "Tetikleyiciler"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "primary key"
+msgstr "birincil anahtar"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "generated"
+msgstr "hesaplanan"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "default {value}"
+msgstr "varsayılan {value}"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Structure of {name}"
+msgstr "{name} yapısı"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "CSV, also for Excel"
+msgstr "CSV, Excel için de"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "SQL statements"
+msgstr "SQL deyimleri"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The file couldn't be read: {why}"
+msgstr "Dosya okunamadı: {why}"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The file is larger than 1 GB, which is too much for this."
+msgstr "Dosya 1 GB'tan büyük, bunun için fazla."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"This is no text. GFiles reads CSV and other delimited texts, and the sheets "
+"of Excel and OpenDocument."
+msgstr ""
+"Bu bir metin değil. GFiles CSV'yi ve diğer ayrılmış metinleri, ayrıca Excel "
+"ve OpenDocument sayfalarını okur."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "A new table"
+msgstr "Yeni bir tablo"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "There is nothing in the file."
+msgstr "Dosyada hiçbir şey yok."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"The rows have {n} fields. GFiles reads up to {most} of them into a table."
+msgstr "Satırlarda {n} alan var. GFiles bir tabloya en çok {most} alan okur."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"In {columns} the comma or point can be before the decimals or between the "
+"thousands, so they stay text unless you choose another type."
+msgstr ""
+"{columns} içinde virgül veya nokta ondalıkları ya da binleri ayırıyor "
+"olabilir; başka bir tür seçmediğiniz sürece değerler metin olarak kalır."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "A column has no name."
+msgstr "Bir sütunun adı yok."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Two fields go into the column {name}."
+msgstr "{name} sütununa iki alan gidiyor."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Import {name}"
+msgstr "{name} öğesini içe aktar"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Column for {name}"
+msgstr "{name} için sütun"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Sheet"
+msgstr "Sayfa"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Separator"
+msgstr "Ayırıcı"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The first row has the names"
+msgstr "İlk satırda adlar var"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Into"
+msgstr "Hedef"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Name of the table"
+msgstr "Tablonun adı"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"{rows}. An empty field becomes NULL. If a row doesn't fit, nothing is "
+"imported."
+msgstr ""
+"{rows}. Boş alan NULL olur. Bir satır uymazsa hiçbir şey içe aktarılmaz."
+
 #: crates/fg-views/src/database/window.rs
 msgid "Data"
 msgstr "Veriler"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Structure"
+msgstr "Yapı"
+
+#: crates/fg-views/src/database/window.rs
+msgid "New table…"
+msgstr "Yeni tablo…"
+
+#: crates/fg-views/src/database/window.rs
+msgid "More for the database"
+msgstr "Veritabanı için daha fazlası"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Import rows…"
+msgstr "Satırları içe aktar…"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Check the database"
+msgstr "Veritabanını denetle"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Make the database smaller"
+msgstr "Veritabanını küçült"
 
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."
@@ -4765,6 +5250,10 @@ msgid ""
 msgstr ""
 "Başka bir bilgisayarda. SQLite orada kilitlere güvenemez, bu yüzden yalnızca "
 "başka kimsede açık değilken değiştirin."
+
+#: crates/fg-views/src/database/window.rs
+msgid "Export as"
+msgstr "Farklı dışa aktar"
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"

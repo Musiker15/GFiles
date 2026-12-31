@@ -265,7 +265,7 @@ fn a_suggestion_is_taken_with_enter(cx: &mut TestAppContext) {
 }
 
 /// Has `folder` be one with a password that is open.
-fn lock(folder: &Folder, cx: &mut App) {
+pub(super) fn lock(folder: &Folder, cx: &mut App) {
     let open = locked::Open {
         folder: "C:\\encrypted".into(),
         name: "Mine".into(),

@@ -31,7 +31,7 @@ const ENDLESS: &str = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 F
 fn a_question_nobody_waits_for_ends_and_the_next_is_answered() {
     let folder = Folder::new();
     let (_other, _) = folder.made(&["CREATE TABLE t(a)", "INSERT INTO t VALUES (1)"]);
-    let session = wait(Session::open(&folder.path())).expect("the database");
+    let session = wait(Session::open(&folder.path(), false)).expect("the database");
     let (began, begins) = mpsc::channel();
     let (ended, ends) = mpsc::channel();
     let endless = session.ask(move |open| {
@@ -61,7 +61,7 @@ fn a_question_nobody_waits_for_ends_and_the_next_is_answered() {
 fn one_that_goes_to_the_end_does_so_without_anyone_waiting() {
     let folder = Folder::new();
     let (_other, _) = folder.made(&[]);
-    let session = wait(Session::open(&folder.path())).expect("the database");
+    let session = wait(Session::open(&folder.path(), false)).expect("the database");
     let (done, is_done) = mpsc::channel();
     let answer = session.ask(move |_| {
         std::thread::sleep(Duration::from_millis(50));
@@ -77,7 +77,7 @@ fn the_file_is_free_once_the_session_is_gone() {
     let folder = Folder::new();
     let (other, _) = folder.made(&["PRAGMA journal_mode = wal", "CREATE TABLE t(a)"]);
     drop(other);
-    let session = wait(Session::open(&folder.path())).expect("the database");
+    let session = wait(Session::open(&folder.path(), false)).expect("the database");
     let kept = session.ask(|open| open.catalog()).to_the_end();
     assert_eq!(wait(kept).expect("what is in it").tables.len(), 1);
     drop(session);
@@ -111,9 +111,9 @@ fn what_another_program_writes_is_seen_and_told() {
 fn what_is_none_or_is_gone_says_so() {
     let folder = Folder::new();
     std::fs::write(folder.path(), "a text, and no database at all".repeat(40)).expect("a file");
-    let said = wait(Session::open(&folder.path())).err().expect("it is none");
+    let said = wait(Session::open(&folder.path(), false)).err().expect("it is none");
     assert_eq!(said.kind, Kind::NoDatabase);
-    let said = wait(Session::open(&folder.0.join("gone.db")))
+    let said = wait(Session::open(&folder.0.join("gone.db"), false))
         .err()
         .expect("it is gone");
     assert_eq!(said.kind, Kind::CannotOpen);

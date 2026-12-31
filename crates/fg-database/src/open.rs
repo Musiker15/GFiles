@@ -11,9 +11,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 /// How long a question waits for the lock of another program.
-const WAIT: Duration = Duration::from_secs(5);
+pub(crate) const WAIT: Duration = Duration::from_secs(5);
 /// How long it waits at a time where it can be stopped meanwhile.
-const WAIT_AT_ONCE: Duration = Duration::from_millis(50);
+pub(crate) const WAIT_AT_ONCE: Duration = Duration::from_millis(50);
 
 /// A database that is open, on the thread of its [`Session`](crate::Session).
 pub struct Open {

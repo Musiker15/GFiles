@@ -113,7 +113,7 @@ fn number(text: &str, sign: &str, is_foreign: bool) -> Option<Value> {
     decimal(text).or_else(|| local(text, sign))
 }
 
-fn decimal(text: &str) -> Option<Value> {
+pub(crate) fn decimal(text: &str) -> Option<Value> {
     // Rust takes words for some numbers, which are only words to someone who types them.
     let has_digits = text.contains(|letter: char| letter.is_ascii_digit());
     let number = text.parse::<f64>().ok().filter(|number| number.is_finite());
@@ -121,7 +121,7 @@ fn decimal(text: &str) -> Option<Value> {
 }
 
 /// The number that `text` is with `sign` before the decimals, and perhaps with the other sign between its thousands.
-fn local(text: &str, sign: &str) -> Option<Value> {
+pub(crate) fn local(text: &str, sign: &str) -> Option<Value> {
     let (point, between) = if sign == "," { (',', '.') } else { ('.', ',') };
     let (whole, decimals) = match text.split_once(point) {
         Some((whole, decimals)) => (whole, Some(decimals)),
@@ -161,7 +161,7 @@ pub fn pasted(text: &str, column: &Column, before: &Value, is_foreign: bool) -> 
 }
 
 /// The bytes that `text` writes as SQL has them.
-fn bytes_of(text: &str) -> Option<Value> {
+pub(crate) fn bytes_of(text: &str) -> Option<Value> {
     let digits = text.strip_prefix("X'")?.strip_suffix('\'')?.as_bytes();
     if digits.len() % 2 != 0 {
         return None;

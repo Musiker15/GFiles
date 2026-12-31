@@ -9,7 +9,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   laid out, pictures. Cells and rows can be changed, added and deleted, also by pasting from a spreadsheet. `Ctrl+S` writes all of
   it at once or nothing, never over what another program has changed meanwhile, and there is a copy to go back to. Its tab
   **SQL** runs SQL of your own, with suggestions and a history. If something fails nothing is changed, and what would delete
-  or change a whole table is asked about first.
+  or change a whole table is asked about first. **Structure** shows and changes the tables themselves, their columns and
+  indexes. Rows come in from CSV, Excel and OpenDocument, and go out as CSV, JSON or SQL. **New → SQLite database** makes an
+  empty one, and a database can be checked and made smaller.
 
 ## 0.5.0
 

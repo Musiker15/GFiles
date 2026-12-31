@@ -76,7 +76,9 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
         A::LockScreen => one && files(PICTURES),
         A::Slideshow => !one && files(PICTURES),
         A::Notepad => files(SCRIPTS),
-        A::NewItem | A::NewFolders | A::NewShortcut | A::NewLocked | A::TerminalAsAdmin => shown.folder,
+        A::NewItem | A::NewFolders | A::NewShortcut | A::NewDatabase | A::NewLocked | A::TerminalAsAdmin => {
+            shown.folder
+        }
         A::GitFetch | A::GitPull | A::GitPush | A::GitSync | A::GitNewBranch => shown.git == Place::Inside,
         A::OpenInEditor => shown.folder && shown.editor,
         A::OpenRepoInEditor => shown.editor && shown.git == Place::Inside,
@@ -124,6 +126,7 @@ mod tests {
             A::NewItem,
             A::NewFolders,
             A::NewShortcut,
+            A::NewDatabase,
             A::NewLocked,
             A::TerminalAsAdmin,
         ];

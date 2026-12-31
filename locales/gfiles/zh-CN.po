@@ -495,6 +495,14 @@ msgstr "编辑数据库"
 msgid "Save as a file"
 msgstr "另存为文件"
 
+#: crates/fg-shell/src/database.rs crates/fg-views/src/database/transfer.rs
+msgid "Import rows"
+msgstr "导入行"
+
+#: crates/fg-shell/src/database.rs
+msgid "Tables and texts"
+msgstr "表格和文本"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -927,6 +935,15 @@ msgstr "无法读取而保持原样：{folders}。"
 msgid "Flatten"
 msgstr "展平"
 
+#. the name a new database is given on the disk, before its ".sqlite".
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New database"
+msgstr "新建数据库"
+
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New SQLite database"
+msgstr "新建 SQLite 数据库"
+
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "2026\\January"
 msgstr "2026\\一月"
@@ -975,8 +992,13 @@ msgstr "文件夹名称"
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 #: crates/fg-shell/src/file_actions/new_stream.rs
 #: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
+#: crates/fg-views/src/database/forms.rs
 msgid "Create"
 msgstr "创建"
+
+#: crates/fg-shell/src/file_actions/new_item.rs
+msgid "SQLite database"
+msgstr "SQLite 数据库"
 
 #: crates/fg-shell/src/file_actions/new_item.rs
 msgid "New item"
@@ -1091,6 +1113,7 @@ msgid "Combining {files}"
 msgstr "正在合并 {files}"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
+#: crates/fg-views/src/database/transfer.rs
 msgid "Leave out"
 msgstr "排除"
 
@@ -2687,7 +2710,7 @@ msgid ""
 "the old password."
 msgstr "此前创建的文件夹副本（例如备份中的）仍使用旧密码打开。"
 
-#: crates/fg-shell/src/locked/password.rs
+#: crates/fg-shell/src/locked/password.rs crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Change"
@@ -4111,6 +4134,103 @@ msgstr "条件"
 msgid "Add another condition"
 msgstr "添加另一个条件"
 
+#: crates/fg-views/src/database/forms.rs
+msgid "Names that begin with sqlite_ are SQLite's own."
+msgstr "以 sqlite_ 开头的名称由 SQLite 自己使用。"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "There is one of this name already."
+msgstr "已存在同名项。"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "No type"
+msgstr "无类型"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Rename table"
+msgstr "重命名表"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"Indexes, triggers, foreign keys and views that name the table are changed "
+"too."
+msgstr "提到该表的索引、触发器、外键和视图也会随之更改。"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Change column"
+msgstr "更改列"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Add column"
+msgstr "添加列"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"A new column that can't be NULL needs a default, as the rows that are there "
+"get it."
+msgstr "不能为 NULL 的新列需要默认值，因为现有的行会使用该值。"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"For another type, NOT NULL or default GFiles builds the table anew and "
+"checks that all its rows are there."
+msgstr "要更改类型、NOT NULL 或默认值，GFiles 会重建该表并检查所有行是否都在。"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Only the name of this column can be changed here."
+msgstr "此列在这里只能更改名称。"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Default value"
+msgstr "默认值"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Can't be NULL (NOT NULL)"
+msgstr "不能为 NULL (NOT NULL)"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "New table"
+msgstr "新建表"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "There are two columns called {name}."
+msgstr "有两列名为 {name}。"
+
+#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/transfer.rs
+msgid "Name of column {n}"
+msgstr "第 {n} 列的名称"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Key"
+msgstr "键"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Remove column {n}"
+msgstr "移除第 {n} 列"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "An INTEGER column that is the only key numbers the rows by itself."
+msgstr "作为唯一键的 INTEGER 列会自动为行编号。"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "New index"
+msgstr "新建索引"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "In this order: {columns}"
+msgstr "按此顺序：{columns}"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Each value only once (UNIQUE)"
+msgstr "每个值仅出现一次 (UNIQUE)"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"It makes finding and sorting by these columns faster, and writing a little "
+"slower."
+msgstr "它使按这些列查找和排序更快，写入稍慢。"
+
 #: crates/fg-views/src/database/grid.rs
 msgid "Copy with the names of the columns"
 msgstr "连同列名一起复制"
@@ -4171,6 +4291,164 @@ msgstr "{row}，将删除"
 msgid "{value}, changed"
 msgstr "{value}，已更改"
 
+#: crates/fg-views/src/database/jobs.rs
+msgid "Changing the table…"
+msgstr "正在更改表…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Importing…"
+msgstr "正在导入…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Making the database smaller…"
+msgstr "正在缩小数据库…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Checking the database…"
+msgstr "正在检查数据库…"
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Something else is being done with the database. Try again once that is done."
+msgstr "正在对数据库执行其他操作。请在完成后重试。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Save or discard your changes first."
+msgstr "请先保存或放弃您的更改。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The rows can't be written over the database they are from."
+msgstr "无法将这些行写到它们所来自的数据库文件上。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}. Left out by a rule of the table: {n}"
+msgstr "已导入：{rows}。因表的规则而略过：{n}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}"
+msgstr "已导入：{rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Exported: {rows}. The statement gave more, which GFiles doesn't keep, so "
+"they aren't in the file."
+msgstr "已导出：{rows}。该语句给出的行多于 GFiles 保留的数量，其余的不在文件中。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Exported: {rows}. What you haven't saved isn't in the file."
+msgstr "已导出：{rows}。您尚未保存的内容不在文件中。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Exported: {rows}"
+msgstr "已导出：{rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The database is {after} now. It was {before}."
+msgstr "数据库现在为 {after}，之前为 {before}。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The database can't be made smaller."
+msgstr "数据库无法再缩小。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Nothing is wrong with the database."
+msgstr "数据库没有问题。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Rows that point to others that aren't there: {n}"
+msgstr "指向不存在的行的行数：{n}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Something is wrong with the database"
+msgstr "数据库有问题"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Delete {name}?"
+msgstr "删除 {name}？"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Rows of other tables point to it, and are deleted or changed with it: "
+"{tables}. If these tables have triggers, they run too."
+msgstr "其他表的行指向它，会随它一起被删除或更改：{tables}。如果这些表有触发器，它们也会运行。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Change values too?"
+msgstr "也更改值吗？"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Values that would be others in the type of their column: {n}. For example, "
+"“{one}” would become “{two}”."
+msgstr "在其列的类型下会变成其他值的数量：{n}。例如，“{one}”会变成“{two}”。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Change them"
+msgstr "更改"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The view is deleted. The tables it shows stay as they are."
+msgstr "该视图将被删除。它显示的表保持不变。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The table is deleted with all its rows, indexes and triggers."
+msgstr "该表及其所有行、索引和触发器都将被删除。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The column is deleted with everything in it."
+msgstr "该列及其全部内容都将被删除。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The trigger is deleted. The rows stay as they are."
+msgstr "该触发器将被删除。行保持不变。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The index is deleted. The rows stay as they are."
+msgstr "该索引将被删除。行保持不变。"
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/mod.rs
+msgid "It was stopped."
+msgstr "已停止。"
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/sql.rs
+msgid "It was stopped. Nothing was changed."
+msgstr "已停止。未更改任何内容。"
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/sql.rs
+msgid "Nothing was changed: {why}"
+msgstr "未更改任何内容：{why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was changed. {table} is built in another way now, since another "
+"program has changed it."
+msgstr "未作任何更改。{table} 的结构现已不同，因为另一个程序更改了它。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was changed. GFiles can't rebuild {table} without losing something "
+"of it. You can still do it with SQL of your own."
+msgstr "未作任何更改。GFiles 无法在不丢失内容的情况下重建 {table}。您仍可用自己的 SQL 来完成。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Nothing was imported. Row {n} doesn't fit: {why}"
+msgstr "未导入任何内容。第 {n} 行不符合：{why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The file couldn't be written: {why}"
+msgstr "无法写入文件：{why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was exported. {table} is built in another way now, since another "
+"program has changed it."
+msgstr "没有导出任何内容。{table} 的结构已经不同，因为另一个程序更改了它。"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The table has too many columns to be exported."
+msgstr "该表的列太多，无法导出。"
+
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."
 msgstr "此 Windows 中没有 SQLite。"
@@ -4178,10 +4456,6 @@ msgstr "此 Windows 中没有 SQLite。"
 #: crates/fg-views/src/database/mod.rs
 msgid "Another program has the database locked."
 msgstr "另一个程序锁定了数据库。"
-
-#: crates/fg-views/src/database/mod.rs
-msgid "It was stopped."
-msgstr "已停止。"
 
 #: crates/fg-views/src/database/mod.rs
 msgid "The database can't be written to."
@@ -4246,6 +4520,10 @@ msgid "No copy of the database could be made, so nothing was run: {why}"
 msgstr "无法创建数据库的副本，因此未执行任何内容：{why}"
 
 #: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was changed: {why}"
+msgstr "无法创建数据库的副本，因此未作任何更改：{why}"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "The database is in a folder with a password. A copy to go back to would be "
 "outside of it, where anyone at this PC could read it, so GFiles makes none."
@@ -4258,6 +4536,10 @@ msgstr "创建副本并保存"
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy and run it"
 msgstr "创建副本并执行"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and go on"
+msgstr "创建副本并继续"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy of the database first?"
@@ -4306,7 +4588,12 @@ msgstr "是否不创建副本直接保存？"
 msgid "Run it without a copy?"
 msgstr "不创建副本直接执行？"
 
+#: crates/fg-views/src/database/save.rs
+msgid "Go on without a copy?"
+msgstr "不创建副本而继续吗？"
+
 #: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/database/structure.rs
 msgid "And {n} more"
 msgstr "还有 {n} 个"
 
@@ -4389,6 +4676,10 @@ msgid "Run it without a copy"
 msgstr "不创建副本直接执行"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Go on without a copy"
+msgstr "不创建副本而继续"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "{table}, row {row}: it was deleted, so what you changed in it can't be saved."
 msgstr "{table}，行 {row}：已被删除，因此您在其中所做的更改无法保存。"
@@ -4449,16 +4740,8 @@ msgid "Rows changed: {n}"
 msgstr "已更改的行：{n}"
 
 #: crates/fg-views/src/database/sql.rs
-msgid "It was stopped. Nothing was changed."
-msgstr "已停止。未更改任何内容。"
-
-#: crates/fg-views/src/database/sql.rs
 msgid "Nothing was run: {why}"
 msgstr "未执行任何内容：{why}"
-
-#: crates/fg-views/src/database/sql.rs
-msgid "Nothing was changed: {why}"
-msgstr "未更改任何内容：{why}"
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""
@@ -4512,9 +4795,182 @@ msgstr "将所有语句作为一个整体执行 (Ctrl+Shift+Enter)"
 msgid "What you changed in the tables and didn't save isn't in the results."
 msgstr "您在表中更改但未保存的内容不在结果中。"
 
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/window.rs
+msgid "Rename…"
+msgstr "重命名…"
+
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/window.rs
+msgid "Delete…"
+msgstr "删除…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Change {name}"
+msgstr "更改 {name}"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Delete {name}"
+msgstr "删除 {name}"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "unique"
+msgstr "唯一"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "only some rows"
+msgstr "仅部分行"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "part of the table"
+msgstr "属于该表"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Add column…"
+msgstr "添加列…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "New index…"
+msgstr "新建索引…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Indexes"
+msgstr "索引"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Foreign keys"
+msgstr "外键"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Triggers"
+msgstr "触发器"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "primary key"
+msgstr "主键"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "generated"
+msgstr "计算得出"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "default {value}"
+msgstr "默认值 {value}"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Structure of {name}"
+msgstr "{name} 的结构"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "CSV, also for Excel"
+msgstr "CSV（也适用于 Excel）"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "SQL statements"
+msgstr "SQL 语句"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The file couldn't be read: {why}"
+msgstr "无法读取文件：{why}"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The file is larger than 1 GB, which is too much for this."
+msgstr "文件大于 1 GB，超出了此处可处理的大小。"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"This is no text. GFiles reads CSV and other delimited texts, and the sheets "
+"of Excel and OpenDocument."
+msgstr "这不是文本。GFiles 可读取 CSV 和其他分隔文本，以及 Excel 和 OpenDocument 的工作表。"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "A new table"
+msgstr "新表"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "There is nothing in the file."
+msgstr "文件中没有内容。"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"The rows have {n} fields. GFiles reads up to {most} of them into a table."
+msgstr "每行有 {n} 个字段。GFiles 最多将其中 {most} 个读入表中。"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"In {columns} the comma or point can be before the decimals or between the "
+"thousands, so they stay text unless you choose another type."
+msgstr "在 {columns} 中，逗号或句点可能是小数点，也可能是千位分隔符，因此除非您选择其他类型，否则这些值保留为文本。"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "A column has no name."
+msgstr "有一列没有名称。"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Two fields go into the column {name}."
+msgstr "有两个字段写入列 {name}。"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Import {name}"
+msgstr "导入 {name}"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Column for {name}"
+msgstr "{name} 对应的列"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Sheet"
+msgstr "工作表"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Separator"
+msgstr "分隔符"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The first row has the names"
+msgstr "第一行是名称"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Into"
+msgstr "导入到"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Name of the table"
+msgstr "表的名称"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"{rows}. An empty field becomes NULL. If a row doesn't fit, nothing is "
+"imported."
+msgstr "{rows}。空字段变为 NULL。如果有一行不符合，则不会导入任何内容。"
+
 #: crates/fg-views/src/database/window.rs
 msgid "Data"
 msgstr "数据"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Structure"
+msgstr "结构"
+
+#: crates/fg-views/src/database/window.rs
+msgid "New table…"
+msgstr "新建表…"
+
+#: crates/fg-views/src/database/window.rs
+msgid "More for the database"
+msgstr "数据库的更多操作"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Import rows…"
+msgstr "导入行…"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Check the database"
+msgstr "检查数据库"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Make the database smaller"
+msgstr "缩小数据库"
 
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."
@@ -4531,6 +4987,10 @@ msgid ""
 "It is on another computer. SQLite can't rely on locks there, so change it "
 "only while nobody else has it open."
 msgstr "它位于另一台计算机上。SQLite 在那里无法依赖锁定，因此请仅在没有其他人打开它时进行更改。"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Export as"
+msgstr "导出为"
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"
