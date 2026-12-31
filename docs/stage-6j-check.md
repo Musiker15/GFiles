@@ -185,16 +185,17 @@ default, its indexes, foreign keys and triggers, and the SQL that makes it, whic
   is only there once it is whole. What isn't saved yet isn't in it, and GFiles says so.
 - **Check the database** asks SQLite whether the file is in order, and counts rows that point to others that aren't there.
   **Make the database smaller** gives back the room that deleted rows have left.
-- **New → SQLite database** in a folder makes an empty one, whose name can be typed at once. The commands `NewDatabase` and
-  **New item** have it too.
+- **New → SQLite database** in a folder makes an empty one, whose name can be typed at once. It is in the toolbar, the
+  right-click menu, **New item** and `Ctrl+K`.
 
 ### How it is changed
 
 - Each change is a transaction of its own and is done at once, not with `Ctrl+S`. What is changed in the rows has to be saved or
   discarded before. The copy from [part 2](#how-it-is-written) is made here too, before anything is written for the first time.
 - SQLite can't change a column's type, `NOT NULL` or default. GFiles makes a new table with the new column, copies the rows, checks
-  that there are as many as before and that each is the same, makes the indexes and triggers again and gives it the old name, as
-  SQLite's documentation has it. At the end foreign keys are checked. If anything isn't as it should be, nothing is changed.
+  that there are as many as before and that the values of the changed column are the same, gives it the old name and makes the
+  indexes and triggers again, as SQLite's documentation has it. At the end it checks the foreign keys, the views, and that the
+  table differs in nothing but this column. If anything isn't as it should be, nothing is changed.
 - If values would become others in the new type, such as `007` in a whole number, GFiles says how many and names one, and asks.
 - A table that GFiles can't make anew without losing something is left alone, with a message. That goes for virtual tables and
   tables whose SQL it doesn't understand completely.

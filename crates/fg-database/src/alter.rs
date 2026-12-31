@@ -537,7 +537,8 @@ impl Open {
                 });
                 pairs.collect::<Vec<_>>().join(" AND ")
             }
-            Key::None => return Ok(()),
+            // Nothing says which of the new rows was which of the old ones.
+            Key::None => return Err(NotAltered::Unknown(table.name.clone())),
         };
         let column = quoted(column);
         // A number may be written in another way, and a text may become the number it says. More than that is told.
