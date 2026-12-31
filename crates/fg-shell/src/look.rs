@@ -471,6 +471,7 @@ fn set_sizes(look: &Look, cx: &mut App) {
 /// Gives the window another look.
 pub(crate) fn change(look: &Look, cx: &mut App) {
     sidebar::set_width(cx, px(look.sidebar_width));
+    sidebar::set_shown(cx, look.sidebar_open);
     tab_column::set_width(cx, px(look.tabs_width));
     set_sizes(look, cx);
     choose(look, cx);

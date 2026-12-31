@@ -80,7 +80,6 @@ pub struct TabBar {
     menu: Option<OpenMenu>,
     /// In place of the tabs, in a window that answers a program's dialog: it has one.
     lead: Option<AnyView>,
-    /// Whether the window has no room at its side, whatever the settings say.
     /// How the tabs stood at the last frame.
     stood: Stands,
     /// Where that button is.
@@ -968,8 +967,14 @@ impl TabBar {
             .flex_none()
             .w_full()
             .h(TAB_HEIGHT)
-            .icon(icon(IconName::Plus).size(CLOSE_GLYPH))
-            .when(!narrow, |button| button.label(t!("New tab")).justify_start())
+            .map(|button| {
+                let plus = icon(IconName::Plus).size(CLOSE_GLYPH);
+                if narrow {
+                    return button.icon(plus);
+                }
+                // Below the tabs' own pictures and names: a button's label would be in its middle.
+                button.child(row_start().w_full().gap(px(8.)).child(plus).child(t!("New tab")))
+            })
             .accessibility_label(t!("New tab"))
             .tooltip(t!("New tab"))
             .on_click(|_, _, cx| explorer::explorer(cx).update(cx, open_new));

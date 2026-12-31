@@ -52,8 +52,13 @@ pub fn width_in(window: &Window, cx: &App) -> Option<Pixels> {
     }
     fitted(
         width(cx),
-        window.viewport_size().width - sidebar::width(cx) - LEAST_PAGE,
+        window.viewport_size().width - sidebar::taken(cx) - LEAST_PAGE,
     )
+}
+
+/// How wide the sidebar may get in `window` without taking room from the tabs. None where they stand at the top.
+pub(crate) fn room_beside(window: &Window, cx: &App) -> Option<Pixels> {
+    width_in(window, cx).map(|width| window.viewport_size().width - width - LEAST_PAGE)
 }
 
 /// How much of the width `wanted` there is in `room`.
@@ -139,11 +144,12 @@ impl TabColumn {
                         set_width(cx, WIDTH);
                     }
                 })
-                .on_key_down(|event: &KeyDownEvent, _, cx| {
+                .on_key_down(|event: &KeyDownEvent, window, cx| {
                     let by = step(&event.keystroke.key, Axis::Horizontal);
                     if let Some(by) = by.filter(|_| !event.keystroke.modifiers.modified()) {
                         cx.stop_propagation();
-                        set_width(cx, moved(width(cx), by));
+                        let now = width_in(window, cx).unwrap_or_else(|| width(cx));
+                        set_width(cx, moved(now, by));
                     }
                 }),
         );
