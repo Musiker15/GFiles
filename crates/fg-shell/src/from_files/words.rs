@@ -88,6 +88,7 @@ fn habit(key: &str) -> SharedString {
         "adaptive_photos" => t!("Show pictures and videos as photos in the adaptive layout"),
         "slow_click_renames" => t!("Rename with a second click on the name"),
         "tabs_by_use" => t!("Ctrl+Tab goes to the tab used last"),
+        "recycle_extracted" => t!("Move an archive to the Recycle Bin after extracting it"),
         _ => key.to_string().into(),
     }
 }

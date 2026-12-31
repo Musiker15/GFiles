@@ -138,6 +138,10 @@ const WORDS: &[(&str, &str)] = &[
         "tabs-by-use",
         "ctrl+tab goes to the tab used last switch recently order cycle mru",
     ),
+    (
+        "recycle-extracted",
+        "move an archive to the recycle bin after extracting it extract unpack zip 7z rar delete tidy",
+    ),
     ("slow-click", "rename with a second click on the name slow f2 single"),
     ("two-panes", "two panes in new tabs dual pane split second always"),
     ("panes-over", "second pane beside under horizontal vertical arrangement"),

@@ -855,6 +855,16 @@ msgid "Couldn't convert {files}"
 msgstr "تعذر تحويل الملفات ({files})"
 
 #: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract to “{name}”"
+msgstr "استخراج إلى «{name}»"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract each to a folder of its own"
+msgstr "استخراج كل أرشيف إلى مجلد خاص به"
+
+#: crates/fg-shell/src/file_actions/extract.rs
 msgid "Extract “{name}”"
 msgstr "استخراج «{name}»"
 
@@ -1591,14 +1601,6 @@ msgstr "تعيين كلمة المرور…"
 msgid "Remove password…"
 msgstr "إزالة كلمة المرور…"
 
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract to “{name}”"
-msgstr "استخراج إلى «{name}»"
-
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract each to a folder of its own"
-msgstr "استخراج كل أرشيف إلى مجلد خاص به"
-
 #: crates/fg-shell/src/from_files/reader.rs
 msgid "This file isn't an export of Files' settings."
 msgstr "هذا الملف ليس تصديرًا لإعدادات Files."
@@ -1713,6 +1715,11 @@ msgstr "إعادة التسمية بنقرة ثانية على الاسم"
 #: crates/fg-views/src/settings/general.rs
 msgid "Ctrl+Tab goes to the tab used last"
 msgstr "ينتقل Ctrl+Tab إلى آخر علامة تبويب مستخدمة"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Move an archive to the Recycle Bin after extracting it"
+msgstr "نقل الأرشيف إلى سلة المحذوفات بعد استخراجه"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
@@ -2665,6 +2672,10 @@ msgstr "حماية بكلمة مرور…"
 #: crates/fg-shell/src/keys.rs
 msgid "Rules…"
 msgstr "القواعد…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "من يفتحه؟"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
@@ -6787,6 +6798,10 @@ msgstr "عند إعادة تسمية ملف في القائمة أو بين ال
 #: crates/fg-views/src/settings/folders.rs
 msgid "A slow one, on the name of the item that is selected"
 msgstr "نقرة بطيئة على اسم العنصر المحدد"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Only when everything came out of it. Ctrl+Z brings it back"
+msgstr "فقط عند استخراج كل ما فيه. يعيده Ctrl+Z"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"

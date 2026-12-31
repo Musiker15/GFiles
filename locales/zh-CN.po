@@ -407,6 +407,12 @@ msgid "Convert"
 msgstr "转换"
 
 #: crates/fg-shell/src/file_actions/extract.rs
+#: crates/glint-views/src/components/menus/item/more.rs
+#: crates/glint-views/src/components/menus/item/rows.rs
+msgid "Extract here"
+msgstr "解压到这里"
+
+#: crates/fg-shell/src/file_actions/extract.rs
 #: crates/fg-shell/src/file_actions/new_item.rs crates/fg-views/src/aliases.rs
 #: crates/fg-views/src/properties/shortcut.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
@@ -835,6 +841,7 @@ msgstr "{n} 个标签"
 #: crates/glint-views/src/dialogs/batch_rename/model.rs
 #: crates/glint-views/src/dialogs/comment.rs
 #: crates/glint-views/src/dialogs/compress.rs
+#: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/history/words.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/dialogs/marks_export.rs
@@ -873,6 +880,7 @@ msgstr "{n} 个项目"
 #: crates/glint-views/src/dialogs/batch_rename/model.rs
 #: crates/glint-views/src/dialogs/comment.rs
 #: crates/glint-views/src/dialogs/compress.rs
+#: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/history/words.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/dialogs/marks_export.rs
@@ -917,6 +925,7 @@ msgstr "固定的文件夹"
 #: crates/glint-views/src/components/pane_bars/mod.rs
 #: crates/glint-views/src/components/preview/frame/menu.rs
 #: crates/glint-views/src/components/preview/frame.rs
+#: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/marks_export.rs
 #: crates/glint-views/src/dialogs/marks_import/happened.rs
 #: crates/glint-views/src/dialogs/marks_import.rs
@@ -1660,6 +1669,7 @@ msgstr "无法复制文本"
 #: crates/glint-views/src/components/preview/marks/draw.rs
 #: crates/glint-views/src/components/preview/pdf/draw.rs
 #: crates/glint-views/src/components/preview/trouble.rs
+#: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/media_tools.rs
 msgid "Try again"
 msgstr "重试"
@@ -2800,6 +2810,20 @@ msgstr "Glint 无法读取它：它是稀疏文件（GNU tar 的 --sparse）。"
 #: crates/glint-core/src/archive/mod.rs
 msgid "Glint can't read it: it's split across several tar volumes."
 msgstr "Glint 无法读取它：它被拆分到多个 tar 分卷中。"
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "It's a device or a pipe, which Windows has no file for."
+msgstr "这是设备或管道，Windows 中没有对应的文件。"
+
+#: crates/glint-core/src/archive/mod.rs
+msgid ""
+"Something else in the archive has the same name in Windows, and only one of "
+"them can be there."
+msgstr "压缩包中另有一项在 Windows 中名称相同，那里只能存在其中一个。"
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "Its name isn't one a file can have in Windows."
+msgstr "在 Windows 中，文件不能使用这个名称。"
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
@@ -7228,6 +7252,7 @@ msgid "Replace if newer"
 msgstr "如果较新则替换"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
+#: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/notices.rs
 msgid "Skip it"
@@ -8675,11 +8700,6 @@ msgstr "选择"
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Open as archive"
 msgstr "以压缩包方式打开"
-
-#: crates/glint-views/src/components/menus/item/more.rs
-#: crates/glint-views/src/components/menus/item/rows.rs
-msgid "Extract here"
-msgstr "解压到这里"
 
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Set as Glint's wallpapers"
@@ -14151,11 +14171,6 @@ msgid "Replace with…"
 msgstr "替换为…"
 
 #: crates/glint-views/src/dialogs/batch_rename/dialog.rs
-#: crates/glint-views/src/dialogs/batch_rename/quick.rs
-msgid "Couldn't rename the items"
-msgstr "无法重命名项目"
-
-#: crates/glint-views/src/dialogs/batch_rename/dialog.rs
 msgid "Rename items"
 msgstr "重命名项目"
 
@@ -14274,6 +14289,16 @@ msgstr "文件夹中已存在"
 #: crates/glint-views/src/dialogs/batch_rename/model.rs
 msgid "Renamed {what} in {ms} ms"
 msgstr "用时 {ms} 毫秒重命名了 {what}"
+
+#: crates/glint-views/src/dialogs/batch_rename/model.rs
+#: crates/glint-views/src/dialogs/batch_rename/quick.rs
+msgid "Couldn't rename the items"
+msgstr "无法重命名项目"
+
+#: crates/glint-views/src/dialogs/batch_rename/model.rs
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Close program…"
+msgstr "关闭程序…"
 
 #: crates/glint-views/src/dialogs/batch_rename/quick.rs
 msgid "Couldn't read the items' labels and tags: {reason}"
@@ -15308,6 +15333,88 @@ msgstr "压缩“{name}”"
 msgid "Compress {what}"
 msgstr "压缩 {what}"
 
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Who has “{name}” open?"
+msgstr "谁打开了“{name}”？"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "A program has it open"
+msgstr "有程序打开了它"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "{program} couldn't be ended"
+msgstr "无法结束 {program}"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Asking Windows…"
+msgstr "正在询问 Windows…"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Windows doesn't say who has it open: {reason}"
+msgstr "Windows 没有说明谁打开了它：{reason}"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid ""
+"Windows names no program that has it open. It doesn't name a terminal that "
+"works in a folder, nor programs on other PCs."
+msgstr "Windows 没有报告打开它的程序。正在某个文件夹中工作的终端以及其他电脑上的程序不会被报告。"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "“{name}” is open in {apps}."
+msgstr "“{name}”已在 {apps} 中打开。"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "{items} can't go because they are open in {apps}."
+msgstr "{items}无法移走，因为已在 {apps} 中打开。"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid ""
+"{program} is asked to close, as with the X on its window. If something in it "
+"isn't saved, it asks you about that."
+msgstr "将请求 {program} 关闭，就像点击其窗口上的 X 一样。如果有未保存的内容，它会询问您。"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Waiting for {program} to close…"
+msgstr "正在等待 {program} 关闭…"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid ""
+"{program} is still running. It may be asking you something in its window. If "
+"you end it by force, everything in it that isn't saved is lost."
+msgstr "{program} 仍在运行。它可能正在自己的窗口中询问您。如果强制结束，所有未保存的内容都会丢失。"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid ""
+"{program} has no window that could be closed. If you end it by force, "
+"everything in it that isn't saved is lost."
+msgstr "{program} 没有可以关闭的窗口。如果强制结束，所有未保存的内容都会丢失。"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Close {program}…"
+msgstr "关闭 {program}…"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Can't be closed from here"
+msgstr "无法从这里关闭"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Closing one of them may be enough."
+msgstr "关闭其中一个可能就够了。"
+
+#: crates/glint-views/src/dialogs/held.rs
+#: crates/glint-views/src/dialogs/in_archive.rs
+#: crates/glint-views/src/notices.rs
+msgid "Skip them"
+msgstr "跳过这些项目"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Close {program}"
+msgstr "关闭 {program}"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "End by force"
+msgstr "强制结束"
+
 #: crates/glint-views/src/dialogs/history/chrome.rs
 #: crates/glint-views/src/dialogs/history.rs
 msgid "Part of a name or a path…"
@@ -15495,11 +15602,6 @@ msgid ""
 "{names} are in “{archive}” already. If you replace them, the ones there are "
 "gone for good."
 msgstr "“{archive}”中已有 {names}。如果替换，那里的项目将彻底消失。"
-
-#: crates/glint-views/src/dialogs/in_archive.rs
-#: crates/glint-views/src/notices.rs
-msgid "Skip them"
-msgstr "跳过这些项目"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/notices.rs
@@ -17662,6 +17764,11 @@ msgid "{doing}…"
 msgstr "{doing}…"
 
 #: crates/glint-views/src/notices.rs
+msgid ""
+"“{name}” stays where it is: the Recycle Bin can't take it, or it is open."
+msgstr "“{name}”留在原处：回收站放不下它，或者它正处于打开状态。"
+
+#: crates/glint-views/src/notices.rs
 msgid "They took a moment to extract: drag them again."
 msgstr "解压需要一点时间：请再次拖动。"
 
@@ -17778,6 +17885,9 @@ msgstr "已将“{name}”从“最近”移除"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "已将 {what} 从“最近”移除"
+
+#~ msgid "No program has it open."
+#~ msgstr "没有程序打开它。"
 
 #~ msgid "Glint can add files only to a zip or a 7z archive"
 #~ msgstr "Glint 只能向 zip 或 7z 压缩包添加文件"

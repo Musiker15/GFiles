@@ -407,6 +407,12 @@ msgid "Convert"
 msgstr "Umwandeln"
 
 #: crates/fg-shell/src/file_actions/extract.rs
+#: crates/glint-views/src/components/menus/item/more.rs
+#: crates/glint-views/src/components/menus/item/rows.rs
+msgid "Extract here"
+msgstr "Hier entpacken"
+
+#: crates/fg-shell/src/file_actions/extract.rs
 #: crates/fg-shell/src/file_actions/new_item.rs crates/fg-views/src/aliases.rs
 #: crates/fg-views/src/properties/shortcut.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
@@ -835,6 +841,7 @@ msgstr "{n} Tags"
 #: crates/glint-views/src/dialogs/batch_rename/model.rs
 #: crates/glint-views/src/dialogs/comment.rs
 #: crates/glint-views/src/dialogs/compress.rs
+#: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/history/words.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/dialogs/marks_export.rs
@@ -873,6 +880,7 @@ msgstr "{n} Element"
 #: crates/glint-views/src/dialogs/batch_rename/model.rs
 #: crates/glint-views/src/dialogs/comment.rs
 #: crates/glint-views/src/dialogs/compress.rs
+#: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/history/words.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/dialogs/marks_export.rs
@@ -917,6 +925,7 @@ msgstr "Angeheftete Ordner"
 #: crates/glint-views/src/components/pane_bars/mod.rs
 #: crates/glint-views/src/components/preview/frame/menu.rs
 #: crates/glint-views/src/components/preview/frame.rs
+#: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/marks_export.rs
 #: crates/glint-views/src/dialogs/marks_import/happened.rs
 #: crates/glint-views/src/dialogs/marks_import.rs
@@ -1679,6 +1688,7 @@ msgstr "Der Text konnte nicht kopiert werden"
 #: crates/glint-views/src/components/preview/marks/draw.rs
 #: crates/glint-views/src/components/preview/pdf/draw.rs
 #: crates/glint-views/src/components/preview/trouble.rs
+#: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/media_tools.rs
 msgid "Try again"
 msgstr "Erneut versuchen"
@@ -2874,6 +2884,23 @@ msgstr ""
 #: crates/glint-core/src/archive/mod.rs
 msgid "Glint can't read it: it's split across several tar volumes."
 msgstr "Glint kann es nicht lesen: Es ist auf mehrere tar-Teile aufgeteilt."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "It's a device or a pipe, which Windows has no file for."
+msgstr ""
+"Das ist ein Gerät oder eine Pipe, wofür es unter Windows keine Datei gibt."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid ""
+"Something else in the archive has the same name in Windows, and only one of "
+"them can be there."
+msgstr ""
+"Etwas anderes im Archiv hat unter Windows denselben Namen, und nur eines "
+"davon kann dort liegen."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "Its name isn't one a file can have in Windows."
+msgstr "So kann unter Windows keine Datei heißen."
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
@@ -7619,6 +7646,7 @@ msgid "Replace if newer"
 msgstr "Nur neuere ersetzen"
 
 #: crates/glint-views/src/components/copy_queue/mod.rs
+#: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/notices.rs
 msgid "Skip it"
@@ -9171,11 +9199,6 @@ msgstr "Auswählen"
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Open as archive"
 msgstr "Als Archiv öffnen"
-
-#: crates/glint-views/src/components/menus/item/more.rs
-#: crates/glint-views/src/components/menus/item/rows.rs
-msgid "Extract here"
-msgstr "Hier entpacken"
 
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Set as Glint's wallpapers"
@@ -14932,11 +14955,6 @@ msgid "Replace with…"
 msgstr "Ersetzen durch…"
 
 #: crates/glint-views/src/dialogs/batch_rename/dialog.rs
-#: crates/glint-views/src/dialogs/batch_rename/quick.rs
-msgid "Couldn't rename the items"
-msgstr "Die Elemente konnten nicht umbenannt werden"
-
-#: crates/glint-views/src/dialogs/batch_rename/dialog.rs
 msgid "Rename items"
 msgstr "Elemente umbenennen"
 
@@ -15057,6 +15075,16 @@ msgstr "Existiert bereits im Ordner"
 #: crates/glint-views/src/dialogs/batch_rename/model.rs
 msgid "Renamed {what} in {ms} ms"
 msgstr "{what} in {ms} ms umbenannt"
+
+#: crates/glint-views/src/dialogs/batch_rename/model.rs
+#: crates/glint-views/src/dialogs/batch_rename/quick.rs
+msgid "Couldn't rename the items"
+msgstr "Die Elemente konnten nicht umbenannt werden"
+
+#: crates/glint-views/src/dialogs/batch_rename/model.rs
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Close program…"
+msgstr "Programm schließen…"
 
 #: crates/glint-views/src/dialogs/batch_rename/quick.rs
 msgid "Couldn't read the items' labels and tags: {reason}"
@@ -16132,6 +16160,96 @@ msgstr "„{name}“ komprimieren"
 msgid "Compress {what}"
 msgstr "{what} komprimieren"
 
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Who has “{name}” open?"
+msgstr "Wer hat „{name}“ geöffnet?"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "A program has it open"
+msgstr "Ein Programm hat es geöffnet"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "{program} couldn't be ended"
+msgstr "{program} ließ sich nicht beenden"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Asking Windows…"
+msgstr "Windows wird gefragt…"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Windows doesn't say who has it open: {reason}"
+msgstr "Windows sagt nicht, wer es geöffnet hat: {reason}"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid ""
+"Windows names no program that has it open. It doesn't name a terminal that "
+"works in a folder, nor programs on other PCs."
+msgstr ""
+"Windows nennt kein Programm, das es geöffnet hat. Ein Terminal, das in einem "
+"Ordner arbeitet, und Programme auf anderen PCs nennt es nicht."
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "“{name}” is open in {apps}."
+msgstr "„{name}“ ist in {apps} geöffnet."
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "{items} can't go because they are open in {apps}."
+msgstr "{items} können nicht weg, weil sie in {apps} geöffnet sind."
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid ""
+"{program} is asked to close, as with the X on its window. If something in it "
+"isn't saved, it asks you about that."
+msgstr ""
+"{program} wird gebeten, sich zu schließen, wie mit dem X an seinem Fenster. "
+"Ist dort etwas nicht gespeichert, fragt es danach."
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Waiting for {program} to close…"
+msgstr "Warten, bis sich {program} schließt…"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid ""
+"{program} is still running. It may be asking you something in its window. If "
+"you end it by force, everything in it that isn't saved is lost."
+msgstr ""
+"{program} läuft noch. Vielleicht fragt es in seinem Fenster etwas. Wenn Sie "
+"das Beenden erzwingen, geht alles verloren, was dort nicht gespeichert ist."
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid ""
+"{program} has no window that could be closed. If you end it by force, "
+"everything in it that isn't saved is lost."
+msgstr ""
+"{program} hat kein Fenster, das sich schließen ließe. Wenn Sie das Beenden "
+"erzwingen, geht alles verloren, was dort nicht gespeichert ist."
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Close {program}…"
+msgstr "{program} schließen…"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Can't be closed from here"
+msgstr "Lässt sich von hier nicht schließen"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Closing one of them may be enough."
+msgstr "Möglicherweise reicht es, eines davon zu schließen."
+
+#: crates/glint-views/src/dialogs/held.rs
+#: crates/glint-views/src/dialogs/in_archive.rs
+#: crates/glint-views/src/notices.rs
+msgid "Skip them"
+msgstr "Überspringen"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Close {program}"
+msgstr "{program} schließen"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "End by force"
+msgstr "Beenden erzwingen"
+
 #: crates/glint-views/src/dialogs/history/chrome.rs
 #: crates/glint-views/src/dialogs/history.rs
 msgid "Part of a name or a path…"
@@ -16335,11 +16453,6 @@ msgid ""
 msgstr ""
 "{names} sind bereits in „{archive}“. Wenn Sie sie ersetzen, sind die "
 "vorhandenen Elemente endgültig weg."
-
-#: crates/glint-views/src/dialogs/in_archive.rs
-#: crates/glint-views/src/notices.rs
-msgid "Skip them"
-msgstr "Überspringen"
 
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/notices.rs
@@ -18586,6 +18699,13 @@ msgid "{doing}…"
 msgstr "{doing}…"
 
 #: crates/glint-views/src/notices.rs
+msgid ""
+"“{name}” stays where it is: the Recycle Bin can't take it, or it is open."
+msgstr ""
+"„{name}“ bleibt, wo es ist: Der Papierkorb kann es nicht aufnehmen, oder es "
+"ist geöffnet."
+
+#: crates/glint-views/src/notices.rs
 msgid "They took a moment to extract: drag them again."
 msgstr "Das Entpacken hat einen Moment gedauert: Ziehen Sie sie erneut."
 
@@ -18702,6 +18822,9 @@ msgstr "„{name}“ aus „Zuletzt verwendet“ entfernt"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "{what} aus „Zuletzt verwendet“ entfernt"
+
+#~ msgid "No program has it open."
+#~ msgstr "Kein Programm hat es geöffnet."
 
 #~ msgid "Glint can add files only to a zip or a 7z archive"
 #~ msgstr "Glint kann Dateien nur zu einem ZIP- oder 7z-Archiv hinzufügen"

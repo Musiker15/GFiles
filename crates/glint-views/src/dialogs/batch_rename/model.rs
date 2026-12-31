@@ -4,12 +4,13 @@ use super::engine::{
     Conflict, Item, MarkText, Media, Row, Rules, Simulation, mark_text, simulate, validate_target_name, wants_details,
     wants_marks,
 };
+use crate::dialogs::held;
 use crate::explorer::{BatchPair, UndoAction, UndoId, UndoWhat, try_explorer};
 use crate::keep::Keep;
 use crate::kit::prelude::*;
 use crate::notices::OFFER_FOR;
 use crate::{core_bridge, t};
-use glint_core::batch_rename::{BatchRenameResult, RenamePair};
+use glint_core::batch_rename::{BatchRenameResult, Error, RenamePair};
 use glint_model::chardiff::{self, CharDiff};
 use glint_model::entries::FileEntry;
 use glint_model::format::{decimal, now_ms, plural};
@@ -20,7 +21,9 @@ use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
+use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 /// A boxed future, as core's functions are called.
 pub(super) type Fut<T> = Pin<Box<dyn Future<Output = T> + Send>>;
@@ -29,7 +32,7 @@ pub(super) type Fut<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 #[derive(Debug, thiserror::Error)]
 pub enum SourceError {
     #[error(transparent)]
-    Rename(#[from] glint_core::batch_rename::Error),
+    Rename(#[from] Error),
     /// The task that runs the call panicked or was cancelled.
     #[error(transparent)]
     Task(#[from] glint_core::host::async_runtime::JoinError),
@@ -709,6 +712,58 @@ pub(super) fn remember(applied: &Applied, cx: &mut App) -> Option<UndoId> {
     Some(explorer.update(cx, |explorer, cx| {
         explorer.remember_undo(what, UndoAction::RenameBatch(pairs), cx)
     }))
+}
+
+/// Identifies the notice that offers to close a program.
+struct HeldToast;
+
+/// Says why the items weren't renamed. Where a program has one of them open it can be closed from there, and `again` then
+/// renames them.
+pub(super) fn refused(
+    error: &SourceError,
+    again: impl Fn(&mut Window, &mut App) + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let note = Notification::error(error.to_string()).title(t!("Couldn't rename the items"));
+    // Items that couldn't be put back have other names now.
+    let held = match error {
+        SourceError::Rename(Error::InUse { path, left, .. }) if left.0.is_empty() => Some(PathBuf::from(path)),
+        _ => None,
+    };
+    let note = match held {
+        Some(path) => {
+            let again = Rc::new(again);
+            // Over the dialog it covers the button to rename, so there it stays no longer than one without a button.
+            let stays = if window.has_active_dialog(cx) {
+                Duration::from_secs(5)
+            } else {
+                OFFER_FOR
+            };
+            note.id::<HeldToast>()
+                .action(move |_, _, _| {
+                    let (path, again) = (path.clone(), again.clone());
+                    Button::new("rename-held")
+                        .label(t!("Close program…"))
+                        .on_click(move |_, window, cx| {
+                            let again = again.clone();
+                            held::close_then(
+                                path.clone(),
+                                move |window, cx| {
+                                    // Used up: pressed again, it would rename what has its new name by now.
+                                    window.remove_notification::<HeldToast>(cx);
+                                    again(window, cx);
+                                },
+                                window,
+                                cx,
+                            );
+                        })
+                })
+                .hide_after(stays)
+        }
+        None => note,
+    };
+    window.push_notification(note, cx);
 }
 
 /// Says a batch was done (`Renamed 3 items in 1.2 ms`) with an Undo button, keeps it for Ctrl+Z and for "Undo

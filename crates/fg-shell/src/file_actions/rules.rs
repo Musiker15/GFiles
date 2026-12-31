@@ -50,6 +50,7 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
         A::Protect => some && one && chosen.iter().all(|entry| entry.dir),
         A::Rules => real && one && chosen.iter().all(|entry| entry.dir),
         A::Stream => some && chosen.iter().all(|entry| !entry.dir),
+        A::WhoHolds => some && one,
         A::Flatten => some && one && chosen.iter().all(|entry| entry.dir),
         A::ExtractFiles | A::ExtractHere | A::ExtractSmart | A::ExtractToFolder => {
             some && chosen.iter().all(|entry| is_archive_file(entry))
@@ -153,6 +154,9 @@ mod tests {
         ] {
             let chosen: Vec<FileEntry> = names.iter().map(|name| named(name)).collect();
             let mut wanted = [&always[..], &folder_shown, &any_file, &own].concat();
+            if names.len() == 1 {
+                wanted.push(A::WhoHolds);
+            }
             wanted.sort();
             assert_eq!(fitting(FOLDER, &chosen), wanted, "{names:?}");
         }
@@ -165,6 +169,7 @@ mod tests {
                 A::FolderWithSelection,
                 A::Flatten,
                 A::PinToStart,
+                A::WhoHolds,
                 A::Protect,
                 A::Rules,
             ],

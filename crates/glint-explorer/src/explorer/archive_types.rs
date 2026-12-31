@@ -211,6 +211,12 @@ pub enum ArchiveNotice {
         /// True when no other operation runs.
         idle: bool,
     },
+    /// Info: `“{name}” stays where it is: the Recycle Bin can't take it, or it is open.` Everything in it was extracted, and
+    /// Settings have such an archive go.
+    Stays {
+        /// The archive's name.
+        name: String,
+    },
     /// Warning, 10 s, with a description: title `{count} file(s) couldn't be {verb}` ("1 file", "3 files"),
     /// description `{names}: {reason}`, where `names` lists the first (at most three) as `“{name}”` and, when
     /// `more > 0`, `{n} others`.

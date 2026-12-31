@@ -867,6 +867,16 @@ msgid "Couldn't convert {files}"
 msgstr "Не удалось преобразовать {files}"
 
 #: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract to “{name}”"
+msgstr "Распаковать в «{name}»"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract each to a folder of its own"
+msgstr "Распаковать каждый в свою папку"
+
+#: crates/fg-shell/src/file_actions/extract.rs
 msgid "Extract “{name}”"
 msgstr "Распаковать «{name}»"
 
@@ -1556,14 +1566,6 @@ msgstr "Задать пароль…"
 msgid "Remove password…"
 msgstr "Удалить пароль…"
 
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract to “{name}”"
-msgstr "Распаковать в «{name}»"
-
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract each to a folder of its own"
-msgstr "Распаковать каждый в свою папку"
-
 #: crates/fg-shell/src/from_files/reader.rs
 msgid "This file isn't an export of Files' settings."
 msgstr "Этот файл не является экспортом настроек Files."
@@ -1678,6 +1680,11 @@ msgstr "Переименовывать вторым щелчком по имен
 #: crates/fg-views/src/settings/general.rs
 msgid "Ctrl+Tab goes to the tab used last"
 msgstr "Ctrl+Tab переходит к последней использованной вкладке"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Move an archive to the Recycle Bin after extracting it"
+msgstr "Перемещать архив в корзину после распаковки"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
@@ -2599,6 +2606,10 @@ msgstr "Защитить паролем…"
 #: crates/fg-shell/src/keys.rs
 msgid "Rules…"
 msgstr "Правила…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "Кем это открыто?"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
@@ -6727,6 +6738,10 @@ msgstr "При переименовании файла в списке или с
 #: crates/fg-views/src/settings/folders.rs
 msgid "A slow one, on the name of the item that is selected"
 msgstr "Медленным, по имени выбранного элемента"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Only when everything came out of it. Ctrl+Z brings it back"
+msgstr "Только если распаковано всё. Ctrl+Z возвращает его"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"

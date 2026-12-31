@@ -18,12 +18,15 @@ use super::errors::ArchiveError;
 use super::model::Explorer;
 use super::nav::same_item;
 use super::open::{could_not_open, open_with};
-use super::ops_types::ArchiveJob;
+use super::ops::run_op;
+use super::ops_types::{ArchiveJob, Confirmation, Deleting, FileOp};
 use super::source::{CompressRequest, Fut, Source};
+use super::tab::Tab;
 use super::types::{ExplorerEvent, Handoff, NavOptions, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
 use glint_model::archives::split_name;
 use glint_model::entries::{FileEntry, is_archived, is_closed, is_on_device};
+use glint_model::habits::habits;
 use glint_model::location::Location;
 use glint_model::paths::{Keeper, base_name, into_text, is_device_path, parent_path, same_path};
 use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
@@ -255,6 +258,42 @@ async fn staging(
         archive_failed(this, cx, failure, error);
     }
     result
+}
+
+/// Moves the archive at `path`, all of which was extracted, to the Recycle Bin where Settings say so. It stays, and that
+/// is said, where the bin wouldn't take it without a question, and while a tab shows what is in it.
+async fn recycle_extracted(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, path: PathBuf) {
+    if !habits().recycle_extracted {
+        return;
+    }
+    let Ok(looking) = this.update(cx, |this, _| this.source.archive_for_the_bin(&path)) else {
+        return;
+    };
+    let files = looking.await;
+    let shown = this.update(cx, |this, _| {
+        // Any of its volumes may be the one that was opened.
+        let of_it = |outer: &Path| files.iter().flatten().any(|file| same_item(outer, file));
+        let inside = |tab: &Tab| tab.archive().is_some_and(|archive| of_it(&archive.outer));
+        this.tabs.values().any(inside)
+    });
+    let gone = match files {
+        Some(paths) if shown.is_ok_and(|shown| !shown) => {
+            let op = FileOp::Delete {
+                paths,
+                how: Deleting::ToRecycleBin,
+                confirm: Confirmation::Skip,
+            };
+            run_op(this, cx, op).await.is_ok_and(|completed| completed)
+        }
+        _ => false,
+    };
+    if !gone {
+        let name = into_text(path.file_name().unwrap_or_default());
+        this.update(cx, |_, cx| {
+            cx.emit(ExplorerEvent::Archive(ArchiveNotice::Stays { name }));
+        })
+        .ok();
+    }
 }
 
 /// Says why archive work failed, unless it was stopped.
@@ -653,6 +692,7 @@ impl Explorer {
             let Ok(staged) = staged else {
                 return;
             };
+            let whole = staged.skipped.is_empty();
             let navigation = this
                 .update(cx, |this, cx| {
                     this.remember_undo(
@@ -691,6 +731,9 @@ impl Explorer {
             if let Some(navigation) = navigation {
                 navigation.await;
             }
+            if whole {
+                recycle_extracted(&this, cx, path).await;
+            }
         })
     }
 
@@ -718,6 +761,7 @@ impl Explorer {
             let Ok(staged) = staged else {
                 return;
             };
+            let whole = staged.skipped.is_empty();
             let folder = PathBuf::from(&staged.folder);
             let made: Vec<PathBuf> = staged.paths.iter().map(PathBuf::from).collect();
             let navigation = this
@@ -754,6 +798,9 @@ impl Explorer {
                 .flatten();
             if let Some(navigation) = navigation {
                 navigation.await;
+            }
+            if whole {
+                recycle_extracted(&this, cx, path).await;
             }
         })
     }

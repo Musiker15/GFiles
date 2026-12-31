@@ -5,6 +5,7 @@ use crate::explorer::nav::same_item;
 use crate::explorer::ops_types::{
     ClipboardFiles, ClipboardMode, Deleting, FileOp, ItemResult, JobKind, MoveItem, NewItem, NewKind, Performed, Taken,
 };
+use glint_core::held::{Going, Holder};
 use glint_core::queue::Origin;
 use glint_core::shell::Mover;
 use glint_core::shift::{Folder, Shift, Shifted};
@@ -68,6 +69,28 @@ impl FakeDisk {
     /// The next file operation fails with this message.
     pub fn fail_next(&self, message: &str) {
         self.state.borrow_mut().fail = Some(message.to_string());
+    }
+
+    /// The program `name` has the item at `path` open.
+    pub fn open_in(&self, path: &str, name: &str) {
+        let holder = Holder {
+            id: 7,
+            started: 1,
+            name: name.to_owned(),
+            closes: true,
+        };
+        self.state.borrow_mut().held.insert(key(path), holder);
+    }
+
+    /// No program has the item at `path` open any more.
+    pub fn closed_in(&self, path: &str) {
+        self.state.borrow_mut().held.remove(&key(path));
+    }
+
+    /// What was looked at for programs that have it open, before it went.
+    #[must_use]
+    pub fn looked_at(&self) -> Vec<(Vec<PathBuf>, Going)> {
+        self.state.borrow().looked_at.clone()
     }
 
     /// An item of more than `bytes` is too big for the Recycle Bin.

@@ -107,12 +107,13 @@ mod tests {
     use super::*;
     use crate::shortcut::tests::Dir;
 
-    /// A key of the test's own, gone when it ends.
+    /// A key of the test's own, gone when it ends. It is in no other key: one that several tests made theirs in went away
+    /// with the first that ended.
     struct Key(String);
 
     impl Key {
         fn new(name: &str) -> Self {
-            Self(format!(r"Software\GFiles tests\fonts-{name}-{}", std::process::id()))
+            Self(format!(r"Software\GFiles tests fonts-{name}-{}", std::process::id()))
         }
 
         fn names(&self) -> Vec<String> {
@@ -129,7 +130,6 @@ mod tests {
     impl Drop for Key {
         fn drop(&mut self) {
             registry::delete_tree(&self.0).unwrap();
-            let _ = registry::delete_if_empty(r"Software\GFiles tests");
         }
     }
 

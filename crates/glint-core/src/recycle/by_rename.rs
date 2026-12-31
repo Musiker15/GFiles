@@ -245,7 +245,7 @@ fn is_shared(path: &Path) -> bool {
 }
 
 /// Whether the file at `path` is a program in use. Windows lets it be renamed, but its engine won't recycle it.
-fn runs(path: &Path) -> bool {
+pub(crate) fn runs(path: &Path) -> bool {
     is_one_of(path, &["exe", "dll"]) && File::options().write(true).open(path).is_err()
 }
 

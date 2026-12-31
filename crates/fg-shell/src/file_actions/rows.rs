@@ -2,7 +2,7 @@
 
 #[cfg(test)]
 use super::chosen;
-use super::extract::folder_name;
+use super::extract::{self, folder_name};
 use super::rules::Shown;
 use super::{FileAction, rules, run, shown};
 use crate::extensions;
@@ -23,6 +23,7 @@ pub(crate) fn init(cx: &mut App) {
             items,
             new,
             folder,
+            dropped: extract::dropped,
             chose,
         },
     );
@@ -73,7 +74,7 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
     };
     let mut kinds = rows(&[A::Convert, A::LockScreen, A::Slideshow]);
     kinds.extend(for_pdfs(shown, &items));
-    let mut more = rows(&[A::PinToStart, A::Stream]);
+    let mut more = rows(&[A::PinToStart, A::Stream, A::WhoHolds]);
     more.extend(extensions::rows(&items, cx));
     ItemRows {
         extract: extracts(shown, &items),
@@ -176,9 +177,12 @@ fn new(cx: &App) -> Vec<Node> {
     ]
 }
 
-fn chose(picked: &Run, window: &mut Window, cx: &mut App) {
+pub(crate) fn chose(picked: &Run, window: &mut Window, cx: &mut App) {
     if let Some(action) = picked.picked::<FileAction>() {
         run(*action, window, cx);
+    }
+    if let Some(dropped) = picked.picked::<extract::Dropped>() {
+        dropped.clone().extract(window, cx);
     }
     extensions::chose(picked, window, cx);
 }

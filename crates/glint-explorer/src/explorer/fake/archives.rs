@@ -83,6 +83,22 @@ impl FakeDisk {
             .insert(key(path), files.iter().map(|(n, s)| (n.to_string(), *s)).collect());
     }
 
+    /// The archive at `path` is these files.
+    pub fn archive_files(&self, path: &str, files: &[&str]) {
+        let files = files.iter().map(PathBuf::from).collect();
+        self.state.borrow_mut().arch.files.insert(key(path), files);
+    }
+
+    /// Whether the Recycle Bin takes no archive.
+    pub fn no_bin_for_archives(&self, none: bool) {
+        self.state.borrow_mut().arch.no_bin = none;
+    }
+
+    /// Has the next extraction leave out the file called `name`.
+    pub fn leave_out(&self, name: &str) {
+        self.state.borrow_mut().arch.leaves_out = Some(name.to_owned());
+    }
+
     /// The compressed file at `path` (a .gz) holds one file, which comes out as itself.
     pub fn single_file_archive(&self, path: &str, inner: &str) {
         self.state.borrow_mut().arch.single.insert(key(path), inner.to_string());

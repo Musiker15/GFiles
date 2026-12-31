@@ -13,6 +13,7 @@ use super::archive_types::{Promise, Subject};
 use super::change_archive::{ArchiveWhat, Ground, refused};
 use super::clipboard::{link_into, put_fetched};
 use super::errors::FileOpError;
+use super::held::out_of_the_way;
 use super::model::{Explorer, Prefs, Seen};
 use super::nav::same_item;
 use super::ops_types::{
@@ -98,7 +99,8 @@ impl Explorer {
 }
 
 /// Runs `op` as slow work: its toast, and a copy or move into the queue where Settings say so.
-/// A move to the Recycle Bin that is to be asked about is asked about first ([`may_recycle`]).
+/// A move to the Recycle Bin that is to be asked about is asked about first ([`may_recycle`]), and so is what a program has
+/// open ([`out_of_the_way`]).
 ///
 /// # Errors
 ///
@@ -109,7 +111,7 @@ pub(super) async fn run_op_busy(
     mut op: FileOp,
     what: Working,
 ) -> Result<bool, FileOpError> {
-    if !may_recycle(this, cx, &mut op).await {
+    if !may_recycle(this, cx, &mut op).await || !out_of_the_way(this, cx, &mut op).await {
         return Ok(false);
     }
     let id = this.update(cx, |this, cx| this.begin_busy(what, cx)).ok();

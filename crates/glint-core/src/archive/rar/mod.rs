@@ -36,6 +36,10 @@ pub(crate) struct RarSource {
     first: PathBuf,
     data: Vec<Data>,
     problems: Vec<Option<Failure>>,
+    /// Why the list ends before the archive does, if it does.
+    ends_early: Option<Failure>,
+    /// How many volumes it is in.
+    volumes: usize,
     /// In a solid archive, everything before an entry is decompressed to reach it.
     solid: bool,
     before: Vec<u64>,
@@ -70,6 +74,7 @@ fn failure(why: &Trouble) -> Failure {
     match why {
         Trouble::NoPassword | Trouble::WrongPassword => Failure::Encrypted,
         Trouble::Checksum => Failure::Damaged(Damage::RarChecksum),
+        Trouble::NoEnd => Failure::Damaged(Damage::EndsEarly),
         Trouble::NotRar => Failure::Damaged(Damage::NotRar),
         Trouble::NoVolume(volume) => Failure::Unreadable(Unreadable::NextVolumeMissing(volume.clone())),
         Trouble::VolumeBefore => Failure::Unreadable(Unreadable::VolumeBeforeMissing),
@@ -234,9 +239,14 @@ pub(crate) fn open(
         _ => return Err(stopped()),
     };
     let mut listing = Listing::default();
+    let (mut ends_early, mut volumes) = (None, 1);
     loop {
         let header = match worker.next() {
             Ok(Frame::Say(Say::Header(header))) => header,
+            Ok(Frame::Say(Say::Volumes(read))) => {
+                volumes = read;
+                continue;
+            }
             Ok(Frame::Say(Say::Done(None))) => break,
             // The last file goes on in a volume that isn't there or can't be read, which ends the list.
             Ok(Frame::Say(Say::End(Some(why)))) if !listing.items.is_empty() => {
@@ -249,7 +259,18 @@ pub(crate) fn open(
             Err(why) if listing.items.is_empty() => return Err(why),
             Ok(_) if listing.items.is_empty() => return Err(stopped()),
             // Damage past the first files: what was read lists.
-            _ => break,
+            Ok(Frame::Say(Say::Done(Some(why)))) => {
+                ends_early = Some(failure(&why));
+                break;
+            }
+            Err(why) => {
+                ends_early = Some(why);
+                break;
+            }
+            Ok(_) => {
+                ends_early = Some(stopped());
+                break;
+            }
         };
         if listing.items.len() >= max_entries {
             return Err(Failure::TooManyEntries(listing.items.len() + 1));
@@ -271,6 +292,8 @@ pub(crate) fn open(
             first,
             data: listing.data,
             problems: listing.problems,
+            ends_early,
+            volumes,
             solid,
             before,
             packed: listing.packed,
@@ -283,6 +306,16 @@ pub(crate) fn open(
 }
 
 impl RarSource {
+    /// Why the archive may have more in it than its list says, if so.
+    pub(crate) fn ends_early(&self) -> Option<&Failure> {
+        self.ends_early.as_ref()
+    }
+
+    /// How many volumes were read for it, from the first.
+    pub(crate) fn volumes(&self) -> usize {
+        self.volumes
+    }
+
     pub(crate) fn cost(&self, item: usize, size: u64) -> u64 {
         if self.solid {
             self.before.get(item).copied().unwrap_or(0).saturating_add(size)

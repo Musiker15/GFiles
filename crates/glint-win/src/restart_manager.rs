@@ -131,6 +131,7 @@ impl Session {
             .iter()
             .map(|info| Process {
                 id: info.process.dw_process_id,
+                started: crate::program::ticks(info.process.process_start_time),
                 name: OsString::from_wide(until_zero(&info.str_app_name)),
                 kind: AppKind::from_raw(info.application_type),
             })
@@ -182,6 +183,8 @@ impl Drop for Session {
 pub struct Process {
     /// Its ID, which is 0 in an entry Windows didn't fill in.
     pub id: u32,
+    /// When it began, as a `FILETIME`'s ticks: another process may get its ID later.
+    pub started: u64,
     /// The name the Restart Manager gives it, which is empty when it gives none.
     pub name: OsString,
     /// What kind of process it is.

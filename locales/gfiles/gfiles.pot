@@ -812,6 +812,16 @@ msgid "Couldn't convert {files}"
 msgstr ""
 
 #: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract to “{name}”"
+msgstr ""
+
+#: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract each to a folder of its own"
+msgstr ""
+
+#: crates/fg-shell/src/file_actions/extract.rs
 msgid "Extract “{name}”"
 msgstr ""
 
@@ -1422,14 +1432,6 @@ msgstr ""
 msgid "Remove password…"
 msgstr ""
 
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract to “{name}”"
-msgstr ""
-
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract each to a folder of its own"
-msgstr ""
-
 #: crates/fg-shell/src/from_files/reader.rs
 msgid "This file isn't an export of Files' settings."
 msgstr ""
@@ -1543,6 +1545,11 @@ msgstr ""
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/general.rs
 msgid "Ctrl+Tab goes to the tab used last"
+msgstr ""
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Move an archive to the Recycle Bin after extracting it"
 msgstr ""
 
 #: crates/fg-shell/src/from_files/words.rs
@@ -2383,6 +2390,10 @@ msgstr ""
 
 #: crates/fg-shell/src/keys.rs
 msgid "Rules…"
+msgstr ""
+
+#: crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
 msgstr ""
 
 #: crates/fg-shell/src/keys.rs
@@ -6258,6 +6269,10 @@ msgstr ""
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "A slow one, on the name of the item that is selected"
+msgstr ""
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Only when everything came out of it. Ctrl+Z brings it back"
 msgstr ""
 
 #: crates/fg-views/src/settings/folders.rs

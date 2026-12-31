@@ -343,3 +343,45 @@ fn sum(header: &[u8]) -> [u8; 2] {
     let [low, high, ..] = crc32fast::hash(header).to_le_bytes();
     [low, high]
 }
+
+/// An archive whose end is missing, as after a download that broke off, says so: what is taken for whole can be deleted.
+fn cut_off(test: &str, at: impl Fn(&[u8]) -> usize) {
+    let folder = Folder::new(test);
+    let data = b"data of a file, and more of it";
+    let files = ["one", "two", "three"].map(|name| File::new(name, data));
+    let path = folder.archive(&files);
+    let bytes = std::fs::read(&path).unwrap();
+    std::fs::write(&path, &bytes[..at(&bytes)]).unwrap();
+    let made = crate::archive::staging::extract_beside(
+        path.to_str().unwrap(),
+        &std::sync::atomic::AtomicBool::new(false),
+        &crate::host::ipc::Channel::new(|_| Ok(())),
+    );
+    if let Ok(made) = made {
+        let out: Vec<_> = std::fs::read_dir(&made.folder)
+            .unwrap()
+            .flatten()
+            .map(|entry| entry.file_name())
+            .collect();
+        assert!(!made.skipped.is_empty(), "only {out:?} came out, and nothing is said");
+    }
+}
+
+fn place_of(bytes: &[u8], name: &[u8]) -> usize {
+    bytes.windows(name.len()).position(|found| found == name).unwrap()
+}
+
+#[test]
+fn an_archive_cut_in_a_header_isnt_whole() {
+    cut_off("cut-header", |bytes| place_of(bytes, b"two"));
+}
+
+#[test]
+fn an_archive_cut_in_a_files_data_isnt_whole() {
+    cut_off("cut-data", |bytes| place_of(bytes, b"two") + 10);
+}
+
+#[test]
+fn an_archive_cut_between_two_files_isnt_whole() {
+    cut_off("cut-between", |bytes| place_of(bytes, b"two") + 3 + 30);
+}
