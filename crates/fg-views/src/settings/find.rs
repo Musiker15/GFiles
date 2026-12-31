@@ -105,6 +105,10 @@ const WORDS: &[(&str, &str)] = &[
         "protect with a password context menu right-click encrypt lock folder",
     ),
     (
+        "menu-packages",
+        "install, repair and uninstall packages context menu right-click msi setup program",
+    ),
+    (
         "menu-rules",
         "rules context menu right-click folder tidy sort automatically",
     ),

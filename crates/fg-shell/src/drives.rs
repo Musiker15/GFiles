@@ -7,13 +7,14 @@ use fg_views::{connections, pin_groups, settings};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_explorer::core_bridge;
-use glint_explorer::explorer::{self, ClipboardMode, Explorer, NavOptions, TabId};
+use glint_explorer::explorer::{self, ClipboardMode, Explorer, ExplorerEvent, NavOptions, Notice, TabId};
 use glint_explorer::persistence;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::location::Location;
 use glint_views::components::menus::{self, Entry, Node, PlaceRows, Run};
-use std::collections::HashSet;
+use std::collections::HashMap;
+use std::io;
 use std::path::{Path, PathBuf};
 
 /// Shows Windows' window that formats the drive with this letter, until it is closed.
@@ -21,22 +22,37 @@ pub(crate) struct Formats(pub fn(char, &mut Window, &mut App) -> Task<()>);
 
 impl Global for Formats {}
 
-/// Shows Windows' window that asks for the password of the locked drive with this root, until it is closed.
-pub(crate) struct Unlocks(pub fn(PathBuf, &mut App) -> Task<()>);
+/// Shows Windows' window that asks for the password of the locked drive with this root, until it is closed: whether the
+/// drive is open then. An error when it can't be shown.
+pub(crate) struct Unlocks(pub fn(PathBuf, &mut App) -> Task<io::Result<bool>>);
 
 impl Global for Unlocks {}
 
-/// The roots of the drives that Windows is asking for the password of.
+/// The drives that Windows is asking for the password of, by their roots, with what opens once it has that.
 #[derive(Default)]
-struct Unlocking(HashSet<PathBuf>);
+struct Unlocking {
+    asked: HashMap<PathBuf, Waiting>,
+    /// What is tried once more now. When that finds the drive locked again, nobody is asked again.
+    tried: Option<Wanted>,
+}
 
 impl Global for Unlocking {}
 
 /// The place that a tab was asked for on a drive that is locked.
+#[derive(Clone)]
 pub(crate) struct Wanted {
     pub place: Location,
     pub tab: TabId,
     pub select: Option<Vec<PathBuf>>,
+    /// Windows' words for why it doesn't open.
+    pub message: String,
+}
+
+/// What waits for a password.
+struct Waiting {
+    wanted: Wanted,
+    /// Where the tab was meanwhile.
+    before: Option<Location>,
 }
 
 /// What the rows in a drive's menu ask for.
@@ -64,11 +80,7 @@ pub(crate) fn init(cx: &mut App) {
     cx.set_global(Formats(crate::properties::format_window));
     cx.set_global(Unlocks(|root, cx| {
         let asking = spawn_blocking(move || fg_actions::unlock_drive(&root));
-        cx.background_spawn(async move {
-            if let Ok(Err(error)) = core_bridge::call(asking).await {
-                glint_core::crash::note(format_args!("couldn't show the window that unlocks a drive: {error}"));
-            }
-        })
+        cx.background_spawn(async move { core_bridge::call(asking).await.map_err(io::Error::other).flatten() })
     }));
     menus::also_for_places(
         cx,
@@ -97,7 +109,7 @@ pub(crate) fn can(name: &str, cx: &App) -> Option<bool> {
 
 /// Whether it is a disk in this PC that files are written to and deleted from.
 fn can_be_cleaned(drive: &Drive) -> bool {
-    matches!(drive.kind, DriveKind::Fixed | DriveKind::Removable | DriveKind::Ram)
+    !drive.locked && matches!(drive.kind, DriveKind::Fixed | DriveKind::Removable | DriveKind::Ram)
 }
 
 /// Whether to offer to format it: never the drive Windows runs from.
@@ -157,19 +169,10 @@ fn of_place(place: &Location, cx: &App) -> Vec<Node> {
 
 fn chose(run: &Run, window: &mut Window, cx: &mut App) {
     match run.picked::<Wish>() {
+        // Going there asks for it.
         Some(Wish::Unlock(place)) => {
-            let tab = explorer::explorer(cx).read(cx).active_tab().map(|tab| tab.id);
-            if let Some(tab) = tab {
-                let place = place.clone();
-                unlock(
-                    Wanted {
-                        place,
-                        tab,
-                        select: None,
-                    },
-                    cx,
-                );
-            }
+            let place = place.clone();
+            crate::actions::explorer(cx, |e, cx| e.navigate(place, NavOptions::default(), cx));
         }
         Some(Wish::Eject(drive)) => fg_views::eject::eject(drive, window, cx),
         Some(Wish::Disconnect(drive)) => crate::network_drive::disconnect(drive, window, cx),
@@ -189,49 +192,90 @@ fn chose(run: &Run, window: &mut Window, cx: &mut App) {
 }
 
 /// Has Windows ask for the password of the drive that `wanted` is on. Once that has it, the tab goes there, unless it has
-/// gone somewhere else meanwhile.
+/// gone somewhere else meanwhile. Of several places asked for in the meantime, it is the last.
 pub(crate) fn unlock(wanted: Wanted, cx: &mut App) {
-    let Wanted { place, tab, select } = wanted;
-    let folder = place.to_path_buf();
-    let Some(root) = folder.ancestors().last().map(Path::to_path_buf) else {
-        return;
-    };
-    let Some(&Unlocks(ask)) = cx.try_global() else { return };
-    // Windows asks for it already.
-    if !cx.default_global::<Unlocking>().0.insert(root.clone()) {
+    let explorer = explorer::explorer(cx);
+    let unlocking = cx.default_global::<Unlocking>();
+    // It was unlocked a moment ago, and yet it isn't, as when the drive is another one than its letter's.
+    let again = |tried: &Wanted| tried.tab == wanted.tab && tried.place.same(&wanted.place);
+    if unlocking.tried.take_if(|tried| again(tried)).is_some() {
+        say(&wanted, cx);
         return;
     }
-    let explorer = explorer::explorer(cx);
-    let before = explorer.read(cx).tab(tab).map(|tab| tab.location.clone());
+    let folder = wanted.place.to_path_buf();
+    let root = folder.ancestors().last().map(Path::to_path_buf);
+    let (Some(root), Some(&Unlocks(ask))) = (root, cx.try_global()) else {
+        say(&wanted, cx);
+        return;
+    };
+    let before = explorer.read(cx).tab(wanted.tab).map(|tab| tab.location.clone());
+    let waiting = Waiting { wanted, before };
+    let unlocking = cx.default_global::<Unlocking>();
+    // Windows asks for it already.
+    if unlocking.asked.insert(root.clone(), waiting).is_some() {
+        return;
+    }
     let asked = ask(root.clone(), cx);
     cx.spawn(async move |cx| {
-        asked.await;
-        let read = cx.update(|cx| {
-            cx.default_global::<Unlocking>().0.remove(&root);
-            explorer.update(cx, Explorer::refresh_drives)
-        });
-        read.await;
-        cx.update(|cx| {
-            explorer.update(cx, |e, cx| {
-                let drive = e.drives().iter().find(|drive| Path::new(&drive.path) == root);
-                let is_open = drive.is_some_and(|drive| !drive.locked);
-                let still_there = e.tab(tab).map(|tab| &tab.location) == before.as_ref();
-                if is_open && still_there {
-                    let options = NavOptions {
-                        select,
-                        ..NavOptions::in_tab(tab)
-                    };
-                    e.navigate(place, options, cx);
+        let answer = asked.await;
+        let opening = cx.update(|cx| {
+            let waiting = cx.default_global::<Unlocking>().asked.remove(&root)?;
+            explorer.update(cx, |e, cx| e.refresh_drives(cx).detach());
+            match answer {
+                Ok(true) => try_again(waiting, cx),
+                // The window was closed without the password.
+                Ok(false) => None,
+                Err(error) => {
+                    glint_core::crash::note(format_args!("couldn't show the window that unlocks a drive: {error}"));
+                    say(&waiting.wanted, cx);
+                    None
                 }
-            });
+            }
         });
+        if let Some(opening) = opening {
+            opening.await;
+            cx.update(|cx| cx.default_global::<Unlocking>().tried = None);
+        }
     })
     .detach();
 }
 
-/// Reads the drives again when the folder shown is on one that they have as locked: it was unlocked somewhere else.
+/// Goes to what waited for the password, if its tab is still where it was.
+fn try_again(waiting: Waiting, cx: &mut App) -> Option<Task<bool>> {
+    let Waiting { wanted, before } = waiting;
+    let explorer = explorer::explorer(cx);
+    let tab = explorer.read(cx).tab(wanted.tab)?;
+    if tab.loading || tab.find.is_some() || Some(&tab.location) != before.as_ref() {
+        return None;
+    }
+    cx.default_global::<Unlocking>().tried = Some(wanted.clone());
+    let options = NavOptions {
+        select: wanted.select,
+        ..NavOptions::in_tab(wanted.tab)
+    };
+    Some(explorer.update(cx, |e, cx| e.navigate_task(wanted.place, options, cx)))
+}
+
+/// Says why `wanted` doesn't open, in Windows' words.
+fn say(wanted: &Wanted, cx: &mut App) {
+    let message = wanted.message.clone();
+    let path = wanted.place.text().into_owned();
+    explorer::explorer(cx).update(cx, |_, cx| {
+        cx.emit(ExplorerEvent::Notice(Notice::CannotOpen { path, message }));
+    });
+}
+
+/// Reads the drives again when a tab shows a folder on one that they have as locked: it was unlocked somewhere else.
 pub(crate) fn look_at_locked(cx: &mut App) {
-    if shown(cx).is_some_and(|drive| drive.locked) {
+    let explorer = explorer::explorer(cx).read(cx);
+    let mut locked = explorer.drives().iter().filter(|drive| drive.locked);
+    let on = |drive: &Drive| {
+        let mut tabs = explorer
+            .tabs()
+            .filter(|tab| tab.shows_a_folder() && tab.listing.is_some());
+        tabs.any(|tab| tab.location.to_path_buf().starts_with(&drive.path))
+    };
+    if locked.any(on) {
         crate::actions::explorer(cx, |e, cx| e.refresh_drives(cx).detach());
     }
 }

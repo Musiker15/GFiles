@@ -910,8 +910,7 @@ msgstr "Quitar “{name}”"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: crates/fg-shell/src/extensions/dialog.rs
-#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/updates.rs
+#: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/updates.rs
 #: crates/glint-updater/src/rows.rs crates/glint-updater/src/view.rs
 #: crates/glint-views/src/components/settings/tools.rs
 msgid "Install"

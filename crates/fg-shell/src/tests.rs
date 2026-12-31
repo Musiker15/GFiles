@@ -229,7 +229,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::git::init_with(GIT.take().unwrap_or_else(|| Arc::new(NoGit)), cx);
         // Never Windows' own window.
         cx.set_global(crate::drives::Formats(|_, _, _| Task::ready(())));
-        cx.set_global(crate::drives::Unlocks(|_, _| Task::ready(())));
+        cx.set_global(crate::drives::Unlocks(|_, _| Task::ready(Ok(false))));
         crate::look::init_at(cx, LOOK.take());
         if let Some(asked) = ASKED.take() {
             glint_explorer::platform::file_dialog::answer(cx, asked);

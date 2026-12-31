@@ -98,7 +98,16 @@ pub(super) fn is_package(path: &Path) -> bool {
 
 /// The code (`{12345678-…}`) that Windows knows the product by which the package at `path` installs. `None` for anything
 /// that isn't such a package. Blocks on the disk.
-pub fn product_code(path: &Path) -> Option<String> {
+///
+/// # Errors
+///
+/// When the file can't be opened, as while another program has it.
+pub fn product_code(path: &Path) -> io::Result<Option<String>> {
+    File::open(path)?;
+    Ok(code_of_product(path))
+}
+
+fn code_of_product(path: &Path) -> Option<String> {
     /// More properties than any package has.
     const MOST: usize = 10_000;
     let mut package = msi::open(path).ok()?;
@@ -700,14 +709,14 @@ mod tests {
         };
         let all = [("ProductName", "A tool"), ("ProductCode", CODE)];
         let whole = make("whole.msi", PackageType::Installer, &all);
-        assert_eq!(product_code(&whole).as_deref(), Some(CODE));
+        assert_eq!(product_code(&whole).unwrap().as_deref(), Some(CODE));
         let nameless = make("nameless.msi", PackageType::Installer, &all[..1]);
-        assert_eq!(product_code(&nameless), None);
+        assert_eq!(product_code(&nameless).unwrap(), None);
         let patch = make("patch.msi", PackageType::Patch, &all);
-        assert_eq!(product_code(&patch), None, "a patch installs no product");
+        assert_eq!(product_code(&patch).unwrap(), None, "a patch installs no product");
         std::fs::write(dir.join("text.msi"), "no package").unwrap();
-        assert_eq!(product_code(&dir.join("text.msi")), None);
-        assert_eq!(product_code(&dir.join("missing.msi")), None);
+        assert_eq!(product_code(&dir.join("text.msi")).unwrap(), None);
+        assert!(product_code(&dir.join("missing.msi")).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

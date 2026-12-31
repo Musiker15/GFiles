@@ -66,7 +66,11 @@ pub(crate) trait System: Send + Sync {
     }
 
     /// The code of the product that the package at `path` installs.
-    fn product_code(&self, path: &Path) -> Option<String> {
+    ///
+    /// # Errors
+    ///
+    /// When the file can't be opened.
+    fn product_code(&self, path: &Path) -> io::Result<Option<String>> {
         glint_core::archive::product_code(path)
     }
 
