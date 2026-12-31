@@ -425,6 +425,11 @@ fn a_document_written_by_its_program_has_windows_previewer_again(cx: &mut TestAp
     visual.update(|window, cx| apart.update(cx, |apart, cx| apart.show(&written, window, cx)));
     draw(&mut visual);
     assert_eq!(fake.count("show"), 2, "{:?}", fake.logged());
+    // It was let go of for a delete, and that was taken back.
+    fake.say(Event::Released);
+    visual.update(|window, cx| apart.update(cx, |apart, cx| apart.show_anew(&written, window, cx)));
+    draw(&mut visual);
+    assert_eq!(fake.count("show"), 3, "{:?}", fake.logged());
 }
 
 /// Excel's previewer is Excel, which takes a while to start (#75). The window draws what it asks for itself, and nothing

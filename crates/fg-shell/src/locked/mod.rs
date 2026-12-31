@@ -335,6 +335,8 @@ fn close(folder: PathBuf, sure: bool, cx: &mut App) -> Task<Result<(), Stays>> {
             explorer(cx, |e, cx| e.leave_place(&place, cx));
             preview_window::leave(&place, cx);
         });
+        // A comment that was being typed in one is written now.
+        cx.background_executor().timer(LETS_GO).await;
         let mut files = open.open_files();
         for _ in 0..TRIES {
             if sure || files == 0 {

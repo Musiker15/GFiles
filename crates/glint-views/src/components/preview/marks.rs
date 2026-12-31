@@ -283,6 +283,11 @@ impl MarksBlock {
         !matches!(self.known, Known::NotYet)
     }
 
+    /// The item is at `path` now. What is typed for it is saved there.
+    pub(super) fn moved(&mut self, path: String) {
+        self.paths = vec![path];
+    }
+
     /// Makes the block about `paths` instead. Its boxes stay: a comment typed in one is saved on the items it was
     /// typed for. What the new ones share is worked out once the selection has rested, and until then the block shows
     /// what it did, so a drag over a list reads nothing on its way.

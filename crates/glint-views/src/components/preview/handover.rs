@@ -157,6 +157,14 @@ impl Handover {
         }
     }
 
+    /// Shows `entry` read anew, whatever is on screen: its file was gone, and what showed it may have let go of it.
+    pub(super) fn show_anew(&mut self, entry: &FileEntry, window: &mut Window, cx: &mut Context<Self>) {
+        self.incoming = None;
+        self.hold.hold(None);
+        self.shown = Preview::new(entry, self.place, window, cx);
+        cx.notify();
+    }
+
     /// The next preview takes the place of the one on screen, which is let go of with all it held.
     fn hand_over(&mut self, cx: &mut Context<Self>) {
         self.hold.hold(None);

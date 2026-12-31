@@ -123,7 +123,7 @@ impl EventEmitter<EntryEvent> for EntryView {}
 
 /// Whether the file of a preview can be read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum OnDisk {
+enum OnDisk {
     There,
     Gone,
 }
@@ -283,10 +283,16 @@ impl EntryView {
         }
     }
 
-    /// Whether its file can be read. While it can't, what is shown stays as it is, whatever is called for.
-    pub(super) fn set_file(&mut self, file: OnDisk, window: &mut Window, cx: &mut Context<Self>) {
-        self.file = file;
-        self.rebuild(window, cx);
+    /// Its file is gone: what is shown stays as it is, whatever is called for.
+    pub(super) fn keep(&mut self) {
+        self.file = OnDisk::Gone;
+    }
+
+    /// Its file is at `path` now, where a comment that is being typed belongs.
+    pub(super) fn moved(&self, path: &std::path::Path, cx: &mut Context<Self>) {
+        if let Some(marks) = &self.marks {
+            marks.update(cx, |marks, _| marks.moved(into_text(path)));
+        }
     }
 
     /// The two files Compare would open now.

@@ -2,7 +2,6 @@
 //! "…" menu, and the details under it.
 
 use super::*;
-use crate::components::preview::frame::OnDisk;
 use crate::components::preview::{Place, quick_look, show_for};
 use crate::explorer::{FileOp, MoveItem, Taken};
 use glint_core::doctext::Reading;
@@ -59,17 +58,12 @@ fn a_file_that_is_gone_stays_as_it_was_shown(cx: &mut TestAppContext) {
     let view = env
         .visual
         .update(|window, cx| cx.new(|cx| EntryView::new(entry, Place::Window, window, cx)));
-    let set = |env: &mut Env, on_disk| {
-        let update = |view: &mut EntryView, window: &mut Window, cx: &mut Context<EntryView>| {
-            view.set_file(on_disk, window, cx);
-        };
-        view.update_in(&mut env.visual, update);
-        view.read_with(&env.visual, |view, _| view.body())
-    };
-    assert_eq!(set(&mut env, OnDisk::Gone), Body::Markdown);
+    env.show_as(View::Source);
+    let body = |env: &Env| view.read_with(&env.visual, |view, _| view.body());
+    assert_eq!(body(&env), Body::Text);
+    view.update(&mut env.visual, |view, _| view.keep());
     env.show_as(View::Hex);
-    assert_eq!(set(&mut env, OnDisk::Gone), Body::Markdown);
-    assert_eq!(set(&mut env, OnDisk::There), Body::Hex);
+    assert_eq!(body(&env), Body::Text);
     env.show_as(View::File);
 }
 

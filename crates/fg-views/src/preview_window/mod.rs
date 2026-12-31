@@ -116,17 +116,25 @@ impl PreviewWindow {
         match news {
             News::Gone => {
                 self.is_gone = true;
-                self.apart.update(cx, |apart, cx| apart.keep(window, cx));
+                self.apart.update(cx, Apart::keep);
             }
             News::Now(entry) => {
-                self.is_gone = false;
-                if self.path != entry.path {
-                    self.path.clone_from(&entry.path);
-                    self.is_in_locked = locked::is_in_one(&entry.path, cx);
-                    window.set_window_title(&entry.name);
-                }
+                self.is_at(&entry, window, cx);
                 self.apart.update(cx, |apart, cx| apart.show(&entry, window, cx));
             }
+            News::Back(entry) => {
+                self.is_gone = false;
+                self.is_at(&entry, window, cx);
+                self.apart.update(cx, |apart, cx| apart.show_anew(&entry, window, cx));
+            }
+        }
+    }
+
+    fn is_at(&mut self, entry: &FileEntry, window: &mut Window, cx: &App) {
+        if self.path != entry.path {
+            self.path.clone_from(&entry.path);
+            self.is_in_locked = locked::is_in_one(&entry.path, cx);
+            window.set_window_title(&entry.name);
         }
     }
 

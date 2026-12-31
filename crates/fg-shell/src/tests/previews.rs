@@ -169,12 +169,23 @@ fn locking_the_folder_of_the_file_closes_its_window(cx: &mut TestAppContext) {
     assert_eq!(rig.shown(), [rig.root.join("one.txt")]);
 }
 
-/// The block that saves it lets go only once its window is gone.
+/// The block that saves it lets go only once its window is gone, or its file has another name.
 #[gpui_kit::test]
 fn a_comment_typed_is_saved_as_the_window_closes(cx: &mut TestAppContext) {
+    enum Ends {
+        Renamed,
+        Closed,
+        WithTheMainWindow,
+    }
     let _guard = testing::lock();
     let mut rig = Rig::new(cx, "comment");
-    for (name, with_the_main_window) in [("one.txt", false), ("two.txt", true)] {
+    fs::write(rig.root.join("three.txt"), "three").unwrap();
+    let ways = [
+        ("three.txt", Ends::Renamed),
+        ("one.txt", Ends::Closed),
+        ("two.txt", Ends::WithTheMainWindow),
+    ];
+    for (name, ends) in ways {
         rig.open(name);
         let mut window = rig.window(name);
         testing::settle(&mut window, "its marks are known", |window| {
@@ -184,12 +195,18 @@ fn a_comment_typed_is_saved_as_the_window_closes(cx: &mut TestAppContext) {
         testing::click(&mut window, COMMENT);
         frame(&mut window);
         window.simulate_input("typed");
-        if with_the_main_window {
-            rig.visual.update(|window, _| window.remove_window());
-        } else {
-            window.update(|window, cx| window.press("ctrl-w", cx));
+        let mut there = rig.root.join(name);
+        match ends {
+            Ends::Renamed => {
+                let new = rig.root.join("four.txt");
+                fs::rename(&there, &new).unwrap();
+                there = new;
+                rig.later();
+            }
+            Ends::Closed => window.update(|window, cx| window.press("ctrl-w", cx)),
+            Ends::WithTheMainWindow => rig.visual.update(|window, _| window.remove_window()),
         }
-        let kept = format!("{}:glint.comment", rig.root.join(name).display());
+        let kept = format!("{}:glint.comment", there.display());
         testing::settle(&mut window, "the comment is saved", |_| {
             fs::read_to_string(&kept).is_ok_and(|kept| kept.contains("typed"))
         });

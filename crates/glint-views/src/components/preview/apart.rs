@@ -1,7 +1,7 @@
 //! A preview in a window of its own, which stays with its file while the list goes on. The app opens that window: it
 //! says how with [`use_windows`], and puts an [`Apart`] in it. Without that nothing offers one, as in Glint.
 
-use super::frame::{EntryEvent, EntryView, OnDisk, Place};
+use super::frame::{EntryEvent, EntryView, Place};
 use super::handover::Handover;
 use super::toolbar::ZoomCommand;
 use crate::components::menus::on_disk;
@@ -102,17 +102,22 @@ impl Apart {
         self.preview.read(cx).at_rest(cx)
     }
 
-    /// Its file is gone: what it shows stays as it is until [`Self::show`].
-    pub fn keep(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.view(cx)
-            .update(cx, |view, cx| view.set_file(OnDisk::Gone, window, cx));
+    /// Its file is gone: what it shows stays as it is until [`Self::show_anew`].
+    pub fn keep(&mut self, cx: &mut Context<Self>) {
+        self.view(cx).update(cx, |view, _| view.keep());
     }
 
     /// Shows `entry`, which is its file as it is now: written since, or somewhere else.
     pub fn show(&mut self, entry: &FileEntry, window: &mut Window, cx: &mut Context<Self>) {
-        self.view(cx)
-            .update(cx, |view, cx| view.set_file(OnDisk::There, window, cx));
+        self.view(cx).update(cx, |view, cx| view.moved(&entry.path, cx));
         self.preview.update(cx, |preview, cx| preview.show(entry, window, cx));
+    }
+
+    /// Shows `entry`, which is its file, back after it was gone.
+    pub fn show_anew(&mut self, entry: &FileEntry, window: &mut Window, cx: &mut Context<Self>) {
+        self.view(cx).update(cx, |view, cx| view.moved(&entry.path, cx));
+        self.preview
+            .update(cx, |preview, cx| preview.show_anew(entry, window, cx));
     }
 
     /// Keys that nothing inside took.

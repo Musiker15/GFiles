@@ -10,6 +10,8 @@ use std::path::{Component, Path, PathBuf};
 pub(super) enum News {
     /// It is there, as this: written since, or with another name or in another folder.
     Now(FileEntry),
+    /// It is there again after it was not, as this.
+    Back(FileEntry),
     /// It isn't there, or its drive can't be reached.
     Gone,
 }
@@ -62,7 +64,6 @@ impl File {
     /// Looks at the disk, which isn't work for the UI thread: what became of the file since the last look, if anything.
     pub(super) fn look(&mut self) -> Option<News> {
         if let Some(now) = entry_at(&self.path).filter(|now| !now.dir) {
-            self.missed = false;
             return self.saw(now);
         }
         if !self.missed {
@@ -77,7 +78,6 @@ impl File {
             .and_then(|path| entry_at(&path))
             .filter(|now| !now.dir);
         if let Some(now) = elsewhere {
-            self.missed = false;
             return self.saw(now);
         }
         self.seen.take().map(|_| News::Gone)
@@ -85,13 +85,20 @@ impl File {
 
     fn saw(&mut self, now: FileEntry) -> Option<News> {
         let changed = !self.seen.as_ref().is_some_and(|before| is_as_before(before, &now));
+        // Deleted and put back between two looks it is as it was, but its preview has let go of it.
+        let is_back = self.seen.is_none() || (self.missed && !changed);
+        self.missed = false;
         if changed || self.identity.is_none() {
             // A new file may have taken its place, with a number of its own.
             self.identity = identity_of(&now.path);
         }
         self.path.clone_from(&now.path);
         self.seen = Some(now.clone());
-        changed.then_some(News::Now(now))
+        if is_back {
+            Some(News::Back(now))
+        } else {
+            changed.then_some(News::Now(now))
+        }
     }
 }
 
@@ -177,7 +184,14 @@ mod tests {
         assert_eq!(file.look(), Some(News::Gone));
         assert_eq!(file.look(), None, "told once");
         fs::write(&own, "one").unwrap();
-        assert_eq!(path(file.look()), own);
+        assert!(matches!(file.look(), Some(News::Back(entry)) if entry.path == own));
+        assert_eq!(file.look(), None);
+        // Taken back before it is told that it is gone.
+        let aside = folder.0.join("aside.txt");
+        fs::rename(&own, &aside).unwrap();
+        assert_eq!(file.look(), None);
+        fs::rename(&aside, &own).unwrap();
+        assert!(matches!(file.look(), Some(News::Back(_))));
         // A folder of that name is another thing.
         fs::remove_file(&own).unwrap();
         fs::create_dir(&own).unwrap();
