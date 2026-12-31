@@ -574,6 +574,12 @@ impl Tab {
         (self.sort, self.then, self.folders, self.group)
     }
 
+    /// Whether it was to open `place`, and shows another because the drive of that is locked.
+    #[must_use]
+    pub fn is_locked_out_of(&self, place: &Location) -> bool {
+        self.locked_out_of.as_ref().is_some_and(|out| out.same(place))
+    }
+
     /// Whether it shows a real folder: not This PC, the Recycle Bin, Recent, a server's list of shares, a phone's of its
     /// storages, or a search's results.
     pub fn shows_a_folder(&self) -> bool {
