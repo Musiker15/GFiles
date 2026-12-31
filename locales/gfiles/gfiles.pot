@@ -459,6 +459,10 @@ msgid "Show or hide the sidebar"
 msgstr ""
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr ""
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
 msgstr ""
 
@@ -6546,6 +6550,18 @@ msgid "What the status bar says of a folder"
 msgstr ""
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr ""
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr ""
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr ""
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr ""
 
@@ -7150,6 +7166,10 @@ msgstr ""
 msgid "Profile: {name}"
 msgstr ""
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr ""
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr ""
@@ -7168,6 +7188,14 @@ msgstr ""
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
+msgstr ""
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr ""
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
 msgstr ""
 
 #: crates/fg-views/src/tab_menu.rs

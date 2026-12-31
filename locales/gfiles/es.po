@@ -468,6 +468,10 @@ msgid "Show or hide the sidebar"
 msgstr "Mostrar u ocultar la barra lateral"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "Pestañas al lado o arriba"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
 msgstr "Mostrar u ocultar la barra de herramientas"
 
@@ -6894,6 +6898,18 @@ msgid "What the status bar says of a folder"
 msgstr "Qué indica la barra de estado sobre una carpeta"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "Arriba"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "Al lado"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr "Al lado aparecen una debajo de otra, con espacio para nombres largos"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "Mostrar el botón de acciones de pestaña"
 
@@ -7541,6 +7557,10 @@ msgstr "Acciones de pestaña"
 msgid "Profile: {name}"
 msgstr "Perfil: {name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "Cambiar el ancho de las pestañas"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "Desanclar pestaña"
@@ -7560,6 +7580,14 @@ msgstr "Mover pestaña a una ventana nueva"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "Anclar grupo a la barra lateral"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "Cerrar pestañas de arriba"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "Cerrar pestañas de abajo"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"

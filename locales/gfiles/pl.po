@@ -466,6 +466,10 @@ msgid "Show or hide the sidebar"
 msgstr "Pokaż lub ukryj pasek boczny"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "Karty z boku lub u góry"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
 msgstr "Pokaż lub ukryj pasek narzędzi"
 
@@ -6959,6 +6963,18 @@ msgid "What the status bar says of a folder"
 msgstr "Co pasek stanu mówi o folderze"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "U góry"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "Z boku"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr "Z boku są jedna pod drugą i mają miejsce na długie nazwy"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "Pokaż przycisk akcji kart"
 
@@ -7600,6 +7616,10 @@ msgstr "Akcje kart"
 msgid "Profile: {name}"
 msgstr "Profil: {name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "Zmień szerokość kart"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "Odepnij kartę"
@@ -7619,6 +7639,14 @@ msgstr "Przenieś kartę do nowego okna"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "Przypnij grupę do paska bocznego"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "Zamknij karty powyżej"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "Zamknij karty poniżej"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"

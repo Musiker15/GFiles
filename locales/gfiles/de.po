@@ -469,6 +469,10 @@ msgid "Show or hide the sidebar"
 msgstr "Seitenleiste ein- oder ausblenden"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "Tabs an der Seite oder oben"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
 msgstr "Werkzeugleiste ein- oder ausblenden"
 
@@ -6942,6 +6946,18 @@ msgid "What the status bar says of a folder"
 msgstr "Was die Statusleiste zu einem Ordner sagt"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "Oben"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "An der Seite"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr "An der Seite stehen sie untereinander und haben Platz für lange Namen"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "Schaltfläche für Tab-Aktionen anzeigen"
 
@@ -7583,6 +7599,10 @@ msgstr "Tab-Aktionen"
 msgid "Profile: {name}"
 msgstr "Profil: {name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "Breite der Tabs ändern"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "Tab lösen"
@@ -7602,6 +7622,14 @@ msgstr "Tab in ein neues Fenster verschieben"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "Gruppe an die Seitenleiste anheften"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "Tabs darüber schließen"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "Tabs darunter schließen"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"

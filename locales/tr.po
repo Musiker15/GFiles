@@ -2270,6 +2270,12 @@ msgstr "Hızlı arama"
 msgid "Win+E opens Glint"
 msgstr "Win+E Glint'i açar"
 
+#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/tab_bar.rs
+#: crates/fg-views/src/tab_search.rs
+#: crates/glint-views/src/components/tab_strip/draw.rs
+msgid "Tabs"
+msgstr "Sekmeler"
+
 #: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/disk_usage/words.rs
 #: crates/glint-views/src/components/preview/player/draw.rs
@@ -2879,11 +2885,6 @@ msgstr "Bölmeleri yeniden boyutlandır"
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Close tab"
 msgstr "Sekmeyi kapat"
-
-#: crates/fg-views/src/tab_bar.rs crates/fg-views/src/tab_search.rs
-#: crates/glint-views/src/components/tab_strip/draw.rs
-msgid "Tabs"
-msgstr "Sekmeler"
 
 #: crates/fg-views/src/tab_menu.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs

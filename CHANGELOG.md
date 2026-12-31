@@ -61,6 +61,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   installed on your PC. Windows' own installer does the work and asks as usual.
 - **Drives locked by BitLocker** have a lock and say **Locked** in the sidebar and on the home page. A click on one opens
   Windows' window for the password, and once the drive is unlocked GFiles goes to it. GFiles never sees the password.
+- **Tabs at the side**: **Settings → Appearance → Tabs** puts them below each other in a column at the side, with room for long
+  names. They do all they do at the top. The column is as wide as you drag it, and shows only the icons when it is very narrow.
 - **Commands that were in English in every language** are translated again: **Install font**, **Convert…**, the Git commands,
   sorting and grouping in the palette, and about sixty more.
 
