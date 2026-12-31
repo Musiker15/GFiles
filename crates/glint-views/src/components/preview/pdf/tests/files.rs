@@ -89,3 +89,25 @@ fn core_waits_for_the_page_that_is_drawn() {
         drop((freed, session));
     }
 }
+
+/// One that only another reader opens is read from a copy in memory: that holds no file, and takes long to make.
+#[test]
+fn a_pdf_that_windows_cant_open_holds_no_file_and_is_read_once() {
+    const NAME: &str = "only-otherwise.pdf";
+    read_otherwise(|path, password| {
+        assert_eq!(password, None);
+        if path.ends_with(NAME) {
+            Ok(written_pdf(2, 200, 100))
+        } else {
+            Err(OpenError::Damaged)
+        }
+    });
+    let dir = Scratch::new("pdf-otherwise");
+    let path = dir.join(NAME);
+    std::fs::write(&path, "%PDF-1.7 and nothing Windows knows").expect("a temp file");
+    let mut document = WindowsPdf.open(&path, None).expect("the other reader opens it");
+    std::fs::remove_file(&path).expect("nothing holds it");
+    document.let_go();
+    assert_eq!(document.page_count(), 2);
+    assert!(document.render(1, 200, 100).is_ok(), "the copy is still there");
+}

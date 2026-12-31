@@ -730,7 +730,55 @@ impl Render for Pages {
 
 #[cfg(test)]
 mod tests {
-    use super::turned;
+    use super::{draw, turned};
+    use fg_pdf::{Page, Source};
+    use glint_views::components::preview::pdf::WindowsPdf;
+    use std::time::{Duration, Instant};
+
+    /// A PDF of one empty page.
+    fn empty_page() -> String {
+        let mut pdf = String::from("%PDF-1.4\n");
+        let mut places = Vec::new();
+        for object in [
+            "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+            "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+            "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >> endobj\n",
+        ] {
+            places.push(format!("{:010} 00000 n \n", pdf.len()));
+            pdf.push_str(object);
+        }
+        let (table, places) = (pdf.len(), places.concat());
+        format!(
+            "{pdf}xref\n0 4\n0000000000 65535 f \n{places}trailer << /Size 4 /Root 1 0 R >>\nstartxref\n{table}\n%%EOF"
+        )
+    }
+
+    /// The window stays open for long, and what it makes may take the place of the file.
+    #[test]
+    fn the_file_is_free_once_its_pages_are_drawn() {
+        let path = std::env::temp_dir().join(format!("gfiles-pdf-pages-{}.pdf", std::process::id()));
+        std::fs::write(&path, empty_page()).expect("a temporary file");
+        let source = Source {
+            path: path.clone(),
+            password: None,
+        };
+        let (wants, wanted) = async_channel::unbounded();
+        let (done, drawn) = async_channel::unbounded();
+        let drawing = std::thread::spawn(move || draw(&WindowsPdf, &source, 100., &wanted, &done));
+        for _ in 0..2 {
+            wants.send_blocking(vec![Page { at: 0, turns: 0 }]).expect("it waits");
+            let (_, picture) = drawn.recv_blocking().expect("it goes on");
+            assert!(picture.is_some(), "the page is drawn, again too");
+            let since = Instant::now();
+            while std::fs::write(&path, empty_page()).is_err() {
+                assert!(since.elapsed() < Duration::from_secs(20), "the file is still open");
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+        drop(wants);
+        drawing.join().expect("no panic");
+        std::fs::remove_file(&path).expect("nothing holds it");
+    }
 
     #[test]
     fn a_picture_turns_to_the_right() {

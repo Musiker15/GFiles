@@ -148,12 +148,12 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 
 Twelve of them, at the end of 2026. This comes after 6j.
 
-Fixes that Glint 1.2 has, for faults that GFiles still has:
+Fixes taken over from Glint 1.2:
 
-- A PDF can be deleted and replaced while its preview is open.
-- The search in files finds text files too when documents are switched on.
-- Another program's preview waits when that program is busy, and doesn't give up.
-- Names with special characters are sorted as Windows does it for your region.
+- A PDF can be deleted and replaced while its preview is open. ✅
+- The search in files finds text files too when documents are switched on. ✅
+- Another program's preview waits when that program is busy, and doesn't give up. ✅
+- Names with special characters are sorted as Windows does it for your region. ✅
 
 New in lists, tabs and windows:
 
