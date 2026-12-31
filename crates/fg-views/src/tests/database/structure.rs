@@ -479,9 +479,11 @@ fn a_file_is_there_once_it_is_whole() {
     });
     assert!(failed.is_err());
     assert_eq!(std::fs::read(&to).expect("the file"), b"before");
+    let count = || std::fs::read_dir(folder.path()).expect("the folder").count();
+    assert_eq!(count(), 1, "nothing is left of it");
     write_whole(&to, |out| Ok(out.write_all(b"after")?)).expect("written");
     assert_eq!(std::fs::read(&to).expect("the file"), b"after");
-    assert_eq!(std::fs::read_dir(folder.path()).expect("the folder").count(), 1);
+    assert_eq!(count(), 1);
 }
 
 /// Writes a workbook with the sheets "Notes" and "Guests" to `path`.

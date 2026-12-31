@@ -322,6 +322,49 @@ fn a_table_that_others_have_changed_isnt_touched() {
     );
 }
 
+/// The rules of a table can drop a row without a word while it is made anew, and what a value becomes can cut it off from others.
+#[test]
+fn a_change_that_would_cost_something_else_isnt_made() {
+    let folder = Folder::new();
+    let (other, open) = made(
+        &folder,
+        &[
+            "CREATE TABLE codes(code TEXT UNIQUE ON CONFLICT IGNORE)",
+            "INSERT INTO codes VALUES ('1'), ('01')",
+            "CREATE TABLE parts(code INTEGER UNIQUE)",
+            "INSERT INTO parts VALUES (7)",
+            "CREATE TABLE used(part TEXT REFERENCES parts(code))",
+            "INSERT INTO used VALUES ('007')",
+            "CREATE TABLE places(town)",
+            "CREATE VIEW both AS SELECT town FROM places, used",
+        ],
+    );
+    let everything = "SELECT name, sql FROM sqlite_schema ORDER BY name";
+    let before = all(&other, everything);
+    let says = |alter: &Alter| match open.alter(alter, None, true) {
+        Err(NotAltered::Refused(refused)) => refused.says,
+        done => panic!("{done:?} for {alter:?}"),
+    };
+    let codes = says(&change(&open, "codes", "code", None, typed_as("INTEGER")));
+    assert_eq!(codes, "not all rows would be there");
+    assert_eq!(all(&other, "SELECT code FROM codes"), "1;01");
+    // As a number both are the same, as a text they aren't.
+    let parts = says(&change(&open, "parts", "code", None, typed_as("TEXT")));
+    assert_eq!(parts, "rows would point to others that aren't there");
+    assert_eq!(all(&other, "SELECT code FROM parts"), "7");
+    // The view wouldn't know which of the two towns is meant.
+    let town = NewColumn {
+        default: Some("CURRENT_TIMESTAMP".into()),
+        ..column("town", "TEXT")
+    };
+    let used = says(&Alter::AddColumn {
+        table: boxed(&open, "used"),
+        column: town,
+    });
+    assert!(used.contains("ambiguous"), "{used}");
+    assert_eq!(all(&other, everything), before);
+}
+
 #[test]
 fn a_very_wide_table_loses_nothing() {
     let folder = Folder::new();
@@ -331,6 +374,9 @@ fn a_very_wide_table_loses_nothing() {
     let alter = change(&open, "wide", "c1", None, typed_as("TEXT"));
     assert_eq!(open.alter(&alter, None, true), Err(NotAltered::Unknown("wide".into())));
     assert_eq!(all(&other, "SELECT c949 FROM wide"), "here");
+    let mut out = Vec::new();
+    let written = open.export(&table(&open, "wide"), &Asked::default(), Format::Csv, &mut out);
+    assert!(matches!(written, Err(NotExported::TooWide)) && out.is_empty());
 }
 
 #[test]
