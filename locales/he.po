@@ -4508,6 +4508,14 @@ msgstr ""
 "המציגים המקדימים של Windows כבויים בסייר הקבצים, לכן גם Glint אינו משתמש בהם."
 
 #: crates/glint-explorer/src/platform/preview_host.rs
+msgid ""
+"This kind of file's previewer is busy. Its app may be waiting for your "
+"answer in another window."
+msgstr ""
+"מציג התצוגה המקדימה של סוג קובץ זה עסוק. ייתכן שהאפליקציה שלו ממתינה לתשובתך "
+"בחלון אחר."
+
+#: crates/glint-explorer/src/platform/preview_host.rs
 msgid "Its rights management keeps Windows' previewer from showing it."
 msgstr "ניהול הזכויות של הקובץ מונע מהמציג המקדים של Windows להציג אותו."
 
@@ -19346,13 +19354,6 @@ msgstr "הוסרו מ\"אחרונים\": {what}"
 
 #~ msgid "It can't be reached just now."
 #~ msgstr "הוא אינו זמין כרגע."
-
-#~ msgid ""
-#~ "This kind of file's previewer is busy. Its app may be waiting for your "
-#~ "answer in another window."
-#~ msgstr ""
-#~ "מציג התצוגה המקדימה של סוג קובץ זה עסוק. ייתכן שהאפליקציה שלו ממתינה "
-#~ "לתשובתך בחלון אחר."
 
 #~ msgid "Open This PC in Glint"
 #~ msgstr "פתח את מחשב זה ב-Glint"

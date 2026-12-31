@@ -4326,6 +4326,12 @@ msgid ""
 msgstr "文件资源管理器已关闭 Windows 的预览器，因此 Glint 也不使用它们。"
 
 #: crates/glint-explorer/src/platform/preview_host.rs
+msgid ""
+"This kind of file's previewer is busy. Its app may be waiting for your "
+"answer in another window."
+msgstr "此类型文件的预览器正忙。其应用可能正在另一个窗口中等待你的回答。"
+
+#: crates/glint-explorer/src/platform/preview_host.rs
 msgid "Its rights management keeps Windows' previewer from showing it."
 msgstr "其权限管理使 Windows 的预览器无法显示它。"
 

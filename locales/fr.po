@@ -4679,6 +4679,14 @@ msgstr ""
 "Glint ne les utilise donc pas non plus."
 
 #: crates/glint-explorer/src/platform/preview_host.rs
+msgid ""
+"This kind of file's previewer is busy. Its app may be waiting for your "
+"answer in another window."
+msgstr ""
+"L’outil d’aperçu de ce type de fichier est occupé. Son application attend "
+"peut-être votre réponse dans une autre fenêtre."
+
+#: crates/glint-explorer/src/platform/preview_host.rs
 msgid "Its rights management keeps Windows' previewer from showing it."
 msgstr ""
 "La gestion des droits de ce fichier empêche la visionneuse de Windows de "
