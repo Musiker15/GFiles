@@ -87,6 +87,8 @@ To look at by hand:
   turned the picture is coarser, and it gets smooth edges when it stands still. A `.gltf` or `.obj` may only name files in its
   own folder or below it. Models packed with Draco or meshopt aren't read, and the preview says which it is. A compiled `.obj`
   is no model and goes to the other views.
+- **Not done yet:** a model can only be turned with the mouse, not with the keyboard. A figure with a skeleton is shown as its
+  corners stand in the file. A `.gltf` or `.obj` that is still in an archive has nothing beside it: unpack it first.
 
 To look at by hand:
 

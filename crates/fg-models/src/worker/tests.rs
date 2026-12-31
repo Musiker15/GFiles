@@ -396,6 +396,7 @@ fn a_missing_file_is_called_what_it_is_called() {
     assert_eq!(missing("parts/a b.bin"), "a b.bin");
     assert_eq!(missing("a\u{202E}nib.exe\r\n"), "anib.exe");
     assert_eq!(missing(""), "");
+    assert_eq!(missing(&"b".repeat(101)), format!("{}…", "b".repeat(100)));
 }
 
 #[test]
@@ -406,6 +407,9 @@ fn no_device_is_opened() {
     for name in ["console.bin", "com10.bin", "a.con", "lpt.bin", "null"] {
         assert!(!is_device(OsStr::new(name)), "{name}");
     }
+    // Windows has this one in every folder.
+    let model = std::env::temp_dir().join("a.gltf");
+    assert_eq!(open_beside(&model, "nul").err(), Some(Trouble::missing("nul")));
 }
 
 /// One in use by another program isn't said to be missing.
