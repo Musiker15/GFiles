@@ -33,15 +33,40 @@ fn it_stops_starting_with_windows() {
     registry::set_string(&name, "DisplayName", NAME).unwrap();
     registry::set_string(&glints, "DisplayName", "Glint").unwrap();
     // Another copy than the one that starts.
-    forget(&run, &senders, Path::new(r"D:\Trial\GFiles.exe")).unwrap();
+    forget(&run, &senders, Path::new(r"D:\Trial\GFiles.exe"), None).unwrap();
     assert!(registry::get_string(&run, NAME).is_some());
-    forget(&run, &senders, Path::new(r"C:\apps\GFiles\GFiles.exe")).unwrap();
+    forget(&run, &senders, Path::new(r"C:\apps\GFiles\GFiles.exe"), None).unwrap();
     assert_eq!(registry::get_string(&run, NAME), None);
     assert!(registry::get_string(&run, "Glint").is_some());
     assert!(!registry::exists(&name));
     assert!(registry::exists(&glints), "Glint keeps the name over its notifications");
     // Nothing left to take out.
-    forget(&run, &senders, Path::new(r"C:\Apps\GFiles\GFiles.exe")).unwrap();
+    forget(&run, &senders, Path::new(r"C:\Apps\GFiles\GFiles.exe"), None).unwrap();
+}
+
+#[test]
+fn the_name_over_the_notifications_stays_for_a_copy_that_is_left() {
+    let scratch = Scratch::new("senders");
+    let (run, senders) = (format!(r"{}\Run", scratch.0), format!(r"{}\Senders", scratch.0));
+    let name = format!(r"{senders}\{IDENTIFIER}");
+    let this = Path::new(r"D:\Trial\GFiles.exe");
+    // Any file that is there stands for the other copy.
+    let other = std::env::current_exe().unwrap();
+    let is_kept = |in_start_menu: Option<&Path>| {
+        registry::set_string(&name, "DisplayName", NAME).unwrap();
+        forget(&run, &senders, this, in_start_menu).unwrap();
+        registry::exists(&name)
+    };
+    assert!(is_kept(Some(&other)));
+    assert!(
+        !is_kept(Some(Path::new(r"d:\trial\gfiles.exe"))),
+        "the last copy's own entry"
+    );
+    assert!(
+        !is_kept(Some(Path::new(r"D:\Gone\GFiles.exe"))),
+        "an entry for a copy that is gone"
+    );
+    assert!(!is_kept(None));
 }
 
 /// Under Glint's name the taskbar would show the window as a Glint, with its icon, where that is pinned.

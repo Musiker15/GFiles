@@ -7,6 +7,7 @@ use crate::remote::smb;
 use glint_model::custom::for_terminal;
 use glint_model::cut::after_prefix;
 use glint_model::paths::into_text;
+use glint_win::process::WITH_ERROR_BOXES;
 use glint_win::shell::device::is_on_device;
 use glint_win::shell::{Shortcut, open};
 use glint_win::window::Hwnd;
@@ -126,8 +127,8 @@ fn shortcut_folder(path: &Path) -> Option<PathBuf> {
     (!target.as_os_str().is_empty() && crate::fsx::stat(&target).is_some_and(|e| e.dir)).then_some(target)
 }
 
-/// The process creation flag that gives a program a console of its own.
-pub(super) const CREATE_NEW_CONSOLE: u32 = 0x10;
+/// The process creation flags for a program started for the user: a console of its own, and Windows' error messages.
+pub(super) const FOR_THE_USER: u32 = 0x10 | WITH_ERROR_BOXES;
 
 /// Opens Windows Terminal in `path`, or a Command Prompt where it isn't installed.
 ///
@@ -139,12 +140,16 @@ pub(crate) fn open_terminal(path: &Path) -> Result<(), Error> {
         return Ok(());
     }
     let mut terminal = Command::new("wt.exe");
-    if terminal.arg("-d").arg(for_terminal(path.as_os_str())).spawn().is_ok() {
+    terminal
+        .arg("-d")
+        .arg(for_terminal(path.as_os_str()))
+        .creation_flags(WITH_ERROR_BOXES);
+    if terminal.spawn().is_ok() {
         return Ok(());
     }
     Command::new("cmd.exe")
         .current_dir(path)
-        .creation_flags(CREATE_NEW_CONSOLE)
+        .creation_flags(FOR_THE_USER)
         .spawn()
         .map(|_| ())
         .map_err(Error::Terminal)
@@ -164,12 +169,13 @@ fn in_wsl(path: &Path) -> Vec<Command> {
     terminal
         .arg("-d")
         .arg(for_terminal(path.as_os_str()))
-        .args(["wsl.exe", "-d", distro]);
+        .args(["wsl.exe", "-d", distro])
+        .creation_flags(WITH_ERROR_BOXES);
     let mut console = Command::new("wsl.exe");
     console
         .args(["-d", distro, "--cd"])
         .arg(path)
-        .creation_flags(CREATE_NEW_CONSOLE);
+        .creation_flags(FOR_THE_USER);
     vec![terminal, console]
 }
 

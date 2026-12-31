@@ -232,10 +232,11 @@ pub async fn open_in(id: String, path: PathBuf) -> Result<(), Error> {
         let (program, args) = command_for(&id, &at, &path, dir, wt.as_deref());
         let mut command = Command::new(program);
         command.args(args);
-        // yazi on its own needs a console of its own.
-        if id == "yazi" && wt.is_none() {
+        {
             use std::os::windows::process::CommandExt;
-            command.creation_flags(0x10);
+            // yazi on its own needs a console of its own.
+            let console = if id == "yazi" && wt.is_none() { 0x10 } else { 0 };
+            command.creation_flags(console | glint_win::process::WITH_ERROR_BOXES);
         }
         command.spawn().map(drop).map_err(|error| Error::Start { name, error })
     })

@@ -52,9 +52,9 @@ pub(crate) struct RarSource {
 
 /// What a trouble means for something read with a password: that it's the wrong one, when the trouble says so, or for
 /// bad data (a wrong password decrypts RAR 4's to noise, with no check of its own).
-fn failure_with(why: &Trouble, password: bool) -> Failure {
+fn failure_with(why: &Trouble, locked: bool) -> Failure {
     match why {
-        Trouble::NoPassword | Trouble::WrongPassword | Trouble::Checksum if password => {
+        Trouble::NoPassword | Trouble::WrongPassword | Trouble::Checksum if locked => {
             Failure::WrongPassword(String::new())
         }
         _ => failure(why),
@@ -62,10 +62,10 @@ fn failure_with(why: &Trouble, password: bool) -> Failure {
 }
 
 /// Why an archive didn't open, with or without a password.
-fn not_opened(why: &Trouble, password: bool) -> Failure {
+fn not_opened(why: &Trouble, is_given: bool) -> Failure {
     match why {
-        Trouble::NoPassword | Trouble::WrongPassword if !password => Failure::EncryptedList(String::new()),
-        _ => failure_with(why, password),
+        Trouble::NoPassword | Trouble::WrongPassword if !is_given => Failure::EncryptedList(String::new()),
+        _ => failure_with(why, is_given),
     }
 }
 
