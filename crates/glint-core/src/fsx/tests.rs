@@ -293,6 +293,40 @@ fn sorts_folders_first_in_natural_order() {
     );
 }
 
+/// The core lists a folder, and the window sorts it by name again.
+#[test]
+fn names_beyond_ascii_are_in_the_order_that_the_window_sorts_them_in() {
+    let sorted = [
+        "a-1",
+        "a1",
+        "ä2",
+        "a10",
+        "résume",
+        "Résumé",
+        "résumé",
+        "resumes",
+        "straße 9",
+        "Straße 10",
+        "z",
+        "Ωmega",
+        "файл",
+        "文件",
+        "\u{1F600}",
+    ];
+    let mut as_the_window = sorted.map(|name| {
+        let raw = glint_model::entries::RawEntry {
+            name: name.into(),
+            ..glint_model::entries::RawEntry::default()
+        };
+        glint_model::entries::with_details(raw, r"C:\folder")
+    });
+    as_the_window.sort_by(glint_model::entries::by_name);
+    let mut turned = sorted;
+    turned.reverse();
+    let window: Vec<&str> = as_the_window.iter().map(|entry| entry.name.as_str()).collect();
+    assert_eq!(names(&turned), window);
+}
+
 /// The sort as it was: whole entries moved, each with its own key.
 fn sort_by_whole_keys(entries: &mut Vec<Entry>) {
     let key = |name: &str| {

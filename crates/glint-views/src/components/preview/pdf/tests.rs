@@ -142,6 +142,10 @@ impl Document for FakeDocument {
     fn let_go(&mut self) {
         *lock(&self.fake.has_file) = false;
     }
+
+    fn is_away(&self) -> bool {
+        false
+    }
 }
 
 impl Drop for FakeDocument {

@@ -13,12 +13,14 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   indexes. Rows come in from CSV, Excel and OpenDocument, and go out as CSV, JSON or SQL. **New → SQLite database** makes an
   empty one, and a database can be checked and made smaller.
 - **The search in files reads text files and documents together.** With **Also look inside → Documents** switched on it left out
-  text files, and nothing said so. With `ext:` in the box it reads only what can hold such files.
-- **A PDF can be deleted, moved and replaced while its preview is open.** GFiles kept the file open until now.
+  text files, and nothing said so. With `ext:` in the box it reads only what can hold such files. A word that is in very
+  many lines of text files leaves room in the list for what is in the documents.
+- **A PDF can be deleted, moved and replaced while its preview is open.** GFiles kept the file open until now, which could
+  also stop it from deleting the original of a folder that was given a password.
 - **The preview of a Word file waits** while Word is asking you something in another window. It gave up at once before. If
   Word stays busy, the preview says so.
 - **Names with letters beyond English are sorted by the region set in Windows**: é stands beside e, and Chinese names go by
-  pinyin where the region is China. They used to come after z.
+  pinyin where the region is China. They used to come after z. Groups by name are in the same order.
 
 ## 0.5.0
 

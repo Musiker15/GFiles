@@ -111,3 +111,79 @@ fn a_pdf_that_windows_cant_open_holds_no_file_and_is_read_once() {
     assert_eq!(document.page_count(), 2);
     assert!(document.render(1, 200, 100).is_ok(), "the copy is still there");
 }
+
+#[test]
+fn a_pdf_is_away_until_it_can_be_opened_again() {
+    let dir = Scratch::new("pdf-away");
+    let path = dir.join("a.pdf");
+    std::fs::write(&path, written_pdf(3, 200, 100)).expect("a temp file");
+    let mut document = WindowsPdf.open(&path, None).expect("a PDF");
+    document.let_go();
+    std::fs::rename(&path, dir.join("away.pdf")).expect("nothing holds it");
+    assert!(document.page_size(1).is_none() && document.is_away());
+    std::fs::rename(dir.join("away.pdf"), &path).expect("nothing holds it");
+    assert!(document.page_size(1).is_some() && !document.is_away());
+    assert!(
+        document.page_size(9).is_none() && !document.is_away(),
+        "it has no such page"
+    );
+}
+
+/// A PDF on a share: whether it is away, and how often it was asked for a size meanwhile.
+#[derive(Clone, Default)]
+struct OnShare(Arc<Mutex<(bool, usize)>>);
+
+impl PdfEngine for OnShare {
+    fn open(&self, _: &Path, _: Option<Secret>) -> Result<Box<dyn Document>, OpenError> {
+        Ok(Box::new(self.clone()))
+    }
+}
+
+impl Document for OnShare {
+    fn page_count(&self) -> usize {
+        3
+    }
+
+    fn page_size(&mut self, page: usize) -> Option<PageSize> {
+        let mut share = lock(&self.0);
+        let [width, height] = if page == 0 { [200., 100.] } else { [100., 300.] };
+        if page > 0 && share.0 {
+            share.1 += 1;
+            return None;
+        }
+        Some(PageSize { width, height })
+    }
+
+    fn render(&mut self, _: usize, width: u32, height: u32) -> Result<Bitmap, PageError> {
+        if self.is_away() {
+            return Err(PageError::Size);
+        }
+        let bgra = vec![255; (width * height * 4) as usize];
+        Ok(Bitmap { width, height, bgra })
+    }
+
+    fn let_go(&mut self) {}
+
+    fn is_away(&self) -> bool {
+        lock(&self.0).0
+    }
+}
+
+/// Each of a thousand sizes would wait for the share, and the pages would be laid out as large as the first for good.
+#[test]
+fn the_sizes_of_a_pdf_that_is_away_are_read_once_it_is_back() {
+    let share = OnShare::default();
+    lock(&share.0).0 = true;
+    let (session, replies) = Session::start(Arc::new(share.clone()), PathBuf::from("a.pdf"), None);
+    assert!(matches!(replies.recv_blocking(), Ok(Reply::Opened { pages: 3, .. })));
+    session.want(vec![small(0)]);
+    assert!(matches!(replies.recv_blocking(), Ok(Reply::Page { image: Err(_), .. })));
+    std::thread::sleep(Duration::from_millis(50));
+    assert!(lock(&share.0).1 <= 1, "it isn't asked again and again");
+    lock(&share.0).0 = false;
+    drawn(&session, &replies, 0);
+    let Ok(Reply::Sizes { from: 1, sizes }) = replies.recv_blocking() else {
+        panic!("the sizes come now");
+    };
+    assert_eq!(sizes.iter().map(|size| size.height).collect::<Vec<_>>(), [300., 300.]);
+}

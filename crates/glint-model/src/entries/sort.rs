@@ -418,18 +418,13 @@ impl<'a, 'f> FactOrder<'a, 'f> {
 enum Known {
     Number(f64),
     Time(i64),
-    /// A folder's path in lower case, compared as names are.
-    Folder(String),
-    /// Text as Windows orders it ([`sort_key`]).
+    /// Text as Windows orders it ([`sort_key`]), or a folder's path as names stand ([`natural_key`]).
     Text(Vec<u8>),
 }
 
 impl Known {
     fn compare(&self, other: &Self) -> Ordering {
-        match (self, other) {
-            (Self::Folder(a), Self::Folder(b)) => natural_compare(a, b),
-            _ => self.partial_cmp(other).unwrap_or(Ordering::Equal),
-        }
+        self.partial_cmp(other).unwrap_or(Ordering::Equal)
     }
 }
 
@@ -446,7 +441,10 @@ impl KnownOrder<'_, '_> {
     fn of(&self, e: &FileEntry) -> Rc<Option<Known>> {
         self.kept.get(e, || {
             Rc::new(match self.key {
-                SortKey::Origin => e.origin.as_deref().map(|folder| Known::Folder(lower(folder))),
+                SortKey::Origin => e
+                    .origin
+                    .as_deref()
+                    .map(|folder| Known::Text(natural_key(&lower(folder)))),
                 SortKey::Property(id) => self
                     .props
                     .and_then(|props| props(e, id))
@@ -519,8 +517,9 @@ where
         key: sort.key,
         kept: PerRow::new(),
     };
-    let paths = PerRow::<str>::new();
-    let path = move |e: &FileEntry| paths.get(e, || lower(&e.path).into());
+    // A path beyond ASCII takes long to compare by itself, and a sort does that many times.
+    let paths = PerRow::<[u8]>::new();
+    let path = move |e: &FileEntry| paths.get(e, || natural_key(&lower(&e.path)).into());
     let marks = MarkOrder::new(marks, sort.key);
     let facts = FactOrder::new(facts_of, sort.key);
     let group = move |e: &FileEntry| folders.part(e.dir);
@@ -557,7 +556,7 @@ where
                     SortKey::Artist | SortKey::Album => facts.text_key(a).cmp(&facts.text_key(b)),
                     // Without `reads.marks` these keep the name's order.
                     SortKey::Label | SortKey::Tags | SortKey::Comment => marks.compare(a, b),
-                    SortKey::Path => natural_compare(&path(a), &path(b)),
+                    SortKey::Path => path(a).cmp(&path(b)),
                     // `known` has said it.
                     SortKey::Created | SortKey::Origin | SortKey::Sync | SortKey::Property(_) => Ordering::Equal,
                 };

@@ -374,13 +374,19 @@ fn start(
         return Err(SearchError::Cancelled);
     }
     let (found, lines) = mpsc::sync_channel(READ_AHEAD);
+    let (reading, documents) = mpsc::channel();
+    let share = pattern.is_some().then(|| Share {
+        lines: limit - limit.div_ceil(FOR_DOCUMENTS),
+        documents,
+    });
     let ripgrep = request
         .text
-        .then(|| start_ripgrep(&request, &roots, slot, ticket, found.clone()))
+        .then(|| start_ripgrep(&request, &roots, slot, ticket, found.clone(), share))
         .transpose()?;
     if let Some(pattern) = pattern {
         spawn_named("glint-documents", move || {
             doctext::search(ticket, &roots, &request, &pattern, &found);
+            drop(reading);
         })
         .map_err(SearchError::Thread)?;
     }
@@ -401,6 +407,18 @@ fn start(
     })
     .map_err(SearchError::Thread)?;
     Ok(())
+}
+
+/// One line in so many is kept for the documents until all of them are read.
+const FOR_DOCUMENTS: usize = 10;
+
+/// What the text files may have of a search's lines while documents are read. ripgrep is faster by far: with a word that
+/// is in many lines it had them all before the first document was open.
+struct Share {
+    /// So many.
+    lines: usize,
+    /// Closed once the documents are read. Nothing is ever sent.
+    documents: mpsc::Receiver<()>,
 }
 
 /// How many times lines can be sent before some are taken.
@@ -433,7 +451,8 @@ fn in_batches(found: &mpsc::Receiver<Vec<TextMatch>>, limit: usize, take: impl F
 }
 
 /// Starts ripgrep in `slot` for `search`, which holds `ticket`, in the folders `roots`. The lines that match are sent to
-/// `found` by a thread that ends with ripgrep, and says why it failed if it did.
+/// `found` by a thread that ends with ripgrep, and says why it failed if it did. No more than its `share` are, if it has one,
+/// until the documents are read.
 ///
 /// # Errors
 ///
@@ -445,6 +464,7 @@ fn start_ripgrep(
     slot: &Slot,
     ticket: u64,
     found: mpsc::SyncSender<Vec<TextMatch>>,
+    share: Option<Share>,
 ) -> Result<JoinHandle<Option<String>>, SearchError> {
     let mut command = proc::tool("rg")?;
     command
@@ -468,7 +488,7 @@ fn start_ripgrep(
     .map_err(SearchError::Thread)?;
     let slot = slot.clone();
     spawn_named("glint-ripgrep", move || {
-        let any = send_matches(BufReader::new(stdout), &found);
+        let any = send_matches(BufReader::new(stdout), &found, share);
         let errors = errors.join().unwrap_or_default();
         let _ = slot.finish(pid);
         // Surface real failures (e.g. an invalid regex); per-file errors are silenced by --no-messages.
@@ -479,9 +499,14 @@ fn start_ripgrep(
 }
 
 /// Sends the lines that match to `found` as ripgrep `says` them, those that it says at once together, until it has no more
-/// or nobody listens. Whether there were any.
-fn send_matches(mut says: BufReader<impl Read>, found: &mpsc::SyncSender<Vec<TextMatch>>) -> bool {
+/// or nobody listens. Those after its `share` wait for the documents. Whether there were any.
+fn send_matches(
+    mut says: BufReader<impl Read>,
+    found: &mpsc::SyncSender<Vec<TextMatch>>,
+    mut share: Option<Share>,
+) -> bool {
     let mut any = false;
+    let mut sent = 0;
     let mut line = Vec::new();
     let mut lines = Vec::new();
     while says.read_until(b'\n', &mut line).is_ok_and(|read| read > 0) {
@@ -490,6 +515,15 @@ fn send_matches(mut says: BufReader<impl Read>, found: &mpsc::SyncSender<Vec<Tex
         // The next line isn't there yet, and can be long in coming.
         if !lines.is_empty() && !says.buffer().contains(&b'\n') {
             any = true;
+            if let Some(share) = share.take_if(|share| sent + lines.len() > share.lines) {
+                let now: Vec<_> = lines.drain(..share.lines - sent).collect();
+                if !now.is_empty() && found.send(now).is_err() {
+                    break;
+                }
+                // ripgrep waits too, as nothing is read from it. A stop ends the documents' reader, and so this.
+                let _ = share.documents.recv();
+            }
+            sent += lines.len();
             if found.send(std::mem::take(&mut lines)).is_err() {
                 break;
             }
@@ -751,6 +785,11 @@ mod tests {
 
     /// What the search `request` says until it ends, with `limit` lines at most.
     fn heard(request: TextSearch, limit: Option<usize>) -> Vec<TextSaid> {
+        heard_until(request, limit, |_| false)
+    }
+
+    /// What the search `request` says until it ends. It is stopped once `stops` is true of something it said.
+    fn heard_until(request: TextSearch, limit: Option<usize>, stops: impl Fn(&TextSaid) -> bool) -> Vec<TextSaid> {
         let (tell, told) = mpsc::channel();
         let hear = move |event| {
             if let Event::Search(event) = event {
@@ -765,6 +804,9 @@ mod tests {
         let mut said = Vec::new();
         while said.last() != Some(&TextSaid::Finished) {
             said.push(told.recv_timeout(Duration::from_secs(60)).expect("the search goes on"));
+            if said.last().is_some_and(&stops) {
+                end_search(&app.state::<AppState>().search);
+            }
         }
         said
     }
@@ -897,6 +939,45 @@ mod tests {
             assert_eq!(lines(&said, &folder).len(), limit, "{said:?}");
         }
         assert_eq!(lines(&heard(search(), Some(0)), &folder).len(), 4, "0 is no limit");
+    }
+
+    /// ripgrep had found as many lines as were asked for before a document was open.
+    #[test]
+    fn what_is_in_documents_is_found_beside_a_word_that_is_in_many_lines() {
+        let _alone = alone();
+        let folder = both_kinds("inside-share");
+        std::fs::write(folder.path().join("many.log"), "needle\n".repeat(5000)).unwrap();
+        let search = |documents| TextSearch {
+            path: into_text(folder.path()),
+            documents,
+            ..asked("needle")
+        };
+        for limit in [20, 4000] {
+            let said = heard(search(doctext::kinds(false)), Some(limit));
+            let lines = lines(&said, &folder);
+            assert_eq!(lines.len(), limit, "none of the lines is lost");
+            for document in [r"\letter.docx: ¶ 1", r"\paper.PDF: p. 2"] {
+                assert!(lines.iter().any(|line| line == document), "{document} with {limit}");
+            }
+        }
+        // All of them, in the end.
+        assert_eq!(lines(&heard(search(vec!["docx"]), None), &folder).len(), 5003);
+    }
+
+    /// With its share used up, the thread that reads what ripgrep says waits for the documents.
+    #[test]
+    fn a_search_that_waits_for_the_documents_can_be_stopped() {
+        let _alone = alone();
+        let folder = both_kinds("inside-stopped");
+        std::fs::write(folder.path().join("many.log"), "needle\n".repeat(5000)).unwrap();
+        let request = TextSearch {
+            path: into_text(folder.path()),
+            documents: doctext::kinds(false),
+            ..asked("needle")
+        };
+        let said = heard_until(request, Some(20), |said| matches!(said, TextSaid::Matches(_)));
+        assert_eq!(said.last(), Some(&TextSaid::Finished));
+        assert!(lines(&said, &folder).len() <= 20);
     }
 
     /// ripgrep takes no `\n` in an expression. What was found in the documents is still said.

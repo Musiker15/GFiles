@@ -109,6 +109,8 @@ pub trait Document {
     fn render(&mut self, page: usize, width: u32, height: u32) -> Result<Bitmap, PageError>;
     /// Closes the file. It is opened again for the next page asked for.
     fn let_go(&mut self);
+    /// Whether the last page asked for wasn't there because the file couldn't be opened again.
+    fn is_away(&self) -> bool;
 }
 
 /// Where PDFs are opened: Windows' renderer in the app, a fake in tests. `open` runs on the worker thread.
@@ -200,6 +202,7 @@ fn looks_like_pdf(path: &Path) -> std::io::Result<bool> {
 }
 
 /// The PDF at `path`, opened with `password` if it is locked. Windows has the file mapped until the document is dropped.
+/// It takes the password as text of its own, which nobody can wipe, so a locked one is opened as seldom as can be.
 ///
 /// # Errors
 ///
@@ -273,6 +276,10 @@ impl Document for WindowsDocument {
         if self.is_of_file {
             self.document = None;
         }
+    }
+
+    fn is_away(&self) -> bool {
+        self.document.is_none()
     }
 }
 
@@ -503,20 +510,31 @@ fn work(engine: &dyn PdfEngine, password: Option<Secret>, session: &Session, rep
         return;
     }
     let mut next_size = 1;
-    while let Some(order) = session.0.next(next_size < count) {
+    // On a share that is away each size would wait for it, so none is asked for until a page could be drawn again.
+    let mut is_away = false;
+    while let Some(order) = session.0.next(next_size < count && !is_away) {
         let reply = match order {
             Order::Page(want) => {
                 let image = document
                     .render(want.page, want.width, want.height)
                     .and_then(|bitmap| image_of(bitmap).ok_or(PageError::Size));
+                is_away = document.is_away();
                 Reply::Page { want, image }
             }
             Order::Sizes => {
                 let (started, from) = (Instant::now(), next_size);
                 let mut sizes = Vec::new();
                 while next_size < count && sizes.len() < 2048 && started.elapsed() < SIZE_BATCH {
-                    sizes.push(size_of(document.as_mut(), next_size).unwrap_or(first));
+                    let size = size_of(document.as_mut(), next_size);
+                    is_away = size.is_none() && document.is_away();
+                    if is_away {
+                        break;
+                    }
+                    sizes.push(size.unwrap_or(first));
                     next_size += 1;
+                }
+                if sizes.is_empty() {
+                    continue;
                 }
                 Reply::Sizes { from, sizes }
             }
@@ -528,6 +546,7 @@ fn work(engine: &dyn PdfEngine, password: Option<Secret>, session: &Session, rep
                     if let Ok(picture) = document.render(page, width, height) {
                         unheard(sender.send_blocking(picture), Unheard::Left);
                     }
+                    is_away = document.is_away();
                 }
                 continue;
             }

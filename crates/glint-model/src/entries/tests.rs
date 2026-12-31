@@ -1011,6 +1011,28 @@ fn paths_sort_like_names() {
     ));
     let paths = list.map(|e| e.path.display().to_string());
     assert_eq!(paths, [r"C:\a\y", r"C:\b 2\x", r"C:\B\x9", r"C:\b\x10"]);
+
+    let beyond_ascii = [r"C:\Zoë\é2", r"C:\Zoë\E10", r"C:\zoë\f", r"C:\Zoe\z"];
+    let list = beyond_ascii.map(|path| FileEntry {
+        origin: Some(path.into()),
+        ..at(path)
+    });
+    let ordered = |key| {
+        let mut list = list.to_vec();
+        list.sort_by(entry_order(
+            Sort { key, desc: false },
+            Folders::First,
+            false,
+            None,
+            None,
+            None,
+        ));
+        list.into_iter()
+            .map(|e| e.path.display().to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ordered(SortKey::Path), beyond_ascii);
+    assert_eq!(ordered(SortKey::Origin), beyond_ascii);
 }
 
 #[test]

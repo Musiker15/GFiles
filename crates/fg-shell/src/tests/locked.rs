@@ -6,7 +6,9 @@ use super::*;
 use crate::locked::{self, LACKS_WINFSP, new, password};
 use fg_locked::{HEADER, Tree};
 use fg_views::locked::{Ask, open as open_ones};
+use glint_core::host::previews::{self, Freed};
 use glint_model::groups::GroupBy;
+use glint_model::paths::into_text;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -267,6 +269,14 @@ fn protect(rig: &mut Rig) {
     rig.until_there("fg-protect-delete");
 }
 
+/// A preview that is asked for its files says whether they were still there, and when it may have them back.
+struct Lent(PathBuf, async_channel::Sender<(bool, bool)>, bool);
+impl Drop for Lent {
+    fn drop(&mut self) {
+        self.1.try_send((self.2, fg_locked::is_locked(&self.0))).ok();
+    }
+}
+
 #[gpui_kit::test]
 fn the_original_goes_only_when_someone_says_so_and_nothing_in_it_is_new(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -302,8 +312,21 @@ fn the_original_goes_only_when_someone_says_so_and_nothing_in_it_is_new(cx: &mut
     // The notice from before lies over the button in this small window.
     rig.visual.update(WindowExt::clear_notifications);
     testing::settle_notifications(&mut rig.visual);
+    let (tell, told) = async_channel::unbounded();
+    previews::add_release_hook({
+        let letters = letters.clone();
+        move |paths| {
+            if paths.iter().any(|path| *path == into_text(&letters)) {
+                Freed::until(Lent(letters.clone(), tell.clone(), letters.join("one.txt").exists()))
+            } else {
+                Freed::default()
+            }
+        }
+    });
     testing::click(&mut rig.visual, "fg-protect-delete");
     rig.until("the locked one has its name", |_| is_locked(&letters));
+    rig.until("the previews may go on", |_| !told.is_empty());
+    assert_eq!(told.try_recv(), Ok((true, true)), "asked before, and free until after");
     rig.visual.update(|_, cx| {
         assert_eq!(explorer::explorer(cx).read(cx).given_name(named), None);
     });

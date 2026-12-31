@@ -6,6 +6,7 @@ use crate::actions::explorer;
 use fg_actions::free_name;
 use fg_locked::{Error, Moved, Only, Tree};
 use glint_core::archive::StageProgress;
+use glint_core::host::previews;
 use glint_explorer::explorer::Doing;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -167,6 +168,8 @@ fn replace(
                 if let Some(changed) = changed(&old)? {
                     return Ok(Some(changed));
                 }
+                // A preview that has a file in there open would stop this halfway.
+                let _freed = previews::release(&[into_text(&old)]);
                 fs::remove_dir_all(&old)?;
                 // Its own name is free now. With another it is as good.
                 let _ = fs::rename(&new, &old);

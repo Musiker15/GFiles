@@ -207,4 +207,40 @@ mod tests {
         });
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// Stop, and a newer search, end the documents' part too, however many are left.
+    #[test]
+    fn a_newer_ticket_ends_the_search_in_documents() {
+        const DOCUMENTS: usize = 400;
+        let _alone = SEARCH_TEST.lock().unwrap_or_else(PoisonError::into_inner);
+        let dir = std::env::temp_dir().join(format!("glint-doctext-stop-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for number in 0..DOCUMENTS {
+            cached_document(&dir, number);
+        }
+        let request = TextSearch {
+            documents: vec!["txt"],
+            ..TextSearch::default()
+        };
+        let any = Regex::new("(?s).").unwrap();
+        // The first lines are taken, and then nobody waits for the others.
+        let (found, lines) = mpsc::sync_channel(0);
+        std::thread::scope(|scope| {
+            // Should the test fail, nobody waits for a line that isn't taken.
+            let lines = lines;
+            let (roots, ticket) = ([into_text(&dir)], next_ticket());
+            let (request, any) = (&request, &any);
+            scope.spawn(move || search(ticket, &roots, request, any, &found));
+            let ten = Duration::from_secs(10);
+            lines.recv_timeout(ten).expect("a line");
+            next_ticket();
+            let late = std::iter::from_fn(|| match lines.recv_timeout(ten) {
+                Err(RecvTimeoutError::Timeout) => panic!("it goes on without a word"),
+                said => said.ok(),
+            });
+            assert!(late.count() < DOCUMENTS / 4, "it went on");
+        });
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

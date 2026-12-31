@@ -11,7 +11,7 @@ use std::path::Path;
 use chrono::{Datelike, Days, Local, NaiveDate, TimeZone};
 
 use crate::columns::{ColumnId, MARK_SORTS, MEDIA_SORTS};
-use crate::entries::{FileEntry, MarkReads, Reads, natural_compare};
+use crate::entries::{FileEntry, MarkReads, Reads};
 use crate::file_types::{TYPE_GROUPS, kind_of, type_label};
 use crate::marks::{Marks, shown};
 use columns::{Columns, Key};
@@ -214,9 +214,7 @@ enum Order {
     /// By their labels.
     #[default]
     Rank,
-    /// By a path in lower case, as names stand.
-    Folder(String),
-    /// By a text's sort key.
+    /// By a text's sort key, or a letter's or a path's as names stand.
     Text(Vec<u8>),
 }
 
@@ -234,7 +232,6 @@ impl Group {
                 .rank
                 .cmp(&other.rank)
                 .then_with(|| match (&self.order, &other.order) {
-                    (Order::Folder(a), Order::Folder(b)) => natural_compare(a, b),
                     (Order::Text(a), Order::Text(b)) => a.cmp(b),
                     _ => Ordering::Equal,
                 });
@@ -1334,7 +1331,7 @@ mod tests {
             "apple/",
             "Beta",
             "bark",
-            "\u{e4}pfel",
+            "\u{e9}pice",
             "\u{df}",
             "\u{1F600}.txt",
         ]
@@ -1345,8 +1342,8 @@ mod tests {
             ("2", "2.txt"),
             ("A", "apple"),
             ("B", "Beta,bark"),
+            ("\u{c9}", "\u{e9}pice"),
             ("\u{df}", "\u{df}"),
-            ("\u{c4}", "\u{e4}pfel"),
             ("\u{1F600}", "\u{1F600}.txt"),
         ];
         assert_eq!(heads, wanted.map(|(head, names)| (head.to_string(), names.to_string())));

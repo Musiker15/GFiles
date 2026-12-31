@@ -28,7 +28,7 @@ use glint_core::queue::Origin;
 use glint_core::shell::Mover;
 use glint_core::shift::{Shift, Shifted};
 use glint_model::covers::{self, Covers};
-use glint_model::entries::natural_compare;
+use glint_model::entries::by_name;
 use glint_model::location::Location;
 use glint_model::merged;
 use glint_model::paths::into_text;
@@ -169,7 +169,7 @@ async fn list_merged(file: PathBuf) -> Result<Listed, ListError> {
         return Err(error);
     }
     // As the engine sorts one: folders first, then by name.
-    entries.sort_by(|a, b| b.dir.cmp(&a.dir).then_with(|| natural_compare(&a.lower, &b.lower)));
+    entries.sort_by(|a, b| b.dir.cmp(&a.dir).then_with(|| by_name(a, b)));
     Ok(Listed {
         path: location,
         entries: Arc::from(entries),
@@ -1067,7 +1067,13 @@ mod tests {
         let (one, two) = (root.join("one"), root.join("two"));
         std::fs::create_dir_all(one.join("z")).unwrap();
         std::fs::create_dir_all(&two).unwrap();
-        for file in [one.join("b.txt"), two.join("a10.txt"), two.join("a9.txt")] {
+        for file in [
+            one.join("b.txt"),
+            one.join("à.txt"),
+            two.join("a.txt"),
+            two.join("a10.txt"),
+            two.join("a9.txt"),
+        ] {
             std::fs::write(file, "").unwrap();
         }
         let library = root.join("Papers.library-ms");
@@ -1078,8 +1084,8 @@ mod tests {
         std::fs::write(&library, text).unwrap();
         let listed = async_runtime::block_on(list_merged(library.clone())).unwrap();
         let names: Vec<&str> = listed.entries.iter().map(|entry| entry.name.as_str()).collect();
-        assert_eq!(names, ["z", "a9.txt", "a10.txt", "b.txt"]);
-        assert_eq!(listed.entries[3].path, one.join("b.txt"), "each is where it is");
+        assert_eq!(names, ["z", "a.txt", "à.txt", "a9.txt", "a10.txt", "b.txt"]);
+        assert_eq!(listed.entries[5].path, one.join("b.txt"), "each is where it is");
         assert_eq!(merged::target(&library), two);
         // With none of them there it says so.
         std::fs::write(&library, gone.display().to_string()).unwrap();
