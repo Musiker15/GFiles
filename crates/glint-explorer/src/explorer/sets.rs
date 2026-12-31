@@ -8,7 +8,7 @@
 //! pane, so nothing that stays on screen is drawn anew.
 
 use super::model::{ClosedFolder, ClosedTab, Explorer, Was};
-use super::tab::Tab;
+use super::tab::{Otherwise, Tab};
 use super::types::{ExplorerEvent, Pane, TabId, ViewMode};
 use glint_model::location::Location;
 use glint_model::mosaic::{Mosaic, Side, Spot};
@@ -294,7 +294,9 @@ impl Explorer {
             self.bring_out(list);
             self.lay_out();
         }
-        if self.panes.get(list).is_some_and(|pane| pane.active != lead) {
+        let front = self.panes.get(list).map(|pane| pane.active);
+        if let Some(front) = front.filter(|&front| front != lead) {
+            self.by_use.left(front);
             self.put_away(list);
             if let Some(pane) = self.panes.get_mut(list) {
                 pane.active = lead;
@@ -512,11 +514,20 @@ impl Explorer {
     /// Tiles a folder at `spot` among the panes on screen, as one more of the tab in front there. Its items are shown as the
     /// active tab's are.
     pub fn tile_folder(&mut self, location: Location, spot: &Spot<usize>, cx: &mut Context<Self>) {
+        self.tile(location, spot, Otherwise::Nearest, cx);
+    }
+
+    /// [`Self::tile_folder`] as [`Self::new_tab_or_home_page`] opens one.
+    pub fn tile_folder_or_home_page(&mut self, location: Location, spot: &Spot<usize>, cx: &mut Context<Self>) {
+        self.tile(location, spot, Otherwise::HomePage, cx);
+    }
+
+    fn tile(&mut self, location: Location, spot: &Spot<usize>, otherwise: Otherwise, cx: &mut Context<Self>) {
         if self.keeps_to_one_tab(Some(location.clone()), cx) {
             return;
         }
         if self.on_screen().len() >= self.most_panes {
-            self.new_tab(Some(location), cx);
+            self.new_tab_on(Some(location), otherwise, cx);
             return;
         }
         let before = self.before();
@@ -526,6 +537,7 @@ impl Explorer {
         let id = self.new_tab_id();
         self.tabs
             .insert(id, Tab::blank(id, location, view, None).with_tiles(tiles));
+        self.update_tab(id, |tab| tab.otherwise = otherwise);
         self.open_like(id, self.active_tab_id(), cx);
         let list = self.list_at(spot);
         if let Some(pane) = self.join(list, &Mosaic::of(id), spot) {

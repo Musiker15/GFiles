@@ -390,6 +390,26 @@ fn ctrl_tab_by_use_ends_when_ctrl_is_let_go(cx: &mut TestAppContext) {
     assert_eq!(front(&mut visual), tabs[0]);
 }
 
+/// From the palette, say, no key is held that could be let go: each time goes to the tab used before.
+#[gpui_kit::test]
+fn the_next_tab_by_use_without_a_key_is_the_one_used_before(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    glint_model::habits::set_habits(glint_model::habits::Habits {
+        tabs_by_use: true,
+        ..glint_model::habits::habits()
+    });
+    for _ in 0..2 {
+        press(&mut visual, "ctrl-t");
+    }
+    let tabs = read(&mut visual, |e| e.panes()[0].tabs.clone());
+    for tab in [tabs[1], tabs[2], tabs[1]] {
+        visual.update(|window, cx| window.dispatch_action(Box::new(glint_kit::actions::NextTab), cx));
+        frame(&mut visual);
+        assert_eq!(read(&mut visual, Explorer::active_tab_id), tab);
+    }
+}
+
 #[gpui_kit::test]
 fn alt_left_goes_back_and_enter_opens_a_folder(cx: &mut TestAppContext) {
     let _guard = testing::lock();

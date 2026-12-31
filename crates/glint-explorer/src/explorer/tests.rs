@@ -854,6 +854,32 @@ fn a_tab_that_goes_or_comes_ends_the_way_through_them(cx: &mut TestAppContext) {
     assert!(unseen.is_some(), "{seen:?} of {tabs:?}");
 }
 
+/// A tab whose first folder goes on in a tab of its own keeps its place in the order they were used.
+#[gpui_kit::test]
+fn a_tab_with_two_folders_keeps_its_place_when_the_first_one_leaves_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (h, ids) = used(cx);
+    h.run(cx, |e, _| e.set_most_panes(6));
+    h.run(cx, |e, cx| e.activate_tab(ids[1], cx));
+    h.run(cx, |e, cx| {
+        let spot = e.spot_beside(e.active_pane());
+        e.tile_folder(Location::parse("C:\\a"), &spot, cx);
+    });
+    let second = h.read(cx, Explorer::active_tab_id);
+    h.run(cx, |e, cx| {
+        let first = e.pane_showing(ids[1]).expect("its pane");
+        e.untile(first, None, cx);
+    });
+    assert_eq!(h.read(cx, |e| e.lead_of(second)), second, "it stands for the tab now");
+    h.run(cx, |e, cx| e.activate_tab(ids[0], cx));
+    // Used last to first: a, what is left of b, d, c. The folder that left was in front only as part of that tab.
+    let front = |cx: &TestAppContext| h.read(cx, Explorer::active_tab_id);
+    for tab in [second, ids[3], ids[2], ids[1]] {
+        h.run(cx, |e, cx| e.cycle_tab(1, cx));
+        assert_eq!(front(cx), tab);
+    }
+}
+
 /// Ctrl+T and a duplicate show the folder the tab they come from has, before it is read again: a tab that
 /// began empty would show nothing for as long as the read takes.
 #[gpui_kit::test]

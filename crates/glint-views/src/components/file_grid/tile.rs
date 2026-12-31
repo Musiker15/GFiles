@@ -128,9 +128,9 @@ pub(super) struct Frame {
     /// The scrub overlay of the video tile the pointer is on, and that tile's path.
     pub scrub: Option<(PathBuf, Entity<crate::components::preview::player::Scrub>)>,
     pub on_down: Handler<(usize, MouseDownEvent)>,
-    /// The button went down on a tile's check box.
     /// A second click on a name, which renames the item.
     pub name_click: Entity<NameClick>,
+    /// The button went down on a tile's check box.
     pub on_box: Handler<usize>,
     pub on_right_up: Handler<(usize, MouseUpEvent)>,
     pub on_hover: Handler<(usize, bool)>,

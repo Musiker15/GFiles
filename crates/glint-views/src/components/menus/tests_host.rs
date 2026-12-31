@@ -1366,7 +1366,14 @@ fn an_app_adds_entries_to_a_places_menu_before_its_properties(cx: &mut TestAppCo
             let what = run.picked::<&'static str>().expect("the row's own");
             CHOSEN.lock().unwrap().push((*what).to_string());
         };
-        also_for_places(cx, PlaceRows { rows, chose });
+        also_for_places(
+            cx,
+            PlaceRows {
+                rows,
+                chose,
+                covers: |_| false,
+            },
+        );
     });
     for (place, there) in [("C:\\x\\docs", false), ("D:\\", true)] {
         let host = ui.menus.clone();

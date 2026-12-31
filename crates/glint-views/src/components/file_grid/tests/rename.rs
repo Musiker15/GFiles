@@ -540,6 +540,25 @@ fn a_second_click_on_a_tiles_name_renames_it_and_one_on_its_picture_doesnt(cx: &
     assert!(env.has_box());
 }
 
+/// Where one click opens an item, the second one is no other.
+#[gpui_kit::test]
+fn a_click_that_opens_the_tile_renames_nothing(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = env(cx, &disk(0), plain());
+    second_click_renames();
+    env.activate();
+    let picture = env.bounds_of(("file-grid-picture", 2_usize));
+    let name = point(picture.center().x, picture.bottom() + px(14.));
+    env.click_and_wait(name);
+    set_habits(Habits {
+        slow_click_renames: true,
+        click_opens_files: true,
+        ..Habits::default()
+    });
+    env.click_and_wait(name);
+    assert_eq!((env.selected(), env.renaming()), (vec!["b.txt".to_string()], None));
+}
+
 #[gpui_kit::test]
 fn a_second_click_on_the_name_over_a_picture_renames_too(cx: &mut TestAppContext) {
     let _guard = testing::lock();
