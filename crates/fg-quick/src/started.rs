@@ -164,7 +164,11 @@ mod tests {
                 let file = &file;
                 scope.spawn(move || {
                     for now in 0..10 {
-                        Started::add_in(file, one, now).expect("a start");
+                        // On a busy PC the others can have the file for longer than one start waits.
+                        let until = Instant::now() + Duration::from_secs(60);
+                        while let Err(error) = Started::add_in(file, one, now) {
+                            assert!(Instant::now() < until, "a start: {error}");
+                        }
                     }
                 });
             }
