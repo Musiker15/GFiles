@@ -1050,9 +1050,10 @@ fn the_bar_is_there_with_the_section_hidden(cx: &mut TestAppContext) {
 /// The id of the row of a group, or of the folder `inside` it.
 fn in_group(name: &str, inside: Option<&str>) -> ElementId {
     let group = format!("{}/folders:{name}", Section::Pinned.key());
-    let key = inside.map_or(group.clone(), |path| {
-        format!("{group}/{}", Location::parse(path).fold_key())
-    });
+    let key = inside.map_or_else(
+        || group.clone(),
+        |path| format!("{group}/{}", Location::parse(path).fold_key()),
+    );
     id_of("fg-side", &key)
 }
 
@@ -1105,7 +1106,7 @@ fn pinned_folders_in_a_group_fold_and_open_all_at_once(cx: &mut TestAppContext) 
     });
     frame(&mut visual);
     assert!(!there(&mut visual, in_group("Work", None)));
-    visual.update(|_, cx| assert!(choices::choices(cx).pin_groups.is_empty()));
+    visual.update(|_, cx| assert_eq!(choices::choices(cx).pin_groups.first(), None));
 }
 
 fn right_click_on(visual: &mut VisualTestContext, id: ElementId) {
@@ -1123,23 +1124,23 @@ fn a_group_is_named_renamed_and_taken_apart(cx: &mut TestAppContext) {
             groups.iter().map(|group| group.name.clone()).collect::<Vec<_>>()
         })
     };
-    let named = |visual: &mut VisualTestContext, name: &str| {
+    let called = |visual: &mut VisualTestContext, name: &str| {
         visual.simulate_input(name);
         glint::press(visual, "enter");
         frame(visual);
     };
     visual.update(|window, cx| crate::pin_groups::ask_new(vec![Location::parse("C:\\Users")], window, cx));
     frame(&mut visual);
-    named(&mut visual, "Work");
+    called(&mut visual, "Work");
     assert_eq!(names(&mut visual), ["Work"]);
     visual.update(|window, cx| crate::pin_groups::add("Home", vec![Location::parse("C:\\Windows")], window, cx));
     frame(&mut visual);
     right_click_on(&mut visual, in_group("Home", None));
     choose(&mut visual, "Rename group…");
-    named(&mut visual, "work");
+    called(&mut visual, "work");
     assert!(there(&mut visual, "fg-group-taken".into()), "there is one called so");
     glint::press(&mut visual, "ctrl-a");
-    named(&mut visual, "Garden");
+    called(&mut visual, "Garden");
     assert_eq!(names(&mut visual), ["Work", "Garden"]);
     right_click_on(&mut visual, in_group("Garden", None));
     choose(&mut visual, "Move up");

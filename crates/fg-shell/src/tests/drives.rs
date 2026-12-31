@@ -5,6 +5,7 @@ use super::pairs::act;
 use super::*;
 use fg_views::connections::{self, Shown, State};
 use glint_core::fsx::{Drive, DriveKind};
+use glint_explorer::persistence;
 use glint_views::components::palette;
 
 const FORMAT: &str = "Format the drive…";
@@ -259,7 +260,7 @@ fn only_a_pinned_folder_can_go_into_a_group(cx: &mut TestAppContext) {
     assert!(!testing::has(&mut visual, groups), "it isn't pinned");
     press(&mut visual, "escape");
     visual.update(|_, cx| {
-        glint_explorer::persistence::update_app(cx, |app| app.pinned = vec![Location::parse("Q:\\music")]);
+        persistence::update_app(cx, |app| app.pinned = vec![Location::parse("Q:\\music")]);
     });
     place_menu(&mut visual, "Q:\\music");
     assert!(testing::has(&mut visual, groups));

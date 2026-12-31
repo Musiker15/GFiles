@@ -252,6 +252,8 @@ fn columns_and_indexes_are_changed(cx: &mut TestAppContext) {
     it.wait_for("fg-database-trouble");
     assert!(label(&mut it.visual, "fg-database-trouble").starts_with("Nothing was changed: "));
     assert_eq!(it.asks("SELECT count(*) FROM people"), "3");
+    // What the table is made of is read again first.
+    it.wait_for(("fg-database-column-change", 0_usize));
     // Of what numbers the rows only the name can be changed.
     glint::click(&mut it.visual, ("fg-database-column-change", 0_usize));
     frame(&mut it.visual);
