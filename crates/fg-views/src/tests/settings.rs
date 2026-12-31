@@ -1067,7 +1067,7 @@ fn the_keys_for_dialogs_are_offered_pressed_and_turned_off(cx: &mut TestAppConte
 
 /// The names on the page of what is changed, with what each says.
 fn listed(visual: &mut VisualTestContext) -> Vec<String> {
-    (0_usize..)
+    (0_usize..1000)
         .map(|at| ("fg-settings-changed", at))
         .take_while(|id| glint::has_id(visual, *id))
         .collect::<Vec<_>>()
