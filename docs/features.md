@@ -20,7 +20,7 @@ What GFiles does, in detail. What is still missing is in the [roadmap](roadmap.m
 
 <img src="../screenshots/folder-sizes.png" alt="A studio's archive sorted by size, with the size of every folder" width="100%">
 
--   **Fast folders.** Each folder is read in one Win32 enumeration pass and sorted in Rust in natural order (`img9` before `img10`), then drawn as a virtual list.
+-   **Fast folders.** Each folder is read in one Win32 enumeration pass and sorted in Rust in natural order (`img9` before `img10`), then drawn as a virtual list. Letters beyond English go by the region set in Windows, as in File Explorer.
 -   **Reading ahead.** Rest the pointer on a folder, or come to it with the arrow keys, and its row says what is in it (*10 files · 8.7 MB*, with a small band of its make-up). GFiles has read it by then, so opening it takes a frame. With instant search on, the search box's results follow the keys from the third letter instead of waiting for you to stop typing. A click or a key is drawn the moment it is handled, not at the display's next refresh: half a frame sooner on average, a whole one at worst.
 -   **Zoom changes the layout.** Hold `Ctrl` and turn the wheel (or pinch on a touchpad): from the details, a notch in shows the same folder as a grid of small tiles, and further in the tiles grow. A notch out is the way back, down to the details. The file under the pointer stays under the pointer, and the folder never changes, only how you see it.
 -   **Motion.** The wheel glides, hover fills fade, a tile's picture comes a little toward you under the pointer, menus and dialogs pop in where they are, and Quick Look grows out of the file it shows. None of it plays with Windows' animation effects turned off.

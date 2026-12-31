@@ -3,7 +3,7 @@
 use super::{CloudState, FileEntry, MediaFacts};
 use crate::collate::sort_key;
 use crate::marks::{Label, Marks, shown};
-use crate::natural::trim_zeros;
+use crate::natural::{natural_key, trim_zeros};
 use crate::props::{PropId, PropOrder, PropValue};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
@@ -129,11 +129,13 @@ pub struct Sort {
     pub desc: bool,
 }
 
-/// Natural order for lowercased names: "file2" before "file10".
+/// Natural order for names, whatever their case: "file2" before "file10".
 ///
-/// This orders exactly like the core's `natural_cmp`/`natural_key` (glint-core's fsx.rs), which compares UTF-8 bytes,
-/// so characters outside the Basic Multilingual Plane (emoji) sort by code point: the order listings arrive in.
+/// This is the order of their keys ([`crate::natural`]), which the core's listings arrive in.
 pub fn natural_compare(a: &str, b: &str) -> Ordering {
+    if !(a.is_ascii() && b.is_ascii()) {
+        return natural_key(a).cmp(&natural_key(b));
+    }
     let (a, b) = (a.as_bytes(), b.as_bytes());
     let (mut i, mut j) = (0usize, 0usize);
     while let (Some(&ca), Some(&cb)) = (a.get(i), b.get(j)) {
@@ -154,6 +156,7 @@ pub fn natural_compare(a: &str, b: &str) -> Ordering {
                 return ord;
             }
         } else {
+            let (ca, cb) = (ca.to_ascii_lowercase(), cb.to_ascii_lowercase());
             if ca != cb {
                 return ca.cmp(&cb);
             }
