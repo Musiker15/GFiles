@@ -62,7 +62,7 @@ msgstr "Pełna lista skrótów: naciśnij F1 lub Ctrl+/ w dowolnym miejscu"
 msgid "About"
 msgstr "O aplikacji"
 
-#: crates/fg-shell/src/actions.rs
+#: crates/fg-shell/src/actions.rs crates/fg-views/src/settings/changed.rs
 #: crates/glint-ui/src/workspace/commands/cleanup.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/settings/cleanup.rs
@@ -2098,6 +2098,16 @@ msgstr "Bez limitu"
 #: crates/glint-views/src/components/settings/files.rs
 msgid "{n} MB/s"
 msgstr "{n} MB/s"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/transfer.rs
+msgid "Search history"
+msgstr "Historia wyszukiwania"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Wallpaper"
+msgstr "Tapeta"
 
 #. a copy button's tooltip for a moment after it was pressed.
 #: crates/fg-views/src/settings/changed.rs crates/glint-views/src/clipboard.rs
@@ -11285,10 +11295,6 @@ msgid "Rotate"
 msgstr "Obróć"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
-msgid "Wallpaper"
-msgstr "Tapeta"
-
-#: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Backdrop: {name}"
 msgstr "Tło: {name}"
 
@@ -13647,10 +13653,6 @@ msgstr "Niezainstalowane"
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Remote connections"
 msgstr "Połączenia zdalne"
-
-#: crates/glint-views/src/components/settings/transfer.rs
-msgid "Search history"
-msgstr "Historia wyszukiwania"
 
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Folders Ctrl+K ranks"

@@ -54,12 +54,18 @@ To look at by hand:
 
 - **Virtual desktops.** This is for folders that another program, a shortcut or `Win+E` opens. Windows is asked which desktop
   is in front only by whether GFiles' windows are on it, which is all it tells a program. A window that is on every desktop
-  counts as here. If Windows doesn't answer, the first window gets the folder as before.
+  counts as here. If Windows doesn't answer, the first window gets the folder as before. With the first window in the tray, a
+  window on this desktop gets the folder, and without one the first comes out of the tray here. Starting GFiles again without
+  a folder still brings the first window forward, wherever it is.
 - **Ctrl+G** is held only while an Open or Save dialog is in front, so programs keep the key otherwise. It goes to the folder
   last in front in GFiles, whose window may be hidden in the tray. A dialog of a program that runs as administrator can't be
-  reached.
-- **Groups of pinned folders** are GFiles' own. A folder is in one group at most, and one that is unpinned leaves it. A group
-  without folders is gone. When a folder is moved or renamed in GFiles, its group keeps it.
+  reached. `Ctrl+Alt+G`, which was there before, works beside `Ctrl+G`, but not beside other keys, and not on a keyboard that
+  types a character with it.
+- **Groups of pinned folders** are GFiles' own. A folder is in one group at most, and one that is unpinned in GFiles leaves it. A
+  group without folders is gone. When a folder is moved or renamed in GFiles, its group keeps it. A folder that is unpinned
+  in File Explorer isn't shown in its group, and comes back there when it is pinned again. A group that only has such folders
+  isn't shown, and gives its name away when another one is to have it. Every window has the same groups: a further one tells
+  the first, which keeps them.
 - **Changed settings** compares each setting with the one of a first start. Its text for a report says "one of my own" where a
   path, a name or something typed would be.
 
@@ -71,4 +77,6 @@ To look at by hand:
       again.
 - [ ] `Ctrl+G` still does what it did in programs without a dialog open.
 - [ ] Make a group of three pinned folders, fold it, open all in tabs, and look at the same pins in File Explorer.
+- [ ] Change that group in a second window, close that window, and look at the first. Rename one of the pinned folders in
+      GFiles and look whether it is still pinned and in its group.
 - [ ] Change a few settings and reset one of them on the new page. Copy the text and look that nothing of yours is in it.
