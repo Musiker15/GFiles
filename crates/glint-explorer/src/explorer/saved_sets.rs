@@ -235,7 +235,11 @@ impl Explorer {
         let tiles: Vec<Option<TileSize>> = held().map(|tab| tab.and_then(|tab| tab.tiles)).collect();
         SessionPane {
             paths: held()
-                .map(|tab| tab.map_or_else(Location::default, |tab| tab.location.clone()))
+                .map(|tab| {
+                    tab.map_or_else(Location::default, |tab| {
+                        tab.locked_out_of.as_ref().unwrap_or(&tab.location).clone()
+                    })
+                })
                 .collect(),
             active: tabs.iter().position(|&tab| tab == active).unwrap_or(0),
             views: Some(

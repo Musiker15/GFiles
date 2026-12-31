@@ -11,7 +11,7 @@ use glint_explorer::explorer::explorer;
 use glint_explorer::explorer::fake::{FakeDisk, file};
 use glint_explorer::explorer::tags::{self, TagsChanged};
 use glint_explorer::state;
-use glint_kit::kit::prelude::{Context, ElementId, Entity, MouseButton, Pixels, Point, Window, point, px};
+use glint_kit::kit::prelude::{Context, ElementId, Entity, MouseButton, Pixels, Point, Window, point, px, size};
 use glint_model::location::Location;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
@@ -84,6 +84,22 @@ fn the_parts_come_in_files_order(cx: &mut TestAppContext) {
         !glint::has_id(&mut visual, part("network")),
         "no network drive, no part for them"
     );
+}
+
+/// The page is narrower then. It is as wide as the window here, so fewer tiles are wider ones.
+#[gpui_kit::test]
+fn fewer_tiles_stand_beside_each_other_with_the_tabs_at_the_side(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut visual = home(cx, &disk(), false, false);
+    visual.simulate_resize(size(px(900.), px(700.)));
+    let mut width = |side: bool| {
+        visual.update(|_, cx| choices::change(cx, |choices| choices.side_tabs = side));
+        frame(&mut visual);
+        glint::by_id(&mut visual, tile("pin", "C:\\x")).bounds().size.width
+    };
+    let (above, aside) = (width(false), width(true));
+    assert!(aside > above, "{aside:?} {above:?}");
+    width(false);
 }
 
 #[gpui_kit::test]

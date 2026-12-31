@@ -1,8 +1,10 @@
 //! The tabs below each other at the side of the window, for those who want them there: the tabs of [`crate::tab_bar`],
 //! which does everything with them, in a column that can be made wider and narrower.
 
+use crate::choices::choices;
+use crate::sidebar;
 use crate::split::{seam, step};
-use crate::tab_bar::{Stands, TabBar};
+use crate::tab_bar::TabBar;
 use fg_theme::palette;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
@@ -13,6 +15,8 @@ const NARROWEST: Pixels = px(120.);
 const WIDEST: Pixels = px(480.);
 /// With their pictures alone.
 const PICTURES: Pixels = px(52.);
+/// What it leaves the page of the window.
+const LEAST_PAGE: Pixels = px(300.);
 /// Dragged to less than this, it shows only those.
 const FOLDS_BELOW: Pixels = px(88.);
 /// The strip at its edge that is dragged.
@@ -29,9 +33,41 @@ pub fn width(cx: &App) -> Pixels {
     cx.try_global::<Width>().map_or(WIDTH, |width| width.0)
 }
 
-/// Whether it has room for the pictures of the tabs alone.
-pub(crate) fn is_narrow(cx: &App) -> bool {
-    width(cx) < NARROWEST
+/// Says when a window of this app has its tabs at the top whatever is chosen, as a small one in front.
+struct Never(fn(&App) -> bool);
+
+impl Global for Never {}
+
+/// Has the tabs at the top in every window while `when` is true.
+pub fn never_while(cx: &mut App, when: fn(&App) -> bool) {
+    cx.set_global(Never(when));
+}
+
+/// How wide it is in `window`, where the page and the sidebar have room beside it: as wide as it was made, less where that is
+/// too much, down to the pictures alone. None where the tabs stand at the top.
+#[must_use]
+pub fn width_in(window: &Window, cx: &App) -> Option<Pixels> {
+    if !choices(cx).side_tabs || cx.try_global::<Never>().is_some_and(|never| (never.0)(cx)) {
+        return None;
+    }
+    fitted(
+        width(cx),
+        window.viewport_size().width - sidebar::width(cx) - LEAST_PAGE,
+    )
+}
+
+/// How much of the width `wanted` there is in `room`.
+fn fitted(wanted: Pixels, room: Pixels) -> Option<Pixels> {
+    if room >= NARROWEST {
+        Some(wanted.min(room))
+    } else {
+        (room >= PICTURES).then_some(PICTURES)
+    }
+}
+
+/// Whether a column as wide as this has room for the pictures of the tabs alone.
+pub(crate) fn is_narrow(width: Pixels) -> bool {
+    width < NARROWEST
 }
 
 /// Makes it this wide, or as wide as it gets, or only wide enough for pictures.
@@ -121,17 +157,17 @@ impl TabColumn {
 
 impl Render for TabColumn {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if self.bar.read(cx).stands(cx) == Stands::Above {
+        let Some(width) = width_in(window, cx) else {
             return Empty.into_any_element();
-        }
+        };
         let p = palette(cx);
-        let tabs = self.bar.update(cx, TabBar::column);
+        let tabs = self.bar.update(cx, |bar, cx| bar.column(window, cx));
         div()
             .id("fg-tab-column")
             .test_support()
             .relative()
             .flex_none()
-            .w(width(cx))
+            .w(width)
             .h_full()
             .px(px(8.))
             .pb(px(8.))
@@ -164,5 +200,14 @@ mod tests {
         assert_eq!(moved(PICTURES, -by), PICTURES);
         assert_eq!(moved(PICTURES, by), NARROWEST);
         assert_eq!(moved(NARROWEST, by), px(130.));
+    }
+
+    #[test]
+    fn it_gives_way_where_there_is_little_room() {
+        assert_eq!(fitted(px(220.), px(500.)), Some(px(220.)));
+        assert_eq!(fitted(px(220.), px(150.)), Some(px(150.)));
+        assert_eq!(fitted(px(220.), px(119.)), Some(PICTURES));
+        assert_eq!(fitted(PICTURES, px(500.)), Some(PICTURES));
+        assert_eq!(fitted(px(220.), px(51.)), None);
     }
 }

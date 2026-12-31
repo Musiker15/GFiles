@@ -264,22 +264,6 @@ fn a_tab_is_reached_and_shown_with_the_keyboard(cx: &mut TestAppContext) {
     assert_eq!(glint::by_id(&mut visual, first).selected(), Some(true));
 }
 
-/// The small window in front and that of a program's dialog have no room at their side.
-#[gpui_kit::test]
-fn a_small_window_has_its_tabs_above(cx: &mut TestAppContext) {
-    let _guard = glint::lock();
-    for (small, has) in [(false, false), (true, true)] {
-        let is_small: fn() -> bool = if small { || true } else { || false };
-        let (mut visual, _bar) = open(cx, &disk(), "C:\\x", false, move |window, cx| {
-            TabBar::with_lead(None, is_small, window, cx)
-        });
-        visual.update(|_, cx| crate::choices::change(cx, |choices| choices.side_tabs = true));
-        frame(&mut visual);
-        assert_eq!(glint::has_id(&mut visual, "fg-tabs"), has, "{small}");
-        visual.update(|_, cx| crate::choices::change(cx, |choices| choices.side_tabs = false));
-    }
-}
-
 #[gpui_kit::test]
 fn a_split_tab_is_named_after_both(cx: &mut TestAppContext) {
     let _guard = glint::lock();

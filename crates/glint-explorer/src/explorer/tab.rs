@@ -435,6 +435,15 @@ impl NavState {
     }
 }
 
+/// Whose wish a tab is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Wish {
+    /// Someone asked for it.
+    Asked,
+    /// It is last time's, which nobody has asked for at this start.
+    LastTimes,
+}
+
 /// What a tab opens when the folder it was made for is gone.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Otherwise {
@@ -485,6 +494,11 @@ pub struct Tab {
     pub tiles: Option<TileSize>,
     /// What opens in place of its first folder when that is gone.
     pub(super) otherwise: Otherwise,
+    /// Whose wish it is.
+    pub(super) wish: Wish,
+    /// The place it was to open, on a drive that is locked. It shows another one until that is unlocked, and the next start
+    /// tries again.
+    pub(super) locked_out_of: Option<Location>,
     /// The sort in force here: the folder's own, else its kind's, else Settings' (resolved, not stored).
     pub sort: Sort,
     /// What it goes by where that finds two items alike.
@@ -594,6 +608,8 @@ impl Tab {
             usual: Usual::of(view),
             tiles: None,
             otherwise: Otherwise::Nearest,
+            wish: Wish::Asked,
+            locked_out_of: None,
             sort: Sort {
                 key: SortKey::Name,
                 desc: false,
@@ -629,6 +645,13 @@ impl Tab {
     #[must_use]
     pub(super) fn with_tiles(mut self, size: Option<TileSize>) -> Tab {
         self.tiles = size;
+        self
+    }
+
+    /// The same tab, as last time's.
+    #[must_use]
+    pub(super) fn brought_back(mut self) -> Tab {
+        self.wish = Wish::LastTimes;
         self
     }
 

@@ -6,7 +6,6 @@
 //! is the only one. What needs them in order asks [`shown`].
 
 use crate::compact;
-use fg_views::choices::choices;
 use fg_views::split::{SeamEvent, fits};
 use fg_views::tab_column;
 use glint_explorer::explorer::{self, Explorer};
@@ -19,15 +18,14 @@ const ONE_PANE_UP_TO: Pixels = px(750.);
 /// More in one tab are too small to work in, even on a big screen.
 pub(crate) const MOST: usize = 6;
 
-/// Whether the tabs stand at the side of the window. The small window and that of a program's dialog have no room there.
-pub(crate) fn tabs_aside(cx: &App) -> bool {
-    choices(cx).side_tabs && !compact::is_on() && !file_dialog::is_one(cx)
+/// The small window in front and that of a program's dialog have their tabs at the top.
+pub(crate) fn init(cx: &mut App) {
+    tab_column::never_while(cx, |cx| compact::is_on() || file_dialog::is_one(cx));
 }
 
 /// How wide the window is without the tabs at its side.
 pub(crate) fn width_of(window: &Window, cx: &App) -> Pixels {
-    let aside = if tabs_aside(cx) { tab_column::width(cx) } else { px(0.) };
-    window.viewport_size().width - aside
+    window.viewport_size().width - tab_column::width_in(window, cx).unwrap_or_default()
 }
 
 /// Whether the window has room for more than one pane.

@@ -178,7 +178,9 @@ impl Explorer {
             let mut tabs = HashMap::new();
             let opened = open_list(&saved, |wanted| {
                 let id = self.new_tab_id();
-                let tab = Tab::blank(id, wanted.location.clone(), wanted.view, None).with_tiles(wanted.tiles);
+                let tab = Tab::blank(id, wanted.location.clone(), wanted.view, None)
+                    .with_tiles(wanted.tiles)
+                    .brought_back();
                 tabs.insert(id, tab);
                 id
             });

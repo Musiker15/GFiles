@@ -17,6 +17,8 @@ What is in Glint's crates is in [the patches](glint-patches.md), from 253.
   there, unless you have gone somewhere else in that tab. A folder that is only read again asks for nothing and says that it
   is locked. So does a locked drive without a letter, one mounted in a folder, or one of another computer: Windows' window
   isn't for those. If it was unlocked in File Explorer, GFiles notices once you open it.
+- **Tabs from the last time** on a drive that is locked don't ask for the password at the start. They show the home page, a notice
+  says why, and the next start tries again.
 - **Not included:** locking a drive again, and patches (`.msp`).
 
 To look at by hand:
@@ -40,12 +42,13 @@ To look at by hand:
 - The edge of the column is dragged, or moved with the arrow keys. Made very narrow, it shows only the icons, and a tab's name
   is in its tooltip. The width is kept for the next start.
 - A thin row stays at the top to drag the window by, with the profile and Windows' buttons.
-- In a small window, in compact mode and in the dialogs of other programs, the tabs are at the top as before.
+- Where the window gets narrow, the column does too, down to the icons, so that the files keep their room. In a window that is
+  narrower still, in compact mode and in the dialogs of other programs, the tabs are at the top as before.
 
 To look at by hand:
 
 - [ ] Drag a tab up and down, past the pinned ones, out of the window and back.
-- [ ] More tabs than fit: the wheel scrolls them, and a dragged tab too.
+- [ ] More tabs than fit: the wheel scrolls them, also while a tab is dragged.
 - [ ] Two screens with different scaling: move the window from one to the other, then drag a tab across.
 - [ ] In Arabic or Hebrew: the column is at the right, and its edge follows the mouse.
 - [ ] Make the window small and large again, and use compact mode.
