@@ -516,10 +516,13 @@ impl<'a> Writer<'a> {
     fn drawn_picture(&mut self, tag: &Tag) {
         let is_shown = |one: &String| matches!(&**one, "svg" | "g" | "a" | "switch" | "image");
         let address = attribute(tag, "href").or_else(|| attribute(tag, "xlink:href"));
-        if self.skipped.iter().all(is_shown)
-            && let Some(place) = address.and_then(|address| (self.place)(address.trim()))
-        {
+        let Some(address) = address.map(str::trim).filter(|_| self.skipped.iter().all(is_shown)) else {
+            return;
+        };
+        if let Some(place) = (self.place)(address) {
             self.line.push_picture(&place, "", None);
+        } else {
+            self.left_out |= is_elsewhere(address);
         }
     }
 
@@ -533,7 +536,7 @@ impl<'a> Writer<'a> {
             self.line.push_picture(&place, name, width.filter(|width| *width > 0));
         } else if width.is_none_or(|width| width > TINY) && height.is_none_or(|height| height > TINY) {
             let address = attribute(tag, "src").unwrap_or_default().trim_start();
-            self.left_out |= ["http://", "https://", "//"].iter().any(|start| begins(address, start));
+            self.left_out |= is_elsewhere(address);
             if !name.is_empty() {
                 let look = Look {
                     italic: true,
@@ -543,6 +546,11 @@ impl<'a> Writer<'a> {
             }
         }
     }
+}
+
+/// Whether the picture at `address` would have to be fetched from the net.
+fn is_elsewhere(address: &str) -> bool {
+    ["http://", "https://", "//"].iter().any(|start| begins(address, start))
 }
 
 impl TokenSink for Writer<'_> {
@@ -750,6 +758,7 @@ mod tests {
         assert!(left_out("<img src='https://a.example/x.png' width=600>"));
         assert!(!left_out("<img src='https://a.example/x.gif' width=1 height='1'>"));
         assert!(left_out("<img src='//a.example/x.png'>"));
+        assert!(left_out("<svg><image href='https://a.example/x.png'/></svg>"));
         // Nobody is asked for these.
         assert!(!left_out("<img src='cid:gone'>") && !left_out("<img src='data:image/png;base64,AAAA'>"));
         assert_eq!(

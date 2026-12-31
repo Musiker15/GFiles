@@ -114,6 +114,12 @@ msgstr ""
 "Ce modèle 3D a besoin du fichier {name}, qui n'est pas dans son dossier."
 
 #: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which is only in the cloud."
+msgstr ""
+"Ce modèle 3D a besoin du fichier {name}, qui se trouve uniquement dans le "
+"cloud."
+
+#: crates/fg-models/src/trouble.rs
 msgid "This 3D model is packed in a way that can't be read here ({way})."
 msgstr ""
 "Ce modèle 3D est compressé d'une façon qui ne peut pas être lue ici ({way})."

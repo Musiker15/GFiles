@@ -112,6 +112,11 @@ msgid "This 3D model needs the file {name}, which isn't in its folder."
 msgstr "Bu 3B model, klasöründe bulunmayan {name} dosyasına ihtiyaç duyuyor."
 
 #: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which is only in the cloud."
+msgstr ""
+"Bu 3B model, yalnızca bulutta bulunan {name} dosyasına ihtiyaç duyuyor."
+
+#: crates/fg-models/src/trouble.rs
 msgid "This 3D model is packed in a way that can't be read here ({way})."
 msgstr "Bu 3B model, burada okunamayan bir yöntemle sıkıştırılmış ({way})."
 

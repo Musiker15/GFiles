@@ -476,3 +476,19 @@ fn numbers_that_are_none_arent_drawn() {
     let heard = crate::run::heard(bytes.as_slice()).unwrap().unwrap();
     assert_eq!(heard.triangles, [[[0., 0., 0.], [1., -1., 0.5], [0., 0., -0.25]]]);
 }
+
+#[test]
+fn a_file_that_only_a_cloud_has_isnt_fetched() {
+    let scratch = Scratch::new("cloud");
+    let numbers_at = scratch.0.join("n.bin");
+    std::fs::write(&numbers_at, numbers()).unwrap();
+    // As OneDrive marks what isn't on the PC.
+    let marked = std::process::Command::new("attrib")
+        .arg("+O")
+        .arg(&numbers_at)
+        .status()
+        .unwrap();
+    assert!(marked.success());
+    let read = scratch.read("a.gltf", scene(r#""uri":"n.bin","#, ""));
+    assert_eq!(read, Err(Trouble::InCloud("n.bin".into())));
+}

@@ -194,6 +194,24 @@ fn each_picture_goes_back_from_the_gpu(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_smooth_picture_that_isnt_whole_isnt_shown(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    testing::set_rtl(false);
+    let (view, mut visual) = opened(cx);
+    view.update(&mut visual, |view, _| {
+        let (first, asked, _) = view.shown.clone().expect("it is drawn");
+        let other = || image_of(wedge().draw(&asked.view, asked.size, PLAIN, false, || true).unwrap()).unwrap();
+        view.shown = Some((first.clone(), asked, false));
+        view.take(other(), asked, true, false);
+        let (shown, _, is_last) = view.shown.clone().expect("it stays");
+        assert!(shown.id == first.id && is_last, "and no other is asked for");
+        // A coarse one that isn't whole is all there is.
+        view.take(other(), asked, false, false);
+        assert!(view.shown.as_ref().is_some_and(|(shown, ..)| shown.id != first.id));
+    });
+}
+
+#[gpui_kit::test]
 fn a_drag_doesnt_wait_for_smooth_edges(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     testing::set_rtl(false);

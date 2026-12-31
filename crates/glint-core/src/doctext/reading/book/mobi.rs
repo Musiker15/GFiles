@@ -389,47 +389,55 @@ fn number_of(address: &str) -> Option<usize> {
 /// `text` cut where the `chapters` begin, each with its name. What is before the first has none.
 fn cut<'a>(text: &'a [u8], chapters: &'a [index::Chapter]) -> Vec<(Option<&'a [u8]>, &'a [u8])> {
     let mut parts: Vec<(Option<&[u8]>, &[u8])> = Vec::new();
-    let (mut start, mut name) = (0, None);
+    let (mut start, mut last, mut name) = (0, 0, None);
     for (begins, next) in chapters {
         // It can be said to begin in the middle of a tag.
-        let before = text.get(..*begins).unwrap_or(text);
-        let opened = before.iter().rposition(|byte| *byte == b'<');
-        let closed = before.iter().rposition(|byte| *byte == b'>');
-        let begins = if opened > closed {
-            opened.unwrap_or(*begins)
-        } else {
-            *begins
-        };
-        let begins = with_what_it_is_in(text, begins);
+        let from = begins.saturating_sub(LONGEST_TAG).max(last);
+        let before = text.get(from..*begins).unwrap_or_default();
+        let sign = before.iter().rposition(|byte| matches!(byte, b'<' | b'>'));
+        let opened = sign.filter(|at| before.get(*at) == Some(&b'<'));
+        let begins = opened.map_or(*begins, |at| from + at);
         if begins >= text.len() {
             break;
         }
         // Of several that begin at one place, the first is the outermost.
-        if begins <= start && name.is_some() {
+        if begins <= last && name.is_some() {
             continue;
         }
-        parts.push((name, text.get(start..begins).unwrap_or_default()));
-        (start, name) = (begins.max(start), Some(&**next));
+        let with_its_tags = with_what_it_is_in(text, begins, last);
+        parts.push((name, text.get(start..with_its_tags).unwrap_or_default()));
+        (start, last, name) = (with_its_tags, begins, Some(&**next));
     }
     parts.push((name, text.get(start..).unwrap_or_default()));
     parts
 }
 
-/// Where the tags begin that are opened right before `begins`: a chapter can be said to begin inside its own heading.
-fn with_what_it_is_in(text: &[u8], mut begins: usize) -> usize {
-    while let Some(before) = text.get(..begins).map(<[u8]>::trim_ascii_end)
-        && before.ends_with(b">")
-        && !before.ends_with(b"/>")
-        && let Some(at) = before.iter().rposition(|byte| *byte == b'<')
-        && let Some(tag) = before.get(at + 1..)
-    {
+/// No tag is taken to be longer.
+const LONGEST_TAG: usize = 4096;
+/// A chapter's beginning is in no more tags than this.
+const MOST_TAGS: usize = 16;
+
+/// Where the tags begin that are opened right before `begins`: a chapter can be said to begin inside its own heading. None
+/// before `least` is looked at, where the chapter before it begins.
+fn with_what_it_is_in(text: &[u8], mut begins: usize, least: usize) -> usize {
+    for _ in 0..MOST_TAGS {
+        let from = begins.saturating_sub(LONGEST_TAG).max(least);
+        let before = text.get(from..begins).unwrap_or_default().trim_ascii_end();
+        // A comment can have tags in it.
+        if !before.ends_with(b">") || before.ends_with(b"/>") || before.ends_with(b"-->") {
+            break;
+        }
+        let Some(at) = before.iter().rposition(|byte| *byte == b'<') else {
+            break;
+        };
+        let tag = before.get(at + 1..).unwrap_or_default();
         let name = tag.iter().take_while(|byte| byte.is_ascii_alphanumeric()).count();
         let name = tag.get(..name).unwrap_or_default().to_ascii_lowercase();
         // What is closed there, and what never has anything in it.
         if name.is_empty() || matches!(&*name, b"br" | b"hr" | b"img" | b"mbp" | b"wbr" | b"body" | b"html") {
             break;
         }
-        begins = at;
+        begins = from + at;
     }
     begins
 }
@@ -490,10 +498,40 @@ mod tests {
     }
 
     #[test]
+    fn a_chapter_right_inside_another_has_its_own_part() {
+        let text = b"<section id=1><section id=2><p>One</p>";
+        let chapters = [
+            (14, b"Part 1".to_vec()),
+            (28, b"Chapter 1".to_vec()),
+            (28, b"The same".to_vec()),
+        ];
+        let parts = cut(text, &chapters);
+        let names: Vec<_> = parts.iter().filter_map(|(name, _)| *name).collect();
+        assert_eq!(names, [&b"Part 1"[..], b"Chapter 1"]);
+        assert_eq!(
+            parts.iter().flat_map(|(_, text)| *text).copied().collect::<Vec<_>>(),
+            text
+        );
+    }
+
+    /// It is packed to almost nothing, and has as many chapters as there can be.
+    #[test]
+    fn a_book_of_nothing_but_tags_is_cut_soon() {
+        let text = b"<b>".repeat(1 << 21);
+        let chapters: Vec<_> = (0..10_000)
+            .map(|nth| (text.len() - 3 * nth - 3, b"A".to_vec()))
+            .collect();
+        let start = std::time::Instant::now();
+        cut(&text, &chapters);
+        cut(&vec![b'a'; 1 << 22], &chapters);
+        assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
+    }
+
+    #[test]
     fn a_chapter_takes_the_tags_along_that_it_is_in() {
         let begins = |text: &str| {
             let (before, after) = text.split_once('|').unwrap();
-            let begins = with_what_it_is_in(format!("{before}{after}").as_bytes(), before.len());
+            let begins = with_what_it_is_in(format!("{before}{after}").as_bytes(), before.len(), 0);
             before.get(..begins).unwrap().to_owned()
         };
         assert_eq!(begins("<p>a</p> <div class='x'> <h1>|A</h1>"), "<p>a</p> ");
@@ -504,6 +542,7 @@ mod tests {
             "<br/>",
             "<mbp:pagebreak>",
             "<body>",
+            "<!-- <b> -->",
             "",
         ] {
             assert_eq!(begins(&format!("{before}|<h1>A</h1>")), before);

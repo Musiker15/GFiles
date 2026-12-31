@@ -111,6 +111,10 @@ msgid "This 3D model needs the file {name}, which isn't in its folder."
 msgstr "המודל התלת-ממדי הזה צריך את הקובץ {name}, שאינו בתיקייה שלו."
 
 #: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which is only in the cloud."
+msgstr "המודל התלת-ממדי הזה צריך את הקובץ {name}, שנמצא רק בענן."
+
+#: crates/fg-models/src/trouble.rs
 msgid "This 3D model is packed in a way that can't be read here ({way})."
 msgstr "המודל התלת-ממדי הזה ארוז בדרך שאי אפשר לקרוא כאן ({way})."
 

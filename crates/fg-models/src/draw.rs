@@ -13,6 +13,7 @@
 use crate::soup::{Color, Model, Triangle};
 use rayon::prelude::*;
 use std::f32::consts::{FRAC_PI_2, TAU};
+use std::ops::Range;
 use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
@@ -31,8 +32,10 @@ const SHARE: usize = 4096;
 /// After so many pixels a thread looks whether the picture is still waited for.
 const LOOKS_AFTER: usize = 1 << 20;
 /// No more pixels are looked at for a picture. A model has to have hundreds of layers for that, all of them as large as the
-/// picture. It isn't drawn to its end then, as a small file could keep the PC busy for minutes.
+/// picture. It isn't drawn to its end then, as a small file could keep the PC busy for minutes ([`Picture::is_whole`]).
 const MOST_WORK: u64 = 8 << 30;
+/// In rows longer than this it is worked out which pixels a triangle can have.
+const LONG_ROW: usize = 8;
 /// The longest side of a picture.
 const LONGEST: u32 = 8192;
 /// No triangle.
@@ -109,6 +112,8 @@ pub struct Picture {
     pub height: u32,
     /// Four numbers for each.
     pub pixels: Vec<u8>,
+    /// Whether all triangles were drawn. A model can have too many large ones for that.
+    pub is_whole: bool,
 }
 
 impl std::fmt::Debug for Picture {
@@ -174,7 +179,7 @@ impl Model {
         fine: bool,
         goes_on: impl Fn() -> bool + Sync,
     ) -> Option<Picture> {
-        let draw = || self.draw_here(view, size, plain, fine, &goes_on);
+        let draw = || self.draw_here(view, size, (plain, fine), MOST_WORK, &goes_on);
         THREADS.as_ref().map_or_else(draw, |threads| threads.install(draw))
     }
 
@@ -182,8 +187,8 @@ impl Model {
         &self,
         view: &View,
         (width, height): (u32, u32),
-        plain: [u8; 3],
-        fine: bool,
+        (plain, fine): ([u8; 3], bool),
+        most_work: u64,
         goes_on: &(impl Fn() -> bool + Sync),
     ) -> Option<Picture> {
         let (width, height) = (width.min(LONGEST), height.min(LONGEST));
@@ -205,7 +210,7 @@ impl Model {
         // So many pixels more were looked at: whether that is enough.
         let looked_at = |pixels: usize| {
             let before = work.fetch_add(pixels as u64, Ordering::Relaxed);
-            if before + pixels as u64 > MOST_WORK || !goes_on() {
+            if before + pixels as u64 > most_work || !goes_on() {
                 is_enough.store(true, Ordering::Relaxed);
             }
         };
@@ -267,7 +272,12 @@ impl Model {
                     ];
                 }
             });
-        Some(Picture { width, height, pixels })
+        Some(Picture {
+            width,
+            height,
+            pixels,
+            is_whole: !is_enough.into_inner(),
+        })
     }
 
     /// The color of the triangle number `at` in the light: red, green and blue.
@@ -293,6 +303,26 @@ impl Model {
     }
 }
 
+/// So much more than the triangle is drawn, for no gap to be between two of them.
+const HAIR: f32 = 1e-4;
+
+/// Those of `columns` that a triangle can have in the row whose middle is at `below`, and a few beside them. Of a long thin one
+/// that goes across the picture, that is a small part. `shares` is how the shares of two of its corners grow.
+fn within(columns: Range<usize>, below: f32, shares: [(f32, f32, f32); 2]) -> Range<usize> {
+    let [a, b] = shares.map(|(down, across, zero)| (down, across.mul_add(below, zero)));
+    let (mut from, mut to) = (columns.start as f32, columns.end as f32);
+    for (grows, start) in [a, b, (-a.0 - b.0, 1. - a.1 - b.1)] {
+        // Where the share is as small as it may be.
+        let end = (-HAIR - start) / grows;
+        if grows > 0. {
+            from = from.max(end - 3.);
+        } else if grows < 0. {
+            to = to.min(end + 3.);
+        }
+    }
+    from as usize..(to as usize).max(from as usize)
+}
+
 /// Puts the triangle `number`, whose corners are at these places, where it is nearer than what is there: how many pixels it
 /// took to look at.
 fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): (usize, usize)) -> usize {
@@ -306,8 +336,8 @@ fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): 
         return 0;
     }
     let twice = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    // It is seen from its edge.
-    if twice == 0. || !twice.is_finite() {
+    // It is seen from its edge, or too thin to have the middle of a pixel.
+    if twice.abs() < 1e-12 || !twice.is_finite() {
         return 0;
     }
     // How much of a corner there is at a place: one at the corner itself, none at the side opposite, and in between evenly.
@@ -317,16 +347,21 @@ fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): 
     };
     let (of_a, of_b) = (share(b, c), share(c, a));
     let (rows, columns) = (first(1)..bottom as usize + 1, first(0)..right as usize + 1);
-    let looked_at = rows.len() * columns.len();
+    let mut looked_at = rows.len();
     for row in rows {
         let below = row as f32 + 0.5;
-        for column in columns.clone() {
+        let columns = if columns.len() > LONG_ROW {
+            within(columns.clone(), below, [of_a, of_b])
+        } else {
+            columns.clone()
+        };
+        looked_at += columns.len();
+        for column in columns {
             let beside = column as f32 + 0.5;
             let at = |(down, across, zero): (f32, f32, f32)| down.mul_add(beside, across.mul_add(below, zero));
             let (in_a, in_b) = (at(of_a), at(of_b));
             let in_c = 1. - in_a - in_b;
-            // A hair more than the triangle, so that no gap is between two of them.
-            if in_a < -1e-4 || in_b < -1e-4 || in_c < -1e-4 {
+            if in_a < -HAIR || in_b < -HAIR || in_c < -HAIR {
                 continue;
             }
             let near = in_a.mul_add(a[2], in_b.mul_add(b[2], in_c * c[2]));
@@ -458,6 +493,58 @@ mod tests {
         let model = Model::of(&square(0., 1.), None).unwrap();
         assert_eq!(model.draw(&FRONT, (10, 10), GRAY, true, || false), None);
         assert_eq!(model.draw(&FRONT, (0, 10), GRAY, true, || true), None);
+    }
+
+    /// Numbers that are different each time and the same in each run.
+    fn some_numbers() -> impl FnMut() -> f32 {
+        let mut seed = 7_u32;
+        move || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 16) as f32 / 65_536.
+        }
+    }
+
+    #[test]
+    fn a_row_has_all_pixels_of_the_triangle_and_few_others() {
+        let (wide, high) = (300_usize, 200_usize);
+        let mut some = some_numbers();
+        for nth in 0..600 {
+            // Every third is long and thin, and they reach over the edges.
+            let mut corner = || [some().mul_add(400., -50.), some().mul_add(300., -50.), 0.3];
+            let [a, b, mut c] = [corner(), corner(), corner()];
+            if nth % 3 == 0 {
+                c = [b[0] + 1.5, b[1] + 0.7, 0.3];
+            }
+            let nearest: Vec<_> = std::iter::repeat_with(|| AtomicU64::new(NOTHING))
+                .take(wide * high)
+                .collect();
+            let looked_at = place([a, b, c], 1, &nearest, (wide, high));
+            let side =
+                |p: [f32; 3], q: [f32; 3], x: f32, y: f32| (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]);
+            let mut hits = 0;
+            for (at, cell) in nearest.iter().enumerate() {
+                let (x, y) = ((at % wide) as f32 + 0.5, (at / wide) as f32 + 0.5);
+                let sides = [side(a, b, x, y), side(b, c, x, y), side(c, a, x, y)];
+                let is_hit = cell.load(Ordering::Relaxed) != NOTHING;
+                hits += usize::from(is_hit);
+                // Right at an edge it can be either.
+                let inside = sides.iter().all(|side| *side > 0.5) || sides.iter().all(|side| *side < -0.5);
+                assert!(is_hit || !inside, "{x} {y} of {a:?} {b:?} {c:?}");
+            }
+            assert!(looked_at <= hits + high * 16, "{looked_at} pixels for {hits}");
+        }
+    }
+
+    #[test]
+    fn a_picture_says_when_it_isnt_whole() {
+        let model = Model::of(&square(0., 1.).repeat(100), None).unwrap();
+        let draw = |most| {
+            model
+                .draw_here(&FRONT, (100, 100), (GRAY, false), most, &|| true)
+                .unwrap()
+        };
+        assert!(draw(MOST_WORK).is_whole);
+        assert!(!draw(20_000).is_whole);
     }
 
     /// A few bytes can say that one large thing is there a million times.

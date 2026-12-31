@@ -139,9 +139,12 @@ pub(crate) fn open_beside(path: &Path, name: &str) -> Result<File, Trouble> {
             io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => missing(),
             _ => error.into(),
         })?;
-        // One that only a cloud has would be fetched.
-        if known.file_type().is_symlink() || known.file_attributes() & ELSEWHERE != 0 {
+        if known.file_type().is_symlink() {
             return Err(missing());
+        }
+        // It would be fetched. A folder can say so of what else is in it.
+        if known.is_file() && known.file_attributes() & ELSEWHERE != 0 {
+            return Err(Trouble::InCloud(Trouble::short(name)));
         }
     }
     Ok(File::open(file)?)

@@ -15,6 +15,8 @@ pub enum Trouble {
     Damaged,
     /// A file that it is made of isn't beside it.
     Missing(String),
+    /// A file that it is made of is beside it, but only a cloud has what is in it.
+    InCloud(String),
     /// Its triangles are packed in a way that isn't read here.
     Packed(String),
     /// It is bigger than what is read.
@@ -27,8 +29,13 @@ pub enum Trouble {
 const MOST_SAID: usize = 100;
 
 impl Trouble {
-    /// The file called `name` isn't there. What is said of it is one short line, whatever the model says.
+    /// The file called `name` isn't there.
     pub(crate) fn missing(name: &str) -> Self {
+        Self::Missing(Self::short(name))
+    }
+
+    /// What is said of the file `name`: one short line, whatever the model says.
+    pub(crate) fn short(name: &str) -> String {
         // What breaks the line or turns the letters after it around.
         let turns = |sign: char| matches!(sign, '\u{61C}' | '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{206F}');
         let last = name
@@ -40,7 +47,7 @@ impl Trouble {
         if letters.next().is_some() {
             short.push('…');
         }
-        Self::Missing(short)
+        short
     }
 }
 
@@ -63,6 +70,10 @@ impl std::fmt::Display for Trouble {
             Self::Damaged => said(english!("This 3D model is damaged."), &[]),
             Self::Missing(name) => said(
                 english!("This 3D model needs the file {name}, which isn't in its folder."),
+                &[("name", name)],
+            ),
+            Self::InCloud(name) => said(
+                english!("This 3D model needs the file {name}, which is only in the cloud."),
                 &[("name", name)],
             ),
             Self::Packed(way) => said(

@@ -48,7 +48,7 @@ pub(super) struct ModelView {
     drag: Option<Point<Pixels>>,
     /// Where the space for it is in the window, measured while drawing.
     space: Rc<Cell<Bounds<Pixels>>>,
-    /// The picture on screen, what it was drawn for, and whether its edges are smooth.
+    /// The picture on screen, what it was drawn for, and whether it is the last one for that, which has smooth edges.
     shown: Option<(Arc<RenderImage>, Asked, bool)>,
     /// The next one, while it is drawn.
     drawing: Keep<Task<()>>,
@@ -106,8 +106,8 @@ impl ModelView {
             Some((_, shown, true)) if *shown == asked => return,
             // It stands still.
             Some((_, shown, false)) => *shown == asked && self.drag.is_none(),
-            Some(_) => false,
-            None => true,
+            // Soon something to see is better than something smooth.
+            Some(_) | None => false,
         };
         if !fine && self.shown.as_ref().is_some_and(|(_, shown, _)| *shown == asked) {
             return;
@@ -122,7 +122,7 @@ impl ModelView {
             let goes_on = || waited_for.strong_count() > 0;
             model
                 .draw(&asked.view, asked.size, PLAIN, fine, goes_on)
-                .and_then(image_of)
+                .and_then(|picture| Some((picture.is_whole, image_of(picture)?)))
         });
         self.drawing.hold(cx.spawn(async move |this, cx| {
             let drawn = drawing.await;
@@ -130,15 +130,27 @@ impl ModelView {
             this.update(cx, |this, cx| {
                 this.is_drawing = false;
                 this.drawing_fine = None;
-                if let Some(image) = drawn
-                    && let Some((old, ..)) = this.shown.replace((image, asked, fine))
-                {
-                    retire(old);
+                if let Some((is_whole, image)) = drawn {
+                    this.take(image, asked, fine, is_whole);
                 }
                 cx.notify();
             })
             .ok();
         }));
+    }
+
+    /// Shows `image`, which was drawn for `asked`. A smooth one that isn't whole has less to see than the one before, which
+    /// stays then.
+    fn take(&mut self, image: Arc<RenderImage>, asked: Asked, fine: bool, is_whole: bool) {
+        if fine
+            && !is_whole
+            && let Some((_, shown, is_last)) = &mut self.shown
+            && *shown == asked
+        {
+            *is_last = true;
+        } else if let Some((old, ..)) = self.shown.replace((image, asked, fine)) {
+            retire(old);
+        }
     }
 
     /// So many times as large. What is at `at` in the window stays there, or what is in the middle.
@@ -315,7 +327,9 @@ fn size_of(facts: &Facts) -> SharedString {
 
 /// A drawn model as GPUI's picture.
 fn image_of(picture: Picture) -> Option<Arc<RenderImage>> {
-    let Picture { width, height, pixels } = picture;
+    let Picture {
+        width, height, pixels, ..
+    } = picture;
     let buffer = image::RgbaImage::from_raw(width, height, pixels)?;
     Some(Arc::new(RenderImage::new(vec![image::Frame::new(buffer)])))
 }
