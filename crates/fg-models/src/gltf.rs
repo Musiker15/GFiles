@@ -341,8 +341,7 @@ impl Show<'_> {
                 .and_then(|at| self.document.materials.get(at))
                 .and_then(Material::color);
             let mut add = |three: [usize; 3]| {
-                let [a, b, c] = three.map(|at| corners.get(at).copied());
-                let (Some(a), Some(b), Some(c)) = (a, b, c) else {
+                let [Some(a), Some(b), Some(c)] = three.map(|at| corners.get(at).copied()) else {
                     return Err(Trouble::Damaged);
                 };
                 self.soup.add([a, b, c], color);
@@ -436,8 +435,8 @@ impl Node {
             [2. * (x * z + y * w), 2. * (y * z - x * w), 1. - 2. * (x * x + y * y)],
         ];
         let column = |at: usize| {
-            let [a, b, c] = turned[at].map(|value| value * scale[at]);
-            [a, b, c, 0.]
+            let [to_right, to_up, to_back] = turned[at].map(|value| value * scale[at]);
+            [to_right, to_up, to_back, 0.]
         };
         [column(0), column(1), column(2), [right, up, back, 1.]]
     }

@@ -5,6 +5,14 @@
 //! the CPU ([`Model::draw`]). Nothing is loaded from the net, and of the files that a model names only those beside it.
 
 #![forbid(unsafe_code)]
+#![cfg_attr(
+    test,
+    expect(
+        clippy::missing_panics_doc,
+        clippy::missing_errors_doc,
+        reason = "tests panic when they fail"
+    )
+)]
 
 mod draw;
 mod gltf;

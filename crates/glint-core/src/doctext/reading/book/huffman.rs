@@ -157,7 +157,7 @@ mod tests {
         for first in 0..256_u32 {
             // Of one bit there is the code 1, the first phrase. Of two bits there are 01 and 00: the second and the third.
             let (bits, most) = if first >= 0x80 { (1, 1_u32) } else { (2, 2) };
-            huff.extend((most << 8 | 0x80 | bits).to_be_bytes());
+            huff.extend(((most << 8) | 0x80 | bits).to_be_bytes());
         }
         huff.extend([0; 256]);
         let mut cdic = b"CDIC\0\0\0\x10".to_vec();

@@ -1,7 +1,7 @@
 //! Models made here, read as those of others are.
 
 use super::*;
-use std::io::Write;
+use std::fmt::Write as _;
 
 /// A folder for the models of a test, which goes with it.
 struct Scratch(PathBuf);
@@ -150,7 +150,10 @@ fn a_3mf_made_to_do_harm_ends() {
     let mut objects = format!(r#"<object id="1">{MESH}</object>"#);
     for id in 2..9 {
         let inner = format!(r#"<component objectid="{}"/>"#, id - 1).repeat(10);
-        objects += &format!(r#"<object id="{id}"><components>{inner}</components></object>"#);
+        let _ = write!(
+            objects,
+            r#"<object id="{id}"><components>{inner}</components></object>"#
+        );
     }
     let main = |build: &str| format!("<model><resources>{objects}</resources><build>{build}</build></model>");
     let read = |build: &str| scratch.threemf(&[RELATIONS, ("3D/main.model", &main(build))]);

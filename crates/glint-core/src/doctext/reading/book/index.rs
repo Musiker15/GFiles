@@ -126,7 +126,7 @@ fn number(bytes: &mut &[u8]) -> Option<usize> {
     let mut number = 0_usize;
     for nth in 0..5 {
         let byte = *bytes.get(nth)?;
-        number = number << 7 | usize::from(byte & 0x7F);
+        number = (number << 7) | usize::from(byte & 0x7F);
         if byte & 0x80 != 0 {
             *bytes = bytes.get(nth + 1..)?;
             return Some(number);
@@ -146,10 +146,10 @@ fn name_at(names: &[Vec<u8>], place: usize) -> Option<Vec<u8>> {
 #[cfg(test)]
 pub(super) fn written(chapters: &[(usize, &str)]) -> Vec<Vec<u8>> {
     let number = |number: usize| {
-        let mut bytes = vec![(number & 0x7F) as u8 | 0x80];
+        let mut bytes = vec![u8::try_from(number % 128).unwrap() | 0x80];
         let mut rest = number >> 7;
         while rest > 0 {
-            bytes.insert(0, (rest & 0x7F) as u8);
+            bytes.insert(0, (rest % 128).try_into().unwrap());
             rest >>= 7;
         }
         bytes

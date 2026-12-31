@@ -101,8 +101,6 @@ pub(crate) struct Fake {
     pub texts: RefCell<HashMap<String, Answer<TextRead, Unread>>>,
     /// What a document reads as, by its path: one line for one not in here.
     pub documents: RefCell<HashMap<String, Answer<Reading, Unread>>>,
-    /// What a file reads as, asked for as a 3D model: as none, when this isn't set.
-    pub model: RefCell<Option<fn() -> Result<Arc<fg_models::Model>, Unread>>>,
     pub counts: RefCell<Set<Counts, CountError>>,
     pub archive: RefCell<Set<ArchiveFacts, ArchiveError>>,
     pub media: RefCell<Option<Media>>,
@@ -151,14 +149,7 @@ impl Fake {
         Sources {
             text: self.text(),
             document: self.document(),
-            model: {
-                let fake = fake.clone();
-                Rc::new(move |_| {
-                    let none = || Err(sources::fake::wrong_model(fg_models::Trouble::NotOne));
-                    let answer = fake.model.borrow().unwrap_or(none);
-                    Box::pin(async move { answer() })
-                })
-            },
+            model: Rc::new(|_| Box::pin(async { Err(sources::fake::wrong_model(fg_models::Trouble::NotOne)) })),
             attachment: self.attachment(),
             dragged: {
                 let fake = fake.clone();

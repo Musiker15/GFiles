@@ -2496,6 +2496,7 @@ version = "0.5.0"
 dependencies = [
  "embed-resource",
  "fg-extensions",
+ "fg-models",
  "fg-pdf",
  "fg-properties",
  "fg-shell",

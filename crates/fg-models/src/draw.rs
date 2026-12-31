@@ -233,12 +233,13 @@ impl Model {
 
     /// The color of the triangle number `at` in the light: red, green and blue.
     fn lit(&self, at: usize, plain: Color, camera: &Camera) -> [f32; 3] {
-        let Some([a, b, c]) = self.triangles.get(at) else {
+        let Some([first, second, third]) = self.triangles.get(at) else {
             return [0.; 3];
         };
-        let from_a = |corner: &[f32; 3]| [0, 1, 2].map(|axis| corner[axis] - a[axis]);
-        let ([x, y, z], [u, v, w]) = (from_a(b), from_a(c));
-        let way = camera.turned([y * w - z * v, z * u - x * w, x * v - y * u]);
+        let from_first = |corner: &[f32; 3]| [0, 1, 2].map(|axis| corner[axis] - first[axis]);
+        let (one, other) = (from_first(second), from_first(third));
+        let across = |up: usize, down: usize| one[up] * other[down] - one[down] * other[up];
+        let way = camera.turned([across(1, 2), across(2, 0), across(0, 1)]);
         let long = way[0].hypot(way[1]).hypot(way[2]);
         // Files don't agree on which side of a triangle is its front, so both are.
         let side = if way[2] < 0. { -1. } else { 1. };
@@ -259,8 +260,8 @@ fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): 
     let most = |axis: usize| a[axis].max(b[axis]).max(c[axis]);
     // The middle of a pixel counts, which is half a pixel in.
     let first = |axis: usize| (least(axis) - 0.5).ceil().max(0.) as usize;
-    let last = |axis: usize, end: usize| (most(axis) - 0.5).floor().min(end as f32 - 1.);
-    let (right, bottom) = (last(0, wide), last(1, high));
+    let until = |axis: usize, end: usize| (most(axis) - 0.5).floor().min(end as f32 - 1.);
+    let (right, bottom) = (until(0, wide), until(1, high));
     if right < 0. || bottom < 0. {
         return;
     }
@@ -276,10 +277,10 @@ fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): 
     };
     let (of_a, of_b) = (share(b, c), share(c, a));
     for row in first(1)..=bottom as usize {
-        let y = row as f32 + 0.5;
+        let below = row as f32 + 0.5;
         for column in first(0)..=right as usize {
-            let x = column as f32 + 0.5;
-            let at = |(down, across, zero): (f32, f32, f32)| down.mul_add(x, across.mul_add(y, zero));
+            let beside = column as f32 + 0.5;
+            let at = |(down, across, zero): (f32, f32, f32)| down.mul_add(beside, across.mul_add(below, zero));
             let (in_a, in_b) = (at(of_a), at(of_b));
             let in_c = 1. - in_a - in_b;
             // A hair more than the triangle, so that no gap is between two of them.
@@ -289,7 +290,7 @@ fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): 
             let near = in_a.mul_add(a[2], in_b.mul_add(b[2], in_c * c[2]));
             // From one to none, as the nearest that anything can be is one away from the edge of the ball.
             let far = (1. - near * (AWAY - 1.)).clamp(0., 1.);
-            let key = (u64::from((far * 4_294_967_040.) as u32) << 32) | number;
+            let key = (u64::from((far * 4_294_967_000.0) as u32) << 32) | number;
             if let Some(cell) = nearest.get(row * wide + column)
                 && key < cell.load(Ordering::Relaxed)
             {

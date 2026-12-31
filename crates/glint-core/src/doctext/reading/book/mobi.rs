@@ -266,7 +266,7 @@ fn without_what_follows(record: &[u8], after: usize) -> &[u8] {
             if byte & 0x80 != 0 {
                 length = 0;
             }
-            length = length << 7 | usize::from(byte & 0x7F);
+            length = (length << 7) | usize::from(byte & 0x7F);
         }
         text = text.get(..text.len().saturating_sub(length)).unwrap_or_default();
     }
@@ -289,8 +289,8 @@ fn unpack(packed: &[u8], into: &mut Vec<u8>) {
             1..=8 => into.extend(bytes.by_ref().take(byte.into())),
             0 | 9..=0x7F => into.push(byte),
             0x80..=0xBF => {
-                let pair = usize::from(byte) << 8 | usize::from(bytes.next().unwrap_or_default());
-                let (back, length) = (pair >> 3 & 0x7FF, (pair & 7) + 3);
+                let pair = (usize::from(byte) << 8) | usize::from(bytes.next().unwrap_or_default());
+                let (back, length) = ((pair >> 3) & 0x7FF, (pair & 7) + 3);
                 for _ in 0..length {
                     let from = into.len().checked_sub(back).filter(|from| *from >= start);
                     let Some(again) = from.and_then(|from| into.get(from)).copied() else {

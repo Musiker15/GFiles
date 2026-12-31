@@ -283,6 +283,23 @@ fn a_video_becomes_each_other_kind() {
 }
 
 #[test]
+fn an_avif_becomes_others_without_a_codec_of_windows() {
+    let dir = Scratch::new();
+    // Red over blue on the left, and nothing on the right.
+    let fixture = include_bytes!("../../glint-core/src/avif/fixtures/see-through.avif");
+    let clear = dir.put("clear.avif", fixture);
+    // Some that are saved from the web have another picture's name.
+    let named = dir.put("named.jpg", fixture);
+    for (path, target) in [(&clear, Target::Png), (&named, Target::Png), (&clear, Target::Tiff)] {
+        let picture = opened(&made(path, target, Options::default()));
+        assert_eq!(picture.dimensions(), (48, 32));
+        let near = |x: u32, y: u32, color: [u8; 3]| near(picture.get_pixel(x, y), color);
+        assert!(near(12, 8, [220, 40, 30]) && near(12, 24, [40, 70, 210]), "{target:?}");
+        assert_eq!([picture.get_pixel(12, 8).0[3], picture.get_pixel(36, 8).0[3]], [255, 0]);
+    }
+}
+
+#[test]
 #[ignore = "needs FFmpeg"]
 fn a_picture_becomes_a_smaller_one_for_the_web() {
     use_tools();

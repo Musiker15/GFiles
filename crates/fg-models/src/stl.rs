@@ -50,10 +50,12 @@ fn binary(mut from: impl Read, count: u32, soup: &mut Soup) -> Result<(), Troubl
     for _ in 0..count {
         from.read_exact(&mut one)?;
         // The first three numbers say which way it looks, which the corners say too.
-        let mut numbers = one[12..48].chunks_exact(4).map(|bytes| {
-            let bytes = bytes.try_into().unwrap_or_default();
-            f64::from(f32::from_le_bytes(bytes))
-        });
+        let mut numbers = one
+            .as_chunks()
+            .0
+            .iter()
+            .skip(3)
+            .map(|&bytes| f64::from(f32::from_le_bytes(bytes)));
         let mut corner = || [(); 3].map(|()| numbers.next().unwrap_or(f64::NAN));
         soup.add([corner(), corner(), corner()], None);
     }

@@ -166,7 +166,7 @@ impl Made<'_> {
                 // A byte that isn't one of the signs for it is after how many of those there are.
                 *text = text
                     .chunks(8)
-                    .flat_map(|some| [&[some.len() as u8], some].concat())
+                    .flat_map(|some| [&[some.len().try_into().unwrap()], some].concat())
                     .collect();
             }
             // The rest of a letter (none), and two bytes with a number.
@@ -223,13 +223,13 @@ impl Made<'_> {
         let mut records = vec![first];
         records.extend(texts);
         records.extend(index);
-        records.extend((0..self.pictures).map(|nth| [PNG, &[nth as u8]].concat()));
+        records.extend((0..self.pictures).map(|nth| [PNG, &[nth.try_into().unwrap()]].concat()));
         records
     }
 }
 
 /// A file of `records`.
-fn file(kind: &[u8; 8], records: &[Vec<u8>]) -> Vec<u8> {
+fn file(kind: [u8; 8], records: &[Vec<u8>]) -> Vec<u8> {
     let mut file = b"A_name_of_it".to_vec();
     file.resize(60, 0);
     file.extend(kind);
@@ -246,6 +246,10 @@ fn file(kind: &[u8; 8], records: &[Vec<u8>]) -> Vec<u8> {
 }
 
 /// What is read of the book `file` when it is called `name`.
+///
+/// # Errors
+///
+/// As [`reading::read`].
 fn read_as(scratch: &Scratch, name: &str, file: &[u8]) -> Result<Reading, Error> {
     let path = scratch.path().join(name);
     std::fs::write(&path, file).unwrap();
@@ -279,7 +283,7 @@ fn a_book_for_the_old_readers_has_its_chapters_and_its_pictures() {
             each,
             ..Made::default()
         };
-        file(b"BOOKMOBI", &made.records())
+        file(*b"BOOKMOBI", &made.records())
     };
     let wanted = |cover: usize| {
         format!(
@@ -314,7 +318,7 @@ fn a_book_in_an_old_encoding_reads_right_and_one_without_a_title_has_that_of_its
         is_utf8: false,
         ..Made::default()
     };
-    let reading = read_as(&scratch, "a.prc", &file(b"BOOKMOBI", &made.records())).unwrap();
+    let reading = read_as(&scratch, "a.prc", &file(*b"BOOKMOBI", &made.records())).unwrap();
     assert_eq!(reading.text, format!("# {TITLE_IN_HEADER}\n\nStraße – 10 €"));
 }
 
@@ -356,16 +360,16 @@ fn of_two_books_in_one_file_the_one_for_the_new_readers_is_read() {
     both.push(b"BOUNDARY".to_vec());
     both.extend(second.clone());
     let text = |file: &[u8]| read_as(&scratch, "a.azw3", file).unwrap().text;
-    let of_both = text(&file(b"BOOKMOBI", &both));
+    let of_both = text(&file(*b"BOOKMOBI", &both));
     assert_eq!(
         of_both,
         format!("# {TITLE_IN_HEADER}\n\n## New\n\n<img src=\"part:picture/3\" alt=\"\">")
     );
     // One that is said to be where there is none.
-    let without = text(&file(b"BOOKMOBI", &old(3).records()));
+    let without = text(&file(*b"BOOKMOBI", &old(3).records()));
     assert_eq!(without, format!("# {TITLE_IN_HEADER}\n\nOld"));
     // The new one by itself has its own pictures.
-    assert!(text(&file(b"BOOKMOBI", &second)).starts_with(&format!("# {TITLE_IN_HEADER}\n\n## New")));
+    assert!(text(&file(*b"BOOKMOBI", &second)).starts_with(&format!("# {TITLE_IN_HEADER}\n\n## New")));
 }
 
 #[test]
@@ -378,7 +382,7 @@ fn a_protected_book_shows_its_title_and_what_isnt_one_says_so() {
         pictures: 1,
         ..Made::default()
     };
-    let text = read_as(&scratch, "a.azw", &file(b"BOOKMOBI", &made.records()))
+    let text = read_as(&scratch, "a.azw", &file(*b"BOOKMOBI", &made.records()))
         .unwrap()
         .text;
     assert!(text.starts_with("<img src=\"part:picture/2\""), "{text}");
@@ -390,7 +394,7 @@ fn a_protected_book_shows_its_title_and_what_isnt_one_says_so() {
     for (name, other) in [
         // The newest format, a program for a Palm, and nothing at all.
         ("a.azw", b"CONT\x02\0".repeat(40)),
-        ("b.prc", file(b"applXYZW", &[vec![1; 40]])),
+        ("b.prc", file(*b"applXYZW", &[vec![1; 40]])),
         ("c.mobi", b"text".to_vec()),
     ] {
         assert!(matches!(read_as(&scratch, name, &other), Err(Error::NoBook)), "{name}");
@@ -405,7 +409,7 @@ fn a_plain_text_for_these_readers_keeps_its_lines() {
     first[9] = 1;
     // "a <b" and what is said twice: 5 back, 4 long.
     let packed = [b"One a <b\nTwo\n\nNext".as_slice(), &[0x80, 0x29], &[0xC1]].concat();
-    let reading = read_as(&scratch, "a.prc", &file(b"TEXtREAd", &[first, packed])).unwrap();
+    let reading = read_as(&scratch, "a.prc", &file(*b"TEXtREAd", &[first, packed])).unwrap();
     assert!(reading.text.starts_with("# A name of it\n\nOne a "), "{}", reading.text);
     assert!(
         reading.text.contains("<br>Two\n\nNext\n\nNex A") || reading.text.contains("Next"),
@@ -424,12 +428,12 @@ fn a_book_that_was_cut_off_shows_what_there_is_of_it() {
         ..Made::default()
     };
     let mut records = made.records();
-    let mut cut = file(b"BOOKMOBI", &records);
+    let mut cut = file(*b"BOOKMOBI", &records);
     cut.truncate(cut.len() / 2);
     let reading = read_as(&scratch, "a.mobi", &cut).unwrap();
     assert!(reading.text.contains("words and words"));
     records.truncate(9);
-    let reading = read_as(&scratch, "b.mobi", &file(b"BOOKMOBI", &records)).unwrap();
+    let reading = read_as(&scratch, "b.mobi", &file(*b"BOOKMOBI", &records)).unwrap();
     assert!(reading.more && reading.text.contains("words and words"));
 }
 
@@ -441,7 +445,7 @@ fn a_long_book_ends_where_there_is_no_more_room() {
         text: text.as_bytes(),
         ..Made::default()
     };
-    let reading = read_as(&scratch, "a.mobi", &file(b"BOOKMOBI", &made.records())).unwrap();
+    let reading = read_as(&scratch, "a.mobi", &file(*b"BOOKMOBI", &made.records())).unwrap();
     assert!(reading.more && reading.text.len() <= 256 * 1024 && reading.text.len() > 200 * 1024);
 }
 
@@ -457,7 +461,7 @@ fn a_book_that_is_damaged_anywhere_is_read_or_refused() {
         pictures: 1,
         ..Made::default()
     };
-    let whole = file(b"BOOKMOBI", &made.records());
+    let whole = file(*b"BOOKMOBI", &made.records());
     for at in 60..whole.len() {
         for byte in [0, 0x7F, 0xFF] {
             let mut damaged = whole.clone();

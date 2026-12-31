@@ -186,10 +186,9 @@ impl From<&fg_models::Error> for Trouble {
         use fg_models::Trouble as Wrong;
         match error.trouble() {
             Some(Wrong::Io(Some(code), _)) => (&io::Error::from_raw_os_error(*code)).into(),
-            // The other file can be put there.
-            Some(Wrong::Missing(_)) => Self::new(error.to_string()).passing(),
+            // The other file can be put there, and the process started again.
+            Some(Wrong::Missing(_)) | None => Self::new(error.to_string()).passing(),
             Some(_) => Self::new(error.to_string()),
-            None => Self::new(error.to_string()).passing(),
         }
     }
 }

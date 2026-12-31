@@ -125,7 +125,7 @@ impl ModelView {
     fn zoom(&mut self, times: f32, at: Option<Point<Pixels>>, cx: &mut Context<Self>) {
         let space = self.space.get();
         let short = space.size.width.min(space.size.height).max(px(1.));
-        let from = at.map_or(Point::default(), |at| at - space.center());
+        let from = at.map_or_else(Point::default, |at| at - space.center());
         self.view = self.view.zoomed(times, [from.x / short, from.y / short]);
         cx.notify();
     }

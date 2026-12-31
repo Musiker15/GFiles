@@ -284,8 +284,7 @@ impl Book {
         let object = part.objects.get_mut(&item.id).ok_or(Trouble::Damaged)?;
         for (corners, color) in &object.triangles {
             let corner = |at: u32| Some(moved(*object.corners.get(usize::try_from(at).ok()?)?, &place));
-            let [a, b, c] = corners.map(corner);
-            let (Some(a), Some(b), Some(c)) = (a, b, c) else {
+            let [Some(a), Some(b), Some(c)] = corners.map(corner) else {
                 return Err(Trouble::Damaged);
             };
             soup.add([a, b, c], *color);

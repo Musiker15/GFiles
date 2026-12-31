@@ -565,6 +565,7 @@ pub mod fake {
     }
 
     /// Why a 3D model isn't read.
+    #[must_use]
     pub fn wrong_model(why: fg_models::Trouble) -> Unread {
         Unread::Model(fg_models::Error::Trouble(fg_models::TroubleError(why)))
     }
