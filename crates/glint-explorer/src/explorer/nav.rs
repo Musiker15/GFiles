@@ -645,6 +645,7 @@ impl Explorer {
         self.update_tab(id, |tab| {
             tab.ready = true;
             tab.location = location.clone();
+            tab.locked_out_of = None;
             tab.listing = listing;
             tab.load = load;
             tab.loading = false;

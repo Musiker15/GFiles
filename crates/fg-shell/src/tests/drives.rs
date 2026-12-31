@@ -6,7 +6,7 @@ use super::*;
 use crate::drives::Unlocks;
 use fg_views::connections::{self, Shown, State};
 use glint_core::fsx::{Drive, DriveKind};
-use glint_explorer::explorer::ListKind;
+use glint_explorer::explorer::{ListKind, Wider};
 use glint_explorer::persistence;
 use glint_views::components::palette;
 use std::cell::RefCell;
@@ -84,6 +84,14 @@ fn a_data_drive_can_be_formatted_and_windows_own_cant(cx: &mut TestAppContext) {
     assert_eq!(offered(&mut visual, "Q:\\"), [true, true]);
     assert_eq!(offered(&mut visual, &own), [false, true]);
     assert_eq!(offered(&mut visual, "Q:\\music"), [false, false], "a folder on it");
+}
+
+/// Someone who has lost the password can only format it.
+#[gpui_kit::test]
+fn a_locked_drive_can_be_formatted_and_not_cleaned_up(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (_disk, mut visual, _close) = locked(cx);
+    assert_eq!(offered(&mut visual, "Q:\\"), [true, false]);
 }
 
 #[gpui_kit::test]
@@ -327,6 +335,73 @@ fn the_last_place_asked_for_opens(cx: &mut TestAppContext) {
     unlock(&disk);
     closed(&mut visual, close);
     assert_eq!((shown(&mut visual).as_str(), asked().len()), ("Q:\\music", 1));
+}
+
+#[gpui_kit::test]
+fn each_tab_that_asked_opens_its_own_place(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (disk, mut visual, close) = locked(cx);
+    for path in ["Q:\\", "Q:\\music", "Q:\\music"] {
+        act(&mut visual, |e, cx| e.new_tab(Some(Location::parse(path)), cx));
+        visual.run_until_parked();
+        frame(&mut visual);
+    }
+    // One of them is closed meanwhile, the last that asked.
+    let last = read(&mut visual, Explorer::active_tab_id);
+    act(&mut visual, |e, cx| e.close_tab(Some(last), cx));
+    assert_eq!(asked().len(), 1);
+    unlock(&disk);
+    closed(&mut visual, close);
+    let mut shown = read(&mut visual, |e| {
+        e.tabs().map(|tab| tab.location.text().into_owned()).collect::<Vec<_>>()
+    });
+    shown.sort();
+    assert_eq!(shown, ["C:\\x", "Q:\\", "Q:\\music"]);
+}
+
+/// What was found is still shown while Windows asks, which isn't somewhere else.
+#[gpui_kit::test]
+fn a_tab_with_results_goes_there_too_unless_it_searched_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for searches_again in [false, true] {
+        let (disk, mut visual, close) = locked(cx);
+        act(&mut visual, |e, cx| e.run_find("alpha", &Wider::default(), cx).detach());
+        visual.run_until_parked();
+        act(&mut visual, |e, cx| {
+            e.navigate(Location::parse("Q:\\music"), NavOptions::default(), cx);
+        });
+        frame(&mut visual);
+        assert_eq!(asked().len(), 1);
+        assert!(read(&mut visual, |e| e
+            .active_tab()
+            .is_some_and(|tab| tab.find.is_some())));
+        if searches_again {
+            act(&mut visual, |e, cx| e.run_find("beta", &Wider::default(), cx).detach());
+            visual.run_until_parked();
+        }
+        unlock(&disk);
+        closed(&mut visual, close);
+        let wanted = if searches_again { "C:\\x" } else { "Q:\\music" };
+        assert_eq!(shown(&mut visual), wanted);
+    }
+}
+
+/// An app's "Show in folder", for a file on a drive that is locked.
+#[gpui_kit::test]
+fn the_file_asked_for_is_selected_once_the_drive_is_open(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (disk, mut visual, close) = locked(cx);
+    let song = PathBuf::from("Q:\\music\\song.mp3");
+    act(&mut visual, |e, cx| {
+        e.open_selecting(Location::parse("Q:\\music"), std::slice::from_ref(&song), cx);
+    });
+    visual.run_until_parked();
+    frame(&mut visual);
+    assert_eq!(asked().len(), 1);
+    unlock(&disk);
+    closed(&mut visual, close);
+    assert_eq!(shown(&mut visual), "Q:\\music");
+    assert_eq!(read(&mut visual, Explorer::selected_paths), [song]);
 }
 
 /// Pulled out and put back in, it is locked again.

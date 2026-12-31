@@ -5,6 +5,7 @@ use super::system::{self, System};
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_kit::kit::prelude::*;
 use glint_model::entries::{FileEntry, is_online_only};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -24,8 +25,8 @@ type Known = (Read, Option<String>);
 #[derive(Clone, Default)]
 struct Last {
     known: Arc<Mutex<Option<Known>>>,
-    /// The package that is being read, which can take long on a drive that doesn't answer.
-    reading: Arc<Mutex<Option<Read>>>,
+    /// The packages that are being read, which can take long on a drive that doesn't answer.
+    reading: Arc<Mutex<HashSet<Read>>>,
 }
 
 impl Global for Last {}
@@ -41,13 +42,13 @@ pub(super) fn is_installed(entry: &FileEntry, cx: &App) -> Option<bool> {
     let read = (entry.path.clone(), entry.size, entry.modified);
     // No second read of one that hasn't answered yet.
     let reading = last.reading.clone();
-    if held(&reading).replace(read.clone()).as_ref() == Some(&read) {
+    if !held(&reading).insert(read.clone()) {
         return None;
     }
     let (says, answer) = mpsc::channel();
     drop(spawn_blocking(move || {
         let known = ask(&last, read.clone(), system.as_ref());
-        held(&reading).take_if(|now| *now == read);
+        held(&reading).remove(&read);
         says.send(known).ok();
     }));
     answer.recv_timeout(WAITS).ok()

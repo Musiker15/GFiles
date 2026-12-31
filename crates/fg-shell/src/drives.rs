@@ -7,7 +7,7 @@ use fg_views::{connections, pin_groups, settings};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_explorer::core_bridge;
-use glint_explorer::explorer::{self, ClipboardMode, Explorer, ExplorerEvent, NavOptions, Notice, TabId};
+use glint_explorer::explorer::{self, ClipboardMode, Explorer, ExplorerEvent, NavOptions, Notice, Tab, TabId};
 use glint_explorer::persistence;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -31,9 +31,10 @@ impl Global for Unlocks {}
 /// The drives that Windows is asking for the password of, by their roots, with what opens once it has that.
 #[derive(Default)]
 struct Unlocking {
-    asked: HashMap<PathBuf, Waiting>,
-    /// What is tried once more now. When that finds the drive locked again, nobody is asked again.
-    tried: Option<Wanted>,
+    /// The last place that each tab was asked for.
+    asked: HashMap<PathBuf, Vec<Waiting>>,
+    /// What a tab tries once more now. When that finds the drive locked again, nobody is asked again.
+    tried: HashMap<TabId, Location>,
 }
 
 impl Global for Unlocking {}
@@ -51,8 +52,15 @@ pub(crate) struct Wanted {
 /// What waits for a password.
 struct Waiting {
     wanted: Wanted,
-    /// Where the tab was meanwhile.
-    before: Option<Location>,
+    /// What the tab showed then.
+    before: Option<Shows>,
+}
+
+/// What a tab shows: a place, or what one search found there.
+type Shows = (Location, Option<u64>);
+
+fn shows(tab: &Tab) -> Shows {
+    (tab.location.clone(), tab.find.as_ref().map(|find| find.id))
 }
 
 /// What the rows in a drive's menu ask for.
@@ -107,14 +115,18 @@ pub(crate) fn can(name: &str, cx: &App) -> Option<bool> {
     }
 }
 
-/// Whether it is a disk in this PC that files are written to and deleted from.
+/// Whether it is a disk in this PC that files are written to and deleted from, now.
 fn can_be_cleaned(drive: &Drive) -> bool {
-    !drive.locked && matches!(drive.kind, DriveKind::Fixed | DriveKind::Removable | DriveKind::Ram)
+    is_disk(drive) && !drive.locked
 }
 
-/// Whether to offer to format it: never the drive Windows runs from.
+fn is_disk(drive: &Drive) -> bool {
+    matches!(drive.kind, DriveKind::Fixed | DriveKind::Removable | DriveKind::Ram)
+}
+
+/// Whether to offer to format it: never the drive Windows runs from. One that is locked can be, as when its password is lost.
 fn can_be_formatted(drive: &Drive) -> bool {
-    can_be_cleaned(drive) && !fg_properties::has_windows(Path::new(&drive.path))
+    is_disk(drive) && !fg_properties::has_windows(Path::new(&drive.path))
 }
 
 /// The groups that `place` can be in, where it is pinned.
@@ -192,13 +204,16 @@ fn chose(run: &Run, window: &mut Window, cx: &mut App) {
 }
 
 /// Has Windows ask for the password of the drive that `wanted` is on. Once that has it, the tab goes there, unless it has
-/// gone somewhere else meanwhile. Of several places asked for in the meantime, it is the last.
+/// gone somewhere else meanwhile. Of several places that one tab was asked for, it is the last.
 pub(crate) fn unlock(wanted: Wanted, cx: &mut App) {
     let explorer = explorer::explorer(cx);
     let unlocking = cx.default_global::<Unlocking>();
     // It was unlocked a moment ago, and yet it isn't, as when the drive is another one than its letter's.
-    let again = |tried: &Wanted| tried.tab == wanted.tab && tried.place.same(&wanted.place);
-    if unlocking.tried.take_if(|tried| again(tried)).is_some() {
+    if unlocking
+        .tried
+        .get(&wanted.tab)
+        .is_some_and(|tried| tried.same(&wanted.place))
+    {
         say(&wanted, cx);
         return;
     }
@@ -208,52 +223,62 @@ pub(crate) fn unlock(wanted: Wanted, cx: &mut App) {
         say(&wanted, cx);
         return;
     };
-    let before = explorer.read(cx).tab(wanted.tab).map(|tab| tab.location.clone());
+    let before = explorer.read(cx).tab(wanted.tab).map(shows);
     let waiting = Waiting { wanted, before };
     let unlocking = cx.default_global::<Unlocking>();
     // Windows asks for it already.
-    if unlocking.asked.insert(root.clone(), waiting).is_some() {
+    let all = unlocking.asked.entry(root.clone()).or_default();
+    let is_asked = !all.is_empty();
+    all.retain(|other| other.wanted.tab != waiting.wanted.tab);
+    all.push(waiting);
+    if is_asked {
         return;
     }
     let asked = ask(root.clone(), cx);
     cx.spawn(async move |cx| {
         let answer = asked.await;
-        let opening = cx.update(|cx| {
-            let waiting = cx.default_global::<Unlocking>().asked.remove(&root)?;
+        cx.update(|cx| {
+            let all = cx.default_global::<Unlocking>().asked.remove(&root).unwrap_or_default();
             explorer.update(cx, |e, cx| e.refresh_drives(cx).detach());
             match answer {
-                Ok(true) => try_again(waiting, cx),
+                Ok(true) => {
+                    for waiting in all {
+                        try_again(waiting, cx);
+                    }
+                }
                 // The window was closed without the password.
-                Ok(false) => None,
+                Ok(false) => {}
                 Err(error) => {
                     glint_core::crash::note(format_args!("couldn't show the window that unlocks a drive: {error}"));
-                    say(&waiting.wanted, cx);
-                    None
+                    if let Some(last) = all.last() {
+                        say(&last.wanted, cx);
+                    }
                 }
             }
         });
-        if let Some(opening) = opening {
-            opening.await;
-            cx.update(|cx| cx.default_global::<Unlocking>().tried = None);
-        }
     })
     .detach();
 }
 
-/// Goes to what waited for the password, if its tab is still where it was.
-fn try_again(waiting: Waiting, cx: &mut App) -> Option<Task<bool>> {
+/// Goes to what waited for the password, if its tab still shows what it did.
+fn try_again(waiting: Waiting, cx: &mut App) {
     let Waiting { wanted, before } = waiting;
-    let explorer = explorer::explorer(cx);
-    let tab = explorer.read(cx).tab(wanted.tab)?;
-    if tab.loading || tab.find.is_some() || Some(&tab.location) != before.as_ref() {
-        return None;
+    let (explorer, id) = (explorer::explorer(cx), wanted.tab);
+    let is_as_before = |tab: &Tab| !tab.loading && Some(shows(tab)) == before;
+    if !explorer.read(cx).tab(id).is_some_and(is_as_before) {
+        return;
     }
-    cx.default_global::<Unlocking>().tried = Some(wanted.clone());
     let options = NavOptions {
         select: wanted.select,
-        ..NavOptions::in_tab(wanted.tab)
+        ..NavOptions::in_tab(id)
     };
-    Some(explorer.update(cx, |e, cx| e.navigate_task(wanted.place, options, cx)))
+    cx.default_global::<Unlocking>().tried.insert(id, wanted.place.clone());
+    let opening = explorer.update(cx, |e, cx| e.navigate_task(wanted.place, options, cx));
+    cx.spawn(async move |cx| {
+        opening.await;
+        cx.update(|cx| cx.default_global::<Unlocking>().tried.remove(&id));
+    })
+    .detach();
 }
 
 /// Says why `wanted` doesn't open, in Windows' words.
