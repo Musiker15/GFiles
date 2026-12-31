@@ -154,7 +154,7 @@ window. Foreign keys that are switched at the beginning, in the middle and at th
 a savepoint that is left open, settings before the transaction, and that no statement reaches another file. The limits of a
 result, and a file that can't be written to. In the window: running the statement at the cursor, what is selected and all of it,
 the suggestions, the questions, the history, the way back after several changes, saving and SQL at the same time, and that nothing
-of a database in a folder with a password is kept, even once it is locked. 28 faults were built in, one after the other, and each
+of a database in a folder with a password is kept, even once it is locked. 24 faults were built in, one after the other, and each
 made a test fail. Two reviews of this part found faults in stopping, in the foreign keys and in the way back, which are fixed.
 
 ### By hand
