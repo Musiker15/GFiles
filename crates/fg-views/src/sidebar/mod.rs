@@ -121,25 +121,71 @@ pub enum FilesSidebarEvent {
     Opened,
 }
 
-/// How wide the sidebar is, in every window of the app.
-struct Width(Pixels);
+/// How wide the sidebar is, in every window of the app, and whether it is hidden.
+#[derive(Clone, Copy)]
+pub struct Width {
+    own: Pixels,
+    is_hidden: bool,
+}
 
 impl Global for Width {}
 
-/// How wide the sidebar is.
+impl Default for Width {
+    fn default() -> Self {
+        Width {
+            own: WIDTH,
+            is_hidden: false,
+        }
+    }
+}
+
+fn state(cx: &App) -> Width {
+    cx.try_global().copied().unwrap_or_default()
+}
+
+/// How wide the sidebar is, or was before it was hidden.
 #[must_use]
 pub fn width(cx: &App) -> Pixels {
-    cx.try_global::<Width>().map_or(WIDTH, |width| width.0)
+    state(cx).own
+}
+
+/// How much of its window it takes.
+pub(crate) fn taken(cx: &App) -> Pixels {
+    let Width { own, is_hidden } = state(cx);
+    if is_hidden { px(0.) } else { own }
+}
+
+/// Says whether it is shown.
+pub fn set_shown(cx: &mut App, shown: bool) {
+    let is_hidden = !shown;
+    cx.set_global(Width { is_hidden, ..state(cx) });
 }
 
 /// Makes the sidebar this wide, within Files' bounds.
 pub fn set_width(cx: &mut App, width: Pixels) {
-    cx.set_global(Width(width.clamp(NARROWEST, WIDEST)));
+    let own = width.clamp(NARROWEST, WIDEST);
+    cx.set_global(Width { own, ..state(cx) });
     cx.refresh_windows();
 }
 
 /// The drag of the sidebar's edge.
 struct ResizeDrag;
+
+/// Where that drag began, and how wide the sidebar was. Its width goes by how far the pointer went since: the sidebar itself
+/// is moved by its own width, as the tabs beside it may have to give way.
+struct Began {
+    at: Pixels,
+    width: Pixels,
+}
+
+impl Global for Began {}
+
+/// How wide the sidebar is with the pointer at `to`.
+fn dragged(to: Pixels, cx: &App) -> Option<Pixels> {
+    let Began { at, width } = cx.try_global()?;
+    let further = if i18n::is_rtl() { *at - to } else { to - *at };
+    Some(*width + further)
+}
 
 /// Drawn under the pointer while the edge is dragged: nothing.
 struct NoGhost;
@@ -1603,19 +1649,23 @@ impl FilesSidebar {
             cx,
         );
         let strip = div().absolute().top_0().bottom_0().w(HANDLE).child(
-            bar.on_drag(ResizeDrag, |_, _, _, cx| cx.new(|_| NoGhost))
-                .on_click(|event, _, cx| {
-                    if event.click_count() == 2 {
-                        set_width(cx, WIDTH);
-                    }
-                })
-                .on_key_down(|event: &KeyDownEvent, _, cx| {
-                    let by = step(&event.keystroke.key, Axis::Horizontal);
-                    if let Some(by) = by.filter(|_| !event.keystroke.modifiers.modified()) {
-                        cx.stop_propagation();
-                        set_width(cx, width(cx) + by);
-                    }
-                }),
+            bar.on_drag(ResizeDrag, |_, _, window, cx| {
+                let (at, width) = (window.mouse_position().x, width(cx));
+                cx.set_global(Began { at, width });
+                cx.new(|_| NoGhost)
+            })
+            .on_click(|event, _, cx| {
+                if event.click_count() == 2 {
+                    set_width(cx, WIDTH);
+                }
+            })
+            .on_key_down(|event: &KeyDownEvent, _, cx| {
+                let by = step(&event.keystroke.key, Axis::Horizontal);
+                if let Some(by) = by.filter(|_| !event.keystroke.modifiers.modified()) {
+                    cx.stop_propagation();
+                    set_width(cx, width(cx) + by);
+                }
+            }),
         );
         if i18n::is_rtl() {
             strip.left_0()
@@ -1774,13 +1824,9 @@ impl Render for FilesSidebar {
                 }
             })
             .on_drag_move(|event: &DragMoveEvent<ResizeDrag>, _, cx| {
-                let to = event.event.position.x;
-                let width = if i18n::is_rtl() {
-                    event.bounds.right() - to
-                } else {
-                    to - event.bounds.left()
-                };
-                set_width(cx, width);
+                if let Some(width) = dragged(event.event.position.x, cx) {
+                    set_width(cx, width);
+                }
             })
             .child(
                 col()

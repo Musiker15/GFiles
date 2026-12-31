@@ -5,8 +5,11 @@
 //! A pane has a number while it is on screen, which says nothing about where it is: with the first one closed, number 1
 //! is the only one. What needs them in order asks [`shown`].
 
+use crate::compact;
 use fg_views::split::{SeamEvent, fits};
+use fg_views::tab_column;
 use glint_explorer::explorer::{self, Explorer};
+use glint_explorer::platform::file_dialog;
 use glint_kit::kit::prelude::*;
 use glint_model::mosaic::{self, Arrangement, Mosaic, Side, Spot};
 
@@ -15,9 +18,19 @@ const ONE_PANE_UP_TO: Pixels = px(750.);
 /// More in one tab are too small to work in, even on a big screen.
 pub(crate) const MOST: usize = 6;
 
+/// The small window in front and that of a program's dialog have their tabs at the top.
+pub(crate) fn init(cx: &mut App) {
+    tab_column::never_while(cx, |cx| compact::is_on() || file_dialog::is_one(cx));
+}
+
+/// How wide the window is without the tabs at its side.
+pub(crate) fn width_of(window: &Window, cx: &App) -> Pixels {
+    window.viewport_size().width - tab_column::width_in(window, cx).unwrap_or_default()
+}
+
 /// Whether the window has room for more than one pane.
-pub(crate) fn has_room(window: &Window) -> bool {
-    window.viewport_size().width > ONE_PANE_UP_TO
+pub(crate) fn has_room(window: &Window, cx: &App) -> bool {
+    width_of(window, cx) > ONE_PANE_UP_TO
 }
 
 /// The active tab's panes as they are drawn: all, or only the one with the keyboard where there is no room (`wide`), or
@@ -41,7 +54,7 @@ pub(crate) fn make_room(wide: bool, cx: &mut App) {
 /// One pane more, beside the one with the keyboard along `axis`. As in Files, two panes that are arranged the other way
 /// are only arranged this way first.
 pub(crate) fn split(axis: Axis, window: &Window, cx: &mut App) {
-    if !has_room(window) {
+    if !has_room(window, cx) {
         return;
     }
     explorer::explorer(cx).update(cx, |e, cx| {
@@ -70,7 +83,7 @@ pub(crate) fn split(axis: Axis, window: &Window, cx: &mut App) {
 
 /// Two panes in the active tab, or only the one with the keyboard.
 pub(crate) fn toggle(window: &Window, cx: &mut App) {
-    if !has_room(window) {
+    if !has_room(window, cx) {
         return;
     }
     if explorer::explorer(cx).read(cx).is_split() {
@@ -84,7 +97,7 @@ pub(crate) fn toggle(window: &Window, cx: &mut App) {
 pub(crate) fn compare(window: &Window, cx: &mut App) {
     let model = explorer::explorer(cx);
     // One that is on can still be ended where only one pane is drawn.
-    if !has_room(window) && model.read(cx).compared_panes().is_none() {
+    if !has_room(window, cx) && model.read(cx).compared_panes().is_none() {
         return;
     }
     if !model.read(cx).is_split() {

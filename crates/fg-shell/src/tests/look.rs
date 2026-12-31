@@ -98,6 +98,7 @@ fn all_chosen() -> Choices {
         shelf: true,
         shelf_button: true,
         tab_actions: false,
+        side_tabs: true,
         status_center: false,
         new_tab: choices::NewTab::Picked,
         new_tab_folder: "D:\\Work".into(),
@@ -128,6 +129,7 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
     visual.update(|_, cx| {
         set_width(cx, px(320.));
         set_row_size(cx, 4);
+        fg_views::tab_column::set_width(cx, px(300.));
         set_names_size(5);
         set_cards_size(3);
     });
@@ -138,6 +140,7 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
     wait(&mut visual, 600);
     let expected = Look {
         sidebar_width: 320.,
+        tabs_width: 300.,
         sidebar_open: false,
         row_size: 4,
         names_size: 5,

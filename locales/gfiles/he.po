@@ -463,6 +463,10 @@ msgid "Show or hide the sidebar"
 msgstr "הצגה או הסתרה של סרגל הצד"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "כרטיסיות בצד או למעלה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
 msgstr "הצגה או הסתרה של סרגל הכלים"
 
@@ -6820,6 +6824,18 @@ msgid "What the status bar says of a folder"
 msgstr "מה ששורת המצב מציגה על תיקייה"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "למעלה"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "בצד"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr "בצד הן מופיעות זו מתחת לזו, עם מקום לשמות ארוכים"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "הצג את לחצן פעולות הכרטיסייה"
 
@@ -7446,6 +7462,10 @@ msgstr "פעולות כרטיסייה"
 msgid "Profile: {name}"
 msgstr "פרופיל: {name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "שנה את גודל הכרטיסיות"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "בטל הצמדת כרטיסייה"
@@ -7465,6 +7485,14 @@ msgstr "העבר כרטיסייה לחלון חדש"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "הצמד קבוצה לסרגל הצד"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "סגור כרטיסיות למעלה"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "סגור כרטיסיות למטה"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"

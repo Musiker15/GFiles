@@ -11,7 +11,7 @@ use fg_views::choose_columns;
 use fg_views::kept_tabs;
 use fg_views::layout_menu::{LayoutAdaptive, can_map, choose_view, resize, toggle_adaptive, toggle_disk_usage};
 use fg_views::settings;
-use fg_views::sidebar::Ask;
+use fg_views::sidebar::{self, Ask};
 use fg_views::sort_menu::Pick;
 use fg_views::tab_bar;
 use fg_views::tab_search;
@@ -345,6 +345,9 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
 fn switches(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     root.on_action(cx.listener(|_, run: &RunCommand, window, cx| commands::run(run.code, window, cx)))
         .on_action(cx.listener(|this, _: &keys::ToggleFilterBar, window, cx| this.toggle_filter_bar(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::ToggleSideTabs, _, cx| {
+            choices::change(cx, |choices| choices.side_tabs = !choices.side_tabs);
+        }))
         .on_action(cx.listener(|_, _: &keys::ToggleDotFiles, _, cx| {
             choices::change(cx, |choices| choices.habits.dot_files = !choices.habits.dot_files);
         }))
@@ -535,6 +538,7 @@ impl FilesWindow {
     /// Shows or hides the sidebar.
     pub(crate) fn toggle_sidebar(&mut self, cx: &mut Context<Self>) {
         self.sidebar_shown = !self.sidebar_shown;
+        sidebar::set_shown(cx, self.sidebar_shown);
         cx.notify();
     }
 

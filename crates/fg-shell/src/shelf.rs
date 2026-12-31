@@ -1,6 +1,7 @@
 //! The Shelf at the end of the window (`fg_views::shelf`): when it is there, and what is done about what it says.
 
 use crate::compact;
+use crate::pairs;
 use crate::window::FilesWindow;
 use fg_views::choices::{self, choices};
 use fg_views::shelf::{Shelf, ShelfEvent};
@@ -14,14 +15,14 @@ use std::path::Path;
 /// A window that is narrower has no room for it: the files would have next to none.
 const LEAST: Pixels = px(700.);
 
-fn has_room(window: &Window) -> bool {
-    window.viewport_size().width >= LEAST && !compact::is_on()
+fn has_room(window: &Window, cx: &App) -> bool {
+    pairs::width_of(window, cx) >= LEAST && !compact::is_on()
 }
 
 impl FilesWindow {
     /// Makes the Shelf when it is wanted and has room, and lets go of it when not.
     pub(crate) fn follow_shelf(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let shows = choices(cx).shelf && has_room(window) && self.answers.is_none();
+        let shows = choices(cx).shelf && has_room(window, cx) && self.answers.is_none();
         if shows == self.shelf.is_some() {
             return;
         }
@@ -38,7 +39,7 @@ impl FilesWindow {
 
     /// Shows the Shelf, with the keyboard in it, or takes it away. What it holds stays.
     pub(crate) fn toggle_shelf(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !choices(cx).shelf && !has_room(window) {
+        if !choices(cx).shelf && !has_room(window, cx) {
             let small = Notification::info(t!("Make the window wider first."));
             window.push_notification(small.title(t!("There is no room for the Shelf")), cx);
             return;

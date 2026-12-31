@@ -101,6 +101,15 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         .hint(t!("What the status bar says of a folder"))
         .sign(IconName::Hash)
         .fixed(!now.status_bar),
+        rows::choice(
+            "tabs",
+            t!("Tabs"),
+            &now.side_tabs,
+            vec![(false, t!("At the top")), (true, t!("At the side"))],
+            |aside, cx| choices::change(cx, |choices| choices.side_tabs = aside),
+        )
+        .hint(t!("At the side they stand below each other, with room for long names"))
+        .sign(IconName::Rows3),
         rows::switch(
             "tab-actions",
             t!("Show the button for tab actions"),

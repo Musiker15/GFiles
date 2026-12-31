@@ -242,6 +242,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     settings_tab::init(cx);
     properties::init(cx);
     database::init(cx);
+    pairs::init(cx);
     drives::init(cx);
     connections::init(cx);
     locked::init(cx);

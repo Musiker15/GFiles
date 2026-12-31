@@ -95,6 +95,8 @@ pub struct Choices {
     pub shelf_button: bool,
     /// Whether the button for tab actions is before the tabs.
     pub tab_actions: bool,
+    /// Whether the tabs stand below each other at the side of the window, not in its title bar.
+    pub side_tabs: bool,
     /// Whether the button for running operations is there all the time.
     pub status_center: bool,
     /// What a new tab opens.
@@ -219,6 +221,7 @@ impl Default for Choices {
             shelf: false,
             shelf_button: false,
             tab_actions: true,
+            side_tabs: false,
             status_center: true,
             new_tab: NewTab::default(),
             new_tab_folder: String::new(),
@@ -244,6 +247,8 @@ impl Default for Choices {
 pub struct WindowLook {
     /// In pixels.
     pub sidebar_width: f32,
+    /// How wide the tabs at the side are.
+    pub tabs_width: f32,
     /// Whether the sidebar shows more than its icons.
     pub sidebar_open: bool,
     /// The step of the lists' rows, 1 to 5.
@@ -261,6 +266,7 @@ impl Default for WindowLook {
     fn default() -> Self {
         Self {
             sidebar_width: 255.,
+            tabs_width: 220.,
             sidebar_open: true,
             row_size: 2,
             names_size: NAMES_DEFAULT,

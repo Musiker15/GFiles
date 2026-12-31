@@ -465,6 +465,10 @@ msgid "Show or hide the sidebar"
 msgstr "إظهار الشريط الجانبي أو إخفاؤه"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "علامات التبويب في الجانب أو في الأعلى"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
 msgstr "إظهار شريط الأدوات أو إخفاؤه"
 
@@ -7081,6 +7085,18 @@ msgid "What the status bar says of a folder"
 msgstr "ما يعرضه شريط الحالة عن المجلد"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "في الأعلى"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "في الجانب"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr "في الجانب تكون الواحدة تحت الأخرى مع متسع للأسماء الطويلة"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "إظهار زر إجراءات علامات التبويب"
 
@@ -7707,6 +7723,10 @@ msgstr "إجراءات علامات التبويب"
 msgid "Profile: {name}"
 msgstr "ملف التعريف: {name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "تغيير حجم علامات التبويب"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "إلغاء تثبيت علامة التبويب"
@@ -7726,6 +7746,14 @@ msgstr "نقل علامة التبويب إلى نافذة جديدة"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "تثبيت المجموعة في الشريط الجانبي"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "إغلاق علامات التبويب أعلاه"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "إغلاق علامات التبويب أدناه"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"

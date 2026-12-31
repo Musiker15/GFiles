@@ -38,7 +38,7 @@ pub(super) struct Shown {
 
 pub(super) fn drawn(visual: &mut VisualTestContext) -> Shown {
     visual.update(|window, cx| {
-        let mosaic = pairs::shown(pairs::has_room(window), cx);
+        let mosaic = pairs::shown(pairs::has_room(window, cx), cx);
         let (panes, here) = (mosaic.panes(), explorer::explorer(cx).read(cx).active_pane());
         let first = panes[0];
         Shown {

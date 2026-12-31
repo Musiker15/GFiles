@@ -17,9 +17,10 @@ use fg_views::home::HomePage;
 use fg_views::nav_toolbar::{self, NavToolbar};
 use fg_views::settings;
 use fg_views::shelf::Shelf;
-use fg_views::sidebar::FilesSidebar;
+use fg_views::sidebar::{self, FilesSidebar};
 use fg_views::split::{SEAM, panes};
-use fg_views::tab_bar::{self, TabBar};
+use fg_views::tab_bar::TabBar;
+use fg_views::tab_column::{self, TabColumn};
 use glint_explorer::explorer::TabId;
 use glint_explorer::platform::dragdrop::{self, DropTarget};
 use glint_explorer::platform::drive_events;
@@ -50,6 +51,8 @@ const OVER_QUEUE: Pixels = px(4.);
 pub struct FilesWindow {
     pub(crate) focus: FocusHandle,
     tabs: Entity<TabBar>,
+    /// The same at the side of the window, where they are wanted there.
+    column: Entity<TabColumn>,
     pub(crate) nav: Entity<NavToolbar>,
     pub(crate) sidebar: Entity<FilesSidebar>,
     pub(crate) sidebar_shown: bool,
@@ -128,9 +131,6 @@ impl FilesWindow {
         let explorer = explorer::explorer(cx);
         let (usage, moments) = (disk_usage::shared(cx), time_machine::shared(cx));
         let menus = cx.new(MenuHost::new);
-        queue.update(cx, |queue, cx| {
-            queue.hang_from(tab_bar::HEIGHT + nav_toolbar::HEIGHT + OVER_QUEUE, cx);
-        });
         core_bridge::register_window(cx, core_bridge::MAIN, window);
         let mut subscriptions = vec![
             cx.on_release(|_, cx| {
@@ -160,12 +160,10 @@ impl FilesWindow {
             cx.observe_global_in::<settings::Marked>(window, Self::follow),
             cx.subscribe_in(&explorer, window, Self::on_explorer),
             // A window that is narrow has one pane, and gets the other back once there is room.
-            cx.observe_window_bounds(window, |this, window, cx| {
-                pairs::make_room(pairs::has_room(window), cx);
-                this.follow_info(window, cx);
-                this.follow_shelf(window, cx);
-                cx.notify();
-            }),
+            cx.observe_window_bounds(window, Self::follow_room),
+            // So does one whose tabs at the side get wider, or whose sidebar does.
+            cx.observe_global_in::<tab_column::Width>(window, Self::follow_room),
+            cx.observe_global_in::<sidebar::Width>(window, Self::follow_room),
             // The status bar was, or something else that is kept beside the window's look.
             cx.observe_global_in::<choices::Chosen>(window, Self::chosen),
             // The info pane was turned on or off, or the README over the files.
@@ -190,16 +188,21 @@ impl FilesWindow {
         ];
         let filter = Self::bars(&mut subscriptions, window, cx);
         let sidebar_shown = look::of_start(cx).sidebar_open;
+        sidebar::set_shown(cx, sidebar_shown);
         look::belongs_to(cx.weak_entity(), cx);
         closing::watch_queue(cx, &queue);
-        pairs::make_room(pairs::has_room(window), cx);
+        pairs::make_room(pairs::has_room(window, cx), cx);
         window.on_window_should_close(cx, background::may_close);
         closing::set_rule(cx, background::may_close);
         cx.defer_in(window, Self::focus_first);
         let answers = Answers::new(window, cx);
+        let lead = answers.as_ref().map(|own| own.asking.clone().into());
+        let tabs = cx.new(|cx| TabBar::with_lead(lead, window, cx));
+        hang_queue(&queue, &tabs, window, cx);
         Self {
             focus: cx.focus_handle(),
-            tabs: cx.new(|cx| TabBar::with_lead(answers.as_ref().map(|own| own.asking.clone().into()), window, cx)),
+            column: cx.new(|cx| TabColumn::new(tabs.clone(), cx)),
+            tabs,
             nav,
             sidebar,
             sidebar_shown,
@@ -342,10 +345,19 @@ impl FilesWindow {
         }
     }
 
+    /// The window has more room for the files, or less: how many panes there are and what is at its end follow.
+    fn follow_room(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        pairs::make_room(pairs::has_room(window, cx), cx);
+        self.follow_info(window, cx);
+        self.follow_shelf(window, cx);
+        hang_queue(&self.queue, &self.tabs, window, cx);
+        cx.notify();
+    }
+
     /// Something that is kept beside the window's look was chosen.
     fn chosen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         aliases::follow(true, cx);
-        self.follow_shelf(window, cx);
+        self.follow_room(window, cx);
         self.follow_git(cx);
         cx.notify();
     }
@@ -518,10 +530,11 @@ impl Render for FilesWindow {
                     .min_h_0()
                     .items_stretch()
                     .bg(p.mica_layer)
+                    .child(self.column.clone())
                     .when(self.sidebar_shown && !compact::is_on(), |body| {
                         body.child(self.sidebar.clone())
                     })
-                    .child(self.page(&p, pairs::has_room(window), cx)),
+                    .child(self.page(&p, pairs::has_room(window, cx), cx)),
             )
             .children(
                 self.answers
@@ -536,6 +549,12 @@ impl Render for FilesWindow {
             // Hop mode's hints, over the rest.
             .child(self.hop.clone())
     }
+}
+
+/// The panel of the copies hangs from the toolbar under the title bar, which is lower while the tabs are at the side.
+fn hang_queue(queue: &Entity<CopyQueue>, tabs: &Entity<TabBar>, window: &Window, cx: &mut App) {
+    let top = tabs.read(cx).height(window, cx) + nav_toolbar::HEIGHT + OVER_QUEUE;
+    queue.update(cx, |queue, cx| queue.hang_from(top, cx));
 }
 
 /// Closes the windows that go with the main one.

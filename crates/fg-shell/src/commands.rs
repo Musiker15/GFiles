@@ -1229,6 +1229,13 @@ static TABLE: &[Row] = &[
         always
     ),
     action!(
+        "ToggleSideTabs",
+        english!("Tabs at the side, or at the top"),
+        Rows3,
+        keys::ToggleSideTabs,
+        always
+    ),
+    action!(
         "ToggleToolbar",
         english!("Show or hide the toolbar"),
         PanelTop,

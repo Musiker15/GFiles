@@ -62,6 +62,7 @@ mod rules;
 mod session;
 mod settings;
 mod shelf;
+mod side_tabs;
 mod split;
 mod terminal;
 mod updates;
@@ -220,6 +221,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::settings_tab::init(cx);
         crate::properties::init(cx);
         crate::database::init(cx);
+        crate::pairs::init(cx);
         crate::drives::init(cx);
         crate::commands::init(cx);
         crate::file_actions::rows::init(cx);
