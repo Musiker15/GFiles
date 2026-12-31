@@ -292,26 +292,48 @@ fn a_tab_let_go_on_the_plus_goes_to_the_end(cx: &mut TestAppContext) {
     assert_eq!(bar(&mut visual).last(), Some(&tabs[1]));
 }
 
-/// The edge follows the pointer, which it can't while the tabs before it give way to it.
+/// The tabs beside the sidebar give way to it or take the room it leaves, which moves the sidebar under the pointer.
 #[gpui_kit::test]
-fn the_sidebar_takes_no_room_from_the_tabs_while_its_edge_is_dragged(cx: &mut TestAppContext) {
+fn the_sidebar_is_as_wide_as_its_edge_was_dragged(cx: &mut TestAppContext) {
     let _guard = testing::lock();
-    let (mut visual, _) = with_tabs(cx, 1, false);
-    visual.update(|_, cx| tab_column::set_width(cx, px(220.)));
-    visual.simulate_resize(size(px(900.), px(700.)));
-    frame(&mut visual);
-    let edge = testing::bounds_of(&mut visual, "fg-side-handle").center();
-    visual.simulate_mouse_down(edge, MouseButton::Left, Modifiers::default());
-    for step in 0..12u8 {
-        let at = point(px(610. + f32::from(step % 2)), edge.y);
-        visual.simulate_mouse_move(at, MouseButton::Left, Modifiers::default());
-        frame(&mut visual);
+    // The tabs give way to it, are narrower than they were made, show their pictures only, or stand at the top at first.
+    for (window, tabs, by) in [
+        (900., 220., 140.),
+        (800., 400., -30.),
+        (660., 220., -40.),
+        (600., 220., -40.),
+    ] {
+        for rtl in [false, true] {
+            let (mut visual, _) = with_tabs(cx, 1, rtl);
+            visual.update(|_, cx| {
+                tab_column::set_width(cx, px(tabs));
+                fg_views::sidebar::set_width(cx, px(255.));
+            });
+            visual.simulate_resize(size(px(window), px(700.)));
+            frame(&mut visual);
+            let edge = testing::bounds_of(&mut visual, "fg-side-handle").center();
+            let to = |by: f32| edge + point(px(if rtl { -by } else { by }), px(0.));
+            visual.simulate_mouse_down(edge, MouseButton::Left, Modifiers::default());
+            let mut drag = |by: f32| {
+                visual.simulate_mouse_move(to(by), MouseButton::Left, Modifiers::default());
+                frame(&mut visual);
+                f32::from(visual.update(|_, cx| fg_views::sidebar::width(cx)))
+            };
+            // The first moves only begin it.
+            drag(4.);
+            let from = drag(4.);
+            for step in 0..12u8 {
+                let further = by + f32::from(step % 2);
+                assert!(
+                    (drag(further) - from - further + 4.).abs() < 0.5,
+                    "{window} {rtl} {step}"
+                );
+            }
+            assert!((drag(4.) - from).abs() < 0.5, "{window} {rtl}: back again");
+            visual.simulate_mouse_up(edge, MouseButton::Left, Modifiers::default());
+            testing::set_rtl(false);
+        }
     }
-    visual.simulate_mouse_up(point(px(610.), edge.y), MouseButton::Left, Modifiers::default());
-    frame(&mut visual);
-    assert_eq!(testing::bounds_of(&mut visual, "fg-tab-column").size.width, px(220.));
-    let width = visual.update(|_, cx| fg_views::sidebar::width(cx));
-    assert_eq!(width, px(380.));
 }
 
 #[gpui_kit::test]
@@ -328,6 +350,11 @@ fn the_tabs_have_the_room_of_a_hidden_sidebar(cx: &mut TestAppContext) {
     testing::press_at(&mut visual, edge, 1);
     press(&mut visual, "left");
     assert!(width(&mut visual) < px(245.));
+    visual.update(|_, cx| tab_column::set_width(cx, px(400.)));
+    // There is no more room, and it is no narrower for that once there is.
+    press(&mut visual, "right");
+    let wanted = visual.update(|_, cx| tab_column::width(cx));
+    assert!(wanted >= px(400.), "{wanted:?}");
     visual.update(|_, cx| tab_column::set_width(cx, px(400.)));
     press(&mut visual, "ctrl-b");
     assert_eq!(width(&mut visual), px(400.));

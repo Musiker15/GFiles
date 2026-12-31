@@ -17,7 +17,6 @@ use crate::place::{self, Glyph};
 use crate::settings;
 use crate::sources::{CloudFolder, LibraryPlace, Marked, PcSources, Sources, Turns};
 use crate::split::{seam, step};
-use crate::tab_column;
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::DriveKind;
 use glint_explorer::core_bridge::{self, CoreEvent};
@@ -169,15 +168,24 @@ pub fn set_width(cx: &mut App, width: Pixels) {
     cx.refresh_windows();
 }
 
-/// As [`set_width`], by hand: no wider than leaves the tabs beside it their width. They would give way under the edge that is
-/// dragged, which goes along with them.
-fn resize(width: Pixels, window: &Window, cx: &mut App) {
-    let most = tab_column::room_beside(window, cx).unwrap_or(WIDEST);
-    set_width(cx, width.min(most));
-}
-
 /// The drag of the sidebar's edge.
 struct ResizeDrag;
+
+/// Where that drag began, and how wide the sidebar was. Its width goes by how far the pointer went since: the sidebar itself
+/// is moved by its own width, as the tabs beside it may have to give way.
+struct Began {
+    at: Pixels,
+    width: Pixels,
+}
+
+impl Global for Began {}
+
+/// How wide the sidebar is with the pointer at `to`.
+fn dragged(to: Pixels, cx: &App) -> Option<Pixels> {
+    let Began { at, width } = cx.try_global()?;
+    let further = if i18n::is_rtl() { *at - to } else { to - *at };
+    Some(*width + further)
+}
 
 /// Drawn under the pointer while the edge is dragged: nothing.
 struct NoGhost;
@@ -1641,19 +1649,23 @@ impl FilesSidebar {
             cx,
         );
         let strip = div().absolute().top_0().bottom_0().w(HANDLE).child(
-            bar.on_drag(ResizeDrag, |_, _, _, cx| cx.new(|_| NoGhost))
-                .on_click(|event, _, cx| {
-                    if event.click_count() == 2 {
-                        set_width(cx, WIDTH);
-                    }
-                })
-                .on_key_down(|event: &KeyDownEvent, window, cx| {
-                    let by = step(&event.keystroke.key, Axis::Horizontal);
-                    if let Some(by) = by.filter(|_| !event.keystroke.modifiers.modified()) {
-                        cx.stop_propagation();
-                        resize(width(cx) + by, window, cx);
-                    }
-                }),
+            bar.on_drag(ResizeDrag, |_, _, window, cx| {
+                let (at, width) = (window.mouse_position().x, width(cx));
+                cx.set_global(Began { at, width });
+                cx.new(|_| NoGhost)
+            })
+            .on_click(|event, _, cx| {
+                if event.click_count() == 2 {
+                    set_width(cx, WIDTH);
+                }
+            })
+            .on_key_down(|event: &KeyDownEvent, _, cx| {
+                let by = step(&event.keystroke.key, Axis::Horizontal);
+                if let Some(by) = by.filter(|_| !event.keystroke.modifiers.modified()) {
+                    cx.stop_propagation();
+                    set_width(cx, width(cx) + by);
+                }
+            }),
         );
         if i18n::is_rtl() {
             strip.left_0()
@@ -1811,14 +1823,10 @@ impl Render for FilesSidebar {
                     side.pl(px(8.)).pr(px(2.))
                 }
             })
-            .on_drag_move(|event: &DragMoveEvent<ResizeDrag>, window, cx| {
-                let to = event.event.position.x;
-                let width = if i18n::is_rtl() {
-                    event.bounds.right() - to
-                } else {
-                    to - event.bounds.left()
-                };
-                resize(width, window, cx);
+            .on_drag_move(|event: &DragMoveEvent<ResizeDrag>, _, cx| {
+                if let Some(width) = dragged(event.event.position.x, cx) {
+                    set_width(cx, width);
+                }
             })
             .child(
                 col()
