@@ -178,13 +178,17 @@ default, its indexes, foreign keys and triggers, and the SQL that makes it, whic
   be deleted. For a new trigger there is the tab SQL.
 - **Import rows** in the menu over the tables reads CSV and other delimited texts up to 1 GB, and a sheet of an Excel or
   OpenDocument workbook, into a new table or one that is there. GFiles finds out the separator and the types, and shows for each
-  column some of what is in it. Names, types and which columns are read can be changed first. A number such as `007` or a long
-  card number stays a text, and `1.234,50` becomes a number where all of the column is written like that. An empty field becomes
-  `NULL`. Up to 300 fields of a row can be read.
+  column some of what is in it. Names, types and which columns are read can be changed first. A number such as `007`, a code such
+  as `1E5` or a long card number stays a text, and `1.234,50` becomes a number where all of the column is written like that. Where
+  every value looks like `1,234`, which is another number here than there, the column stays text and the dialog says why. An empty
+  field becomes `NULL`. Up to 300 fields of a row can be read.
+- Into a table that is there, the rows get the types of its columns. If values would become others by that, such as `007` in a
+  whole number, GFiles says how many and asks. If the table leaves rows out by a rule such as `ON CONFLICT IGNORE`, it says how many.
 - **Export** writes the rows shown, with their filter and order, or what a statement gave, as CSV, JSON or SQL statements. The file
-  is only there once it is whole. What isn't saved yet isn't in it, and GFiles says so.
+  is only there once it is whole. What isn't saved yet isn't in it, and GFiles says so. The tab SQL keeps up to 100,000 rows of a
+  result, and an export of one that had more says that rows are missing.
 - **Check the database** asks SQLite whether the file is in order, and counts rows that point to others that aren't there.
-  **Make the database smaller** gives back the room that deleted rows have left.
+  A foreign key that leads to no key is among the findings. **Make the database smaller** gives back the room that deleted rows have left.
 - **New → SQLite database** in a folder makes an empty one, whose name can be typed at once. It is in the toolbar, the
   right-click menu, **New item** and `Ctrl+K`.
 
@@ -196,13 +200,15 @@ default, its indexes, foreign keys and triggers, and the SQL that makes it, whic
   that there are as many as before and that the values of the changed column are the same, gives it the old name and makes the
   indexes and triggers again, as SQLite's documentation has it. At the end it checks the foreign keys, the views, and that the
   table differs in nothing but this column. If anything isn't as it should be, nothing is changed.
+- Deleting a table can delete or change rows of other tables whose foreign keys say so. GFiles names those tables and asks.
 - If values would become others in the new type, such as `007` in a whole number, GFiles says how many and names one, and asks.
 - A table that GFiles can't make anew without losing something is left alone, with a message. That goes for virtual tables and
-  tables whose SQL it doesn't understand completely.
-- If another program has changed the table since it was shown, nothing is changed.
+  tables whose SQL it doesn't understand completely, and for a key that would become the number of the row, as `TEXT PRIMARY KEY`
+  does as `INTEGER`.
+- If another program has changed the table, index or trigger since it was shown, nothing is changed or exported.
 - One thing is done at a time: a change, an import, saving or SQL. **Stop** ends it, and nothing is changed then. Closing the
   window does the same with what writes.
-- An import is all or nothing. The message names the row that doesn't fit.
+- An import is all or nothing. The message names the row that doesn't fit, counted as a spreadsheet does.
 
 ### What the tests cover
 

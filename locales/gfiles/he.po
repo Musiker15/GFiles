@@ -4516,8 +4516,19 @@ msgid "The rows can't be written over the database they are from."
 msgstr "אי אפשר לכתוב את השורות על גבי מסד הנתונים שממנו הן נלקחו."
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}. Left out by a rule of the table: {n}"
+msgstr "יובאו: {rows}. הושמטו בגלל כלל של הטבלה: {n}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Imported: {rows}"
 msgstr "יובאו: {rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Exported: {rows}. The statement gave more, which GFiles doesn't keep, so "
+"they aren't in the file."
+msgstr ""
+"יוצאו: {rows}. ההוראה החזירה יותר ממה ש-GFiles שומר, ולכן השאר אינו בקובץ."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Exported: {rows}. What you haven't saved isn't in the file."
@@ -4548,14 +4559,26 @@ msgid "Something is wrong with the database"
 msgstr "יש בעיה במסד הנתונים"
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Delete {name}?"
+msgstr "למחוק את {name}?"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Rows of other tables point to it, and are deleted or changed with it: "
+"{tables}"
+msgstr ""
+"שורות של טבלאות אחרות מצביעות עליה, והן יימחקו או ישתנו יחד איתה: {tables}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Change values too?"
 msgstr "לשנות גם ערכים?"
 
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
-"Values that would be others in the new type: {n}. For example, “{one}” would "
-"become “{two}”."
-msgstr "ערכים שיהיו שונים בסוג החדש: {n}. לדוגמה, “{one}” יהפוך ל-“{two}”."
+"Values that would be others in the type of their column: {n}. For example, "
+"“{one}” would become “{two}”."
+msgstr ""
+"ערכים שיהיו אחרים בסוג של העמודה שלהם: {n}. לדוגמה, ”{one}“ יהפוך ל-”{two}“."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Change them"
@@ -4580,10 +4603,6 @@ msgstr "הטריגר יימחק. השורות יישארו כפי שהן."
 #: crates/fg-views/src/database/jobs.rs
 msgid "The index is deleted. The rows stay as they are."
 msgstr "האינדקס יימחק. השורות יישארו כפי שהן."
-
-#: crates/fg-views/src/database/jobs.rs
-msgid "Delete {name}?"
-msgstr "למחוק את {name}?"
 
 #: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/mod.rs
 msgid "It was stopped."
@@ -4618,6 +4637,12 @@ msgstr "דבר לא יובא. שורה {n} לא מתאימה: {why}"
 #: crates/fg-views/src/database/jobs.rs
 msgid "The file couldn't be written: {why}"
 msgstr "לא ניתן היה לכתוב את הקובץ: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was exported. {table} is built in another way now, since another "
+"program has changed it."
+msgstr "לא יוצא דבר. {table} בנויה עכשיו אחרת, כי תוכנה אחרת שינתה אותה."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "The table has too many columns to be exported."
@@ -5086,6 +5111,14 @@ msgstr "אין דבר בקובץ."
 msgid ""
 "The rows have {n} fields. GFiles reads up to {most} of them into a table."
 msgstr "בשורות יש {n} שדות. GFiles קורא עד {most} מהם לטבלה."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"In {columns} the comma or point can be before the decimals or between the "
+"thousands, so they stay text unless you choose another type."
+msgstr ""
+"ב-{columns} הפסיק או הנקודה יכולים להיות לפני השבר העשרוני או בין האלפים, "
+"ולכן הערכים נשארים טקסט עד שתבחרו סוג אחר."
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "A column has no name."

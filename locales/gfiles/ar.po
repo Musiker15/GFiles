@@ -4716,8 +4716,20 @@ msgid "The rows can't be written over the database they are from."
 msgstr "لا يمكن كتابة الصفوف فوق قاعدة البيانات التي أُخذت منها."
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}. Left out by a rule of the table: {n}"
+msgstr "تم الاستيراد: {rows}. ما استبعدته إحدى قواعد الجدول: {n}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Imported: {rows}"
 msgstr "تم الاستيراد: {rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Exported: {rows}. The statement gave more, which GFiles doesn't keep, so "
+"they aren't in the file."
+msgstr ""
+"تم التصدير: {rows}. أعطت التعليمة أكثر مما يحتفظ به GFiles، لذلك لا توجد "
+"البقية في الملف."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Exported: {rows}. What you haven't saved isn't in the file."
@@ -4748,15 +4760,25 @@ msgid "Something is wrong with the database"
 msgstr "توجد مشكلة في قاعدة البيانات"
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Delete {name}?"
+msgstr "حذف {name}؟"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Rows of other tables point to it, and are deleted or changed with it: "
+"{tables}"
+msgstr "تشير إليه صفوف من جداول أخرى، وستُحذف أو تتغير معه: {tables}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Change values too?"
 msgstr "تغيير القيم أيضًا؟"
 
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
-"Values that would be others in the new type: {n}. For example, “{one}” would "
-"become “{two}”."
+"Values that would be others in the type of their column: {n}. For example, "
+"“{one}” would become “{two}”."
 msgstr ""
-"القيم التي ستختلف في النوع الجديد: {n}. مثلًا، ستصبح “{one}” هي “{two}”."
+"القيم التي ستصبح مختلفة في نوع عمودها: {n}. مثلًا، ستصبح «{one}» «{two}»."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Change them"
@@ -4781,10 +4803,6 @@ msgstr "سيتم حذف المشغل. تبقى الصفوف كما هي."
 #: crates/fg-views/src/database/jobs.rs
 msgid "The index is deleted. The rows stay as they are."
 msgstr "سيتم حذف الفهرس. تبقى الصفوف كما هي."
-
-#: crates/fg-views/src/database/jobs.rs
-msgid "Delete {name}?"
-msgstr "حذف {name}؟"
 
 #: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/mod.rs
 msgid "It was stopped."
@@ -4819,6 +4837,13 @@ msgstr "لم يُستورد شيء. الصف {n} غير مناسب: {why}"
 #: crates/fg-views/src/database/jobs.rs
 msgid "The file couldn't be written: {why}"
 msgstr "تعذرت كتابة الملف: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was exported. {table} is built in another way now, since another "
+"program has changed it."
+msgstr ""
+"لم يُصدَّر شيء. أصبحت بنية {table} مختلفة الآن لأن برنامجًا آخر غيّرها."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "The table has too many columns to be exported."
@@ -5291,6 +5316,14 @@ msgstr "لا يوجد شيء في الملف."
 msgid ""
 "The rows have {n} fields. GFiles reads up to {most} of them into a table."
 msgstr "في الصفوف {n} حقلًا. يقرأ GFiles حتى {most} منها إلى جدول."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"In {columns} the comma or point can be before the decimals or between the "
+"thousands, so they stay text unless you choose another type."
+msgstr ""
+"في {columns} قد تكون الفاصلة أو النقطة قبل الكسور العشرية أو بين الآلاف، "
+"لذلك تبقى القيم نصًا ما لم تختر نوعًا آخر."
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "A column has no name."

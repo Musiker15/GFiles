@@ -4645,8 +4645,20 @@ msgid "The rows can't be written over the database they are from."
 msgstr "Строки нельзя записать поверх базы данных, из которой они взяты."
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}. Left out by a rule of the table: {n}"
+msgstr "Импортировано: {rows}. Пропущено по правилу таблицы: {n}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Imported: {rows}"
 msgstr "Импортировано: {rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Exported: {rows}. The statement gave more, which GFiles doesn't keep, so "
+"they aren't in the file."
+msgstr ""
+"Экспортировано: {rows}. Инструкция вернула больше, чем хранит GFiles, "
+"поэтому остального в файле нет."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Exported: {rows}. What you haven't saved isn't in the file."
@@ -4677,16 +4689,28 @@ msgid "Something is wrong with the database"
 msgstr "С базой данных что-то не так"
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Delete {name}?"
+msgstr "Удалить {name}?"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Rows of other tables point to it, and are deleted or changed with it: "
+"{tables}"
+msgstr ""
+"На неё ссылаются строки других таблиц, и они будут удалены или изменены "
+"вместе с ней: {tables}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Change values too?"
 msgstr "Изменить и значения?"
 
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
-"Values that would be others in the new type: {n}. For example, “{one}” would "
-"become “{two}”."
+"Values that would be others in the type of their column: {n}. For example, "
+"“{one}” would become “{two}”."
 msgstr ""
-"Значений, которые в новом типе станут другими: {n}. Например, «{one}» "
-"превратится в «{two}»."
+"Значения, которые в типе своего столбца стали бы другими: {n}. Например, "
+"«{one}» превратилось бы в «{two}»."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Change them"
@@ -4713,10 +4737,6 @@ msgstr "Триггер будет удалён. Строки останутся 
 #: crates/fg-views/src/database/jobs.rs
 msgid "The index is deleted. The rows stay as they are."
 msgstr "Индекс будет удалён. Строки останутся как есть."
-
-#: crates/fg-views/src/database/jobs.rs
-msgid "Delete {name}?"
-msgstr "Удалить {name}?"
 
 #: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/mod.rs
 msgid "It was stopped."
@@ -4753,6 +4773,14 @@ msgstr "Ничего не импортировано. Строка {n} не по
 #: crates/fg-views/src/database/jobs.rs
 msgid "The file couldn't be written: {why}"
 msgstr "Не удалось записать файл: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was exported. {table} is built in another way now, since another "
+"program has changed it."
+msgstr ""
+"Ничего не экспортировано. {table} теперь устроена иначе, потому что её "
+"изменила другая программа."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "The table has too many columns to be exported."
@@ -5244,6 +5272,14 @@ msgstr "Файл пуст."
 msgid ""
 "The rows have {n} fields. GFiles reads up to {most} of them into a table."
 msgstr "В строках {n} полей. GFiles читает в таблицу не больше {most}."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"In {columns} the comma or point can be before the decimals or between the "
+"thousands, so they stay text unless you choose another type."
+msgstr ""
+"В {columns} запятая или точка может отделять дробную часть или тысячи, "
+"поэтому значения остаются текстом, пока вы не выберете другой тип."
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "A column has no name."

@@ -4322,8 +4322,18 @@ msgid "The rows can't be written over the database they are from."
 msgstr "无法将这些行写到它们所来自的数据库文件上。"
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}. Left out by a rule of the table: {n}"
+msgstr "已导入：{rows}。因表的规则而略过：{n}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Imported: {rows}"
 msgstr "已导入：{rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Exported: {rows}. The statement gave more, which GFiles doesn't keep, so "
+"they aren't in the file."
+msgstr "已导出：{rows}。该语句给出的行多于 GFiles 保留的数量，其余的不在文件中。"
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Exported: {rows}. What you haven't saved isn't in the file."
@@ -4354,14 +4364,24 @@ msgid "Something is wrong with the database"
 msgstr "数据库有问题"
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Delete {name}?"
+msgstr "删除 {name}？"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Rows of other tables point to it, and are deleted or changed with it: "
+"{tables}"
+msgstr "其他表的行指向它，会随它一起被删除或更改：{tables}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Change values too?"
 msgstr "也更改值吗？"
 
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
-"Values that would be others in the new type: {n}. For example, “{one}” would "
-"become “{two}”."
-msgstr "在新类型中会改变的值：{n} 个。例如，“{one}”会变成“{two}”。"
+"Values that would be others in the type of their column: {n}. For example, "
+"“{one}” would become “{two}”."
+msgstr "在其列的类型下会变成其他值的数量：{n}。例如，“{one}”会变成“{two}”。"
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Change them"
@@ -4386,10 +4406,6 @@ msgstr "该触发器将被删除。行保持不变。"
 #: crates/fg-views/src/database/jobs.rs
 msgid "The index is deleted. The rows stay as they are."
 msgstr "该索引将被删除。行保持不变。"
-
-#: crates/fg-views/src/database/jobs.rs
-msgid "Delete {name}?"
-msgstr "删除 {name}？"
 
 #: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/mod.rs
 msgid "It was stopped."
@@ -4422,6 +4438,12 @@ msgstr "未导入任何内容。第 {n} 行不符合：{why}"
 #: crates/fg-views/src/database/jobs.rs
 msgid "The file couldn't be written: {why}"
 msgstr "无法写入文件：{why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was exported. {table} is built in another way now, since another "
+"program has changed it."
+msgstr "没有导出任何内容。{table} 的结构已经不同，因为另一个程序更改了它。"
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "The table has too many columns to be exported."
@@ -4873,6 +4895,12 @@ msgstr "文件中没有内容。"
 msgid ""
 "The rows have {n} fields. GFiles reads up to {most} of them into a table."
 msgstr "每行有 {n} 个字段。GFiles 最多将其中 {most} 个读入表中。"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"In {columns} the comma or point can be before the decimals or between the "
+"thousands, so they stay text unless you choose another type."
+msgstr "在 {columns} 中，逗号或句点可能是小数点，也可能是千位分隔符，因此除非您选择其他类型，否则这些值保留为文本。"
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "A column has no name."

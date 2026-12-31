@@ -4521,8 +4521,20 @@ msgid "The rows can't be written over the database they are from."
 msgstr "Satırlar, alındıkları veritabanının üzerine yazılamaz."
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}. Left out by a rule of the table: {n}"
+msgstr "İçe aktarıldı: {rows}. Tablonun bir kuralı nedeniyle atlanan: {n}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Imported: {rows}"
 msgstr "İçe aktarıldı: {rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Exported: {rows}. The statement gave more, which GFiles doesn't keep, so "
+"they aren't in the file."
+msgstr ""
+"Dışa aktarıldı: {rows}. İfade, GFiles'ın tuttuğundan fazlasını verdi; geri "
+"kalanı dosyada yok."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Exported: {rows}. What you haven't saved isn't in the file."
@@ -4553,14 +4565,28 @@ msgid "Something is wrong with the database"
 msgstr "Veritabanında bir sorun var"
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Delete {name}?"
+msgstr "{name} silinsin mi?"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Rows of other tables point to it, and are deleted or changed with it: "
+"{tables}"
+msgstr ""
+"Başka tabloların satırları buna başvuruyor ve onunla birlikte silinir veya "
+"değişir: {tables}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Change values too?"
 msgstr "Değerler de değiştirilsin mi?"
 
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
-"Values that would be others in the new type: {n}. For example, “{one}” would "
-"become “{two}”."
-msgstr "Yeni türde değişecek değerler: {n}. Örneğin “{one}”, “{two}” olur."
+"Values that would be others in the type of their column: {n}. For example, "
+"“{one}” would become “{two}”."
+msgstr ""
+"Sütunlarının türünde farklı olacak değerler: {n}. Örneğin “{one}”, “{two}” "
+"olurdu."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Change them"
@@ -4585,10 +4611,6 @@ msgstr "Tetikleyici silinir. Satırlar olduğu gibi kalır."
 #: crates/fg-views/src/database/jobs.rs
 msgid "The index is deleted. The rows stay as they are."
 msgstr "Dizin silinir. Satırlar olduğu gibi kalır."
-
-#: crates/fg-views/src/database/jobs.rs
-msgid "Delete {name}?"
-msgstr "{name} silinsin mi?"
 
 #: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/mod.rs
 msgid "It was stopped."
@@ -4625,6 +4647,14 @@ msgstr "Hiçbir şey içe aktarılmadı. {n}. satır uymuyor: {why}"
 #: crates/fg-views/src/database/jobs.rs
 msgid "The file couldn't be written: {why}"
 msgstr "Dosya yazılamadı: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was exported. {table} is built in another way now, since another "
+"program has changed it."
+msgstr ""
+"Hiçbir şey dışa aktarılmadı. Başka bir program değiştirdiği için {table} "
+"artık farklı bir yapıda."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "The table has too many columns to be exported."
@@ -5121,6 +5151,14 @@ msgstr "Dosyada hiçbir şey yok."
 msgid ""
 "The rows have {n} fields. GFiles reads up to {most} of them into a table."
 msgstr "Satırlarda {n} alan var. GFiles bir tabloya en çok {most} alan okur."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"In {columns} the comma or point can be before the decimals or between the "
+"thousands, so they stay text unless you choose another type."
+msgstr ""
+"{columns} içinde virgül veya nokta ondalıkları ya da binleri ayırıyor "
+"olabilir; başka bir tür seçmediğiniz sürece değerler metin olarak kalır."
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "A column has no name."

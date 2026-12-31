@@ -4598,8 +4598,20 @@ msgid "The rows can't be written over the database they are from."
 msgstr "Wierszy nie można zapisać na miejscu bazy danych, z której pochodzą."
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}. Left out by a rule of the table: {n}"
+msgstr "Zaimportowano: {rows}. Pominięte przez regułę tabeli: {n}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Imported: {rows}"
 msgstr "Zaimportowano: {rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Exported: {rows}. The statement gave more, which GFiles doesn't keep, so "
+"they aren't in the file."
+msgstr ""
+"Wyeksportowano: {rows}. Instrukcja dała więcej, niż GFiles przechowuje, więc "
+"reszty nie ma w pliku."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Exported: {rows}. What you haven't saved isn't in the file."
@@ -4630,15 +4642,27 @@ msgid "Something is wrong with the database"
 msgstr "Z bazą danych jest coś nie tak"
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "Delete {name}?"
+msgstr "Usunąć {name}?"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Rows of other tables point to it, and are deleted or changed with it: "
+"{tables}"
+msgstr ""
+"Wiersze innych tabel wskazują na nią i zostaną usunięte lub zmienione razem "
+"z nią: {tables}"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Change values too?"
 msgstr "Zmienić też wartości?"
 
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
-"Values that would be others in the new type: {n}. For example, “{one}” would "
-"become “{two}”."
+"Values that would be others in the type of their column: {n}. For example, "
+"“{one}” would become “{two}”."
 msgstr ""
-"Wartości, które w nowym typie byłyby inne: {n}. Na przykład „{one}” "
+"Wartości, które w typie swojej kolumny byłyby inne: {n}. Na przykład „{one}” "
 "zmieniłoby się w „{two}”."
 
 #: crates/fg-views/src/database/jobs.rs
@@ -4665,10 +4689,6 @@ msgstr "Wyzwalacz zostanie usunięty. Wiersze pozostaną bez zmian."
 #: crates/fg-views/src/database/jobs.rs
 msgid "The index is deleted. The rows stay as they are."
 msgstr "Indeks zostanie usunięty. Wiersze pozostaną bez zmian."
-
-#: crates/fg-views/src/database/jobs.rs
-msgid "Delete {name}?"
-msgstr "Usunąć {name}?"
 
 #: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/mod.rs
 msgid "It was stopped."
@@ -4705,6 +4725,14 @@ msgstr "Nic nie zostało zaimportowane. Wiersz {n} nie pasuje: {why}"
 #: crates/fg-views/src/database/jobs.rs
 msgid "The file couldn't be written: {why}"
 msgstr "Nie udało się zapisać pliku: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was exported. {table} is built in another way now, since another "
+"program has changed it."
+msgstr ""
+"Nic nie wyeksportowano. {table} ma teraz inną budowę, ponieważ zmienił ją "
+"inny program."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "The table has too many columns to be exported."
@@ -5195,6 +5223,14 @@ msgstr "Plik jest pusty."
 msgid ""
 "The rows have {n} fields. GFiles reads up to {most} of them into a table."
 msgstr "Wiersze mają {n} pól. GFiles wczytuje do tabeli najwyżej {most}."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"In {columns} the comma or point can be before the decimals or between the "
+"thousands, so they stay text unless you choose another type."
+msgstr ""
+"W {columns} przecinek lub kropka może oddzielać część dziesiętną albo "
+"tysiące, więc wartości pozostają tekstem, dopóki nie wybierzesz innego typu."
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "A column has no name."
