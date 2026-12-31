@@ -767,8 +767,12 @@ pub(crate) fn first_folders(mut targets: Vec<LaunchTarget>, cx: &mut App) -> Tas
                 notices::tabs_left_out(&kept, cx);
             }
             // The tab shows the nearest folder that is there.
+            let explorer = explorer.read(cx);
+            let is_locked = |place: &Location| explorer.active_tab().is_some_and(|tab| tab.is_locked_out_of(place));
             if let Some(expected) = expected
-                && !explorer.read(cx).current_location().same(&expected)
+                && !explorer.current_location().same(&expected)
+                // Its own notice has said so.
+                && !is_locked(&expected)
             {
                 notices::gone(&expected, cx);
             }

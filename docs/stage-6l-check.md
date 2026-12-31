@@ -17,8 +17,8 @@ What is in Glint's crates is in [the patches](glint-patches.md), from 253.
   there, unless you have gone somewhere else in that tab. A folder that is only read again asks for nothing and says that it
   is locked. So does a locked drive without a letter, one mounted in a folder, or one of another computer: Windows' window
   isn't for those. If it was unlocked in File Explorer, GFiles notices once you open it.
-- **Tabs from the last time** on a drive that is locked don't ask for the password at the start. They show the home page, a notice
-  says why, and the next start tries again.
+- **Tabs from the last time** on a drive that is locked don't ask for the password at the start. They show your profile
+  folder, a notice says why, and the next start tries again.
 - **Not included:** locking a drive again, and patches (`.msp`).
 
 To look at by hand:

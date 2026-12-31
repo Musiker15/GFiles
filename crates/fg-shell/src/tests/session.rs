@@ -2,7 +2,9 @@
 
 use super::*;
 use crate::restore_guard::{self, Restore};
+use glint_explorer::explorer::{KnownFolder, ListKind};
 use glint_explorer::state;
+use glint_model::paths::KnownId;
 use glint_model::store::{Session, SessionPane, StartFolder};
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -350,6 +352,44 @@ fn the_other_start_pages_dont_wait_for_the_first(cx: &mut TestAppContext) {
         assert_eq!(tabs.len(), 2, "{tabs:?}");
         assert!(tabs.contains(&"C:\\x".to_string()));
     });
+}
+
+/// It is still there, so nothing says that it is gone, and it is tried again the next time.
+#[gpui_kit::test]
+fn a_tab_on_a_locked_drive_is_kept_for_the_next_start(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    disk.folder("C:\\me", vec![]);
+    disk.set_known(vec![KnownFolder {
+        id: KnownId::Home,
+        name: "me",
+        path: "C:\\me".into(),
+    }]);
+    disk.fail_listing("Q:\\music", ListKind::DriveLocked, "It is locked.");
+    let session = Session {
+        panes: vec![pane(&["Q:\\music", "C:\\x"], 0)],
+        ..Session::default()
+    };
+    let kept = AppState {
+        session: Some(session.clone()),
+        ..AppState::default()
+    };
+    let mut visual = start(cx, &disk, kept, &[]);
+    assert_eq!(testing::notices(&mut visual), 1);
+    assert_eq!(
+        read(&mut visual, |e| e.current_location().text().into_owned()),
+        "C:\\me"
+    );
+    // The folder it shows meanwhile changes.
+    visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |e, cx| {
+            e.reload_folder("C:\\me", cx);
+            e.reload(None, cx).detach();
+        });
+    });
+    visual.run_until_parked();
+    let kept = read(&mut visual, |e| e.memory().session().cloned()).expect("a session");
+    assert_eq!(kept.panes[0].paths, session.panes[0].paths);
 }
 
 #[gpui_kit::test]
