@@ -12,6 +12,7 @@
 mod find;
 mod menu;
 
+use super::apart;
 use super::choose::{Body, View, choose, effective_view, views};
 use super::details::{DetailsCard, DetailsLine, Reading, brief, has_details, rows};
 use super::look;
@@ -53,11 +54,12 @@ const NARROW: f32 = 24.;
 /// The height of the header's first line, as [`space`] counts.
 pub(super) const HEADER: f32 = 10.;
 
-/// Where an item's preview is: the pane beside the files, or Quick Look over them.
+/// Where an item's preview is: the pane beside the files, Quick Look over them, or a window of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
     Pane,
     QuickLook,
+    Window,
 }
 
 impl Place {
@@ -67,6 +69,7 @@ impl Place {
         match self {
             Place::Pane => "preview",
             Place::QuickLook => "quick-look",
+            Place::Window => "preview-window",
         }
     }
 
@@ -477,7 +480,8 @@ impl EntryView {
         let entry = &self.entry;
         let recycled = is_recycled(entry);
         // Compare reads the file itself: not a folder, nothing in an archive or a closed folder or the bin.
-        let compare = self.pair.clone().filter(|_| !entry.dir && on_disk(entry)).map(|pair| {
+        let paired = self.pair.clone().filter(|_| self.place != Place::Window);
+        let compare = paired.filter(|_| !entry.dir && on_disk(entry)).map(|pair| {
             header_action(
                 prefix,
                 "compare",
@@ -519,6 +523,17 @@ impl EntryView {
             header_action(prefix, "open", IconName::ExternalLink, t!("Open"), t!("Open (Enter)"))
                 .on_click(cx.listener(|this, _, _, cx| this.open(cx)))
         });
+        // As with the size, a narrow header leaves it to the menu.
+        let apart = (self.place == Place::QuickLook && !narrow && apart::is_offered(entry, cx)).then(|| {
+            header_action(
+                prefix,
+                "apart",
+                IconName::PictureInPicture2,
+                apart::words(),
+                apart::words(),
+            )
+            .on_click(cx.listener(|this, _, window, cx| this.open_apart(window, cx)))
+        });
         let maximize = (self.place == Place::QuickLook && !narrow).then(|| {
             let label = if self.maximized {
                 t!("Restore size")
@@ -549,6 +564,7 @@ impl EntryView {
             .children(restore)
             .children(open)
             .child(more)
+            .children(apart)
             .children(maximize)
             .children(close)
     }
@@ -569,7 +585,8 @@ impl EntryView {
         let path = SharedString::from(into_text(path));
         // In the pane at the side there is rarely room for the name, the views and the buttons in one line (the
         // name was the one to give way, down to nothing): the views get a line of their own under the name.
-        let narrow = self.place == Place::Pane || look::is_narrow(window, self.maximized, cx);
+        let whole = self.maximized || self.place == Place::Window;
+        let narrow = self.place == Place::Pane || look::is_narrow(window, whole, cx);
         let (beside, below) = if narrow { (None, show) } else { (show, None) };
         let position = self.position.map(|position| {
             div()

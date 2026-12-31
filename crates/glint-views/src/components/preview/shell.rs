@@ -30,10 +30,15 @@ const TOO_SMALL: f32 = 8.;
 pub(super) const PATIENCE: Duration = Duration::from_secs(30);
 
 thread_local! {
-    /// Raised whenever Quick Look takes the host: a pane preview shown before must be shown again.
+    /// Raised whenever Quick Look or a window of its own takes the host, or the pane takes it back from such a window: a
+    /// preview shown before must be shown again.
     static TAKEN: Cell<u64> = const { Cell::new(0) };
     /// How many Quick Look hosts are alive (one at most, but one that is closing counts until it is gone).
     static QUICK_LOOKS: Cell<usize> = const { Cell::new(0) };
+    /// How many hosts are alive in windows of their own.
+    static WINDOWS: Cell<usize> = const { Cell::new(0) };
+    /// [`TAKEN`] when one of those took the host last.
+    static TAKEN_BY_WINDOW: Cell<u64> = const { Cell::new(0) };
 }
 
 /// Emitted by [`unblocks`] after the workspace tried to take Windows' "downloaded from the internet" mark off
@@ -141,8 +146,10 @@ impl ShellHost {
     /// A host for `entry` in `place`. Where Windows' previewer isn't there, the box has the file's `bytes`, or its kind
     /// and why.
     pub fn new(entry: &FileEntry, place: Place, bytes: Option<AnyPreviewer>, cx: &mut Context<Self>) -> Self {
-        if place == Place::QuickLook {
-            QUICK_LOOKS.set(QUICK_LOOKS.get() + 1);
+        match place {
+            Place::Pane => {}
+            Place::QuickLook => QUICK_LOOKS.set(QUICK_LOOKS.get() + 1),
+            Place::Window => WINDOWS.set(WINDOWS.get() + 1),
         }
         let sources = sources(cx);
         let unblocks = unblocks(cx);
@@ -186,9 +193,17 @@ impl ShellHost {
         self.bounds.get()
     }
 
-    /// Whether Quick Look took the host since this preview was asked for.
+    /// Whether another view took the host since this preview was asked for: Quick Look, or a window of its own.
     fn overtaken(&self) -> bool {
-        self.place == Place::Pane && self.taken != TAKEN.get()
+        match self.place {
+            Place::Pane | Place::Window => self.taken != TAKEN.get(),
+            Place::QuickLook => self.taken < TAKEN_BY_WINDOW.get(),
+        }
+    }
+
+    /// Whether another window may have the host, which there is one of: this preview has it once its window is used.
+    fn waits_its_turn(&self, window: &Window) -> bool {
+        WINDOWS.get() > 0 && !window.is_window_active() && (self.options.is_none() || self.overtaken())
     }
 
     /// The host says `event` of the preview `token`.
@@ -237,10 +252,14 @@ impl ShellHost {
 
     /// Asks the host for the previewer over `bounds`, in place of the one it had for this view.
     fn ask(&mut self, bounds: Bounds<Pixels>, options: Options, window: &mut Window, cx: &mut Context<Self>) {
-        if self.place == Place::QuickLook {
+        // The pane's own tells nobody, unless there are windows to tell.
+        if self.place != Place::Pane || WINDOWS.get() > 0 {
             TAKEN.set(TAKEN.get().wrapping_add(1));
         }
         self.taken = TAKEN.get();
+        if self.place == Place::Window {
+            TAKEN_BY_WINDOW.set(self.taken);
+        }
         self.options = Some(options);
         self.hidden = false;
         let Ok((token, events)) = (self.native.show)(window, Some(bounds), &self.entry.path, options) else {
@@ -286,7 +305,7 @@ impl ShellHost {
         }
         let small = f32::from(bounds.size.width) < TOO_SMALL || f32::from(bounds.size.height) < TOO_SMALL;
         // Quick Look is a dialog, so the pane's preview is covered while it is open; Quick Look's own is not.
-        let covered = small || is_covered() || (self.place == Place::Pane && window.has_active_dialog(cx));
+        let covered = small || is_covered() || (self.place != Place::QuickLook && window.has_active_dialog(cx));
         if covered {
             if let Some(token) = self.state.token()
                 && !self.hidden
@@ -300,8 +319,11 @@ impl ShellHost {
             // Quick Look's goes first, which it may do some frames after Quick Look was closed.
             if self.place == Place::Pane && QUICK_LOOKS.get() > 0 {
                 window.request_animation_frame();
-            } else {
+            } else if !self.waits_its_turn(window) {
                 self.ask(bounds, options, window, cx);
+            } else if self.state != State::Waiting {
+                // What is under it can be seen meanwhile.
+                self.again(cx);
             }
             return;
         };
@@ -374,8 +396,10 @@ impl Drop for ShellHost {
         if let Some(token) = self.state.token() {
             (self.native.unload)(token);
         }
-        if self.place == Place::QuickLook {
-            QUICK_LOOKS.set(QUICK_LOOKS.get() - 1);
+        match self.place {
+            Place::Pane => {}
+            Place::QuickLook => QUICK_LOOKS.set(QUICK_LOOKS.get() - 1),
+            Place::Window => WINDOWS.set(WINDOWS.get() - 1),
         }
     }
 }

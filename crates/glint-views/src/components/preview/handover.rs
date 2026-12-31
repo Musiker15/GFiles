@@ -1,4 +1,4 @@
-//! One item's preview after another in one place: the pane's, or Quick Look's.
+//! One item's preview after another in one place: the pane's, Quick Look's, or that of a window of its own.
 //!
 //! The old preview stays up until the next one is all there (its picture decoded, its text read, its details in), at
 //! most [`HOLD`], so that going through a list never shows the empty frame of a preview still being read.

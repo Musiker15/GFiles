@@ -2145,6 +2145,11 @@ msgstr "显示全部"
 msgid "List ({0})"
 msgstr "列表（{0}）"
 
+#: crates/fg-views/src/preview_window/mod.rs
+#: crates/glint-views/src/components/preview/frame.rs
+msgid "Preview of {name}"
+msgstr "{name} 的预览"
+
 #. the Type column's words; % is the file's extension in capitals ("% image" reads "PNG image").
 #: crates/fg-views/src/properties/compatibility.rs
 #: crates/fg-views/src/properties/shortcut.rs
@@ -10019,6 +10024,10 @@ msgstr "关闭 {title}"
 msgid "{size} free"
 msgstr "剩余 {size}"
 
+#: crates/glint-views/src/components/preview/apart.rs
+msgid "Open in a window of its own"
+msgstr "在独立窗口中打开"
+
 #: crates/glint-views/src/components/preview/cards.rs
 msgid "This file is online-only. Opening it downloads it."
 msgstr "此文件仅联机。打开它会下载它。"
@@ -10512,10 +10521,6 @@ msgstr "打开（Enter）"
 #: crates/glint-views/src/components/preview/frame.rs
 msgid "Close (Space or Esc)"
 msgstr "关闭（空格或 Esc）"
-
-#: crates/glint-views/src/components/preview/frame.rs
-msgid "Preview of {name}"
-msgstr "{name} 的预览"
 
 #: crates/glint-views/src/components/preview/hex.rs
 msgid "Go to 0x1F00 or 8192"

@@ -2143,6 +2143,11 @@ msgstr ""
 msgid "List ({0})"
 msgstr ""
 
+#: crates/fg-views/src/preview_window/mod.rs
+#: crates/glint-views/src/components/preview/frame.rs
+msgid "Preview of {name}"
+msgstr ""
+
 #. the Type column's words; % is the file's extension in capitals ("% image" reads "PNG image").
 #: crates/fg-views/src/properties/compatibility.rs
 #: crates/fg-views/src/properties/shortcut.rs
@@ -10002,6 +10007,10 @@ msgstr ""
 msgid "{size} free"
 msgstr ""
 
+#: crates/glint-views/src/components/preview/apart.rs
+msgid "Open in a window of its own"
+msgstr ""
+
 #: crates/glint-views/src/components/preview/cards.rs
 msgid "This file is online-only. Opening it downloads it."
 msgstr ""
@@ -10494,10 +10503,6 @@ msgstr ""
 
 #: crates/glint-views/src/components/preview/frame.rs
 msgid "Close (Space or Esc)"
-msgstr ""
-
-#: crates/glint-views/src/components/preview/frame.rs
-msgid "Preview of {name}"
 msgstr ""
 
 #: crates/glint-views/src/components/preview/hex.rs

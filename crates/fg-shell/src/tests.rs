@@ -55,6 +55,7 @@ mod menu;
 mod own_index;
 mod pairs;
 mod pdf;
+mod previews;
 mod profiles;
 mod properties;
 mod quick;
@@ -220,6 +221,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::settings_tab::init(cx);
         crate::properties::init(cx);
         crate::database::init(cx);
+        crate::previews::init(cx);
         crate::drives::init(cx);
         crate::commands::init(cx);
         crate::file_actions::rows::init(cx);

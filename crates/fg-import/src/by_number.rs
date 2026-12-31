@@ -5,13 +5,14 @@ use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _};
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
-    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_NO_RECALL, FILE_ID_DESCRIPTOR, FILE_ID_DESCRIPTOR_0,
-    FILE_NAME_NORMALIZED, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FileIdType,
-    GetFinalPathNameByHandleW, OpenFileById,
+    BY_HANDLE_FILE_INFORMATION, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_NO_RECALL, FILE_ID_DESCRIPTOR,
+    FILE_ID_DESCRIPTOR_0, FILE_NAME_NORMALIZED, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ,
+    FILE_SHARE_WRITE, FileIdType, GetFileInformationByHandle, GetFinalPathNameByHandleW, OpenFileById,
 };
 
 /// Where the file with the number `id` is on the drive with this `root`.
-pub(crate) fn path_of(root: &Path, id: u64) -> Option<PathBuf> {
+#[must_use]
+pub fn path_of(root: &Path, id: u64) -> Option<PathBuf> {
     let volume = std::fs::File::options()
         .access_mode(FILE_READ_ATTRIBUTES.0)
         .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
@@ -56,13 +57,12 @@ fn final_path(file: &std::fs::File) -> Option<PathBuf> {
     Some(<std::ffi::OsString as std::os::windows::ffi::OsStringExt>::from_wide(path).into())
 }
 
-/// The number of the file at `path`.
-#[cfg(test)]
-pub(crate) fn number_of(path: &Path) -> Option<u64> {
-    use windows::Win32::Storage::FileSystem::{BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle};
+/// The number of the file at `path`. The file isn't opened to be read, so one kept online only isn't downloaded.
+#[must_use]
+pub fn number_of(path: &Path) -> Option<u64> {
     let file = std::fs::File::options()
         .access_mode(FILE_READ_ATTRIBUTES.0)
-        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
+        .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_NO_RECALL).0)
         .open(path)
         .ok()?;
     let mut about = BY_HANDLE_FILE_INFORMATION::default();

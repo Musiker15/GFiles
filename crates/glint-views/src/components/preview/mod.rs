@@ -6,6 +6,7 @@ pub mod hex;
 pub mod markdown;
 pub mod text;
 
+pub mod apart;
 pub mod cards;
 pub mod choose;
 mod cover;

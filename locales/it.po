@@ -2163,6 +2163,11 @@ msgstr "Mostra tutto"
 msgid "List ({0})"
 msgstr "Elenco ({0})"
 
+#: crates/fg-views/src/preview_window/mod.rs
+#: crates/glint-views/src/components/preview/frame.rs
+msgid "Preview of {name}"
+msgstr "Anteprima di {name}"
+
 #. the Type column's words; % is the file's extension in capitals ("% image" reads "PNG image").
 #: crates/fg-views/src/properties/compatibility.rs
 #: crates/fg-views/src/properties/shortcut.rs
@@ -10494,6 +10499,10 @@ msgstr "Chiudi {title}"
 msgid "{size} free"
 msgstr "{size} disponibili"
 
+#: crates/glint-views/src/components/preview/apart.rs
+msgid "Open in a window of its own"
+msgstr "Apri in una finestra propria"
+
 #: crates/glint-views/src/components/preview/cards.rs
 msgid "This file is online-only. Opening it downloads it."
 msgstr "Questo file è solo online. Aprendolo viene scaricato."
@@ -11002,10 +11011,6 @@ msgstr "Apri (Enter)"
 #: crates/glint-views/src/components/preview/frame.rs
 msgid "Close (Space or Esc)"
 msgstr "Chiudi (Spazio o Esc)"
-
-#: crates/glint-views/src/components/preview/frame.rs
-msgid "Preview of {name}"
-msgstr "Anteprima di {name}"
 
 #: crates/glint-views/src/components/preview/hex.rs
 msgid "Go to 0x1F00 or 8192"

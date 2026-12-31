@@ -3290,6 +3290,14 @@ msgstr ""
 msgid "Couldn't delete the kept index"
 msgstr ""
 
+#: crates/fg-shell/src/previews.rs
+msgid "Close one of them first."
+msgstr ""
+
+#: crates/fg-shell/src/previews.rs
+msgid "There are twelve preview windows already"
+msgstr ""
+
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "A profile needs a name."
 msgstr ""
@@ -5582,6 +5590,16 @@ msgstr ""
 #. said of a drive that needs its password before it opens.
 #: crates/fg-views/src/place.rs
 msgid "Locked"
+msgstr ""
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid "Keep it in front of all windows"
+msgstr ""
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid ""
+"The file isn't there any more, or its drive can't be reached. This is how it "
+"was."
 msgstr ""
 
 #: crates/fg-views/src/profiles.rs

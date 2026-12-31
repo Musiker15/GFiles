@@ -2164,6 +2164,11 @@ msgstr "Tümünü göster"
 msgid "List ({0})"
 msgstr "Liste ({0})"
 
+#: crates/fg-views/src/preview_window/mod.rs
+#: crates/glint-views/src/components/preview/frame.rs
+msgid "Preview of {name}"
+msgstr "Önizleme: {name}"
+
 #. the Type column's words; % is the file's extension in capitals ("% image" reads "PNG image").
 #: crates/fg-views/src/properties/compatibility.rs
 #: crates/fg-views/src/properties/shortcut.rs
@@ -10405,6 +10410,10 @@ msgstr "Kapat: {title}"
 msgid "{size} free"
 msgstr "{size} boş alan"
 
+#: crates/glint-views/src/components/preview/apart.rs
+msgid "Open in a window of its own"
+msgstr "Kendi penceresinde aç"
+
 #: crates/glint-views/src/components/preview/cards.rs
 msgid "This file is online-only. Opening it downloads it."
 msgstr "Bu dosya yalnızca çevrimiçidir. Açıldığında indirilir."
@@ -10911,10 +10920,6 @@ msgstr "Aç (Enter)"
 #: crates/glint-views/src/components/preview/frame.rs
 msgid "Close (Space or Esc)"
 msgstr "Kapat (Boşluk veya Esc)"
-
-#: crates/glint-views/src/components/preview/frame.rs
-msgid "Preview of {name}"
-msgstr "Önizleme: {name}"
 
 #: crates/glint-views/src/components/preview/hex.rs
 msgid "Go to 0x1F00 or 8192"

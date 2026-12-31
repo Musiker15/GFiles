@@ -4,8 +4,8 @@
 use super::{EntryEvent, EntryView, Place};
 use crate::clipboard::{self, NotCopied};
 use crate::components::menus::{Command, Entry, Node, OpenMenu, Opens, ask_for_properties, on_disk};
-use crate::components::preview::more;
 use crate::components::preview::previewer::{Copyable, copy_color, copy_text};
+use crate::components::preview::{apart, more};
 use crate::dialogs::xray;
 use crate::explorer::{self, Explorer, NavOptions, OpenHow};
 use crate::kit::prelude::*;
@@ -39,6 +39,8 @@ enum Action {
     XRay,
     /// Windows' own dialog about it.
     Properties,
+    /// Opens a window of its own for it.
+    Apart,
     /// Shows it larger, or back at its size.
     ToggleMaximize,
     Close,
@@ -52,6 +54,8 @@ struct Inside {
     saves_csv: bool,
     /// Words can be looked for in it.
     searched: bool,
+    /// It can have a window of its own.
+    apart: bool,
 }
 
 /// The menu's rows for `entry`, in sections.
@@ -66,6 +70,7 @@ fn rows(entry: &FileEntry, place: Place, maximized: bool, inside: Inside) -> Vec
         about_rows(entry, place),
         find_row(place, inside.searched)
             .into_iter()
+            .chain(apart_row(place, inside.apart))
             .chain(box_rows(place, maximized))
             .collect(),
     ];
@@ -177,12 +182,21 @@ fn find_row(place: Place, searched: bool) -> Option<Entry> {
     let row = searched.then(|| Entry::pick(t!("Find"), IconName::Search, Action::Find))?;
     Some(match place {
         Place::Pane => row,
-        Place::QuickLook => row.hinted("Ctrl+F"),
+        Place::QuickLook | Place::Window => row.hinted("Ctrl+F"),
     })
+}
+
+/// A window of its own for it, where it isn't in one.
+fn apart_row(place: Place, offered: bool) -> Option<Entry> {
+    (offered && place != Place::Window).then(|| Entry::pick(apart::words(), IconName::PictureInPicture2, Action::Apart))
 }
 
 /// The size it is shown at: the pane's larger one is Quick Look.
 fn box_rows(place: Place, maximized: bool) -> Vec<Entry> {
+    if place == Place::Window {
+        // Its title bar has the buttons for that.
+        return Vec::new();
+    }
     if place == Place::Pane {
         let larger = Entry::pick(t!("Quick Look"), IconName::Eye, Action::ToggleMaximize);
         return vec![larger.hint_of(Command::QuickLook)];
@@ -202,7 +216,7 @@ fn box_rows(place: Place, maximized: bool) -> Vec<Entry> {
 fn with_the_lists_key(row: Entry, command: Command, place: Place) -> Entry {
     match place {
         Place::Pane => row.hint_of(command),
-        Place::QuickLook => row,
+        Place::QuickLook | Place::Window => row,
     }
 }
 
@@ -213,6 +227,7 @@ impl EntryView {
             copyable: self.built.previewer.copyable(window, cx),
             saves_csv: self.built.previewer.saves_csv(cx),
             searched: self.built.previewer.searched(cx).is_some(),
+            apart: apart::is_offered(&self.entry, cx),
         };
         let rows = rows(&self.entry, self.place, self.maximized, inside);
         self.menu = more::open(
@@ -261,6 +276,7 @@ impl EntryView {
             // The X-ray reads the file by its path as text.
             Action::XRay => xray::open(window, cx, into_text(self.entry.path.clone())),
             Action::Properties => ask_for_properties(vec![self.entry.path.clone()], window, cx),
+            Action::Apart => self.open_apart(window, cx),
             Action::ToggleMaximize => cx.emit(EntryEvent::ToggleMaximize),
             Action::Close => cx.emit(EntryEvent::Close),
         }
@@ -273,6 +289,15 @@ impl EntryView {
             return;
         }
         explorer::explorer(cx).update(cx, |explorer, cx| explorer.open_entry(&self.entry, cx).detach());
+        // A window of its own is over nothing: only what the main window shows now is worth a word.
+        if self.place != Place::Window || is_archive_file(&self.entry) {
+            cx.emit(EntryEvent::Close);
+        }
+    }
+
+    /// Opens a window of its own for it. Quick Look closes: that window has it now.
+    pub(super) fn open_apart(&self, window: &mut Window, cx: &mut Context<Self>) {
+        apart::open(&self.entry, window, cx);
         cx.emit(EntryEvent::Close);
     }
 
@@ -411,7 +436,7 @@ mod tests {
             let inside = Inside {
                 copyable,
                 saves_csv,
-                searched: false,
+                ..Inside::default()
             };
             let mut rows = offered_with(&book, Place::Pane, inside);
             rows.truncate(rows.iter().position(|row| row == "Open").expect("it can be opened"));
@@ -422,6 +447,20 @@ mod tests {
         assert_eq!(first(None, true), "Save as CSV…, —");
         assert_eq!(first(Some(Copyable::Unread), true), "Copy, Select all, Save as CSV…, —");
         assert_eq!(first(Some(Copyable::Unread), false), "Copy, Select all, —");
+    }
+
+    #[test]
+    fn a_window_of_its_own_is_offered_where_it_isnt_in_one() {
+        let offers = |place, apart| {
+            let inside = Inside {
+                apart,
+                ..Inside::default()
+            };
+            let rows = offered_with(&file(r"C:\x", "a.txt", 1, 1), place, inside);
+            rows.iter().any(|row| *row == apart::words().as_ref())
+        };
+        assert!(offers(Place::Pane, true) && offers(Place::QuickLook, true));
+        assert!(!offers(Place::Window, true) && !offers(Place::Pane, false));
     }
 
     #[test]

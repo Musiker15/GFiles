@@ -27,6 +27,7 @@ pub mod nav_toolbar;
 pub mod pin_groups;
 pub mod pins;
 pub mod place;
+pub mod preview_window;
 pub mod profiles;
 pub mod properties;
 pub mod quick_keys;

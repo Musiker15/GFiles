@@ -3513,6 +3513,14 @@ msgstr "Nie udało się odczytać dysków"
 msgid "Couldn't delete the kept index"
 msgstr "Nie udało się usunąć zachowanego indeksu"
 
+#: crates/fg-shell/src/previews.rs
+msgid "Close one of them first."
+msgstr "Najpierw zamknij jedno z nich."
+
+#: crates/fg-shell/src/previews.rs
+msgid "There are twelve preview windows already"
+msgstr "Jest już dwanaście okien podglądu"
+
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "A profile needs a name."
 msgstr "Profil musi mieć nazwę."
@@ -5940,6 +5948,16 @@ msgstr "Nie udało się odpiąć „{name}”"
 #: crates/fg-views/src/place.rs
 msgid "Locked"
 msgstr "Zablokowany"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid "Keep it in front of all windows"
+msgstr "Trzymaj przed wszystkimi oknami"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid ""
+"The file isn't there any more, or its drive can't be reached. This is how it "
+"was."
+msgstr "Tego pliku już nie ma albo jego dysk jest niedostępny. Tak wyglądał."
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"

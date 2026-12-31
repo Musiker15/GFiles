@@ -357,6 +357,57 @@ impl Render for Boxed {
     }
 }
 
+fn use_it(visual: &mut VisualTestContext) {
+    visual.update(|window, _| window.activate_window());
+    draw(visual);
+}
+
+fn draw(visual: &mut VisualTestContext) {
+    visual.run_until_parked();
+    visual.update(TestWindowExt::render_frame);
+    visual.run_until_parked();
+}
+
+/// Windows shows one preview at a time. A window of its own takes it from the pane, and each has it back once it is used.
+#[gpui_kit::test]
+fn the_window_that_is_used_has_windows_previewer(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.update(testing::init);
+    let fake = Rc::new(Fake::default());
+    cx.update(|cx| sources::init_with(cx, fake.sources()));
+    let mut boxed = |name: &str, place| {
+        let entry = file("C:\\x", name, 4096, 3);
+        let (mut visual, _) = testing::open_window(cx, |_, cx| {
+            cx.new(|cx| Boxed {
+                host: cx.new(|cx| ShellHost::new(&entry, place, None, cx)),
+                width: 448.,
+            })
+        });
+        use_it(&mut visual);
+        visual
+    };
+    let mut pane = boxed("a.doc", Place::Pane);
+    assert_eq!(fake.count("show"), 1);
+    let mut window = boxed("b.doc", Place::Window);
+    assert_eq!(fake.count("show"), 2);
+    // They don't take it from each other by being drawn.
+    for _ in 0..3 {
+        draw(&mut pane);
+        draw(&mut window);
+    }
+    assert_eq!(fake.count("show"), 2, "{:?}", fake.logged());
+    use_it(&mut pane);
+    draw(&mut window);
+    assert_eq!(fake.count("show"), 3);
+    use_it(&mut window);
+    draw(&mut pane);
+    assert_eq!(fake.count("show"), 4);
+    window.update(|window, _| window.remove_window());
+    cx.run_until_parked();
+    draw(&mut pane);
+    assert_eq!(fake.count("show"), 5, "without a window it is the pane's again");
+}
+
 /// Excel's previewer is Excel, which takes a while to start (#75). The window draws what it asks for itself, and nothing
 /// else asks for a frame.
 #[gpui_kit::test]

@@ -40,6 +40,7 @@ mod own_index;
 mod pairs;
 mod pane;
 mod parts;
+mod previews;
 mod profiles;
 mod properties;
 mod quick;
@@ -242,6 +243,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     settings_tab::init(cx);
     properties::init(cx);
     database::init(cx);
+    previews::init(cx);
     drives::init(cx);
     connections::init(cx);
     locked::init(cx);

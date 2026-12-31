@@ -264,7 +264,7 @@ impl DatabaseWindow {
     /// with `then`.
     fn copy_for(&mut self, then: Then, window: &mut Window, cx: &mut Context<Self>) -> Backup {
         let path = self.path.clone();
-        let is_private = self.is_private || is_in_locked_folder(&path, cx);
+        let is_private = self.is_private || locked::is_in_one(&path, cx);
         let folder = self.host.copies();
         let Some(open) = self.database() else {
             return Backup::Asked;
@@ -844,20 +844,6 @@ fn short(value: &fg_database::Value) -> String {
         Some((at, _)) => format!("{}…", text.get(..at).unwrap_or_default()),
         None => text,
     }
-}
-
-/// Whether the database at `path` is in a folder with a password, which is open now.
-pub(super) fn is_in_locked_folder(path: &Path, cx: &App) -> bool {
-    locked::open(cx).iter().any(|open| {
-        let place = open.place.to_path_buf();
-        let mut parts = path.components();
-        !place.as_os_str().is_empty()
-            && place.components().all(|part| {
-                parts
-                    .next()
-                    .is_some_and(|of| of.as_os_str().eq_ignore_ascii_case(part.as_os_str()))
-            })
-    })
 }
 
 /// How large the database at `path` is, with what is in its log.
