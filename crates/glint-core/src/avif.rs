@@ -1,5 +1,5 @@
 //! AVIF pictures, read here on every PC. Windows' codec for them comes with two of Microsoft's extensions, for HEIF and
-//! for AV1, which not every PC has, and it gets some of them wrong ([`is_misread`]). It is asked for a picture that can't
+//! for AV1, which not every PC has, and it gets some of them wrong (`is_misread`). It is asked for a picture that can't
 //! be read here, and for the thumbnail of one that it gets right: Windows keeps that on the disk, so a folder that is
 //! opened again has it at once.
 //!
@@ -29,7 +29,7 @@ const START: u64 = 256;
 static ROOM: Room = Room::new();
 
 /// All of the picture at `path`, in the colors of a screen (sRGB) and turned as its file says it stands. Of one that moves
-/// it is the first picture. None when it isn't an AVIF, has more than [`MOST_PIXELS`], or can't be read.
+/// it is the first picture. None when it isn't an AVIF, has too many pixels, or can't be read.
 #[must_use]
 pub fn whole(path: &Path) -> Option<Pixels> {
     // Half of the processors: the window goes on being drawn on the others.
