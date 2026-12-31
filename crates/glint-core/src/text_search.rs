@@ -844,6 +844,44 @@ mod tests {
         );
     }
 
+    /// A library's file is no folder: both have to be given the folders that it shows.
+    #[test]
+    fn text_files_and_documents_are_searched_in_all_folders_of_a_library() {
+        let _alone = alone();
+        let folders = ["inside-library-1", "inside-library-2"].map(both_kinds);
+        let file = folders[0].path().join("Both.library-ms");
+        // What it shows is remembered below.
+        merged::read_with(|_| None);
+        merged::remember(
+            &file,
+            std::sync::Arc::new(merged::Merged {
+                name: "Both".into(),
+                into: folders[0].path().to_owned(),
+                folders: folders.iter().map(|folder| folder.path().to_owned()).collect(),
+            }),
+        );
+        let said = heard(
+            TextSearch {
+                path: into_text(&file),
+                documents: doctext::kinds(false),
+                ..asked("needle")
+            },
+            None,
+        );
+        let found = said.iter().filter_map(|said| match said {
+            TextSaid::Matches(found) => Some(found),
+            _ => None,
+        });
+        let found: Vec<_> = found.flatten().collect();
+        for folder in &folders {
+            let here = found
+                .iter()
+                .filter(|line| Path::new(&line.path).starts_with(folder.path()));
+            assert_eq!(here.count(), 4, "{found:?}");
+        }
+        assert_eq!(found.len(), 8);
+    }
+
     /// The limit is on the lines of both together.
     #[test]
     fn a_search_of_both_ends_at_its_limit() {
