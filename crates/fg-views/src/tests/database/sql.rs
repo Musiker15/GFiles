@@ -221,6 +221,12 @@ fn what_fails_changes_nothing_and_is_shown(cx: &mut TestAppContext) {
     assert_eq!(it.host.history.borrow().len(), 1);
     it.run("ROLLBACK", "ctrl-enter");
     it.says("GFiles runs all of it as one transaction, so ROLLBACK can't be used here. Nothing was changed.");
+    it.run("DELETE FROM people WHERE id = 1; VACUUM", "ctrl-shift-enter");
+    it.says("This can only be run by itself, not together with other statements. Nothing was changed.");
+    it.run("PRAGMA journal_mode = WAL", "ctrl-enter");
+    it.says("Rows changed: 0 · 1 row");
+    it.run("PRAGMA journal_mode = DELETE", "ctrl-enter");
+    it.says("This can only be changed while nothing else has the database open, and this window has it open itself. Nothing was changed.");
 }
 
 #[gpui_kit::test]

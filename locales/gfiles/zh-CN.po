@@ -4441,10 +4441,6 @@ msgid "The first {n} rows are shown. There are more."
 msgstr "显示前 {n} 行。还有更多。"
 
 #: crates/fg-views/src/database/sql.rs
-msgid "Nothing was changed."
-msgstr "未更改任何内容。"
-
-#: crates/fg-views/src/database/sql.rs
 msgid "Rows changed: {n}, and {more} more by triggers or foreign keys"
 msgstr "已更改的行：{n}，触发器或外键另外更改了 {more} 行"
 
@@ -4475,6 +4471,18 @@ msgid ""
 "Foreign keys can only be switched on or off at the beginning or at the end. "
 "Nothing was changed."
 msgstr "外键只能在开头或结尾处打开或关闭。未更改任何内容。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be run by itself, not together with other statements. Nothing "
+"was changed."
+msgstr "这只能单独运行，不能与其他语句一起运行。未作任何更改。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be changed while nothing else has the database open, and this "
+"window has it open itself. Nothing was changed."
+msgstr "只有在没有其他程序打开该数据库时才能更改，而此窗口本身正打开着它。未作任何更改。"
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""

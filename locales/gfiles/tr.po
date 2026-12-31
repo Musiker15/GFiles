@@ -4657,10 +4657,6 @@ msgid "The first {n} rows are shown. There are more."
 msgstr "İlk {n} satır gösteriliyor. Daha fazlası var."
 
 #: crates/fg-views/src/database/sql.rs
-msgid "Nothing was changed."
-msgstr "Hiçbir şey değiştirilmedi."
-
-#: crates/fg-views/src/database/sql.rs
 msgid "Rows changed: {n}, and {more} more by triggers or foreign keys"
 msgstr ""
 "Değiştirilen satır: {n}, tetikleyiciler veya yabancı anahtarlarla {more} "
@@ -4697,6 +4693,22 @@ msgid ""
 msgstr ""
 "Yabancı anahtarlar yalnızca başta veya sonda açılıp kapatılabilir. Hiçbir "
 "şey değiştirilmedi."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be run by itself, not together with other statements. Nothing "
+"was changed."
+msgstr ""
+"Bu yalnızca tek başına çalıştırılabilir, diğer deyimlerle birlikte değil. "
+"Hiçbir şey değiştirilmedi."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be changed while nothing else has the database open, and this "
+"window has it open itself. Nothing was changed."
+msgstr ""
+"Bu, yalnızca veritabanı başka hiçbir yerde açık değilken değiştirilebilir ve "
+"bu pencerenin kendisi onu açık tutuyor. Hiçbir şey değiştirilmedi."
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""

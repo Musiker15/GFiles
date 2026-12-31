@@ -105,19 +105,24 @@ fn it_cant_reach_another_file() {
     let (other, open) = made(&folder);
     let out = folder.0.join("out.db");
     let path = out.to_str().expect("a name").replace('\'', "''");
+    // A folder that is there would be taken.
+    let there = folder.0.to_str().expect("a name");
     for sql in [
         format!("ATTACH '{path}' AS other"),
         "ATTACH 'out' || '.db' AS other".into(),
         format!("VACUUM INTO '{path}'"),
-        format!("PRAGMA temp_store_directory = '{path}'"),
+        format!("PRAGMA temp_store_directory = '{there}'"),
         "PRAGMA query_only = OFF".into(),
         "PRAGMA trusted_schema = ON".into(),
         "PRAGMA writable_schema = ON".into(),
         "PRAGMA locking_mode = EXCLUSIVE".into(),
-        format!("PRAGMA data_store_directory = '{path}'"),
+        format!("PRAGMA data_store_directory = '{there}'"),
         "SELECT load_extension('x')".into(),
     ] {
         assert!(open.run(&sql, None).is_err(), "{sql}");
+        // Nothing has written there before.
+        let anew = Open::for_sql(&folder.path()).expect("the database");
+        assert!(anew.run(&sql, None).is_err(), "{sql}");
     }
     assert!(!out.exists());
     assert!(
@@ -232,7 +237,12 @@ fn foreign_keys_are_set_before_and_after_and_not_in_the_middle() {
     assert_eq!(open.run(&middle, None), Err(NotRun::Links(31..55)));
     assert_eq!(lines(), Value::Integer(2));
     // One that fails leaves it as it was, and by itself it stays.
-    assert!(open.run("PRAGMA foreign_keys=OFF; DELETE FROM nothing", None).is_err());
+    let again = "PRAGMA foreign_keys=OFF; INSERT INTO orders VALUES (1)";
+    assert!(matches!(open.run(again, None), Err(NotRun::Statement { .. })));
+    assert!(is_on());
+    // Nor does it stay off after a script that says nothing of it at its end.
+    open.run("PRAGMA foreign_keys=OFF; INSERT INTO orders VALUES (9)", None)
+        .expect("run");
     assert!(is_on());
     open.run("PRAGMA foreign_keys=OFF", None).expect("run");
     assert!(!is_on());
@@ -259,8 +269,18 @@ fn a_place_without_a_value_is_no_null() {
         "UPDATE items SET name = :where",
         "SELECT ?",
         "DELETE FROM items WHERE id = 1; SELECT $a",
+        "CREATE TABLE new(a); INSERT INTO new VALUES (@a)",
     ] {
+        // Before a copy is made.
+        assert!(matches!(open.may_write(sql), Err(NotRun::Place(_))), "{sql}");
         assert!(matches!(open.run(sql, None), Err(NotRun::Place(_))), "{sql}");
+    }
+    // In a text, a name or a comment it is none, and nothing needs one to be explained.
+    for sql in [
+        "SELECT '?', ':a' -- ?",
+        "EXPLAIN QUERY PLAN SELECT * FROM items WHERE id = ?",
+    ] {
+        assert!(open.run(sql, None).is_ok(), "{sql}");
     }
     assert_eq!(names(&other), "a,b,c");
 }
@@ -280,7 +300,8 @@ fn what_only_tells_something_needs_no_copy() {
     }
     for sql in ["PRAGMA optimize", "PRAGMA user_version = 7"] {
         assert_eq!(open.may_write(sql), Ok(true), "{sql}");
-        open.run(sql, None).expect(sql);
+        // The copy that was made leads back.
+        assert!(open.run(sql, None).expect(sql).changed.is_some(), "{sql}");
     }
 }
 
@@ -293,6 +314,14 @@ fn a_private_one_is_private_wherever_it_is_opened() {
     open.keep_private().expect("set");
     assert_eq!(room(&open), Value::Integer(2));
     assert_eq!(room(&open.to_write().expect("open")), Value::Integer(2));
+    for sql in [
+        "PRAGMA temp_store = FILE",
+        "SELECT 1; PRAGMA main.temp_store(1)",
+        "EXPLAIN PRAGMA temp_store = 1",
+    ] {
+        assert!(open.run(sql, None).is_err(), "{sql}");
+        assert_eq!(room(&open), Value::Integer(2), "{sql}");
+    }
 }
 
 #[test]
@@ -327,7 +356,7 @@ fn rows_that_go_with_others_are_told() {
 fn a_script_that_begins_with_settings_runs() {
     let folder = Folder::new();
     let (other, open) = made(&folder);
-    let script = "\u{feff}PRAGMA synchronous = OFF; PRAGMA journal_mode = DELETE; PRAGMA foreign_keys = OFF; BEGIN; \
+    let script = "\u{feff}PRAGMA synchronous = OFF; PRAGMA cache_size = 500; PRAGMA foreign_keys = OFF; BEGIN; \
                   CREATE TRIGGER t AFTER INSERT ON items BEGIN SELECT 1; END; DELETE FROM items WHERE id = 1; COMMIT; \
                   PRAGMA foreign_keys = ON;";
     let outcome = open.run(script, None).expect("run");
@@ -359,4 +388,133 @@ fn what_is_large_is_cut_and_a_file_that_cant_be_written_is_read() {
     )]
     may.set_readonly(false);
     std::fs::set_permissions(folder.path(), may).expect("set");
+}
+
+/// Stops `open` in a moment, while something else is done with it.
+fn stop_soon(open: &Open) -> std::thread::JoinHandle<()> {
+    let stop = stop_of(open);
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(300));
+        stop.store(true, Ordering::Relaxed);
+    })
+}
+
+#[test]
+fn it_stops_while_another_program_reads() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder);
+    for sql in [
+        "UPDATE items SET name = name || '!'",
+        "PRAGMA user_version = 5",
+        "VACUUM",
+    ] {
+        // As long as it reads, nothing can be written into the file, and only the end of the transaction needs that.
+        let mut reading = other.prepare("SELECT * FROM items").expect("prepared");
+        assert_eq!(reading.step(), Ok(true));
+        let stopping = stop_soon(&open);
+        let since = Instant::now();
+        assert!(stopped(&open.run(sql, None)), "{sql}");
+        assert!(since.elapsed() < Duration::from_secs(4), "{sql}");
+        stopping.join().expect("stopped");
+        drop(reading);
+        assert_eq!(names(&other), "a,b,c");
+        assert_eq!(
+            other.rows("PRAGMA user_version", &[]),
+            Ok(vec![vec![Value::Integer(0)]])
+        );
+        // And one that isn't stopped waits for it.
+        stop_of(&open);
+    }
+    // The one that waits looks at the file again and again.
+    other.wait_for_locks(Duration::from_secs(4));
+    other.run("BEGIN IMMEDIATE", &[]).expect("locked");
+    std::thread::scope(|scope| {
+        let waits = scope.spawn(|| {
+            let open = Open::for_sql(&folder.path()).expect("the database");
+            open.run("DELETE FROM items WHERE id = 1", None).map(|ran| ran.changed)
+        });
+        std::thread::sleep(Duration::from_millis(400));
+        other.run("COMMIT", &[]).expect("unlocked");
+        assert_eq!(waits.join().expect("run"), Ok(Some(1)));
+    });
+}
+
+#[test]
+fn what_cant_be_taken_back_is_run_by_itself() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder);
+    let mode = |connection: &Connection| {
+        // It only looks again once something is read.
+        names(connection);
+        text_of(&connection.rows("PRAGMA journal_mode", &[]).expect("read")[0][0])
+    };
+    for sql in [
+        "PRAGMA journal_mode = WAL; UPDATE items SET id = id + 10; CREATE TABLE items(a)",
+        "DELETE FROM items; VACUUM",
+        "PRAGMA synchronous = OFF; VACUUM",
+    ] {
+        assert!(matches!(open.may_write(sql), Err(NotRun::Alone(_))), "{sql}");
+        assert!(matches!(open.run(sql, None), Err(NotRun::Alone(_))), "{sql}");
+    }
+    assert_eq!((mode(&other), names(&other)), ("delete".into(), "a,b,c".into()));
+    open.run("PRAGMA journal_mode = WAL", None).expect("run");
+    assert_eq!(mode(&other), "wal");
+    // Going back needs the database for itself.
+    let back = "PRAGMA journal_mode = DELETE";
+    assert!(matches!(open.run(back, None), Err(NotRun::InUse(_))));
+    drop(other);
+    open.run(back, None).expect("run");
+}
+
+#[test]
+fn settings_of_a_script_that_fails_dont_stay() {
+    let folder = Folder::new();
+    let (_other, open) = made(&folder);
+    let value = |name: &str| open.connection.rows(&format!("PRAGMA {name}"), &[]).expect("read")[0][0].clone();
+    let names = [
+        "ignore_check_constraints",
+        "recursive_triggers",
+        "synchronous",
+        "cache_size",
+    ];
+    let before: Vec<_> = names.iter().map(|name| value(name)).collect();
+    let set = "PRAGMA synchronous = 0; PRAGMA ignore_check_constraints = 1; PRAGMA recursive_triggers = 1; \
+               PRAGMA cache_size = 77; UPDATE items SET name = 'x' WHERE id = 1;";
+    assert!(
+        open.run(&format!("{set} INSERT INTO items VALUES (1, 'y')"), None)
+            .is_err()
+    );
+    assert_eq!(names.iter().map(|name| value(name)).collect::<Vec<_>>(), before);
+    open.run(set, None).expect("run");
+    let after = [1, 1, 0, 77].map(Value::Integer);
+    assert_eq!(names.iter().map(|name| value(name)).collect::<Vec<_>>(), after);
+}
+
+#[test]
+fn foreign_keys_that_are_only_looked_at_in_the_end_may_be_broken_meanwhile() {
+    let folder = Folder::new();
+    let (other, _) = folder.made(&[
+        "CREATE TABLE orders(id INTEGER PRIMARY KEY)",
+        "CREATE TABLE lines(of REFERENCES orders)",
+    ]);
+    let open = Open::for_sql(&folder.path()).expect("the database");
+    let script = "PRAGMA cache_size = 500; PRAGMA synchronous = OFF; PRAGMA defer_foreign_keys = ON; \
+                  INSERT INTO lines VALUES (1); INSERT INTO orders VALUES (1);";
+    other.wait_for_locks(Duration::from_secs(4));
+    run(&other, &["BEGIN IMMEDIATE"]);
+    std::thread::scope(|scope| {
+        let waits = scope.spawn(|| {
+            let open = Open::for_sql(&folder.path()).expect("the database");
+            open.run(script, None).map(|ran| ran.changed)
+        });
+        std::thread::sleep(Duration::from_millis(400));
+        run(&other, &["COMMIT"]);
+        assert_eq!(waits.join().expect("run"), Ok(Some(2)));
+    });
+    // Asked to explain it, `SQLite` would set it.
+    assert_eq!(open.may_write("EXPLAIN PRAGMA foreign_keys = OFF"), Ok(false));
+    assert_eq!(
+        open.connection.rows("PRAGMA foreign_keys", &[]),
+        Ok(vec![vec![Value::Integer(1)]])
+    );
 }
