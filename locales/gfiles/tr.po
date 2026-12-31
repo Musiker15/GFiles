@@ -4517,6 +4517,10 @@ msgid "Save or discard your changes first."
 msgstr "Önce değişikliklerinizi kaydedin veya atın."
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "The rows can't be written over the database they are from."
+msgstr "Satırlar, alındıkları veritabanının üzerine yazılamaz."
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Imported: {rows}"
 msgstr "İçe aktarıldı: {rows}"
 

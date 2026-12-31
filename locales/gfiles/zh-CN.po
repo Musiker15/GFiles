@@ -4318,6 +4318,10 @@ msgid "Save or discard your changes first."
 msgstr "请先保存或放弃您的更改。"
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "The rows can't be written over the database they are from."
+msgstr "无法将这些行写到它们所来自的数据库文件上。"
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Imported: {rows}"
 msgstr "已导入：{rows}"
 

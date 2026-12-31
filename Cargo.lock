@@ -2765,6 +2765,7 @@ dependencies = [
  "image",
  "lsp-types",
  "windows-registry 0.101.0",
+ "zip",
 ]
 
 [[package]]

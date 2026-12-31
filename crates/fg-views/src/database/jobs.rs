@@ -259,6 +259,7 @@ impl DatabaseWindow {
     /// Does what is `wanted`, if nothing else is being done and nothing is unsaved that it would get in the way of.
     pub(super) fn want(&mut self, wanted: Wanted, window: &mut Window, cx: &mut Context<Self>) {
         self.commit(window, cx);
+        let path = self.path.clone();
         let Some(open) = self.database() else { return };
         let edits = open.edits.read(cx);
         let trouble = if open.jobs.is_working() || edits.is_writing() || open.runs_sql(cx) {
@@ -267,6 +268,10 @@ impl DatabaseWindow {
             ))
         } else if wanted.writes() && (!edits.changes().is_empty() || edits.is_waiting()) {
             Some(t!("Save or discard your changes first."))
+        } else if let Wanted::Export { to, .. } = &wanted
+            && is_the_same(to, &path)
+        {
+            Some(t!("The rows can't be written over the database they are from."))
         } else {
             None
         };
@@ -619,6 +624,14 @@ impl Jobs {
             self.stop();
         }
         writes
+    }
+}
+
+/// Whether `to` is the file at `path`, however either is written.
+fn is_the_same(to: &Path, path: &Path) -> bool {
+    match (std::fs::canonicalize(to), std::fs::canonicalize(path)) {
+        (Ok(to), Ok(path)) => to == path,
+        _ => false,
     }
 }
 

@@ -516,11 +516,7 @@ impl ImportForm {
             .items_end()
             .gap(px(12.))
             .children(self.sheet.as_ref().map(|state| choice(t!("Sheet"), state)))
-            .children(
-                self.delimiter
-                    .as_ref()
-                    .map(|state| choice(t!("Separator"), state)),
-            )
+            .children(self.delimiter.as_ref().map(|state| choice(t!("Separator"), state)))
             .child(
                 check_box("fg-database-import-names")
                     .label(t!("The first row has the names"))

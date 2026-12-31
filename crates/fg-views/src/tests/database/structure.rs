@@ -17,7 +17,10 @@ struct Opened {
 
 impl Opened {
     fn new(cx: &mut TestAppContext, host: impl FnOnce(&Path) -> FakeHost) -> Self {
-        let folder = Folder::new();
+        Self::within(cx, Folder::new(), host)
+    }
+
+    fn within(cx: &mut TestAppContext, folder: Folder, host: impl FnOnce(&Path) -> FakeHost) -> Self {
         let (path, other) = made(&folder, SHOP);
         let copies = folder.path().join("copies");
         let host = Rc::new(FakeHost {
@@ -479,4 +482,221 @@ fn a_file_is_there_once_it_is_whole() {
     write_whole(&to, |out| Ok(out.write_all(b"after")?)).expect("written");
     assert_eq!(std::fs::read(&to).expect("the file"), b"after");
     assert_eq!(std::fs::read_dir(folder.path()).expect("the folder").count(), 1);
+}
+
+/// Writes a workbook with the sheets "Notes" and "Guests" to `path`.
+fn write_workbook(path: &Path) {
+    const MAIN: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    const OFFICE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const PACKAGE: &str = "http://schemas.openxmlformats.org/package/2006/relationships";
+    let cell = |text: &str| format!("<c t=\"inlineStr\"><is><t>{text}</t></is></c>");
+    let sheet = |rows: String| format!("<worksheet xmlns=\"{MAIN}\"><sheetData>{rows}</sheetData></worksheet>");
+    let relations = |lines: &str| format!("<Relationships xmlns=\"{PACKAGE}\">{lines}</Relationships>");
+    let guests = [("Name", cell("Age")), ("Weiß", "<c><v>41</v></c>".into())];
+    let guests = guests
+        .map(|(name, age)| format!("<row>{}{age}</row>", cell(name)))
+        .concat();
+    let parts = [
+        ("xl/worksheets/sheet1.xml", sheet(format!("<row>{}</row>", cell("Later")))),
+        ("xl/worksheets/sheet2.xml", sheet(guests)),
+        (
+            "xl/workbook.xml",
+            format!(
+                "<workbook xmlns=\"{MAIN}\" xmlns:r=\"{OFFICE}\"><sheets><sheet name=\"Notes\" sheetId=\"1\" r:id=\"rId1\"/>\
+                 <sheet name=\"Guests\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>"
+            ),
+        ),
+        (
+            "_rels/.rels",
+            relations(&format!(
+                "<Relationship Id=\"rId1\" Type=\"{OFFICE}/officeDocument\" Target=\"xl/workbook.xml\"/>"
+            )),
+        ),
+        (
+            "xl/_rels/workbook.xml.rels",
+            relations(
+                &[1, 2]
+                    .map(|n| {
+                        format!("<Relationship Id=\"rId{n}\" Type=\"{OFFICE}/worksheet\" Target=\"worksheets/sheet{n}.xml\"/>")
+                    })
+                    .concat(),
+            ),
+        ),
+    ];
+    let mut zip = zip::ZipWriter::new(std::fs::File::create(path).expect("a file"));
+    let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, text) in parts {
+        zip.start_file(name, options).expect("begun");
+        zip.write_all(text.as_bytes()).expect("written");
+    }
+    zip.finish().expect("whole");
+}
+
+#[gpui_kit::test]
+fn a_sheet_of_a_workbook_is_read(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx, |folder| FakeHost {
+        rows: Some(folder.join("book.xlsx")),
+        ..FakeHost::default()
+    });
+    write_workbook(&it.folder.path().join("book.xlsx"));
+    glint::click(&mut it.visual, "fg-database-more");
+    frame(&mut it.visual);
+    glint::click_label(&mut it.visual, "Import rows…");
+    it.wait_for("fg-database-import-names");
+    glint::click_label(&mut it.visual, "Sheet");
+    frame(&mut it.visual);
+    for key in ["down", "enter"] {
+        glint::press(&mut it.visual, key);
+    }
+    until(&mut it.visual, |visual| {
+        glint::has_id(visual, ("fg-database-import-take", 1_usize)) && !greyed(visual, "fg-database-form-ok")
+    });
+    glint::click(&mut it.visual, "fg-database-form-ok");
+    until(&mut it.visual, |visual| glint::notices(visual) == 1);
+    let name = it.asks("SELECT name FROM sqlite_schema WHERE sql LIKE '%Age%'");
+    assert_eq!(it.asks(&format!("SELECT * FROM \"{name}\"")), "Weiß|41");
+}
+
+#[gpui_kit::test]
+fn values_that_would_be_others_are_asked_about(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx, |_| FakeHost::default());
+    let other = it.other.as_ref().expect("it is open");
+    other
+        .run("UPDATE people SET city = '007' WHERE id = 1", &[])
+        .expect("changed");
+    it.structure();
+    let change = |it: &mut Opened| {
+        glint::click(&mut it.visual, ("fg-database-column-change", 2_usize));
+        frame(&mut it.visual);
+        glint::click_label(&mut it.visual, "Type");
+        frame(&mut it.visual);
+        for key in ["up", "up", "up", "enter"] {
+            glint::press(&mut it.visual, key);
+        }
+        frame(&mut it.visual);
+        glint::click(&mut it.visual, "fg-database-form-ok");
+        it.wait_for("fg-database-sure");
+    };
+    change(&mut it);
+    glint::click(&mut it.visual, "fg-database-sure-cancel");
+    frame(&mut it.visual);
+    assert_eq!(
+        it.asks("SELECT typeof(city), city FROM people WHERE id = 1"),
+        "text|007"
+    );
+    assert_eq!(it.count_copies(), 0, "nothing was changed yet");
+    change(&mut it);
+    glint::click(&mut it.visual, "fg-database-sure");
+    it.lines(
+        "fg-database-column",
+        &["id, INTEGER, primary key", "name, TEXT", "city, INTEGER"],
+    );
+    assert_eq!(
+        it.asks("SELECT typeof(city), city FROM people WHERE id = 1"),
+        "integer|7"
+    );
+    assert_eq!(it.count_copies(), 1);
+}
+
+#[gpui_kit::test]
+fn no_copy_of_a_folder_with_a_password_is_made_for_a_change(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    cx.update(|cx| sql::lock(&folder, cx));
+    let mut it = Opened::within(cx, folder, |_| FakeHost::default());
+    it.structure();
+    glint::click(&mut it.visual, "fg-database-rename");
+    it.enter("2");
+    it.wait_for("fg-database-copy-cancel");
+    glint::click(&mut it.visual, "fg-database-copy-cancel");
+    frame(&mut it.visual);
+    assert_eq!(it.asks("SELECT count(*) FROM people"), "3");
+    glint::click(&mut it.visual, "fg-database-rename");
+    it.enter("2");
+    it.wait_for("fg-database-without-copy");
+    glint::click(&mut it.visual, "fg-database-without-copy");
+    it.wait_for(table("2"));
+    assert_eq!(it.count_copies(), 0);
+}
+
+#[gpui_kit::test]
+fn without_a_copy_nothing_is_changed_unless_someone_says_so(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx, |_| FakeHost::default());
+    // There is a file where the folder should be.
+    std::fs::write(&it.copies, "in the way").expect("written");
+    it.structure();
+    glint::click(&mut it.visual, "fg-database-rename");
+    it.enter("2");
+    it.wait_for("fg-database-without-copy");
+    assert_eq!(it.asks("SELECT count(*) FROM people"), "3");
+    glint::click(&mut it.visual, "fg-database-without-copy");
+    it.wait_for(table("2"));
+}
+
+#[gpui_kit::test]
+fn rows_are_never_written_over_the_database_itself(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx, |folder| FakeHost {
+        to: Some(folder.join("shop.sqlite")),
+        ..FakeHost::default()
+    });
+    glint::click(&mut it.visual, "fg-database-export");
+    frame(&mut it.visual);
+    glint::click_label(&mut it.visual, "JSON");
+    it.says("The rows can't be written over the database they are from.");
+    assert_eq!(it.asks("SELECT count(*) FROM people"), "3");
+    assert_eq!(std::fs::read_dir(it.folder.path()).expect("the folder").count(), 1);
+}
+
+#[gpui_kit::test]
+fn what_a_statement_gave_is_written_to_a_file(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx, |folder| FakeHost {
+        to: Some(folder.join("names.csv")),
+        ..FakeHost::default()
+    });
+    glint::click(&mut it.visual, "fg-database-tab-sql");
+    frame(&mut it.visual);
+    it.visual
+        .simulate_input("SELECT upper(name) AS big FROM people WHERE id < 3");
+    frame(&mut it.visual);
+    glint::press(&mut it.visual, "escape");
+    glint::press(&mut it.visual, "ctrl-enter");
+    it.wait_for("fg-database-sql-export");
+    glint::click(&mut it.visual, "fg-database-sql-export");
+    frame(&mut it.visual);
+    glint::click_label(&mut it.visual, "CSV, also for Excel");
+    let to = it.folder.path().join("names.csv");
+    until(&mut it.visual, |_| to.exists());
+    let text = std::fs::read_to_string(&to).expect("the file");
+    let lines: Vec<&str> = text.trim_start_matches('\u{feff}').lines().collect();
+    assert_eq!(lines, ["big", "MEIER", "SCHULZ"]);
+}
+
+#[gpui_kit::test]
+fn one_thing_is_done_at_a_time(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx, |_| FakeHost::default());
+    it.structure();
+    let other = it.other.as_ref().expect("it is open");
+    other.run("BEGIN IMMEDIATE", &[]).expect("locked");
+    glint::click(&mut it.visual, "fg-database-rename");
+    it.enter("2");
+    it.wait_for("fg-database-job");
+    glint::click(&mut it.visual, "fg-database-rename");
+    it.enter("3");
+    it.says("Something else is being done with the database. Try again once that is done.");
+    glint::click(&mut it.visual, "fg-database-tab-sql");
+    frame(&mut it.visual);
+    it.visual.simulate_input("DELETE FROM files WHERE name = 'a'");
+    glint::press(&mut it.visual, "escape");
+    glint::press(&mut it.visual, "ctrl-enter");
+    frame(&mut it.visual);
+    let other = it.other.as_ref().expect("it is open");
+    other.run("COMMIT", &[]).expect("free");
+    it.wait_for(table("2"));
+    assert_eq!(it.asks("SELECT count(*) FROM files"), "2");
 }

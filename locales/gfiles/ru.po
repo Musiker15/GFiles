@@ -4641,6 +4641,10 @@ msgid "Save or discard your changes first."
 msgstr "Сначала сохраните или отмените свои изменения."
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "The rows can't be written over the database they are from."
+msgstr "Строки нельзя записать поверх базы данных, из которой они взяты."
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Imported: {rows}"
 msgstr "Импортировано: {rows}"
 

@@ -4594,6 +4594,10 @@ msgid "Save or discard your changes first."
 msgstr "Najpierw zapisz lub odrzuć swoje zmiany."
 
 #: crates/fg-views/src/database/jobs.rs
+msgid "The rows can't be written over the database they are from."
+msgstr "Wierszy nie można zapisać na miejscu bazy danych, z której pochodzą."
+
+#: crates/fg-views/src/database/jobs.rs
 msgid "Imported: {rows}"
 msgstr "Zaimportowano: {rows}"
 
