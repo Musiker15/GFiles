@@ -184,7 +184,7 @@ Showing the copies and deletes of other programs in GFiles depends on
 - Install, repair and uninstall MSI packages from the menu. ✅
 - Locked BitLocker drives are marked as such and can be unlocked. ✅
 - Tabs at the side, as a setting. ✅
-- Previews in windows of their own, several at once.
+- Previews in windows of their own, several at once. ✅
 
 ### What stays as it is
 

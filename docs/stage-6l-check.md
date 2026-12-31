@@ -49,3 +49,26 @@ To look at by hand:
 - [ ] Two screens with different scaling: move the window from one to the other, then drag a tab across.
 - [ ] In Arabic or Hebrew: the column is at the right, and its edge follows the mouse.
 - [ ] Make the window small and large again, and use compact mode.
+
+## 3. Previews in windows of their own
+
+- **Quick Look** has a button for it, and the menu of the preview pane a row: **Open in a window of its own**. Files on a disk
+  have it, folders and what is in an archive don't.
+- The window stays with its file while you go on in the list. About once a second, GFiles looks whether the file was written to,
+  moved or renamed, and shows it as it is then. A move is followed on the same drive. Once the file is deleted or its drive is
+  gone, the window says so and keeps what it showed.
+- The pin in the title bar keeps the window in front of all others. `Escape` or `Ctrl+W` closes it.
+- A file has one window: asked for again, it comes to the front. Twelve can be open at once. They close with GFiles and don't
+  come back at the next start.
+- A file in a folder with a password: its window closes when the folder is locked.
+- Windows' own previewers, such as Word's, show one file at a time. The window you use has it, and the others show a card until
+  you click into them.
+
+To look at by hand:
+
+- [ ] A picture, a video, a PDF file and a text file side by side while you go on in the list.
+- [ ] Save the text file in an editor and watch the window. Rename it, move it, delete it, put it back.
+- [ ] Two Word documents in two windows, and a third in the preview pane.
+- [ ] The pin, with another program in front.
+- [ ] A file on a stick: pull the stick out and plug it back in.
+- [ ] Two screens with different scaling: move a window from one to the other.
