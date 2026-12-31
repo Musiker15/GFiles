@@ -170,8 +170,8 @@ New for files:
 - Drag an archive with the right button to extract it where you drop it. ✅
 - An archive goes to the Recycle Bin once it is extracted, as a setting. ✅
 - Close the program that holds a file, after a question. ✅
-- AVIF pictures without Microsoft's extension, and the sound of videos with AC-3 or DTS through FFmpeg.
-- Previews of Kindle books and 3D models.
+- AVIF pictures without Microsoft's extension, and the sound of videos with AC-3 or DTS through FFmpeg. ✅
+- Previews of Kindle books, EPUBs and 3D models. ✅
 
 And two more:
 

@@ -38,6 +38,14 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   File Explorer goes on showing the same pins as a plain list.
 - **Changed settings**, the last page of the settings, lists what isn't as GFiles came. Each entry has the way to its setting
   and one back to how it was. For a bug report you can copy the list as text, without your paths and names.
+- **3D models in the preview**: STL, OBJ, 3MF, glTF and GLB. Drag to turn a model, zoom with the wheel. Below it are its size
+  and how many triangles it has. Of a model with more than five million you only see that.
+- **Books in the preview**: EPUB and Kindle's MOBI, AZW, AZW3 and PRC, with cover, chapters and pictures. Of a book with a copy
+  protection you see the title and the cover.
+- **AVIF pictures need no extension from the Microsoft Store any more**, in the preview, among the tiles, in the search and for
+  **Convert…**. Those with more than 8 bits to a color no longer come out too bright.
+- **The sound of videos that Windows has no codec for** (AC-3, DTS, TrueHD) plays, once FFmpeg is there. The preview says so
+  and has a button to install it.
 - **The search in files reads text files and documents together.** With **Also look inside → Documents** switched on it left out
   text files, and nothing said so. With `ext:` in the box it reads only what can hold such files. A word that is in very
   many lines of text files leaves room in the list for what is in the documents.
