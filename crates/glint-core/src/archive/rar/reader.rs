@@ -102,7 +102,7 @@ fn list(archive: &Asked, out: &mut dyn Write) -> io::Result<Say> {
                 break;
             }
             Ok(None) => {
-                damage = damage.or((!ends).then_some(Trouble::NoEnd));
+                damage = damage.or_else(|| (!ends).then_some(Trouble::NoEnd));
                 break;
             }
             // Without its other volumes, a set's files so far are still whole. The list isn't.

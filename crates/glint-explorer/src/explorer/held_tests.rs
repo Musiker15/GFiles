@@ -134,7 +134,7 @@ fn a_move_to_another_drive_deletes_what_it_leaves(cx: &mut TestAppContext) {
     assert!(h.go(cx, A));
     let going = |to: &str| {
         let sources = vec![PathBuf::from(ONE), PathBuf::from(PIC)];
-        super::held::leaving(&FileOp::Move {
+        leaving(&FileOp::Move {
             sources,
             dest: to.into(),
         })
