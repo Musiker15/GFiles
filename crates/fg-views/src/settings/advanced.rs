@@ -1,6 +1,8 @@
 //! Win+E while GFiles doesn't run and the command for the terminal, beside what the page Advanced has of Glint's.
 
 use super::rows::{self, Row};
+use crate::choices::{self, choices};
+use crate::quick_keys;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 
@@ -53,7 +55,21 @@ pub(super) fn look(cx: &mut App) {
 
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
-    win_e(cx).into_iter().chain(in_terminal(cx)).collect()
+    let same_desktop = rows::switch(
+        "same-desktop",
+        t!("Open folders on the desktop I am on"),
+        choices(cx).same_desktop,
+        |on, cx| choices::change(cx, |choices| choices.same_desktop = on),
+    )
+    .hint(t!(
+        "With several virtual desktops, a folder that another program or Win+E opens comes to a window on the one in front, or gets a new one there"
+    ))
+    .sign(IconName::Monitor);
+    win_e(cx)
+        .into_iter()
+        .chain([same_desktop, quick_keys::dialog_row(cx)])
+        .chain(in_terminal(cx))
+        .collect()
 }
 
 fn in_terminal(cx: &App) -> Option<Row> {

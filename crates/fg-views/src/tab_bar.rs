@@ -250,7 +250,8 @@ const PLACES: [(Place, &str); 4] = [
 ];
 
 /// What a window is asked for that is to show `location`.
-pub(crate) fn asked_for(location: &Location) -> Location {
+#[must_use]
+pub fn asked_for(location: &Location) -> Location {
     let place = PLACES.iter().find(|(place, _)| *location == Location::Place(*place));
     place.map_or_else(|| location.clone(), |(_, name)| Location::from_path(name))
 }

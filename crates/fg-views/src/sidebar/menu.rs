@@ -7,6 +7,7 @@ use crate::choices::{self, choices};
 use crate::clouds::{self, Account};
 use crate::connections::{self, State};
 use crate::locked;
+use crate::pin_groups;
 use crate::sidebar::FilesSidebarEvent;
 use crate::sources::opens_all;
 use glint_explorer::explorer;
@@ -31,6 +32,11 @@ enum Wish {
     Group(String),
     Rename(String),
     Unpin(String),
+    /// This group of pinned folders: each of them in a tab, another name, one place up or down, or taken away.
+    OpenFolders(String),
+    RenameFolders(String),
+    MoveFolders(String, bool),
+    Ungroup(String),
     Open(Location),
     OpenInTab(Location),
     Properties(PathBuf),
@@ -130,6 +136,28 @@ fn all_sections(cx: &App) -> Vec<Node> {
     sections.into_iter().chain(one_more()).collect()
 }
 
+/// The menu of the title of `section`.
+fn of_section(section: Section, cx: &App) -> Vec<Node> {
+    let hide = t!("Hide {section}", section = FilesSidebar::title(section));
+    let step = |up: bool, name, sign| {
+        let can = FilesSidebar::neighbor(section, up, cx).is_some();
+        Entry::pick(name, sign, Wish::Move(section, up)).disabled(!can).node()
+    };
+    let mut rows = vec![
+        step(true, t!("Move up"), IconName::ArrowUp),
+        step(false, t!("Move down"), IconName::ArrowDown),
+        Entry::pick(hide, IconName::EyeOff, Wish::Turn(section)).node(),
+    ];
+    if !choices(cx).section_order.is_empty() {
+        let back = t!("Usual order of the sections");
+        rows.push(Entry::pick(back, IconName::RotateCcw, Wish::Reorder).node());
+    }
+    if matches!(section, Section::Cloud | Section::Network) {
+        rows.splice(0..0, one_more());
+    }
+    rows
+}
+
 fn of_library(file: PathBuf, cx: &App) -> Vec<Node> {
     let place = Location::from_path(&file);
     let mut rows = vec![
@@ -149,6 +177,30 @@ fn of_group(id: &str) -> Vec<Node> {
         row(t!("Open"), IconName::FolderOpen, Wish::Group),
         row(t!("Rename in sidebar…"), IconName::PenLine, Wish::Rename),
         row(t!("Unpin group"), IconName::PinOff, Wish::Unpin),
+    ]
+}
+
+/// The menu of the group of pinned folders `name`.
+fn of_folders(name: &str, cx: &App) -> Vec<Node> {
+    let row = |label, sign, wish: fn(String) -> Wish| Entry::pick(label, sign, wish(name.to_string())).node();
+    let groups = &choices(cx).pin_groups;
+    let at = groups.iter().position(|group| group.name == name);
+    let step = |up: bool, label, sign, can: bool| {
+        let wish = Wish::MoveFolders(name.to_string(), up);
+        Entry::pick(label, sign, wish).disabled(!can).node()
+    };
+    vec![
+        row(t!("Open all in tabs"), IconName::SquarePlus, Wish::OpenFolders),
+        row(t!("Rename group…"), IconName::PenLine, Wish::RenameFolders),
+        step(true, t!("Move up"), IconName::ArrowUp, at.is_some_and(|at| at > 0)),
+        step(
+            false,
+            t!("Move down"),
+            IconName::ArrowDown,
+            at.is_some_and(|at| at + 1 < groups.len()),
+        ),
+        // For translators: the group goes, and its folders stay pinned.
+        row(t!("Ungroup"), IconName::Ungroup, Wish::Ungroup),
     ]
 }
 
@@ -188,26 +240,7 @@ impl FilesSidebar {
                 section: Section::Open | Section::Used,
                 ..
             }) => return,
-            Some(Row::Heading { section, .. }) => {
-                let hide = t!("Hide {section}", section = Self::title(*section));
-                let step = |up: bool, name, sign| {
-                    let can = Self::neighbor(*section, up, cx).is_some();
-                    Entry::pick(name, sign, Wish::Move(*section, up)).disabled(!can).node()
-                };
-                let mut rows = vec![
-                    step(true, t!("Move up"), IconName::ArrowUp),
-                    step(false, t!("Move down"), IconName::ArrowDown),
-                    Entry::pick(hide, IconName::EyeOff, Wish::Turn(*section)).node(),
-                ];
-                if !choices(cx).section_order.is_empty() {
-                    let back = t!("Usual order of the sections");
-                    rows.push(Entry::pick(back, IconName::RotateCcw, Wish::Reorder).node());
-                }
-                if matches!(section, Section::Cloud | Section::Network) {
-                    rows.splice(0..0, one_more());
-                }
-                (rows, Self::title(*section))
-            }
+            Some(Row::Heading { section, .. }) => (of_section(*section, cx), Self::title(*section)),
             Some(Row::Item {
                 item:
                     Item {
@@ -226,6 +259,15 @@ impl FilesSidebar {
                     },
                 ..
             }) => (of_group(id), name.clone().into()),
+            Some(Row::Item {
+                item:
+                    Item {
+                        name,
+                        target: Target::Folders(_),
+                        ..
+                    },
+                ..
+            }) => (of_folders(name, cx), name.clone().into()),
             Some(Row::Item {
                 item:
                     Item {
@@ -290,6 +332,12 @@ impl FilesSidebar {
             }
             Some(Wish::Rename(id)) => pins::ask_group_name(window, cx, &id),
             Some(Wish::Unpin(id)) => explorer::explorer(cx).update(cx, |e, cx| e.unpin_set(&id, cx)),
+            Some(Wish::OpenFolders(name)) => Self::open_group(&name, cx),
+            Some(Wish::RenameFolders(name)) => pin_groups::ask_other(&name, window, cx),
+            Some(Wish::MoveFolders(name, up)) => {
+                pin_groups::change(cx, |groups| pin_groups::step(groups, &name, up));
+            }
+            Some(Wish::Ungroup(name)) => pin_groups::dissolve(cx, &name),
             Some(Wish::Reorder) => choices::change(cx, |choices| choices.section_order.clear()),
             Some(Wish::Open(folder)) => Self::open_place(&folder, cx),
             Some(Wish::OpenInTab(folder)) => {

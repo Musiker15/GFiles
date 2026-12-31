@@ -44,6 +44,13 @@ pub(crate) fn hear(cx: &mut App) {
     launch::hear_win_e_unless(profiles::opens_elsewhere);
 }
 
+/// Hears what the first window has this further one open, which is on the desktop in front (`desktops`).
+pub(crate) fn hear_here(cx: &mut App) {
+    let hub = launch::init(cx);
+    cx.subscribe(&hub, |_, event: &LaunchEvent, cx| heard(event.clone(), cx))
+        .detach();
+}
+
 pub(crate) fn heard(event: LaunchEvent, cx: &mut App) {
     match cx.try_global::<Waiting>() {
         Some(Waiting(Some(_))) => {

@@ -53,6 +53,7 @@ pub mod text;
 pub mod thread;
 pub mod time;
 pub mod tray;
+pub mod virtual_desktop;
 pub mod volumes;
 pub mod window;
 

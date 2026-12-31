@@ -89,6 +89,8 @@ pub enum Target {
     Tag(String),
     /// Opens this pinned group of folders, in the panes of one tab.
     Group(String),
+    /// Folds or unfolds the pinned folders that stand under this name.
+    Folders(String),
     /// Opens this connection to a server or a cloud, once it is connected.
     Connection {
         /// Which.
@@ -122,7 +124,12 @@ impl Target {
             Self::Place(location) | Self::Library { folder: location, .. } => Some(location),
             Self::Connection { place, .. } => place.as_ref(),
             Self::Unlocked { place, .. } => Some(place),
-            Self::Label(_) | Self::Tag(_) | Self::Group(_) | Self::Search { .. } | Self::OneDrive => None,
+            Self::Label(_)
+            | Self::Tag(_)
+            | Self::Group(_)
+            | Self::Folders(_)
+            | Self::Search { .. }
+            | Self::OneDrive => None,
         }
     }
 
@@ -135,6 +142,7 @@ impl Target {
             Self::Label(name) => format!("{under}/label:{name}"),
             Self::Tag(name) => format!("{under}/tag:{name}"),
             Self::Group(id) => format!("{under}/group:{id}"),
+            Self::Folders(name) => format!("{under}/folders:{name}"),
             Self::OneDrive => format!("{under}/onedrive"),
             Self::Connection { id, .. } => format!("{under}/connection:{id}"),
             Self::Unlocked { folder, .. } => format!("{under}/unlocked:{}", Location::from_path(folder).fold_key()),
@@ -171,6 +179,8 @@ pub enum Picture {
     },
     /// Several panes.
     Group,
+    /// Several folders.
+    Folders,
     /// A dot in a label's color (`0xRRGGBB`), or a tag's sign without one.
     Dot(Option<u32>),
     /// A search.
@@ -199,6 +209,8 @@ pub struct Input {
     pub used: Vec<Item>,
     /// The pinned folders.
     pub pinned: Vec<Item>,
+    /// Those that stand in a group there, by its name: the groups that show theirs.
+    pub grouped: HashMap<String, Vec<Item>>,
     /// The libraries.
     pub library: Vec<Item>,
     /// The drives that are neither network drives nor Linux.
@@ -368,6 +380,17 @@ pub fn rows<S: std::hash::BuildHasher, T: std::hash::BuildHasher>(
         if shown {
             for item in items {
                 push_item(&mut rows, section.key(), 1, item, open);
+                if let Target::Folders(name) = &item.target
+                    && let Some(folders) = input.grouped.get(name)
+                {
+                    if let Some(Row::Item { open, .. }) = rows.last_mut() {
+                        *open = true;
+                    }
+                    let under = item.target.key(section.key());
+                    for folder in folders {
+                        push_item(&mut rows, &under, 2, folder, open);
+                    }
+                }
             }
         }
         apart = shown || section == Section::Home;
@@ -434,6 +457,7 @@ mod tests {
             open: Vec::new(),
             used: Vec::new(),
             pinned: vec![item("C:\\pin")],
+            grouped: HashMap::new(),
             library: vec![item("C:\\library")],
             drives: vec![item("C:\\")],
             cloud: vec![item("C:\\cloud")],

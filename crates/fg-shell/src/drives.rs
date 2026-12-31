@@ -2,9 +2,11 @@
 //! two, in windows of its own, and asks before it does anything.
 
 use crate::keys;
-use fg_views::connections;
+use fg_views::choices::choices;
+use fg_views::{connections, pin_groups};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::{self, ClipboardMode, Explorer};
+use glint_explorer::persistence;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::location::Location;
@@ -28,6 +30,10 @@ enum Wish {
     CleanUp,
     /// This folder on the clipboard.
     Copy(PathBuf),
+    /// This pinned folder in the group of that name, in a new one, or in none.
+    Group(Location, String),
+    NewGroup(Location),
+    NoGroup(Location),
 }
 
 /// Puts them into the menus of drives.
@@ -58,8 +64,33 @@ fn can_be_formatted(drive: &Drive) -> bool {
     can_be_cleaned(drive) && !fg_properties::has_windows(Path::new(&drive.path))
 }
 
-/// The rows in the menu of `place`: "Copy" for a folder (`Actions/Sidebar/CopyItemAction.cs`), and those that fit for a drive.
+/// The groups that `place` can be in, where it is pinned.
+fn of_pinned(place: &Location, cx: &App) -> Option<Node> {
+    let pinned = persistence::app(cx).is_some_and(|app| app.pinned.iter().any(|pin| pin.same(place)));
+    if !pinned {
+        return None;
+    }
+    let groups = &choices(cx).pin_groups;
+    let now = pin_groups::of(groups, place).map(|group| group.name.as_str());
+    let each = groups.iter().map(|group| {
+        let wish = Wish::Group(place.clone(), group.name.clone());
+        let here = now == Some(group.name.as_str());
+        let row = Entry::pick(isolate(group.name.clone()), IconName::Folders, wish);
+        Some(row.checked(here).node())
+    });
+    let new = Entry::pick(t!("New group…"), IconName::Plus, Wish::NewGroup(place.clone()));
+    let out = Entry::pick(t!("Take out of the group"), IconName::X, Wish::NoGroup(place.clone()));
+    let rows = each.chain([Some(new.node()), now.map(|_| out.node())]).collect();
+    Some(Node::menu(t!("Group in the sidebar"), IconName::Folders, rows))
+}
+
+/// The rows in the menu of `place`: the groups of pinned folders, and what [`of_place`] has.
 fn rows(place: &Location, cx: &App) -> Vec<Node> {
+    of_pinned(place, cx).into_iter().chain(of_place(place, cx)).collect()
+}
+
+/// The rows for `place` itself: "Copy" for a folder (`Actions/Sidebar/CopyItemAction.cs`), and those that fit for a drive.
+fn of_place(place: &Location, cx: &App) -> Vec<Node> {
     let root = place.to_path_buf();
     let drives = explorer::explorer(cx).read(cx).drives().clone();
     let Some(drive) = drives.iter().find(|drive| Path::new(&drive.path) == root) else {
@@ -88,6 +119,9 @@ fn chose(run: &Run, window: &mut Window, cx: &mut App) {
         Some(Wish::Disconnect(drive)) => crate::network_drive::disconnect(drive, window, cx),
         Some(Wish::Format(root)) => format(root.clone(), window, cx),
         Some(Wish::CleanUp) => clean_up(cx),
+        Some(Wish::Group(place, name)) => pin_groups::add(name, vec![place.clone()], window, cx),
+        Some(Wish::NewGroup(place)) => pin_groups::ask_new(vec![place.clone()], window, cx),
+        Some(Wish::NoGroup(place)) => pin_groups::leave(place, cx),
         Some(Wish::Copy(folder)) => {
             let folder = vec![folder.clone()];
             crate::actions::explorer(cx, |e, cx| {
