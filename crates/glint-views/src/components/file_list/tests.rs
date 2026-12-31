@@ -2848,7 +2848,7 @@ fn searched_inside(cx: &mut TestAppContext) -> (Ui, FakeDisk) {
     let id = disk
         .inside_searches()
         .last()
-        .map(|(_, request)| request.id.clone())
+        .map(|request| request.id.clone())
         .expect("asked");
     let event = inside_event(
         &id,
@@ -2925,7 +2925,7 @@ fn the_inside_files_header_says_how_many_lines_matched_in_how_many_files(cx: &mu
     let id = disk
         .inside_searches()
         .last()
-        .map(|(_, request)| request.id.clone())
+        .map(|request| request.id.clone())
         .expect("asked");
     // The search says it found `found`; then what the header says.
     let hear = |ui: &mut Ui, found: Vec<glint_core::TextMatch>| {

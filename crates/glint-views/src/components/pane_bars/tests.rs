@@ -433,7 +433,7 @@ fn a_search_inside_the_files_that_ripgrep_ended_says_so_in_its_words(cx: &mut Te
         .disk
         .inside_searches()
         .last()
-        .map(|(_, request)| request.id.clone())
+        .map(|request| request.id.clone())
         .expect("a search inside the files was started");
     let said = "regex parse error:\n    report(\n          ^\nerror: unclosed group";
     let event = inside_event(&id, glint_core::TextSaid::Error(said.into()));

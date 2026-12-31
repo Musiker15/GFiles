@@ -101,7 +101,7 @@ pub enum Event {
         /// Whether it was ejected. One that was pulled out wasn't, nor one that is gone while the PC wakes up.
         ejected: bool,
     },
-    /// What a search inside files found so far, or how it ended (`search_text`).
+    /// What a search inside files found so far, or how it ended (`text_search.rs`).
     Search(crate::SearchEvent),
     /// The copy queue's jobs as they are now (`queue.rs`).
     CopyQueue(Vec<crate::queue::JobView>),

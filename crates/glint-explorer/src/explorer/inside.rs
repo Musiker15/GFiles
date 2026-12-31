@@ -1,7 +1,7 @@
 //! Searching inside files: the other half of a search. `find.rs` looks for the words in names; this looks for them
 //! in what the files hold, and adds the files whose lines match to the same run, so one list shows both.
 //!
-//! The engines of text search answer; what they find is a file's row with its matching lines under it.
+//! Core's text search answers; what it finds is a file's row with its matching lines under it.
 //!
 //! # How it runs
 //!
@@ -10,9 +10,9 @@
 //! ([`Wider::inside_too`], the results' bar offers it): its run says so with [`Inside::offered`]. A search as it is
 //! typed looks only at names, since it must answer at once.
 //!
-//! Core has one content search at a time: a newer one ends the older (in any tab), which keeps what it found.
-//! Which engine answers follows the search box's switches (`persistence::app(cx).options`): the documents' reader when
-//! Documents is on, else ripgrep.
+//! Core has one content search at a time: a newer one ends the older (in any tab), which keeps what it found. It reads
+//! text files with ripgrep and, beside them, the documents and pictures that the search box's switches ask for
+//! (`persistence::app(cx).options`), each only when the search's filters keep such files ([`kinds_read`]).
 //!
 //! What core finds comes as `search-event`s ([`Explorer::inside_heard`]). One pump reads them in order: the files not
 //! seen yet are read for their size and date through the [`Source`](super::Source) and added to a copy of the results
@@ -31,13 +31,15 @@ use super::find_types::Wider;
 use super::model::{Explorer, Prefs};
 use super::types::{ExplorerEvent, FindRun, Hit, Hits, Inside, InsideFailure, TabId};
 use crate::core_bridge;
+use glint_core::doctext;
 use glint_model::entries::{
-    EntryTest, FileEntry, is_filter_term, is_marks_term, is_path_term, is_prop_term, matcher, matcher_marks, terms,
+    EntryTest, FileEntry, extensions_kept, is_filter_term, is_marks_term, is_path_term, is_prop_term, matcher,
+    matcher_marks, terms,
 };
 use glint_model::format::now_ms;
 use glint_model::location::Location;
 use glint_model::marks::Marks;
-use glint_model::store::SearchOptions;
+use glint_model::store::{MatchOptions, SearchOptions};
 use glint_model::text::{self, RgMatch, Submatch};
 use gpui_kit::{AppContext as _, Context, Task};
 use std::collections::{HashMap, HashSet};
@@ -49,15 +51,6 @@ use std::time::{Duration, Instant};
 /// The fewest characters looked for inside files: one letter is in every file.
 const FEWEST_CHARACTERS: usize = 2;
 
-/// Which of core's searches answers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum InsideEngine {
-    /// ripgrep over the files (`run_ripgrep_batched`).
-    Ripgrep,
-    /// Documents (PDF, Office, books) and pictures' text (`run_doc_search`).
-    Documents,
-}
-
 /// A search inside files. Core builds the tool's arguments from these; nothing here is passed through as a flag.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InsideRequest {
@@ -65,7 +58,11 @@ pub struct InsideRequest {
     pub id: String,
     pub query: String,
     pub path: String,
-    pub options: SearchOptions,
+    pub matching: MatchOptions,
+    /// Whether text files are read.
+    pub text: bool,
+    /// The documents (PDF, Office, books) and pictures that are read, by extension.
+    pub documents: Vec<&'static str>,
     pub exclusions: Vec<String>,
     /// Skipping nothing: hidden files, what .gitignore files list and the exclusions too.
     pub everything: bool,
@@ -287,6 +284,7 @@ impl Explorer {
         };
         let (find_id, scope) = (find.id, find.scope.clone());
         let words = inside_words(&find.query);
+        let filters = inside_filters(&find.query);
         let by_marks = !inside_marks(&find.query).is_empty();
         if words.is_empty() || !can_search_inside(&scope) {
             return;
@@ -295,6 +293,7 @@ impl Explorer {
         let prefs = Prefs::read(cx);
         // The search box's switches.
         let options = crate::persistence::app(cx).map(|app| app.options).unwrap_or_default();
+        let (text, documents) = kinds_read(options, &filters);
         self.searching.inside_serial += 1;
         let id = format!("in-{:x}-{}", std::process::id(), self.searching.inside_serial);
         let limit = prefs
@@ -306,7 +305,9 @@ impl Explorer {
             query: words.clone(),
             // glint-core searches inside the files of a folder it is given as text.
             path: scope.text().into_owned(),
-            options,
+            matching: options.matching,
+            text,
+            documents,
             exclusions: if wider.skip_nothing {
                 Vec::new()
             } else {
@@ -327,15 +328,9 @@ impl Explorer {
         });
         self.ensure_inside_pump(cx);
         let source = self.source.clone();
-        let o = options;
         let run_id = id.clone();
         let starting = cx.spawn(async move |this, cx| {
-            let engine = if o.documents {
-                InsideEngine::Documents
-            } else {
-                InsideEngine::Ripgrep
-            };
-            let started = source.inside_start(engine, request).await;
+            let started = source.inside_start(request).await;
             this.update(cx, |this, cx| match started {
                 Ok(()) => {}
                 // Stopped, or replaced, as it started: not a failure.
@@ -605,9 +600,7 @@ impl Explorer {
                 Said::Matches(found) => {
                     matches += add_hits(hits, &found, &refused);
                 }
-                Said::Summary { elapsed_ms } => {
-                    core_took = elapsed_ms.and_then(|ms| Duration::try_from_secs_f64(ms / 1000.).ok());
-                }
+                Said::Took(took) => core_took = Some(took),
                 Said::Error(message) => ended = Some(Some(InsideFailure::Said(message))),
                 Said::Finished => ended = ended.or(Some(None)),
             }
@@ -686,6 +679,23 @@ fn since(started: Instant, cx: &Context<Explorer>) -> Duration {
     cx.background_executor().now().saturating_duration_since(started)
 }
 
+/// What a search inside files reads: whether it reads text files, and which documents and pictures, by extension. The
+/// switches of the box say so, less what its `filters` refuse whatever it holds.
+fn kinds_read(options: SearchOptions, filters: &str) -> (bool, Vec<&'static str>) {
+    let mut documents = if options.documents {
+        doctext::kinds(options.ocr)
+    } else {
+        Vec::new()
+    };
+    let kept = extensions_kept(filters);
+    if kept.is_empty() {
+        return (true, documents);
+    }
+    let text = kept.iter().any(|ext| !documents.contains(&ext.as_str()));
+    documents.retain(|kind| kept.iter().any(|ext| ext == kind));
+    (text, documents)
+}
+
 /// Takes the files an earlier content search added out of a run's results (a newer one starts from the names).
 pub(super) fn drop_inside_files(find: &mut FindRun) {
     if find.inside.only.is_empty() {
@@ -746,6 +756,37 @@ mod tests {
         assert_eq!(inside_filters("ext:pdf budget size:>1mb"), "ext:pdf size:>1mb");
         assert_eq!(inside_filters("budget"), "");
         assert_eq!(inside_filters("path:src tag:work dm:7d x"), "dm:7d");
+    }
+
+    /// Bug (issue #149): with Documents on, the text files weren't read.
+    #[test]
+    fn documents_are_read_beside_the_text_files_unless_the_filters_leave_one_of_them_nothing() {
+        let switches = |documents, ocr| SearchOptions {
+            documents,
+            ocr,
+            ..SearchOptions::default()
+        };
+        let (text, documents) = kinds_read(switches(true, false), "size:>1kb");
+        assert!(text && documents.contains(&"pdf") && !documents.contains(&"png"));
+        let (text, documents) = kinds_read(switches(true, true), "");
+        assert!(text && documents.contains(&"pdf") && documents.contains(&"png"));
+        for (options, filters, text, documents) in [
+            (switches(false, false), "", true, &[][..]),
+            (switches(false, true), "ext:pdf;png", true, &[]),
+            (switches(true, false), "ext:pdf", false, &["pdf"]),
+            (
+                switches(true, false),
+                "ext:.DOCX;pdf size:>1mb",
+                false,
+                &["pdf", "docx"],
+            ),
+            (switches(true, false), "ext:pdf ext:txt", true, &["pdf"]),
+            (switches(true, false), "ext:txt", true, &[]),
+            (switches(true, false), "ext:png", true, &[]),
+            (switches(true, true), "ext:png", false, &["png"]),
+        ] {
+            assert_eq!(kinds_read(options, filters), (text, documents.to_vec()), "{filters}");
+        }
     }
 
     /// `file:` and `folder:` take no value, and the search reads one with a value as a name. So does the search

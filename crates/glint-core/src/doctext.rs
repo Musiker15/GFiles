@@ -1,4 +1,4 @@
-//! Text inside documents, for Text mode's Documents search: a PDF's pages (pdf-extract), Word's,
+//! Text inside documents, for the search inside files: a PDF's pages (pdf-extract), Word's,
 //! PowerPoint's and OpenDocument's paragraphs and slides (their XML), spreadsheets' rows (calamine) and
 //! an EPUB's chapters, each line with where it is in its document ("p. 3", "slide 2", "Sales, row 7").
 //!
@@ -8,14 +8,10 @@
 //! the session (256 MB of it), by path, size and date, so searching the same documents again reads
 //! none, and nothing of it is written to disk.
 
-/// Tests that start a Documents search hold this, since `begin` counts for the whole process.
-#[cfg(test)]
-pub(crate) static SEARCH_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
 mod cache;
 mod database;
 mod formats;
-mod pdf;
+pub(crate) mod pdf;
 mod reading;
 mod search;
 mod walk;
@@ -28,7 +24,7 @@ pub use database::{BEGINS as DATABASE_BEGINS, DATABASES};
 use formats::{epub, numbered, odf_slides, paragraphs, part, pdf, sheets, slides};
 use glint_model::english;
 pub use reading::{Attachment, INSIDE, READABLE, Reading};
-pub use search::{DocSearch, begin, cancel, pattern, search};
+pub(crate) use search::{pattern, search};
 use std::io::{self, Read};
 use std::path::Path;
 pub use worker::{
@@ -46,11 +42,20 @@ pub fn leads_to(address: &str) -> String {
     url::Url::parse(address).map_or_else(|_| address.to_owned(), String::from)
 }
 
-/// What the Documents search reads.
-pub const DOCUMENTS: &[&str] = &[
+/// The documents that a search inside files can read, by extension.
+const DOCUMENTS: &[&str] = &[
     "pdf", "docx", "docm", "dotx", "dotm", "pptx", "pptm", "ppsx", "potx", "xlsx", "xlsm", "xlsb", "xls", "ods", "odt",
     "ott", "odp", "epub",
 ];
+
+/// The kinds of files, by extension, whose text is read here: documents, and with `pictures` those that Windows' OCR reads
+/// (ocr.rs).
+#[must_use]
+pub fn kinds(pictures: bool) -> Vec<&'static str> {
+    let pictures = if pictures { crate::ocr::PICTURES } else { &[] };
+    [DOCUMENTS, pictures].concat()
+}
+
 /// Notes, read as text when a worker is handed one (ripgrep searches their words).
 const NOTES: &[&str] = &["txt", "md", "markdown", "rst", "org", "adoc"];
 /// A document bigger than this isn't read.
@@ -201,4 +206,4 @@ fn cut(label: String, text: String) -> Vec<(String, String)> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

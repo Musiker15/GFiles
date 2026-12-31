@@ -101,15 +101,9 @@ mod tests {
     /// As before a drive is ejected.
     #[test]
     fn the_root_of_a_drive_names_all_files_there() {
-        let (view, _events) = unbounded();
-        let entry = |path: &str| Entry {
-            token: Token::next(),
-            path: path.into(),
-            view: view.clone(),
-        };
         let root = [String::from("Q:\\")];
-        assert!(entry(r"Q:\a.docx").goes_with(&root) && entry(r"q:\b\c.pdf").goes_with(&root));
-        assert!(!entry(r"R:\a.docx").goes_with(&root));
+        assert!(goes_with(r"Q:\a.docx", &root) && goes_with(r"q:\b\c.pdf", &root));
+        assert!(!goes_with(r"R:\a.docx", &root));
     }
 
     #[test]
