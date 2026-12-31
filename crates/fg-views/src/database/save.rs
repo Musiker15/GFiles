@@ -50,6 +50,8 @@ enum Then {
     Save(Wants),
     /// What someone wrote in SQL is run.
     Run,
+    /// What is wanted of the whole database is done.
+    Job,
 }
 
 /// Whether the database is copied before it is written to.
@@ -89,13 +91,13 @@ impl Saving {
 
 impl Opened {
     /// Whether SQL runs that may write to the database.
-    fn runs_sql(&self, cx: &App) -> bool {
+    pub(super) fn runs_sql(&self, cx: &App) -> bool {
         self.sql.as_ref().is_some_and(|sql| sql.read(cx).is_writing())
     }
 }
 
 impl DatabaseWindow {
-    fn database(&mut self) -> Option<&mut Opened> {
+    pub(super) fn database(&mut self) -> Option<&mut Opened> {
         match &mut self.state {
             State::Open(open) => Some(open),
             _ => None,
@@ -217,11 +219,35 @@ impl DatabaseWindow {
         cx.notify();
     }
 
+    /// Where the database is to be copied before something is done with all of it. `None` if that is asked first.
+    #[expect(clippy::option_option, reason = "asked first, no copy, or this one")]
+    pub(super) fn copy_of_job(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Option<PathBuf>> {
+        match self.copy_for(Then::Job, window, cx) {
+            Backup::Ready(copy) => Some(copy),
+            Backup::Asked => None,
+        }
+    }
+
+    /// Asks whether something is to be done with all of the database though no copy of it could be made.
+    pub(super) fn ask_job_without_copy(
+        &self,
+        refused: &fg_database::Refused,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let reason = t!(
+            "No copy of the database could be made, so nothing was changed: {why}",
+            why = why(refused)
+        );
+        Self::ask_without_copy(reason, Then::Job, window, cx);
+    }
+
     /// Goes on with `then` after something was asked.
     fn go_on(&mut self, then: Then, window: &mut Window, cx: &mut Context<Self>) {
         match then {
             Then::Save(wants) => self.save_as_wanted(wants, window, cx),
             Then::Run => self.run_sql(window, cx),
+            Then::Job => self.do_wanted(window, cx),
         }
     }
 
@@ -260,6 +286,7 @@ impl DatabaseWindow {
             match then {
                 Then::Save(_) => t!("Make a copy and save"),
                 Then::Run => t!("Make a copy and run it"),
+                Then::Job => t!("Make a copy and go on"),
             },
             move |window, cx| {
                 this.update(cx, |this, cx| {
@@ -399,7 +426,7 @@ impl DatabaseWindow {
         }
     }
 
-    fn say(&mut self, says: SharedString, cx: &mut Context<Self>) {
+    pub(super) fn say(&mut self, says: SharedString, cx: &mut Context<Self>) {
         if let Some(open) = self.database() {
             open.saving.trouble = Some(says);
         }
@@ -598,6 +625,9 @@ impl DatabaseWindow {
     pub(super) fn may_close(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         self.commit(window, cx);
         let Some(open) = self.database() else { return true };
+        if open.stops_job() {
+            return true;
+        }
         let edits = open.edits.read(cx);
         if edits.is_writing() {
             open.saving.closes = true;
@@ -725,6 +755,7 @@ fn without_copy(this: WeakEntity<DatabaseWindow>, then: Then) -> Choice {
         match then {
             Then::Save(_) => t!("Save without a copy"),
             Then::Run => t!("Run it without a copy"),
+            Then::Job => t!("Go on without a copy"),
         },
         move |window, cx| {
             this.update(cx, |this, cx| {

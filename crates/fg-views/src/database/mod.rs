@@ -5,9 +5,12 @@ mod cell;
 mod edits;
 mod filter;
 mod grid;
+mod jobs;
 mod rows;
 mod save;
 mod sql;
+mod structure;
+mod transfer;
 mod window;
 
 pub use edits::has_unsaved;
@@ -28,6 +31,9 @@ use std::path::{Path, PathBuf};
 pub trait Host {
     /// Has the user say where a file called `name` is to be saved. `None` where they don't.
     fn save_as(&self, name: &str, window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>>;
+
+    /// Has the user choose a file whose rows are read into a table. `None` where they don't.
+    fn open_rows(&self, window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>>;
 
     /// The folder in which a copy of a database is kept before it is written to. `None` where there is none.
     fn copies(&self) -> Option<PathBuf>;
