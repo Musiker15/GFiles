@@ -366,7 +366,7 @@ pub struct Inside {
     pub limited: bool,
     /// Why the search inside files failed, if it did.
     pub error: Option<InsideFailure>,
-    /// How long the search inside files took, once it has ended (ripgrep's own count when it gave one, else the
+    /// How long the search inside files took, once it has ended (core's own count when it gave one, else the
     /// executor's clock). `None` while it runs, and when no search inside files was started.
     pub took: Option<Duration>,
     /// The contents weren't searched because the place is big (a whole drive): the results' bar offers to.

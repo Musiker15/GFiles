@@ -2,7 +2,6 @@
 //! and the test saying what core's content search says (`Explorer::inside_heard`), when it says it.
 
 use super::fake::*;
-use super::inside::InsideEngine;
 use super::*;
 use crate::testing;
 use glint_model::location::Location;
@@ -73,7 +72,7 @@ impl Rig {
         self.disk
             .inside_searches()
             .last()
-            .map(|(_, request)| request.id.clone())
+            .map(|request| request.id.clone())
             .expect("a search inside files was started")
     }
 
@@ -127,11 +126,11 @@ fn a_search_looks_inside_the_files_too_and_lists_them_with_their_lines(cx: &mut 
     // The name search is done; ripgrep was asked for the same word in the same folder, and still runs.
     let asked = r.disk.inside_searches();
     assert_eq!(asked.len(), 1);
-    assert_eq!(asked[0].0, InsideEngine::Ripgrep);
     assert_eq!(
-        (asked[0].1.query.as_str(), asked[0].1.path.as_str()),
+        (asked[0].query.as_str(), asked[0].path.as_str()),
         ("needle", "C:\\proj")
     );
+    assert!(asked[0].text && asked[0].documents.is_empty(), "Documents is off");
     let run = r.run_of(cx);
     assert!(!run.running && run.inside.running);
     assert_eq!(r.lines(cx), ["needle-notes.txt"]);
@@ -458,14 +457,9 @@ fn a_content_search_is_timed_by_the_executors_clock(cx: &mut TestAppContext) {
     r.find(cx, "needle", &Wider::default());
     r.say(cx, glint_core::TextSaid::Finished);
     assert_eq!(r.run_of(cx).inside.took, Some(Duration::ZERO), "it ended at once");
-    // ripgrep's own count, when it gives one, is what it took.
+    // Core's own count, when it gives one, is what it took.
     r.find(cx, "needle", &Wider::default());
-    r.say(
-        cx,
-        glint_core::TextSaid::Summary {
-            elapsed_ms: Some(500.0),
-        },
-    );
+    r.say(cx, glint_core::TextSaid::Took(Duration::from_millis(500)));
     r.say(cx, glint_core::TextSaid::Finished);
     assert_eq!(r.run_of(cx).inside.took, Some(Duration::from_millis(500)));
 }
@@ -538,7 +532,7 @@ fn the_filters_of_the_search_narrow_the_files_found_by_their_contents(cx: &mut T
     r.go(cx, "C:\\proj");
     r.find(cx, "ext:rs needle", &Wider::default());
     // Only the word is looked for inside the files.
-    assert_eq!(r.disk.inside_searches()[0].1.query, "needle");
+    assert_eq!(r.disk.inside_searches()[0].query, "needle");
     r.say(
         cx,
         glint_core::TextSaid::Matches(vec![
@@ -826,7 +820,7 @@ fn what_is_asked_of_labels_is_asked_of_the_files_found_inside_too(cx: &mut TestA
         cx.update(|cx| tags::init_with(cx, std::sync::Arc::new(OneLabel)));
         r.go(cx, "C:\\proj\\src");
         r.find(cx, query, &Wider::default());
-        assert_eq!(r.disk.inside_searches().last().expect("a search").1.query, "needle");
+        assert_eq!(r.disk.inside_searches().last().expect("a search").query, "needle");
         let said = glint_core::TextSaid::Matches(vec![
             inside_match("C:\\proj\\src\\main.rs", "needle();\n", 9, 0, 6),
             inside_match("C:\\proj\\src\\lib.rs", "needle();\n", 2, 0, 6),
@@ -857,12 +851,9 @@ fn with_a_label_the_limit_counts_what_is_shown(cx: &mut TestAppContext) {
     });
     r.go(cx, "C:\\proj\\src");
     r.find(cx, "needle", &Wider::default());
-    assert_eq!(
-        r.disk.inside_searches().last().expect("a search").1.max_results,
-        Some(2)
-    );
+    assert_eq!(r.disk.inside_searches().last().expect("a search").max_results, Some(2));
     r.find(cx, "needle label:\"paid bills\"", &Wider::default());
-    assert_eq!(r.disk.inside_searches().last().expect("a search").1.max_results, None);
+    assert_eq!(r.disk.inside_searches().last().expect("a search").max_results, None);
     let hear = |cx: &mut TestAppContext, file: &str, lines: u64| {
         let found = (1..=lines)
             .map(|line| inside_match(file, "needle();\n", line, 0, 6))

@@ -4,7 +4,6 @@ use super::access::{Access, pdfs};
 use super::sheet::{Click, Sheet, Split, Way};
 use super::{losses, name_of, start, stem_of};
 use crate::parts::group;
-use async_channel::{Receiver, Sender};
 use fg_pdf::{Page, Source, Task, Work};
 use fg_theme::{FilesPalette, palette};
 use glint_kit::kit::prelude::*;
@@ -15,11 +14,13 @@ use glint_model::num::saturating_u32;
 use glint_views::components::preview::pdf::PdfEngine;
 use glint_views::dialogs::action_run::{Choice, Choices};
 use glint_views::dialogs::{self, cancel_button, last_line, main_action};
+use glint_win::security::secret::Secret;
 use gpui_kit::RenderImage;
 use std::collections::HashMap;
 use std::ops::Range;
-use std::path::PathBuf;
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, mpsc};
+use std::time::Duration;
 
 /// How wide the dialog is.
 const WIDTH: Pixels = px(860.);
@@ -61,7 +62,7 @@ struct Opened {
     sheet: Sheet,
     /// A page that couldn't be drawn has an empty one.
     pictures: HashMap<(usize, u8), Picture>,
-    wants: Sender<Wanted>,
+    wants: mpsc::Sender<Wanted>,
     /// What was asked for last.
     asked: Wanted,
     _drawing: Task2,
@@ -130,11 +131,38 @@ pub(in super::super) fn open(files: Vec<PathBuf>, window: &mut Window, cx: &mut 
 /// A picture that was drawn, or none where that didn't work.
 type Drawn = (Page, Option<Arc<RenderImage>>);
 
-/// Draws the pages of `source` on a thread of its own, `longest` pixels on the longer side, until nobody asks any more.
-fn draw(engine: &dyn PdfEngine, source: &Source, longest: f32, wants: &Receiver<Wanted>, drawn: &Sender<Drawn>) {
-    let password = source.password.as_ref().map(|password| password.as_str());
-    let mut doc = engine.open(&source.path, password).ok();
-    while let Ok(mut wanted) = wants.recv_blocking() {
+/// How long the file stays open after the last page was drawn: whoever scrolls asks for more, and to open it again takes
+/// long on a share.
+const IDLE: Duration = if cfg!(test) {
+    Duration::from_millis(50)
+} else {
+    Duration::from_millis(500)
+};
+
+/// Draws the pages of the PDF at `path` on a thread of its own, `longest` pixels on the longer side, until nobody asks any
+/// more.
+fn draw(
+    engine: &dyn PdfEngine,
+    path: &Path,
+    password: Option<Secret>,
+    longest: f32,
+    wants: &mpsc::Receiver<Wanted>,
+    drawn: &async_channel::Sender<Drawn>,
+) {
+    let mut doc = engine.open(path, password).ok();
+    loop {
+        let mut wanted = match wants.recv_timeout(IDLE) {
+            Ok(wanted) => wanted,
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                // Windows neither recycles nor replaces a file that is open here.
+                if let Some(doc) = &mut doc {
+                    doc.let_go();
+                }
+                let Ok(wanted) = wants.recv() else { return };
+                wanted
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => return,
+        };
         while let Some(page) = (!wanted.is_empty()).then(|| wanted.remove(0)) {
             let picture = doc.as_mut().and_then(|doc| {
                 let page_size = doc.page_size(page.at)?.sane()?;
@@ -198,14 +226,21 @@ impl Pages {
         let (Some(facts), None) = (file.facts(), &self.open) else {
             return;
         };
-        let (engine, source) = (pdfs(cx).engine(), file.source().clone());
+        let (engine, path) = (pdfs(cx).engine(), file.source().path.clone());
+        // The thread runs for as long as the window is there. It has the password encrypted meanwhile.
+        let password = file.source().password.as_ref().map(|password| Secret::new(password));
+        let password = password.transpose().unwrap_or_else(|error| {
+            // Without it no page is drawn. What is done with them works all the same.
+            glint_core::crash::note(format_args!("couldn't keep a PDF's password: {error}"));
+            None
+        });
         let side = PAGE * window.scale_factor();
-        let (wants, wanted) = async_channel::unbounded();
+        let (wants, wanted) = mpsc::channel();
         // The thread waits for the window to take them.
         let (done, drawn) = async_channel::bounded(4);
         let started = std::thread::Builder::new()
             .name("fg-pdf-pages".into())
-            .spawn(move || draw(engine.as_ref(), &source, side, &wanted, &done));
+            .spawn(move || draw(engine.as_ref(), &path, password, side, &wanted, &done));
         if let Err(error) = started {
             glint_core::crash::note(format_args!("couldn't start the thread that draws PDF pages: {error}"));
         }
@@ -362,7 +397,7 @@ impl Pages {
         let wanted: Wanted = pages.iter().filter(lacks).copied().collect();
         if wanted != open.asked {
             open.asked.clone_from(&wanted);
-            open.wants.try_send(wanted).ok();
+            open.wants.send(wanted).ok();
         }
         range
             .map(|line| {
@@ -725,7 +760,77 @@ impl Render for Pages {
 
 #[cfg(test)]
 mod tests {
-    use super::turned;
+    use super::{draw, turned};
+    use fg_pdf::Page;
+    use glint_views::components::preview::pdf::WindowsPdf;
+    use glint_win::security::secret::Secret;
+    use std::sync::mpsc;
+    use std::time::{Duration, Instant};
+
+    /// A PDF of one empty page. Locked, it opens with "secret" (40-bit RC4, revision 2, as in the preview's tests).
+    fn empty_page(is_locked: bool) -> String {
+        let lock = "4 0 obj << /Filter /Standard /V 1 /R 2 \
+            /O <92fe0f4454ad4c9644693f33c07cb54f587dce1e2682fe9ecea6107a1ef630dd> \
+            /U <49ecc2152a5aa9a4640923d0daf38ac2ceab69380b5caf562e5b9c72ee266a25> /P -4 >> endobj\n";
+        let id = "0123456789abcdef0123456789abcdef";
+        let mut pdf = String::from("%PDF-1.4\n");
+        let mut places = Vec::new();
+        for object in [
+            "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+            "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+            "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >> endobj\n",
+            lock,
+        ] {
+            places.push(format!("{:010} 00000 n \n", pdf.len()));
+            pdf.push_str(object);
+        }
+        let (table, places) = (pdf.len(), places.concat());
+        let encrypt = if is_locked {
+            format!("/Encrypt 4 0 R /ID [<{id}><{id}>]")
+        } else {
+            String::new()
+        };
+        format!(
+            "{pdf}xref\n0 5\n0000000000 65535 f \n{places}trailer << /Size 5 /Root 1 0 R {encrypt} >>\nstartxref\n{table}\n%%EOF"
+        )
+    }
+
+    /// The window stays open for long, and what it makes may take the place of the file.
+    #[test]
+    fn the_file_is_free_once_its_pages_are_drawn() {
+        for is_locked in [false, true] {
+            let name = format!("gfiles-pdf-pages-{is_locked}-{}.pdf", std::process::id());
+            let path = std::env::temp_dir().join(name);
+            let pdf = empty_page(is_locked);
+            std::fs::write(&path, &pdf).expect("a temporary file");
+            let password = is_locked.then(|| Secret::new("secret").expect("Windows encrypts it"));
+            let (wants, wanted) = mpsc::channel();
+            let (done, drawn) = async_channel::unbounded();
+            let file = path.clone();
+            let drawing = std::thread::spawn(move || draw(&WindowsPdf, &file, password, 100., &wanted, &done));
+            for _ in 0..2 {
+                wants.send(vec![Page { at: 0, turns: 0 }]).expect("it waits");
+                let (_, picture) = drawn.recv_blocking().expect("it goes on");
+                assert!(picture.is_some(), "the page is drawn, again too: {is_locked}");
+                let since = Instant::now();
+                while std::fs::write(&path, &pdf).is_err() {
+                    assert!(since.elapsed() < Duration::from_secs(20), "the file is still open");
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+            }
+            // On a share that is away for a moment.
+            let away = path.with_extension("away");
+            for (from, to, is_there) in [(&path, &away, false), (&away, &path, true)] {
+                std::fs::rename(from, to).expect("nothing holds it");
+                wants.send(vec![Page { at: 0, turns: 0 }]).expect("it waits");
+                let (_, picture) = drawn.recv_blocking().expect("it goes on");
+                assert_eq!(picture.is_some(), is_there, "{is_locked}");
+            }
+            drop(wants);
+            drawing.join().expect("no panic");
+            std::fs::remove_file(&path).expect("nothing holds it");
+        }
+    }
 
     #[test]
     fn a_picture_turns_to_the_right() {

@@ -4761,6 +4761,14 @@ msgstr ""
 "أيضًا."
 
 #: crates/glint-explorer/src/platform/preview_host.rs
+msgid ""
+"This kind of file's previewer is busy. Its app may be waiting for your "
+"answer in another window."
+msgstr ""
+"برنامج معاينة هذا النوع من الملفات مشغول. قد يكون تطبيقه في انتظار إجابتك في "
+"نافذة أخرى."
+
+#: crates/glint-explorer/src/platform/preview_host.rs
 msgid "Its rights management keeps Windows' previewer from showing it."
 msgstr "إدارة الحقوق فيه تمنع برنامج المعاينة في Windows من عرضه."
 

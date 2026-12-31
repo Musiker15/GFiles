@@ -8,6 +8,7 @@ use crate::collate::sort_key;
 use crate::columns::{ColumnId, clock_time};
 use crate::entries::{FileEntry, MediaFacts, Reads, sync_rank};
 use crate::marks::shown;
+use crate::natural::natural_key;
 use crate::paths::into_text;
 use crate::props::{PropOrder, PropValue};
 use std::borrow::Cow;
@@ -101,8 +102,9 @@ impl<'a, 'f> Columns<'a, 'f> {
                 ..Group::default()
             },
             Key::Letter(letter) => Group {
-                rank: i64::from(u32::from(*letter)),
+                rank: 0,
                 label: Cow::Owned(capital(*letter).to_string()),
+                order: Order::Text(natural_key(letter.encode_utf8(&mut [0; 4]))),
                 ..Group::default()
             },
             Key::Rank(rank) => Group {
@@ -132,7 +134,7 @@ impl<'a, 'f> Columns<'a, 'f> {
                 Group {
                     // A drive has no name of its own.
                     label: Cow::Owned(into_text(path.file_name().unwrap_or(path.as_os_str()))),
-                    order: Order::Folder(folder.clone()),
+                    order: Order::Text(natural_key(folder)),
                     hint: Some(into_text(path)),
                     ..Group::default()
                 }

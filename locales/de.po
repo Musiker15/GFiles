@@ -4583,6 +4583,14 @@ msgstr ""
 "daher verwendet Glint sie auch nicht."
 
 #: crates/glint-explorer/src/platform/preview_host.rs
+msgid ""
+"This kind of file's previewer is busy. Its app may be waiting for your "
+"answer in another window."
+msgstr ""
+"Der Vorschauhandler für diesen Dateityp ist beschäftigt. Möglicherweise "
+"wartet die zugehörige App in einem anderen Fenster auf Ihre Antwort."
+
+#: crates/glint-explorer/src/platform/preview_host.rs
 msgid "Its rights management keeps Windows' previewer from showing it."
 msgstr ""
 "Seine Rechteverwaltung verhindert, dass der Vorschauhandler von Windows es "

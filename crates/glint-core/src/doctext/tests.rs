@@ -3,6 +3,8 @@ use super::formats::unescape_url;
 use super::search::text_match;
 use super::walk::{glob, is_document, walk};
 use super::*;
+use crate::TextSearch;
+use crate::text_search::{SEARCH_TEST, next_ticket};
 use glint_model::cut::Cut;
 use glint_model::paths::into_text;
 use glint_model::store::MatchOptions;
@@ -27,7 +29,7 @@ fn why_a_document_was_not_read_is_said_in_the_interfaces_language() {
     );
 }
 
-pub(super) fn zip(path: &Path, files: &[(&str, &str)]) {
+pub(crate) fn zip(path: &Path, files: &[(&str, &str)]) {
     let mut z = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
     for (name, body) in files {
         z.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
@@ -142,17 +144,14 @@ fn reads_word_powerpoint_opendocument_and_epub() {
 
 #[test]
 fn matches_as_ripgrep_would() {
-    let search = |query: &str, case_sensitive, whole_word, regex| DocSearch {
+    let search = |query: &str, case_sensitive, whole_word, regex| TextSearch {
         query: query.into(),
-        path: String::new(),
         matching: MatchOptions {
             case_sensitive,
             whole_word,
             regex,
         },
-        exclusions: vec![],
-        everything: false,
-        ocr: false,
+        ..TextSearch::default()
     };
     assert!(
         pattern(&search("glint", false, false, false))
@@ -212,18 +211,7 @@ fn long_lines_are_cut_and_exclusions_match_names() {
         "cut between characters"
     );
 
-    let plain = DocSearch {
-        query: String::new(),
-        path: String::new(),
-        matching: MatchOptions::default(),
-        exclusions: vec![],
-        everything: false,
-        ocr: false,
-    };
-    let ocr = DocSearch {
-        ocr: true,
-        ..plain.clone()
-    };
+    let (plain, pictures) = (kinds(false), kinds(true));
     assert!(
         is_document("Report.PDF", &plain)
             && is_document("a.b.xlsx", &plain)
@@ -232,7 +220,7 @@ fn long_lines_are_cut_and_exclusions_match_names() {
             && !is_document("notes.txt", &plain)
     );
     assert!(
-        !is_document("scan.png", &plain) && is_document("scan.PNG", &ocr) && !is_document("notes.txt", &ocr),
+        !is_document("scan.png", &plain) && is_document("scan.PNG", &pictures) && !is_document("notes.txt", &pictures),
         "pictures with OCR only"
     );
     assert!(glob("node_modules", "Node_Modules"));
@@ -246,8 +234,7 @@ fn long_lines_are_cut_and_exclusions_match_names() {
 
 #[test]
 fn walks_to_documents_only() {
-    // `begin` counts for the whole process, so no other test may start a search meanwhile.
-    let _search = SEARCH_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = SEARCH_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let dir = std::env::temp_dir().join(format!("glint-docwalk-{}", std::process::id()));
     for folder in ["sub", "node_modules", ".hidden"] {
         std::fs::create_dir_all(dir.join(folder)).unwrap();
@@ -263,18 +250,15 @@ fn walks_to_documents_only() {
     ] {
         std::fs::write(dir.join(file), b"x").unwrap();
     }
-    let request = |everything| DocSearch {
-        query: String::new(),
-        path: String::new(),
-        matching: MatchOptions::default(),
+    let request = |everything| TextSearch {
         exclusions: vec!["node_modules".into(), "*.pdf".into(), "skip.xlsx".into()],
         everything,
-        ocr: false,
+        documents: kinds(false),
+        ..TextSearch::default()
     };
     let found = |everything| {
-        let run = begin();
         let (tx, rx) = mpsc::sync_channel(64);
-        walk(&[into_text(&dir)], &request(everything), run, &tx);
+        walk(&[into_text(&dir)], &request(everything), next_ticket(), &tx);
         drop(tx);
         let mut names: Vec<String> = rx
             .iter()

@@ -3,7 +3,7 @@
 use super::{CloudState, FileEntry, MediaFacts};
 use crate::collate::sort_key;
 use crate::marks::{Label, Marks, shown};
-use crate::natural::trim_zeros;
+use crate::natural::{natural_key, trim_zeros};
 use crate::props::{PropId, PropOrder, PropValue};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
@@ -129,11 +129,13 @@ pub struct Sort {
     pub desc: bool,
 }
 
-/// Natural order for lowercased names: "file2" before "file10".
+/// Natural order for names, whatever their case: "file2" before "file10".
 ///
-/// This orders exactly like the core's `natural_cmp`/`natural_key` (glint-core's fsx.rs), which compares UTF-8 bytes,
-/// so characters outside the Basic Multilingual Plane (emoji) sort by code point: the order listings arrive in.
+/// This is the order of their keys ([`crate::natural`]), which the core's listings arrive in.
 pub fn natural_compare(a: &str, b: &str) -> Ordering {
+    if !(a.is_ascii() && b.is_ascii()) {
+        return natural_key(a).cmp(&natural_key(b));
+    }
     let (a, b) = (a.as_bytes(), b.as_bytes());
     let (mut i, mut j) = (0usize, 0usize);
     while let (Some(&ca), Some(&cb)) = (a.get(i), b.get(j)) {
@@ -154,6 +156,7 @@ pub fn natural_compare(a: &str, b: &str) -> Ordering {
                 return ord;
             }
         } else {
+            let (ca, cb) = (ca.to_ascii_lowercase(), cb.to_ascii_lowercase());
             if ca != cb {
                 return ca.cmp(&cb);
             }
@@ -415,18 +418,13 @@ impl<'a, 'f> FactOrder<'a, 'f> {
 enum Known {
     Number(f64),
     Time(i64),
-    /// A folder's path in lower case, compared as names are.
-    Folder(String),
-    /// Text as Windows orders it ([`sort_key`]).
+    /// Text as Windows orders it ([`sort_key`]), or a folder's path as names stand ([`natural_key`]).
     Text(Vec<u8>),
 }
 
 impl Known {
     fn compare(&self, other: &Self) -> Ordering {
-        match (self, other) {
-            (Self::Folder(a), Self::Folder(b)) => natural_compare(a, b),
-            _ => self.partial_cmp(other).unwrap_or(Ordering::Equal),
-        }
+        self.partial_cmp(other).unwrap_or(Ordering::Equal)
     }
 }
 
@@ -443,7 +441,10 @@ impl KnownOrder<'_, '_> {
     fn of(&self, e: &FileEntry) -> Rc<Option<Known>> {
         self.kept.get(e, || {
             Rc::new(match self.key {
-                SortKey::Origin => e.origin.as_deref().map(|folder| Known::Folder(lower(folder))),
+                SortKey::Origin => e
+                    .origin
+                    .as_deref()
+                    .map(|folder| Known::Text(natural_key(&lower(folder)))),
                 SortKey::Property(id) => self
                     .props
                     .and_then(|props| props(e, id))
@@ -516,8 +517,9 @@ where
         key: sort.key,
         kept: PerRow::new(),
     };
-    let paths = PerRow::<str>::new();
-    let path = move |e: &FileEntry| paths.get(e, || lower(&e.path).into());
+    // A path beyond ASCII takes long to compare by itself, and a sort does that many times.
+    let paths = PerRow::<[u8]>::new();
+    let path = move |e: &FileEntry| paths.get(e, || natural_key(&lower(&e.path)).into());
     let marks = MarkOrder::new(marks, sort.key);
     let facts = FactOrder::new(facts_of, sort.key);
     let group = move |e: &FileEntry| folders.part(e.dir);
@@ -554,7 +556,7 @@ where
                     SortKey::Artist | SortKey::Album => facts.text_key(a).cmp(&facts.text_key(b)),
                     // Without `reads.marks` these keep the name's order.
                     SortKey::Label | SortKey::Tags | SortKey::Comment => marks.compare(a, b),
-                    SortKey::Path => natural_compare(&path(a), &path(b)),
+                    SortKey::Path => path(a).cmp(&path(b)),
                     // `known` has said it.
                     SortKey::Created | SortKey::Origin | SortKey::Sync | SortKey::Property(_) => Ordering::Equal,
                 };

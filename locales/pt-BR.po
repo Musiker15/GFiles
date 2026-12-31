@@ -4521,6 +4521,14 @@ msgstr ""
 "isso, também no Glint."
 
 #: crates/glint-explorer/src/platform/preview_host.rs
+msgid ""
+"This kind of file's previewer is busy. Its app may be waiting for your "
+"answer in another window."
+msgstr ""
+"O visualizador deste tipo de arquivo está ocupado. O aplicativo associado "
+"pode estar esperando sua resposta em outra janela."
+
+#: crates/glint-explorer/src/platform/preview_host.rs
 msgid "Its rights management keeps Windows' previewer from showing it."
 msgstr "A proteção de direitos impede que o Windows mostre a prévia."
 
@@ -18848,13 +18856,6 @@ msgstr "Remoção dos Recentes: {what}"
 
 #~ msgid "It can't be reached just now."
 #~ msgstr "Não é possível acessar o item no momento."
-
-#~ msgid ""
-#~ "This kind of file's previewer is busy. Its app may be waiting for your "
-#~ "answer in another window."
-#~ msgstr ""
-#~ "O visualizador deste tipo de arquivo está ocupado. O aplicativo associado "
-#~ "pode estar esperando sua resposta em outra janela."
 
 #~ msgid "Open This PC in Glint"
 #~ msgstr "Abrir Este Computador no Glint"
