@@ -661,7 +661,7 @@ fn why_not(did_not: DidNot, wanted: &Wanted) -> SharedString {
             table = table
         ),
         DidNot::Altered(NotAltered::Unknown(table)) => t!(
-            "Nothing was changed. GFiles can't rebuild {table} without losing something of it. SQL can do that in the tab for it.",
+            "Nothing was changed. GFiles can't rebuild {table} without losing something of it. You can still do it with SQL of your own.",
             table = table
         ),
         DidNot::Altered(NotAltered::NoCopy(_) | NotAltered::Differs { .. }) => SharedString::default(),

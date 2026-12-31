@@ -39,7 +39,13 @@ pub(crate) static GROUPS: &[Group] = &[
         name: NEW,
         what: english!("New"),
         sign: IconName::Plus,
-        codes: &["CreateFolder", "CreateFile", "CreateShortcutFromDialog", "AddItem"],
+        codes: &[
+            "CreateFolder",
+            "CreateFile",
+            "CreateShortcutFromDialog",
+            "NewDatabase",
+            "AddItem",
+        ],
     },
     Group {
         name: "Extract",

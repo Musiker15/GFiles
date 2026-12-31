@@ -132,7 +132,8 @@ msgid "Connecting…"
 msgstr "جارٍ الاتصال…"
 
 #: crates/fg-shell/src/connections/dialog.rs
-#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-shell/src/extensions/dialog.rs
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/sql.rs
 #: crates/fg-views/src/sidebar/menu.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/disk_usage/view.rs
@@ -154,7 +155,8 @@ msgstr "إيقاف"
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/locked/new.rs
 #: crates/fg-shell/src/rules/dialog.rs crates/fg-views/src/aliases.rs
-#: crates/fg-views/src/kept_tabs.rs crates/fg-views/src/properties/drive.rs
+#: crates/fg-views/src/database/forms.rs crates/fg-views/src/kept_tabs.rs
+#: crates/fg-views/src/properties/drive.rs
 #: crates/fg-views/src/properties/general.rs
 #: crates/fg-views/src/settings/layout.rs crates/fg-views/src/themes.rs
 #: crates/glint-views/src/components/arrange.rs
@@ -282,7 +284,8 @@ msgstr "{n} ملفًا"
 #: crates/fg-shell/src/connections/mod.rs
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/rules/dialog.rs
 #: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/filter.rs
-#: crates/fg-views/src/keys/dialog.rs crates/fg-views/src/properties/library.rs
+#: crates/fg-views/src/database/forms.rs crates/fg-views/src/keys/dialog.rs
+#: crates/fg-views/src/properties/library.rs
 #: crates/fg-views/src/properties/security.rs
 #: crates/fg-views/src/settings/folders.rs
 #: crates/fg-views/src/settings/general.rs
@@ -302,10 +305,16 @@ msgstr "تعذرت إزالة الاتصال"
 msgid "Stopped"
 msgstr "الخدمة متوقفة"
 
+#: crates/fg-shell/src/database.rs crates/fg-shell/src/from_files/reader.rs
+#: crates/glint-views/src/components/answer_bar/kinds.rs
+#: crates/glint-views/src/dialogs/marks_import/backend.rs
+msgid "All files"
+msgstr "كل الملفات"
+
 #: crates/fg-shell/src/drives.rs crates/fg-views/src/database/grid.rs
-#: crates/fg-views/src/home/menu.rs crates/fg-views/src/shelf.rs
-#: crates/glint-kit/src/actions.rs crates/glint-kit/src/kit/edit_menu.rs
-#: crates/glint-ui/src/about.rs
+#: crates/fg-views/src/database/structure.rs crates/fg-views/src/home/menu.rs
+#: crates/fg-views/src/shelf.rs crates/glint-kit/src/actions.rs
+#: crates/glint-kit/src/kit/edit_menu.rs crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/preview/frame/menu.rs
@@ -331,6 +340,7 @@ msgid "Open {what}"
 msgstr "فتح الملفات ({what})"
 
 #: crates/fg-shell/src/events.rs crates/fg-shell/src/rules/dialog.rs
+#: crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/general.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -360,9 +370,9 @@ msgid "Remove “{name}”"
 msgstr "إزالة «{name}»"
 
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
-#: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/sql.rs crates/fg-views/src/properties/window.rs
-#: crates/fg-views/src/quick_keys.rs
+#: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/jobs.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -528,7 +538,10 @@ msgstr "اختصار"
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
 #: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/cell.rs
-#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/transfer.rs
+#: crates/fg-views/src/database/window.rs
 #: crates/fg-views/src/properties/customize.rs
 #: crates/fg-views/src/properties/details.rs crates/fg-views/src/sidebar/mod.rs
 #: crates/glint-views/src/components/file_grid/mod.rs
@@ -621,12 +634,6 @@ msgstr "رجوع"
 #: crates/glint-core/src/marks/import.rs
 msgid "Couldn't read this file: {error}"
 msgstr "تعذرت قراءة هذا الملف: {error}"
-
-#: crates/fg-shell/src/from_files/reader.rs
-#: crates/glint-views/src/components/answer_bar/kinds.rs
-#: crates/glint-views/src/dialogs/marks_import/backend.rs
-msgid "All files"
-msgstr "كل الملفات"
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/settings/mod.rs
 #: crates/glint-views/src/components/settings/appearance.rs
@@ -721,7 +728,9 @@ msgid "Each folder keeps its own view"
 msgstr "لكل مجلد طريقة عرضه"
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/layout_menu.rs
+#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/transfer.rs crates/fg-views/src/layout_menu.rs
 #: crates/fg-views/src/settings/layout.rs crates/glint-kit/src/actions.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/file_list/header.rs
@@ -1008,8 +1017,8 @@ msgid "Pinned folders"
 msgstr "المجلدات المثبّتة"
 
 #: crates/fg-shell/src/from_files.rs crates/fg-shell/src/rules/dialog.rs
-#: crates/fg-views/src/filter_bar.rs crates/fg-views/src/properties/window.rs
-#: crates/glint-kit/src/kit.rs
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/filter_bar.rs
+#: crates/fg-views/src/properties/window.rs crates/glint-kit/src/kit.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
 #: crates/glint-views/src/components/preview/frame/menu.rs
 #: crates/glint-views/src/components/preview/frame.rs
@@ -1061,7 +1070,7 @@ msgstr "محذوف"
 msgid "Sync"
 msgstr "مزامنة"
 
-#: crates/fg-shell/src/git/mod.rs
+#: crates/fg-shell/src/git/mod.rs crates/fg-views/src/database/jobs.rs
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/properties/streams.rs crates/fg-views/src/shelf.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
@@ -1690,6 +1699,27 @@ msgstr "تصفية"
 msgid "Value"
 msgstr "القيمة"
 
+#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/glint-model/src/columns.rs crates/glint-model/src/groups.rs
+#: crates/glint-views/src/components/disk_usage/view.rs
+#: crates/glint-views/src/components/file_grid/header.rs
+#: crates/glint-views/src/components/menus/folder.rs
+#: crates/glint-views/src/components/palette/commands/groups.rs
+#: crates/glint-views/src/components/preview/details.rs
+msgid "Type"
+msgstr "النوع"
+
+#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/properties/library.rs
+#: crates/fg-views/src/properties/security.rs
+#: crates/fg-views/src/settings/folders.rs
+#: crates/fg-views/src/toolbar/dialog.rs
+#: crates/glint-views/src/components/settings/pattern.rs
+msgid "Add"
+msgstr "إضافة"
+
 #: crates/fg-views/src/database/grid.rs crates/glint-kit/src/actions.rs
 #: crates/glint-kit/src/kit/edit_menu.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
@@ -1704,26 +1734,26 @@ msgstr "لصق"
 msgid "No rows"
 msgstr "لا صفوف"
 
-#: crates/fg-views/src/database/rows.rs
-#: crates/fg-views/src/database/sql/result.rs
-#: crates/glint-views/src/components/preview/pdf/copy.rs
-#: crates/glint-views/src/components/preview/previewer.rs
-#: crates/glint-views/src/components/preview/text.rs
-#: crates/glint-views/src/components/preview/trouble.rs
-msgid "Couldn't copy the text"
-msgstr "تعذر نسخ النص"
+#: crates/fg-views/src/database/jobs.rs
+#: crates/glint-views/src/dialogs/marks_export.rs
+msgid "Exporting…"
+msgstr "جارٍ التصدير…"
 
 #. a count of one: {n} is 1
-#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/database/transfer.rs
+#: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} row"
 msgstr "صف واحد"
 
 #. a count other than one: {n} is the number
 #. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
-#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/database/transfer.rs
+#: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} rows"
 msgstr "{n} صف"
@@ -1747,6 +1777,16 @@ msgstr "{n} صفوف"
 msgctxt "many"
 msgid "{n} rows"
 msgstr "{n} صفًا"
+
+#: crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/sql/result.rs
+#: crates/fg-views/src/database/structure.rs
+#: crates/glint-views/src/components/preview/pdf/copy.rs
+#: crates/glint-views/src/components/preview/previewer.rs
+#: crates/glint-views/src/components/preview/text.rs
+#: crates/glint-views/src/components/preview/trouble.rs
+msgid "Couldn't copy the text"
+msgstr "تعذر نسخ النص"
 
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
 #: crates/fg-views/src/properties/hashes.rs
@@ -1792,6 +1832,21 @@ msgstr "مسح السجل"
 #: crates/glint-views/src/components/preview/data/draw.rs
 msgid "Running…"
 msgstr "جارٍ التشغيل…"
+
+#: crates/fg-views/src/database/transfer.rs
+#: crates/glint-views/src/dialogs/marks_export.rs
+msgid "Export"
+msgstr "تصدير"
+
+#: crates/fg-views/src/database/transfer.rs
+#: crates/glint-views/src/components/tab_strip/mod.rs
+msgid "Tab"
+msgstr "علامة التبويب"
+
+#: crates/fg-views/src/database/transfer.rs
+#: crates/glint-views/src/dialogs/marks_import.rs
+msgid "Import"
+msgstr "استيراد"
 
 #: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
@@ -1951,17 +2006,6 @@ msgid "Read-only"
 msgstr "للقراءة فقط"
 
 #: crates/fg-views/src/properties/general.rs
-#: crates/fg-views/src/properties/security/advanced.rs
-#: crates/glint-model/src/columns.rs crates/glint-model/src/groups.rs
-#: crates/glint-views/src/components/disk_usage/view.rs
-#: crates/glint-views/src/components/file_grid/header.rs
-#: crates/glint-views/src/components/menus/folder.rs
-#: crates/glint-views/src/components/palette/commands/groups.rs
-#: crates/glint-views/src/components/preview/details.rs
-msgid "Type"
-msgstr "النوع"
-
-#: crates/fg-views/src/properties/general.rs
 #: crates/glint-views/src/components/preview/details.rs
 msgid "Location"
 msgstr "الموقع"
@@ -1970,14 +2014,6 @@ msgstr "الموقع"
 #: crates/glint-views/src/components/preview/data.rs
 msgid "Couldn't copy the value"
 msgstr "تعذر نسخ القيمة"
-
-#: crates/fg-views/src/properties/library.rs
-#: crates/fg-views/src/properties/security.rs
-#: crates/fg-views/src/settings/folders.rs
-#: crates/fg-views/src/toolbar/dialog.rs
-#: crates/glint-views/src/components/settings/pattern.rs
-msgid "Add"
-msgstr "إضافة"
 
 #: crates/fg-views/src/properties/mod.rs crates/glint-core/src/queue/plan.rs
 msgid "It isn't there any more"
@@ -15323,10 +15359,6 @@ msgid "Search results for “{query}” in {place}"
 msgstr "نتائج البحث عن «{query}» في {place}"
 
 #: crates/glint-views/src/components/tab_strip/mod.rs
-msgid "Tab"
-msgstr "علامة التبويب"
-
-#: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Pane"
 msgstr "الجزء"
 
@@ -17499,14 +17531,6 @@ msgid "Choose…"
 msgstr "اختيار…"
 
 #: crates/glint-views/src/dialogs/marks_export.rs
-msgid "Export"
-msgstr "تصدير"
-
-#: crates/glint-views/src/dialogs/marks_export.rs
-msgid "Exporting…"
-msgstr "جارٍ التصدير…"
-
-#: crates/glint-views/src/dialogs/marks_export.rs
 msgid "Nothing below “{name}” is marked"
 msgstr "لا شيء تحت «{name}» عليه علامات"
 
@@ -17796,10 +17820,6 @@ msgstr "{n} أعمدة إضافية"
 msgctxt "many"
 msgid "{n} extra columns"
 msgstr "{n} عمودًا إضافيًا"
-
-#: crates/glint-views/src/dialogs/marks_import.rs
-msgid "Import"
-msgstr "استيراد"
 
 #: crates/glint-views/src/dialogs/marks_import.rs
 msgid "Labels are kept by the main Glint window. Import the marks there."

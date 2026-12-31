@@ -48,6 +48,7 @@ mod commands {
             MapNetworkDrive,
             NewLockedFolder,
             NewFolders,
+            NewDatabase,
             DuplicateItems,
             ProtectFolder,
             FolderRules,

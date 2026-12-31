@@ -593,7 +593,7 @@ impl Open {
             self.copy_first(copy)?;
         }
         self.set_writable(true)?;
-        let done = self.go_on().and_then(|()| self.connection.run("VACUUM main", &[]));
+        let done = self.run_patiently("VACUUM main");
         self.set_writable(false).ok();
         Ok(done?)
     }

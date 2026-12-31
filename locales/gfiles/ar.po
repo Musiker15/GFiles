@@ -528,6 +528,14 @@ msgstr "تحرير قاعدة البيانات"
 msgid "Save as a file"
 msgstr "حفظ كملف"
 
+#: crates/fg-shell/src/database.rs crates/fg-views/src/database/transfer.rs
+msgid "Import rows"
+msgstr "استيراد صفوف"
+
+#: crates/fg-shell/src/database.rs
+msgid "Tables and texts"
+msgstr "جداول ونصوص"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -1017,6 +1025,15 @@ msgstr "مجلدات تتعذر قراءتها وتبقى كما هي: {folders}
 msgid "Flatten"
 msgstr "تسطيح"
 
+#. the name a new database is given on the disk, before its ".sqlite".
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New database"
+msgstr "قاعدة بيانات جديدة"
+
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New SQLite database"
+msgstr "قاعدة بيانات SQLite جديدة"
+
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "2026\\January"
 msgstr "2026\\يناير"
@@ -1107,8 +1124,13 @@ msgstr "أسماء المجلدات"
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 #: crates/fg-shell/src/file_actions/new_stream.rs
 #: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
+#: crates/fg-views/src/database/forms.rs
 msgid "Create"
 msgstr "إنشاء"
+
+#: crates/fg-shell/src/file_actions/new_item.rs
+msgid "SQLite database"
+msgstr "قاعدة بيانات SQLite"
 
 #: crates/fg-shell/src/file_actions/new_item.rs
 msgid "New item"
@@ -1247,6 +1269,7 @@ msgid "Combining {files}"
 msgstr "جارٍ دمج الملفات ({files})"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
+#: crates/fg-views/src/database/transfer.rs
 msgid "Leave out"
 msgstr "استبعاد"
 
@@ -1892,6 +1915,7 @@ msgid "Beside the first one"
 msgstr "بجانب الأول"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/library.rs
 msgid "Default"
 msgstr "افتراضي"
@@ -2979,7 +3003,7 @@ msgstr ""
 "أي نسخة من المجلد أُنشئت من قبل، في نسخة احتياطية مثلًا، تظل تُفتح بكلمة "
 "المرور القديمة."
 
-#: crates/fg-shell/src/locked/password.rs
+#: crates/fg-shell/src/locked/password.rs crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Change"
@@ -4500,6 +4524,104 @@ msgstr "الشرط"
 msgid "Add another condition"
 msgstr "إضافة شرط آخر"
 
+#: crates/fg-views/src/database/forms.rs
+msgid "Names that begin with sqlite_ are SQLite's own."
+msgstr "الأسماء التي تبدأ بـ sqlite_ مخصصة لـ SQLite نفسه."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "There is one of this name already."
+msgstr "يوجد شيء بهذا الاسم بالفعل."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "No type"
+msgstr "بلا نوع"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Rename table"
+msgstr "إعادة تسمية الجدول"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"Indexes, triggers, foreign keys and views that name the table are changed "
+"too."
+msgstr ""
+"تتغير أيضًا الفهارس والمشغلات والمفاتيح الخارجية وطرق العرض التي تذكر الجدول."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Change column"
+msgstr "تغيير العمود"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Add column"
+msgstr "إضافة عمود"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"A new column that can't be NULL needs a default, as the rows that are there "
+"get it."
+msgstr ""
+"يحتاج العمود الجديد الذي لا يقبل NULL إلى قيمة افتراضية، لأن الصفوف الموجودة "
+"ستأخذها."
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"For another type, NOT NULL or default GFiles builds the table anew and "
+"checks that all its rows are there."
+msgstr ""
+"لتغيير النوع أو NOT NULL أو القيمة الافتراضية، يعيد GFiles بناء الجدول "
+"ويتحقق من وجود جميع صفوفه."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Only the name of this column can be changed here."
+msgstr "يمكن هنا تغيير اسم هذا العمود فقط."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Can't be NULL (NOT NULL)"
+msgstr "لا يقبل NULL (NOT NULL)"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "New table"
+msgstr "جدول جديد"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "There are two columns called {name}."
+msgstr "يوجد عمودان باسم {name}."
+
+#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/transfer.rs
+msgid "Name of column {n}"
+msgstr "اسم العمود {n}"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Key"
+msgstr "مفتاح"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Remove column {n}"
+msgstr "إزالة العمود {n}"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "An INTEGER column that is the only key numbers the rows by itself."
+msgstr "عمود INTEGER الذي يكون المفتاح الوحيد يرقم الصفوف تلقائيًا."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "New index"
+msgstr "فهرس جديد"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "In this order: {columns}"
+msgstr "بهذا الترتيب: {columns}"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Each value only once (UNIQUE)"
+msgstr "كل قيمة مرة واحدة فقط (UNIQUE)"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"It makes finding and sorting by these columns faster, and writing a little "
+"slower."
+msgstr "يجعل البحث والفرز حسب هذه الأعمدة أسرع، والكتابة أبطأ قليلًا."
+
 #: crates/fg-views/src/database/grid.rs
 msgid "Copy with the names of the columns"
 msgstr "نسخ مع أسماء الأعمدة"
@@ -4560,6 +4682,141 @@ msgstr "{row}، سيُحذف"
 msgid "{value}, changed"
 msgstr "{value}، تم تغييرها"
 
+#: crates/fg-views/src/database/jobs.rs
+msgid "Changing the table…"
+msgstr "جارٍ تغيير الجدول…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Importing…"
+msgstr "جارٍ الاستيراد…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Making the database smaller…"
+msgstr "جارٍ تصغير قاعدة البيانات…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Checking the database…"
+msgstr "جارٍ فحص قاعدة البيانات…"
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Something else is being done with the database. Try again once that is done."
+msgstr "يجري الآن شيء آخر على قاعدة البيانات. أعد المحاولة بعد انتهائه."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Save or discard your changes first."
+msgstr "احفظ تغييراتك أو تجاهلها أولًا."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}"
+msgstr "تم الاستيراد: {rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Exported: {rows}. What you haven't saved isn't in the file."
+msgstr "تم التصدير: {rows}. ما لم تحفظه ليس في الملف."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Exported: {rows}"
+msgstr "تم التصدير: {rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The database is {after} now. It was {before}."
+msgstr "حجم قاعدة البيانات الآن {after}. كان {before}."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The database can't be made smaller."
+msgstr "لا يمكن تصغير قاعدة البيانات أكثر."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Nothing is wrong with the database."
+msgstr "لا توجد مشكلة في قاعدة البيانات."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Rows that point to others that aren't there: {n}"
+msgstr "الصفوف التي تشير إلى صفوف غير موجودة: {n}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Something is wrong with the database"
+msgstr "توجد مشكلة في قاعدة البيانات"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Change values too?"
+msgstr "تغيير القيم أيضًا؟"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Values that would be others in the new type: {n}. For example, “{one}” would "
+"become “{two}”."
+msgstr ""
+"القيم التي ستختلف في النوع الجديد: {n}. مثلًا، ستصبح “{one}” هي “{two}”."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Change them"
+msgstr "تغييرها"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The view is deleted. The tables it shows stay as they are."
+msgstr "سيتم حذف طريقة العرض. تبقى الجداول التي تعرضها كما هي."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The table is deleted with all its rows, indexes and triggers."
+msgstr "سيتم حذف الجدول مع جميع صفوفه وفهارسه ومشغلاته."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The column is deleted with everything in it."
+msgstr "سيتم حذف العمود بكل ما فيه."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The trigger is deleted. The rows stay as they are."
+msgstr "سيتم حذف المشغل. تبقى الصفوف كما هي."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The index is deleted. The rows stay as they are."
+msgstr "سيتم حذف الفهرس. تبقى الصفوف كما هي."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Delete {name}?"
+msgstr "حذف {name}؟"
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/mod.rs
+msgid "It was stopped."
+msgstr "تم الإيقاف."
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/sql.rs
+msgid "It was stopped. Nothing was changed."
+msgstr "تم الإيقاف. لم يتغيّر شيء."
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/sql.rs
+msgid "Nothing was changed: {why}"
+msgstr "لم يتغيّر شيء: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was changed. {table} is built in another way now, since another "
+"program has changed it."
+msgstr "لم يتغير شيء. أصبحت بنية {table} مختلفة لأن برنامجًا آخر غيّرها."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was changed. GFiles can't rebuild {table} without losing something "
+"of it. You can still do it with SQL of your own."
+msgstr ""
+"لم يتغير شيء. لا يستطيع GFiles إعادة بناء {table} دون فقدان شيء منه. لا يزال "
+"بإمكانك فعل ذلك باستخدام SQL من كتابتك."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Nothing was imported. Row {n} doesn't fit: {why}"
+msgstr "لم يُستورد شيء. الصف {n} غير مناسب: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The file couldn't be written: {why}"
+msgstr "تعذرت كتابة الملف: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The table has too many columns to be exported."
+msgstr "في الجدول أعمدة أكثر من أن تُصدَّر."
+
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."
 msgstr "لا يتضمن Windows هنا SQLite."
@@ -4567,10 +4824,6 @@ msgstr "لا يتضمن Windows هنا SQLite."
 #: crates/fg-views/src/database/mod.rs
 msgid "Another program has the database locked."
 msgstr "قفل برنامج آخر قاعدة البيانات."
-
-#: crates/fg-views/src/database/mod.rs
-msgid "It was stopped."
-msgstr "تم الإيقاف."
 
 #: crates/fg-views/src/database/mod.rs
 msgid "The database can't be written to."
@@ -4636,6 +4889,10 @@ msgid "No copy of the database could be made, so nothing was run: {why}"
 msgstr "تعذّر إنشاء نسخة من قاعدة البيانات، لذلك لم يُنفَّذ شيء: {why}"
 
 #: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was changed: {why}"
+msgstr "تعذر إنشاء نسخة من قاعدة البيانات، لذلك لم يتغير شيء: {why}"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "The database is in a folder with a password. A copy to go back to would be "
 "outside of it, where anyone at this PC could read it, so GFiles makes none."
@@ -4650,6 +4907,10 @@ msgstr "إنشاء نسخة والحفظ"
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy and run it"
 msgstr "إنشاء نسخة ثم التنفيذ"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and go on"
+msgstr "إنشاء نسخة والمتابعة"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy of the database first?"
@@ -4703,7 +4964,12 @@ msgstr "هل تريد الحفظ بدون نسخة؟"
 msgid "Run it without a copy?"
 msgstr "هل تريد التنفيذ دون نسخة؟"
 
+#: crates/fg-views/src/database/save.rs
+msgid "Go on without a copy?"
+msgstr "المتابعة دون نسخة؟"
+
 #: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/database/structure.rs
 msgid "And {n} more"
 msgstr "و{n} أخرى"
 
@@ -4788,6 +5054,10 @@ msgid "Run it without a copy"
 msgstr "التنفيذ دون نسخة"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Go on without a copy"
+msgstr "المتابعة دون نسخة"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "{table}, row {row}: it was deleted, so what you changed in it can't be saved."
 msgstr "{table}، الصف {row}: تم حذفه، لذلك لا يمكن حفظ ما غيّرته فيه."
@@ -4849,16 +5119,8 @@ msgid "Rows changed: {n}"
 msgstr "الصفوف المتغيّرة: {n}"
 
 #: crates/fg-views/src/database/sql.rs
-msgid "It was stopped. Nothing was changed."
-msgstr "تم الإيقاف. لم يتغيّر شيء."
-
-#: crates/fg-views/src/database/sql.rs
 msgid "Nothing was run: {why}"
 msgstr "لم يُنفَّذ شيء: {why}"
-
-#: crates/fg-views/src/database/sql.rs
-msgid "Nothing was changed: {why}"
-msgstr "لم يتغيّر شيء: {why}"
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""
@@ -4920,9 +5182,179 @@ msgstr "تنفيذ كل التعليمات دفعة واحدة (Ctrl+Shift+Enter
 msgid "What you changed in the tables and didn't save isn't in the results."
 msgstr "ما غيّرته في الجداول ولم تحفظه لا يظهر في النتائج."
 
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/window.rs
+msgid "Rename…"
+msgstr "إعادة تسمية…"
+
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/window.rs
+msgid "Delete…"
+msgstr "حذف…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Change {name}"
+msgstr "تغيير {name}"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Delete {name}"
+msgstr "حذف {name}"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "unique"
+msgstr "فريد"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "only some rows"
+msgstr "بعض الصفوف فقط"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "part of the table"
+msgstr "جزء من الجدول"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Add column…"
+msgstr "إضافة عمود…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "New index…"
+msgstr "فهرس جديد…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Indexes"
+msgstr "الفهارس"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Foreign keys"
+msgstr "المفاتيح الخارجية"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Triggers"
+msgstr "المشغلات"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "primary key"
+msgstr "مفتاح أساسي"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "generated"
+msgstr "محسوب"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "default {value}"
+msgstr "الافتراضي {value}"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Structure of {name}"
+msgstr "بنية {name}"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "CSV, also for Excel"
+msgstr "CSV، لبرنامج Excel أيضًا"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "SQL statements"
+msgstr "عبارات SQL"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The file couldn't be read: {why}"
+msgstr "تعذرت قراءة الملف: {why}"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The file is larger than 1 GB, which is too much for this."
+msgstr "حجم الملف أكبر من 1 غيغابايت، وهذا كثير جدًا."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"This is no text. GFiles reads CSV and other delimited texts, and the sheets "
+"of Excel and OpenDocument."
+msgstr ""
+"هذا ليس نصًا. يقرأ GFiles ملفات CSV والنصوص المفصولة الأخرى وأوراق Excel "
+"وOpenDocument."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "A new table"
+msgstr "جدول جديد"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "There is nothing in the file."
+msgstr "لا يوجد شيء في الملف."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"The rows have {n} fields. GFiles reads up to {most} of them into a table."
+msgstr "في الصفوف {n} حقلًا. يقرأ GFiles حتى {most} منها إلى جدول."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "A column has no name."
+msgstr "يوجد عمود بلا اسم."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Two fields go into the column {name}."
+msgstr "يذهب حقلان إلى العمود {name}."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Import {name}"
+msgstr "استيراد {name}"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Column for {name}"
+msgstr "العمود لـ {name}"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Sheet"
+msgstr "ورقة"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Between the fields"
+msgstr "بين الحقول"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The first row has the names"
+msgstr "الصف الأول يحتوي على الأسماء"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Into"
+msgstr "إلى"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Name of the table"
+msgstr "اسم الجدول"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"{rows}. An empty field becomes NULL. If a row doesn't fit, nothing is "
+"imported."
+msgstr ""
+"{rows}. يصبح الحقل الفارغ NULL. إذا لم يناسب أحد الصفوف، فلن يُستورد شيء."
+
 #: crates/fg-views/src/database/window.rs
 msgid "Data"
 msgstr "البيانات"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Structure"
+msgstr "البنية"
+
+#: crates/fg-views/src/database/window.rs
+msgid "New table…"
+msgstr "جدول جديد…"
+
+#: crates/fg-views/src/database/window.rs
+msgid "More for the database"
+msgstr "المزيد لقاعدة البيانات"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Import rows…"
+msgstr "استيراد صفوف…"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Check the database"
+msgstr "فحص قاعدة البيانات"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Make the database smaller"
+msgstr "تصغير قاعدة البيانات"
 
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."
@@ -4942,6 +5374,10 @@ msgid ""
 msgstr ""
 "إنها على كمبيوتر آخر. لا يستطيع SQLite الاعتماد على الأقفال هناك، لذا لا "
 "تغيّرها إلا عندما لا تكون مفتوحة لدى أي شخص آخر."
+
+#: crates/fg-views/src/database/window.rs
+msgid "Export as"
+msgstr "تصدير كـ"
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"

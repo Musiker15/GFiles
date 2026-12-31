@@ -73,6 +73,7 @@ fn on_a_phone_only_what_works_there_is_offered(cx: &mut TestAppContext) {
         "CreateFile",
         "CreateShortcutFromDialog",
         "CreateFoldersFromList",
+        "NewDatabase",
         "NewLockedFolder",
         "PasteItemAsShortcut",
         "OpenTerminal",

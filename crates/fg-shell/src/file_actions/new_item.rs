@@ -13,6 +13,7 @@ enum What {
     Folder,
     Text,
     Shortcut,
+    Database,
     Kind(NewKind),
 }
 
@@ -44,6 +45,7 @@ pub(super) fn open(window: &mut Window, cx: &mut App) {
             (What::Folder, t!("Folder")),
             (What::Text, t!("Text document")),
             (What::Shortcut, t!("Shortcut")),
+            (What::Database, t!("SQLite database")),
         ];
         let kinds = kinds
             .iter()
@@ -79,6 +81,7 @@ impl NewItemDialog {
             let explorer = explorer::explorer(cx);
             match what {
                 What::Shortcut => run(FileAction::NewShortcut, window, cx),
+                What::Database => run(FileAction::NewDatabase, window, cx),
                 What::Folder => explorer.update(cx, |e, cx| e.new_item(NewItem::Folder, cx).detach()),
                 What::Text => explorer.update(cx, |e, cx| e.new_item(NewItem::File, cx).detach()),
                 What::Kind(kind) => explorer.update(cx, |e, cx| e.new_of_kind(kind, cx).detach()),
@@ -109,6 +112,7 @@ impl Render for NewItemDialog {
                 What::Folder => IconName::FolderPlus,
                 What::Text => IconName::FileText,
                 What::Shortcut => IconName::Link,
+                What::Database => IconName::Database,
                 What::Kind(_) => IconName::FilePlus,
             };
             let on = at == self.at;

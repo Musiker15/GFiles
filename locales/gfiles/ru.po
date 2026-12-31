@@ -533,6 +533,14 @@ msgstr "Изменить базу данных"
 msgid "Save as a file"
 msgstr "Сохранить как файл"
 
+#: crates/fg-shell/src/database.rs crates/fg-views/src/database/transfer.rs
+msgid "Import rows"
+msgstr "Импорт строк"
+
+#: crates/fg-shell/src/database.rs
+msgid "Tables and texts"
+msgstr "Таблицы и тексты"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -1010,6 +1018,15 @@ msgstr "Не читаются и остаются как есть: {folders}."
 msgid "Flatten"
 msgstr "Извлечь"
 
+#. the name a new database is given on the disk, before its ".sqlite".
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New database"
+msgstr "Новая база данных"
+
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New SQLite database"
+msgstr "Новая база данных SQLite"
+
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "2026\\January"
 msgstr "2026\\Январь"
@@ -1080,8 +1097,13 @@ msgstr "Имена папок"
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 #: crates/fg-shell/src/file_actions/new_stream.rs
 #: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
+#: crates/fg-views/src/database/forms.rs
 msgid "Create"
 msgstr "Создать"
+
+#: crates/fg-shell/src/file_actions/new_item.rs
+msgid "SQLite database"
+msgstr "База данных SQLite"
 
 #: crates/fg-shell/src/file_actions/new_item.rs
 msgid "New item"
@@ -1211,6 +1233,7 @@ msgid "Combining {files}"
 msgstr "Объединение: {files}"
 
 #: crates/fg-shell/src/file_actions/pdf/combine.rs
+#: crates/fg-views/src/database/transfer.rs
 msgid "Leave out"
 msgstr "Не включать"
 
@@ -1847,6 +1870,7 @@ msgid "Beside the first one"
 msgstr "Рядом с первой"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/library.rs
 msgid "Default"
 msgstr "По умолчанию"
@@ -2916,7 +2940,7 @@ msgstr ""
 "Сделанная раньше копия папки, например в архиве, по-прежнему открывается "
 "старым паролем."
 
-#: crates/fg-shell/src/locked/password.rs
+#: crates/fg-shell/src/locked/password.rs crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Change"
@@ -4425,6 +4449,106 @@ msgstr "Условие"
 msgid "Add another condition"
 msgstr "Добавить ещё одно условие"
 
+#: crates/fg-views/src/database/forms.rs
+msgid "Names that begin with sqlite_ are SQLite's own."
+msgstr "Имена, начинающиеся с sqlite_, принадлежат самой SQLite."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "There is one of this name already."
+msgstr "Такое имя уже есть."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "No type"
+msgstr "Без типа"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Rename table"
+msgstr "Переименовать таблицу"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"Indexes, triggers, foreign keys and views that name the table are changed "
+"too."
+msgstr ""
+"Индексы, триггеры, внешние ключи и представления, в которых названа таблица, "
+"тоже изменятся."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Change column"
+msgstr "Изменить столбец"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Add column"
+msgstr "Добавить столбец"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"A new column that can't be NULL needs a default, as the rows that are there "
+"get it."
+msgstr ""
+"Новому столбцу, который не может быть NULL, нужно значение по умолчанию: его "
+"получат уже имеющиеся строки."
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"For another type, NOT NULL or default GFiles builds the table anew and "
+"checks that all its rows are there."
+msgstr ""
+"Чтобы изменить тип, NOT NULL или значение по умолчанию, GFiles создаёт "
+"таблицу заново и проверяет, что все строки на месте."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Only the name of this column can be changed here."
+msgstr "У этого столбца здесь можно изменить только имя."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Can't be NULL (NOT NULL)"
+msgstr "Не может быть NULL (NOT NULL)"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "New table"
+msgstr "Новая таблица"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "There are two columns called {name}."
+msgstr "Есть два столбца с именем {name}."
+
+#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/transfer.rs
+msgid "Name of column {n}"
+msgstr "Имя столбца {n}"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Key"
+msgstr "Ключ"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Remove column {n}"
+msgstr "Убрать столбец {n}"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "An INTEGER column that is the only key numbers the rows by itself."
+msgstr "Столбец INTEGER, если он единственный ключ, сам нумерует строки."
+
+#: crates/fg-views/src/database/forms.rs
+msgid "New index"
+msgstr "Новый индекс"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "In this order: {columns}"
+msgstr "В таком порядке: {columns}"
+
+#: crates/fg-views/src/database/forms.rs
+msgid "Each value only once (UNIQUE)"
+msgstr "Каждое значение только один раз (UNIQUE)"
+
+#: crates/fg-views/src/database/forms.rs
+msgid ""
+"It makes finding and sorting by these columns faster, and writing a little "
+"slower."
+msgstr ""
+"Поиск и сортировка по этим столбцам станут быстрее, а запись чуть медленнее."
+
 #: crates/fg-views/src/database/grid.rs
 msgid "Copy with the names of the columns"
 msgstr "Копировать с названиями столбцов"
@@ -4485,6 +4609,148 @@ msgstr "{row}, будет удалена"
 msgid "{value}, changed"
 msgstr "{value}, изменено"
 
+#: crates/fg-views/src/database/jobs.rs
+msgid "Changing the table…"
+msgstr "Изменение таблицы…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Importing…"
+msgstr "Импорт…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Making the database smaller…"
+msgstr "Уменьшение базы данных…"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Checking the database…"
+msgstr "Проверка базы данных…"
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Something else is being done with the database. Try again once that is done."
+msgstr ""
+"С базой данных сейчас выполняется другое действие. Повторите, когда оно "
+"завершится."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Save or discard your changes first."
+msgstr "Сначала сохраните или отмените свои изменения."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Imported: {rows}"
+msgstr "Импортировано: {rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Exported: {rows}. What you haven't saved isn't in the file."
+msgstr "Экспортировано: {rows}. Несохранённого в файле нет."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Exported: {rows}"
+msgstr "Экспортировано: {rows}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The database is {after} now. It was {before}."
+msgstr "База данных теперь занимает {after}. Было {before}."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The database can't be made smaller."
+msgstr "Базу данных нельзя уменьшить ещё больше."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Nothing is wrong with the database."
+msgstr "С базой данных всё в порядке."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Rows that point to others that aren't there: {n}"
+msgstr "Строк, которые ссылаются на несуществующие: {n}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Something is wrong with the database"
+msgstr "С базой данных что-то не так"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Change values too?"
+msgstr "Изменить и значения?"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Values that would be others in the new type: {n}. For example, “{one}” would "
+"become “{two}”."
+msgstr ""
+"Значений, которые в новом типе станут другими: {n}. Например, «{one}» "
+"превратится в «{two}»."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Change them"
+msgstr "Изменить"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The view is deleted. The tables it shows stay as they are."
+msgstr ""
+"Представление будет удалено. Таблицы, которые оно показывает, останутся как "
+"есть."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The table is deleted with all its rows, indexes and triggers."
+msgstr "Таблица будет удалена со всеми строками, индексами и триггерами."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The column is deleted with everything in it."
+msgstr "Столбец будет удалён со всем содержимым."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The trigger is deleted. The rows stay as they are."
+msgstr "Триггер будет удалён. Строки останутся как есть."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The index is deleted. The rows stay as they are."
+msgstr "Индекс будет удалён. Строки останутся как есть."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Delete {name}?"
+msgstr "Удалить {name}?"
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/mod.rs
+msgid "It was stopped."
+msgstr "Операция остановлена."
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/sql.rs
+msgid "It was stopped. Nothing was changed."
+msgstr "Остановлено. Ничего не изменено."
+
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/sql.rs
+msgid "Nothing was changed: {why}"
+msgstr "Ничего не изменено: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was changed. {table} is built in another way now, since another "
+"program has changed it."
+msgstr ""
+"Ничего не изменено. {table} теперь устроена иначе: её изменила другая "
+"программа."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid ""
+"Nothing was changed. GFiles can't rebuild {table} without losing something "
+"of it. You can still do it with SQL of your own."
+msgstr ""
+"Ничего не изменено. GFiles не может создать {table} заново, ничего не "
+"потеряв. Это можно сделать собственным SQL."
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "Nothing was imported. Row {n} doesn't fit: {why}"
+msgstr "Ничего не импортировано. Строка {n} не подходит: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The file couldn't be written: {why}"
+msgstr "Не удалось записать файл: {why}"
+
+#: crates/fg-views/src/database/jobs.rs
+msgid "The table has too many columns to be exported."
+msgstr "В таблице слишком много столбцов для экспорта."
+
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."
 msgstr "В этой Windows нет SQLite."
@@ -4492,10 +4758,6 @@ msgstr "В этой Windows нет SQLite."
 #: crates/fg-views/src/database/mod.rs
 msgid "Another program has the database locked."
 msgstr "База данных заблокирована другой программой."
-
-#: crates/fg-views/src/database/mod.rs
-msgid "It was stopped."
-msgstr "Операция остановлена."
 
 #: crates/fg-views/src/database/mod.rs
 msgid "The database can't be written to."
@@ -4565,6 +4827,11 @@ msgstr ""
 "Не удалось создать копию базы данных, поэтому ничего не выполнено: {why}"
 
 #: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was changed: {why}"
+msgstr ""
+"Не удалось сделать копию базы данных, поэтому ничего не изменено: {why}"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "The database is in a folder with a password. A copy to go back to would be "
 "outside of it, where anyone at this PC could read it, so GFiles makes none."
@@ -4580,6 +4847,10 @@ msgstr "Создать копию и сохранить"
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy and run it"
 msgstr "Создать копию и выполнить"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and go on"
+msgstr "Сделать копию и продолжить"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Make a copy of the database first?"
@@ -4636,7 +4907,12 @@ msgstr "Сохранить без копии?"
 msgid "Run it without a copy?"
 msgstr "Выполнить без копии?"
 
+#: crates/fg-views/src/database/save.rs
+msgid "Go on without a copy?"
+msgstr "Продолжить без копии?"
+
 #: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/database/structure.rs
 msgid "And {n} more"
 msgstr "И ещё {n}"
 
@@ -4721,6 +4997,10 @@ msgid "Run it without a copy"
 msgstr "Выполнить без копии"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Go on without a copy"
+msgstr "Продолжить без копии"
+
+#: crates/fg-views/src/database/save.rs
 msgid ""
 "{table}, row {row}: it was deleted, so what you changed in it can't be saved."
 msgstr ""
@@ -4787,16 +5067,8 @@ msgid "Rows changed: {n}"
 msgstr "Изменено строк: {n}"
 
 #: crates/fg-views/src/database/sql.rs
-msgid "It was stopped. Nothing was changed."
-msgstr "Остановлено. Ничего не изменено."
-
-#: crates/fg-views/src/database/sql.rs
 msgid "Nothing was run: {why}"
 msgstr "Ничего не выполнено: {why}"
-
-#: crates/fg-views/src/database/sql.rs
-msgid "Nothing was changed: {why}"
-msgstr "Ничего не изменено: {why}"
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""
@@ -4863,9 +5135,180 @@ msgstr "Выполнить все инструкции как одно цело�
 msgid "What you changed in the tables and didn't save isn't in the results."
 msgstr "Несохранённые изменения в таблицах не входят в результаты."
 
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/window.rs
+msgid "Rename…"
+msgstr "Переименовать…"
+
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/window.rs
+msgid "Delete…"
+msgstr "Удалить…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Change {name}"
+msgstr "Изменить {name}"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Delete {name}"
+msgstr "Удалить {name}"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "unique"
+msgstr "уникальный"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "only some rows"
+msgstr "только часть строк"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "part of the table"
+msgstr "часть таблицы"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Add column…"
+msgstr "Добавить столбец…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "New index…"
+msgstr "Новый индекс…"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Indexes"
+msgstr "Индексы"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Foreign keys"
+msgstr "Внешние ключи"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Triggers"
+msgstr "Триггеры"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "primary key"
+msgstr "первичный ключ"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "generated"
+msgstr "вычисляемый"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "default {value}"
+msgstr "по умолчанию {value}"
+
+#: crates/fg-views/src/database/structure.rs
+msgid "Structure of {name}"
+msgstr "Структура {name}"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "CSV, also for Excel"
+msgstr "CSV, также для Excel"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "SQL statements"
+msgstr "Инструкции SQL"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The file couldn't be read: {why}"
+msgstr "Не удалось прочитать файл: {why}"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The file is larger than 1 GB, which is too much for this."
+msgstr "Файл больше 1 ГБ, для этого это слишком много."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"This is no text. GFiles reads CSV and other delimited texts, and the sheets "
+"of Excel and OpenDocument."
+msgstr ""
+"Это не текст. GFiles читает CSV и другие тексты с разделителями, а также "
+"листы Excel и OpenDocument."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "A new table"
+msgstr "Новая таблица"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "There is nothing in the file."
+msgstr "Файл пуст."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"The rows have {n} fields. GFiles reads up to {most} of them into a table."
+msgstr "В строках {n} полей. GFiles читает в таблицу не больше {most}."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "A column has no name."
+msgstr "У одного из столбцов нет имени."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Two fields go into the column {name}."
+msgstr "В столбец {name} попадают два поля."
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Import {name}"
+msgstr "Импортировать {name}"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Column for {name}"
+msgstr "Столбец для {name}"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Sheet"
+msgstr "Лист"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Between the fields"
+msgstr "Между полями"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "The first row has the names"
+msgstr "В первой строке имена"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Into"
+msgstr "Куда"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid "Name of the table"
+msgstr "Имя таблицы"
+
+#: crates/fg-views/src/database/transfer.rs
+msgid ""
+"{rows}. An empty field becomes NULL. If a row doesn't fit, nothing is "
+"imported."
+msgstr ""
+"{rows}. Пустое поле становится NULL. Если какая-то строка не подходит, "
+"ничего не импортируется."
+
 #: crates/fg-views/src/database/window.rs
 msgid "Data"
 msgstr "Данные"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Structure"
+msgstr "Структура"
+
+#: crates/fg-views/src/database/window.rs
+msgid "New table…"
+msgstr "Новая таблица…"
+
+#: crates/fg-views/src/database/window.rs
+msgid "More for the database"
+msgstr "Ещё для базы данных"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Import rows…"
+msgstr "Импорт строк…"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Check the database"
+msgstr "Проверить базу данных"
+
+#: crates/fg-views/src/database/window.rs
+msgid "Make the database smaller"
+msgstr "Уменьшить базу данных"
 
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."
@@ -4887,6 +5330,10 @@ msgstr ""
 "Она находится на другом компьютере. SQLite не может там полагаться на "
 "блокировки, поэтому изменяйте её, только пока она ни у кого больше не "
 "открыта."
+
+#: crates/fg-views/src/database/window.rs
+msgid "Export as"
+msgstr "Экспортировать как"
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"

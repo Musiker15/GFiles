@@ -157,7 +157,7 @@ impl Host for Shell {
             .title(t!("Import rows"))
             .start(parent_path(&into_text(self.0.clone())))
             .filter(Filter::new(t!("Tables and texts"), &kinds))
-            .filter(Filter::all_files())
+            .filter(Filter::new(t!("All files"), &["*"]))
             .owner(core_bridge::hwnd_of(window));
         let picked = pickers::open_file(options);
         window.spawn(cx, async move |cx| pickers::chosen(picked, cx).await.map(PathBuf::from))

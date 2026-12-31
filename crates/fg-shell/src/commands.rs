@@ -383,6 +383,7 @@ static TABLE: &[Row] = &[
         Does::Menu(|now| { now.folder.as_ref().map(|_| MenuEvent::NewTextDocument) })
     ),
     file!("CreateFoldersFromList", NewFolders),
+    file!("NewDatabase", NewDatabase),
     file!("CreateFolderWithSelection", FolderWithSelection),
     file!("DuplicateItem", Duplicate),
     file!("CreateShortcut", Shortcut),

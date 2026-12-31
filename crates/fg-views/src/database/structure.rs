@@ -285,7 +285,7 @@ fn said_of(column: &Column) -> Vec<SharedString> {
         says.push("NOT NULL".into());
     }
     if column.is_generated {
-        says.push(t!("worked out"));
+        says.push(t!("generated"));
     }
     if let Some(default) = &column.default {
         says.push(t!("default {value}", value = default.clone()));

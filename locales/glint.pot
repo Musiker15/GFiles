@@ -131,7 +131,8 @@ msgid "Connecting…"
 msgstr ""
 
 #: crates/fg-shell/src/connections/dialog.rs
-#: crates/fg-shell/src/extensions/dialog.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-shell/src/extensions/dialog.rs
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/sql.rs
 #: crates/fg-views/src/sidebar/menu.rs crates/glint-ui/src/startup/toasts.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/disk_usage/view.rs
@@ -153,7 +154,8 @@ msgstr ""
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/locked/new.rs
 #: crates/fg-shell/src/rules/dialog.rs crates/fg-views/src/aliases.rs
-#: crates/fg-views/src/kept_tabs.rs crates/fg-views/src/properties/drive.rs
+#: crates/fg-views/src/database/forms.rs crates/fg-views/src/kept_tabs.rs
+#: crates/fg-views/src/properties/drive.rs
 #: crates/fg-views/src/properties/general.rs
 #: crates/fg-views/src/settings/layout.rs crates/fg-views/src/themes.rs
 #: crates/glint-views/src/components/arrange.rs
@@ -260,7 +262,8 @@ msgstr ""
 #: crates/fg-shell/src/connections/mod.rs
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/rules/dialog.rs
 #: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/filter.rs
-#: crates/fg-views/src/keys/dialog.rs crates/fg-views/src/properties/library.rs
+#: crates/fg-views/src/database/forms.rs crates/fg-views/src/keys/dialog.rs
+#: crates/fg-views/src/properties/library.rs
 #: crates/fg-views/src/properties/security.rs
 #: crates/fg-views/src/settings/folders.rs
 #: crates/fg-views/src/settings/general.rs
@@ -280,10 +283,16 @@ msgstr ""
 msgid "Stopped"
 msgstr ""
 
+#: crates/fg-shell/src/database.rs crates/fg-shell/src/from_files/reader.rs
+#: crates/glint-views/src/components/answer_bar/kinds.rs
+#: crates/glint-views/src/dialogs/marks_import/backend.rs
+msgid "All files"
+msgstr ""
+
 #: crates/fg-shell/src/drives.rs crates/fg-views/src/database/grid.rs
-#: crates/fg-views/src/home/menu.rs crates/fg-views/src/shelf.rs
-#: crates/glint-kit/src/actions.rs crates/glint-kit/src/kit/edit_menu.rs
-#: crates/glint-ui/src/about.rs
+#: crates/fg-views/src/database/structure.rs crates/fg-views/src/home/menu.rs
+#: crates/fg-views/src/shelf.rs crates/glint-kit/src/actions.rs
+#: crates/glint-kit/src/kit/edit_menu.rs crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/preview/frame/menu.rs
@@ -309,6 +318,7 @@ msgid "Open {what}"
 msgstr ""
 
 #: crates/fg-shell/src/events.rs crates/fg-shell/src/rules/dialog.rs
+#: crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/general.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -338,9 +348,9 @@ msgid "Remove “{name}”"
 msgstr ""
 
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
-#: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/sql.rs crates/fg-views/src/properties/window.rs
-#: crates/fg-views/src/quick_keys.rs
+#: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/jobs.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -485,7 +495,10 @@ msgstr ""
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
 #: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/cell.rs
-#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/transfer.rs
+#: crates/fg-views/src/database/window.rs
 #: crates/fg-views/src/properties/customize.rs
 #: crates/fg-views/src/properties/details.rs crates/fg-views/src/sidebar/mod.rs
 #: crates/glint-views/src/components/file_grid/mod.rs
@@ -556,12 +569,6 @@ msgstr ""
 #: crates/fg-shell/src/from_files/reader.rs
 #: crates/glint-core/src/marks/import.rs
 msgid "Couldn't read this file: {error}"
-msgstr ""
-
-#: crates/fg-shell/src/from_files/reader.rs
-#: crates/glint-views/src/components/answer_bar/kinds.rs
-#: crates/glint-views/src/dialogs/marks_import/backend.rs
-msgid "All files"
 msgstr ""
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/settings/mod.rs
@@ -657,7 +664,9 @@ msgid "Each folder keeps its own view"
 msgstr ""
 
 #: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/layout_menu.rs
+#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/database/transfer.rs crates/fg-views/src/layout_menu.rs
 #: crates/fg-views/src/settings/layout.rs crates/glint-kit/src/actions.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/file_list/header.rs
@@ -902,8 +911,8 @@ msgid "Pinned folders"
 msgstr ""
 
 #: crates/fg-shell/src/from_files.rs crates/fg-shell/src/rules/dialog.rs
-#: crates/fg-views/src/filter_bar.rs crates/fg-views/src/properties/window.rs
-#: crates/glint-kit/src/kit.rs
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/filter_bar.rs
+#: crates/fg-views/src/properties/window.rs crates/glint-kit/src/kit.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
 #: crates/glint-views/src/components/preview/frame/menu.rs
 #: crates/glint-views/src/components/preview/frame.rs
@@ -955,7 +964,7 @@ msgstr ""
 msgid "Sync"
 msgstr ""
 
-#: crates/fg-shell/src/git/mod.rs
+#: crates/fg-shell/src/git/mod.rs crates/fg-views/src/database/jobs.rs
 #: crates/fg-views/src/properties/security/advanced.rs
 #: crates/fg-views/src/properties/streams.rs crates/fg-views/src/shelf.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
@@ -1573,6 +1582,27 @@ msgstr ""
 msgid "Value"
 msgstr ""
 
+#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/properties/general.rs
+#: crates/fg-views/src/properties/security/advanced.rs
+#: crates/glint-model/src/columns.rs crates/glint-model/src/groups.rs
+#: crates/glint-views/src/components/disk_usage/view.rs
+#: crates/glint-views/src/components/file_grid/header.rs
+#: crates/glint-views/src/components/menus/folder.rs
+#: crates/glint-views/src/components/palette/commands/groups.rs
+#: crates/glint-views/src/components/preview/details.rs
+msgid "Type"
+msgstr ""
+
+#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/properties/library.rs
+#: crates/fg-views/src/properties/security.rs
+#: crates/fg-views/src/settings/folders.rs
+#: crates/fg-views/src/toolbar/dialog.rs
+#: crates/glint-views/src/components/settings/pattern.rs
+msgid "Add"
+msgstr ""
+
 #: crates/fg-views/src/database/grid.rs crates/glint-kit/src/actions.rs
 #: crates/glint-kit/src/kit/edit_menu.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
@@ -1587,27 +1617,37 @@ msgstr ""
 msgid "No rows"
 msgstr ""
 
-#: crates/fg-views/src/database/rows.rs
-#: crates/fg-views/src/database/sql/result.rs
-#: crates/glint-views/src/components/preview/pdf/copy.rs
-#: crates/glint-views/src/components/preview/previewer.rs
-#: crates/glint-views/src/components/preview/text.rs
-#: crates/glint-views/src/components/preview/trouble.rs
-msgid "Couldn't copy the text"
+#: crates/fg-views/src/database/jobs.rs
+#: crates/glint-views/src/dialogs/marks_export.rs
+msgid "Exporting…"
 msgstr ""
 
 #. a count of one: {n} is 1
-#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/database/transfer.rs
+#: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} row"
 msgstr ""
 
 #. a count other than one: {n} is the number
-#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
-#: crates/fg-views/src/database/sql.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/jobs.rs crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
+#: crates/fg-views/src/database/transfer.rs
+#: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} rows"
+msgstr ""
+
+#: crates/fg-views/src/database/rows.rs
+#: crates/fg-views/src/database/sql/result.rs
+#: crates/fg-views/src/database/structure.rs
+#: crates/glint-views/src/components/preview/pdf/copy.rs
+#: crates/glint-views/src/components/preview/previewer.rs
+#: crates/glint-views/src/components/preview/text.rs
+#: crates/glint-views/src/components/preview/trouble.rs
+msgid "Couldn't copy the text"
 msgstr ""
 
 #: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
@@ -1653,6 +1693,21 @@ msgstr ""
 #: crates/fg-views/src/database/sql.rs
 #: crates/glint-views/src/components/preview/data/draw.rs
 msgid "Running…"
+msgstr ""
+
+#: crates/fg-views/src/database/transfer.rs
+#: crates/glint-views/src/dialogs/marks_export.rs
+msgid "Export"
+msgstr ""
+
+#: crates/fg-views/src/database/transfer.rs
+#: crates/glint-views/src/components/tab_strip/mod.rs
+msgid "Tab"
+msgstr ""
+
+#: crates/fg-views/src/database/transfer.rs
+#: crates/glint-views/src/dialogs/marks_import.rs
+msgid "Import"
 msgstr ""
 
 #: crates/fg-views/src/database/window.rs
@@ -1813,17 +1868,6 @@ msgid "Read-only"
 msgstr ""
 
 #: crates/fg-views/src/properties/general.rs
-#: crates/fg-views/src/properties/security/advanced.rs
-#: crates/glint-model/src/columns.rs crates/glint-model/src/groups.rs
-#: crates/glint-views/src/components/disk_usage/view.rs
-#: crates/glint-views/src/components/file_grid/header.rs
-#: crates/glint-views/src/components/menus/folder.rs
-#: crates/glint-views/src/components/palette/commands/groups.rs
-#: crates/glint-views/src/components/preview/details.rs
-msgid "Type"
-msgstr ""
-
-#: crates/fg-views/src/properties/general.rs
 #: crates/glint-views/src/components/preview/details.rs
 msgid "Location"
 msgstr ""
@@ -1831,14 +1875,6 @@ msgstr ""
 #: crates/fg-views/src/properties/hashes.rs
 #: crates/glint-views/src/components/preview/data.rs
 msgid "Couldn't copy the value"
-msgstr ""
-
-#: crates/fg-views/src/properties/library.rs
-#: crates/fg-views/src/properties/security.rs
-#: crates/fg-views/src/settings/folders.rs
-#: crates/fg-views/src/toolbar/dialog.rs
-#: crates/glint-views/src/components/settings/pattern.rs
-msgid "Add"
 msgstr ""
 
 #: crates/fg-views/src/properties/mod.rs crates/glint-core/src/queue/plan.rs
@@ -13644,10 +13680,6 @@ msgid "Search results for “{query}” in {place}"
 msgstr ""
 
 #: crates/glint-views/src/components/tab_strip/mod.rs
-msgid "Tab"
-msgstr ""
-
-#: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Pane"
 msgstr ""
 
@@ -15450,14 +15482,6 @@ msgid "Choose…"
 msgstr ""
 
 #: crates/glint-views/src/dialogs/marks_export.rs
-msgid "Export"
-msgstr ""
-
-#: crates/glint-views/src/dialogs/marks_export.rs
-msgid "Exporting…"
-msgstr ""
-
-#: crates/glint-views/src/dialogs/marks_export.rs
 msgid "Nothing below “{name}” is marked"
 msgstr ""
 
@@ -15698,10 +15722,6 @@ msgstr ""
 #. a count other than one: {n} is the number
 #: crates/glint-views/src/dialogs/marks_import.rs
 msgid "{n} extra columns"
-msgstr ""
-
-#: crates/glint-views/src/dialogs/marks_import.rs
-msgid "Import"
 msgstr ""
 
 #: crates/glint-views/src/dialogs/marks_import.rs

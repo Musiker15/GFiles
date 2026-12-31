@@ -3,6 +3,7 @@
 
 mod convert;
 pub(crate) mod extract;
+mod new_database;
 mod new_folders;
 mod new_item;
 mod new_shortcut;
@@ -84,6 +85,7 @@ file_actions! {
     NewItem, NewItem, "New item…", FilePlus;
     NewShortcut, NewShortcut, "New shortcut…", Link;
     NewFolders, NewFolders, "New folders from a list…", ListTree;
+    NewDatabase, NewDatabase, "New SQLite database", Database;
     Duplicate, DuplicateItems, "Duplicate", CopyPlus;
     NewLocked, NewLockedFolder, "New folder with a password…", FolderLock;
     Protect, ProtectFolder, "Protect with a password…", FolderLock;
@@ -205,6 +207,7 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
         FileAction::NewFolders => return new_folders::open(window, cx),
         FileAction::Duplicate => return explorer(cx, |e, cx| e.duplicate(cx).detach()),
         FileAction::NewShortcut => return new_shortcut::open(folder(cx).unwrap_or_default(), window, cx),
+        FileAction::NewDatabase => return new_database::open(folder(cx).unwrap_or_default(), window, cx),
         FileAction::NewLocked => {
             return locked::ask_for_new(folder(cx).unwrap_or_default(), window, cx);
         }

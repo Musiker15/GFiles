@@ -2705,6 +2705,7 @@ dependencies = [
  "fg-actions",
  "fg-cli",
  "fg-convert",
+ "fg-database",
  "fg-extensions",
  "fg-git",
  "fg-import",
