@@ -511,25 +511,27 @@ mod tests {
         for nth in 0..600 {
             // Every third is long and thin, and they reach over the edges.
             let mut corner = || [some().mul_add(400., -50.), some().mul_add(300., -50.), 0.3];
-            let [a, b, mut c] = [corner(), corner(), corner()];
+            let mut corners = [corner(), corner(), corner()];
             if nth % 3 == 0 {
-                c = [b[0] + 1.5, b[1] + 0.7, 0.3];
+                corners[2] = [corners[1][0] + 1.5, corners[1][1] + 0.7, 0.3];
             }
             let nearest: Vec<_> = std::iter::repeat_with(|| AtomicU64::new(NOTHING))
                 .take(wide * high)
                 .collect();
-            let looked_at = place([a, b, c], 1, &nearest, (wide, high));
-            let side =
-                |p: [f32; 3], q: [f32; 3], x: f32, y: f32| (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]);
+            let looked_at = place(corners, 1, &nearest, (wide, high));
             let mut hits = 0;
             for (at, cell) in nearest.iter().enumerate() {
-                let (x, y) = ((at % wide) as f32 + 0.5, (at / wide) as f32 + 0.5);
-                let sides = [side(a, b, x, y), side(b, c, x, y), side(c, a, x, y)];
+                let (beside, below) = ((at % wide) as f32 + 0.5, (at / wide) as f32 + 0.5);
+                // On which side of each edge it is, and how far.
+                let sides = [0, 1, 2].map(|nth| {
+                    let (from, to) = (corners[nth], corners[(nth + 1) % 3]);
+                    (to[0] - from[0]) * (below - from[1]) - (to[1] - from[1]) * (beside - from[0])
+                });
                 let is_hit = cell.load(Ordering::Relaxed) != NOTHING;
                 hits += usize::from(is_hit);
                 // Right at an edge it can be either.
                 let inside = sides.iter().all(|side| *side > 0.5) || sides.iter().all(|side| *side < -0.5);
-                assert!(is_hit || !inside, "{x} {y} of {a:?} {b:?} {c:?}");
+                assert!(is_hit || !inside, "{beside} {below} of {corners:?}");
             }
             assert!(looked_at <= hits + high * 16, "{looked_at} pixels for {hits}");
         }
