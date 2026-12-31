@@ -201,7 +201,7 @@ fn opened_new(explorer: &Explorer, choices: &Choices) -> Location {
     }
 }
 
-/// Opens a tab as Files' "+" does, on what [`opened_new`] says, with a second pane on it where every new tab is to have
+/// Opens a tab as Files' "+" does, on what `opened_new` says, with a second pane on it where every new tab is to have
 /// two.
 pub fn open_new(explorer: &mut Explorer, cx: &mut Context<Explorer>) {
     if explorer.choosing().is_some() {
