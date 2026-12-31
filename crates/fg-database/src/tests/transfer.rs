@@ -436,8 +436,11 @@ fn a_full_disk_is_said_as_one() {
     let limit = format!("PRAGMA max_page_count = {}", text_of(&pages));
     open.connection.rows(&limit, &[]).expect("set");
     open.connection.stay_within(true).expect("set");
-    let text = format!("a,b\n{}", "0123456789,x\n".repeat(5000));
-    let full = open.import(&text, &import(&text, "much", None), None, false);
+    let text = format!("what,b\n{}", "0123456789,x\n".repeat(5000));
+    let mut wanted = import(&text, "", None);
+    wanted.fields.truncate(1);
+    wanted.table = Some(Box::new(table(&open, "log")));
+    let full = open.import(&text, &wanted, None, false);
     assert!(
         matches!(&full, Err(NotImported::NotAltered(NotAltered::Refused(refused))) if refused.kind == Kind::Full),
         "{full:?}"
