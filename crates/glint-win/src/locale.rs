@@ -10,9 +10,9 @@ use windows::Win32::Globalization::{
     COMPARE_STRING_FLAGS, CP_OEMCP, CSTR_EQUAL, CSTR_GREATER_THAN, CSTR_LESS_THAN, CompareStringEx, DATE_LONGDATE,
     ENUM_DATE_FORMATS_FLAGS, GetACP, GetDateFormatEx, GetLocaleInfoEx, GetNumberFormatEx, GetOEMCP, GetTimeFormatEx,
     GetUserPreferredUILanguages, LINGUISTIC_IGNORECASE, LINGUISTIC_IGNOREDIACRITIC, LOCALE_SDECIMAL, LOCALE_SGROUPING,
-    LOCALE_SLONGDATE, LOCALE_SNAME, LOCALE_STHOUSAND, LOCALE_SYEARMONTH, MUI_LANGUAGE_NAME, MULTI_BYTE_TO_WIDE_CHAR_FLAGS,
-    MultiByteToWideChar, NUMBERFMTW, NormalizationKC, NormalizeString, SORT_DIGITSASNUMBERS, SORT_STRINGSORT, TIME_FORMAT_FLAGS,
-    TIME_NOSECONDS, WideCharToMultiByte,
+    LOCALE_SLONGDATE, LOCALE_SNAME, LOCALE_STHOUSAND, LOCALE_SYEARMONTH, MUI_LANGUAGE_NAME,
+    MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar, NUMBERFMTW, NormalizationKC, NormalizeString,
+    SORT_DIGITSASNUMBERS, SORT_STRINGSORT, TIME_FORMAT_FLAGS, TIME_NOSECONDS, WideCharToMultiByte,
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
@@ -70,6 +70,8 @@ pub enum Setting {
     LongDatePicture,
     /// The picture of a year and its month, as "MMMM yyyy" (`LOCALE_SYEARMONTH`).
     YearMonthPicture,
+    /// Its own name, as "en-US" (`LOCALE_SNAME`).
+    Name,
 }
 
 /// Whether a time of day is written with its seconds.
@@ -155,6 +157,7 @@ impl Locale {
             Setting::DecimalSign => LOCALE_SDECIMAL,
             Setting::LongDatePicture => LOCALE_SLONGDATE,
             Setting::YearMonthPicture => LOCALE_SYEARMONTH,
+            Setting::Name => LOCALE_SNAME,
         };
         read_text("GetLocaleInfoEx", |buffer| {
             // SAFETY: the name is null or a string ending in a zero that `self` keeps alive, and the call writes at

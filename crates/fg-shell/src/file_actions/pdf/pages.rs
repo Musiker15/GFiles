@@ -15,6 +15,7 @@ use glint_model::num::saturating_u32;
 use glint_views::components::preview::pdf::PdfEngine;
 use glint_views::dialogs::action_run::{Choice, Choices};
 use glint_views::dialogs::{self, cancel_button, last_line, main_action};
+use glint_win::security::secret::Secret;
 use gpui_kit::RenderImage;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -132,8 +133,8 @@ type Drawn = (Page, Option<Arc<RenderImage>>);
 
 /// Draws the pages of `source` on a thread of its own, `longest` pixels on the longer side, until nobody asks any more.
 fn draw(engine: &dyn PdfEngine, source: &Source, longest: f32, wants: &Receiver<Wanted>, drawn: &Sender<Drawn>) {
-    let password = source.password.as_ref().map(|password| password.as_str());
-    let mut doc = engine.open(&source.path, password).ok();
+    let password = source.password.as_ref().map(|password| Secret::new(password));
+    let mut doc = (password.transpose().ok()).and_then(|password| engine.open(&source.path, password).ok());
     while let Ok(mut wanted) = wants.recv_blocking() {
         while let Some(page) = (!wanted.is_empty()).then(|| wanted.remove(0)) {
             let picture = doc.as_mut().and_then(|doc| {
@@ -151,6 +152,10 @@ fn draw(engine: &dyn PdfEngine, source: &Source, longest: f32, wants: &Receiver<
             while let Ok(newer) = wants.try_recv() {
                 wanted = newer;
             }
+        }
+        // Windows neither recycles nor replaces a file that is open here.
+        if let Some(doc) = &mut doc {
+            doc.let_go();
         }
     }
 }

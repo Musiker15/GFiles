@@ -7,6 +7,7 @@ use crate::file_actions::pdf::{Pdfs, Uses};
 use fg_pdf::{Error, Facts, Level, Page, Source, Task, What, Work};
 use glint_core::actions::{Progress, Report};
 use glint_views::components::preview::pdf::{Document, OpenError, PdfEngine};
+use glint_win::security::secret::Secret;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
@@ -60,7 +61,7 @@ impl Pdfs for Fake {
 struct Blind;
 
 impl PdfEngine for Blind {
-    fn open(&self, _: &Path, _: Option<&str>) -> Result<Box<dyn Document>, OpenError> {
+    fn open(&self, _: &Path, _: Option<Secret>) -> Result<Box<dyn Document>, OpenError> {
         Err(OpenError::Damaged)
     }
 }
