@@ -1,15 +1,18 @@
 //! The windows for databases of `SQLite`: one for each file, beside the main window.
 
 use crate::properties::placed;
-use fg_views::database::{DatabaseWindow, Host};
+use fg_views::database::{DatabaseWindow, Host, sweep_copies};
+use glint_core::locks::who_locks_now;
 use glint_explorer::core_bridge;
 use glint_explorer::platform::pickers::{self, Options};
 use glint_kit::kit::prelude::*;
 use glint_kit::{interface_size, t, theme};
-use glint_model::paths::{into_text, parent_path};
+use glint_model::paths::{into_text, is_network_path, parent_path};
 use glint_views::components::preview::sheet;
+use glint_win::volumes::{DriveType, drive_type};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::time::SystemTime;
 
 /// The window's size, and the least one that a table can be read in.
 const SIZE: Size<Pixels> = size(px(1180.), px(720.));
@@ -25,6 +28,16 @@ impl Global for Windows {}
 pub(crate) fn init(cx: &mut App) {
     let words = || t!("Edit database");
     sheet::use_databases(cx, words, Rc::new(open));
+    if let Some(folder) = copies() {
+        cx.background_spawn(async move { sweep_copies(&folder, SystemTime::now()) })
+            .detach();
+    }
+}
+
+/// The folder for the copies that are made before a database is written to.
+fn copies() -> Option<PathBuf> {
+    let data = glint_core::host::PathResolver.app_data_dir().ok()?;
+    Some(data.join("database-copies"))
 }
 
 /// Shows the database at `path`. If it has a window already, that one comes to the front.
@@ -127,5 +140,29 @@ impl Host for Shell {
             .owner(core_bridge::hwnd_of(window));
         let picked = pickers::save_file(options, name);
         window.spawn(cx, async move |cx| pickers::chosen(picked, cx).await.map(PathBuf::from))
+    }
+
+    fn copies(&self) -> Option<PathBuf> {
+        copies()
+    }
+
+    fn is_remote(&self, path: &Path) -> bool {
+        let on_drive = |path: &Path| {
+            path.ancestors()
+                .last()
+                .is_some_and(|root| drive_type(root) == DriveType::Remote)
+        };
+        is_network_path(&into_text(path.to_path_buf())) || on_drive(path)
+    }
+
+    fn holders(&self, path: &Path, cx: &mut App) -> Task<Vec<String>> {
+        let paths = vec![path.to_path_buf()];
+        cx.background_spawn(async move {
+            let report = who_locks_now(&paths);
+            report.map_or_else(
+                |_| Vec::new(),
+                |report| report.processes.into_iter().map(|process| process.name).collect(),
+            )
+        })
     }
 }

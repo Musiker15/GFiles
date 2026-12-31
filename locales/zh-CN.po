@@ -339,8 +339,8 @@ msgid "Remove “{name}”"
 msgstr "移除“{name}”"
 
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
-#: crates/fg-shell/src/git/status.rs crates/fg-views/src/properties/window.rs
-#: crates/fg-views/src/quick_keys.rs
+#: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -376,8 +376,9 @@ msgstr "质量"
 #: crates/fg-shell/src/file_actions/convert.rs
 #: crates/fg-shell/src/profiles/dialog.rs crates/fg-shell/src/rules/dialog.rs
 #: crates/fg-views/src/aliases.rs crates/fg-views/src/choose_columns.rs
-#: crates/fg-views/src/kept_tabs.rs crates/fg-views/src/properties/window.rs
-#: crates/fg-views/src/themes.rs crates/fg-views/src/toolbar/dialog.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/kept_tabs.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/themes.rs
+#: crates/fg-views/src/toolbar/dialog.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
 #: crates/glint-views/src/components/sidebar/workspaces.rs
@@ -529,7 +530,8 @@ msgstr "下移"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 #: crates/fg-shell/src/from_files.rs crates/fg-shell/src/kept.rs
-#: crates/glint-kit/src/actions.rs crates/glint-kit/src/kit/edit_menu.rs
+#: crates/fg-views/src/database/save.rs crates/glint-kit/src/actions.rs
+#: crates/glint-kit/src/kit/edit_menu.rs
 #: crates/glint-views/src/components/menus/folder.rs
 #: crates/glint-views/src/components/settings/custom_menu.rs
 #: crates/glint-views/src/components/settings/general.rs
@@ -967,7 +969,7 @@ msgstr "删除"
 msgid "Open in {app}"
 msgstr "在 {app} 中打开"
 
-#: crates/fg-shell/src/git/switching.rs
+#: crates/fg-shell/src/git/switching.rs crates/fg-views/src/database/save.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "Discard"
 msgstr "放弃"
@@ -1080,7 +1082,8 @@ msgstr "命令面板：文件夹和命令"
 msgid "To the Recycle Bin (Shift: for good)"
 msgstr "移到回收站（按 Shift：彻底删除）"
 
-#: crates/fg-shell/src/keys.rs crates/glint-kit/src/kit/edit_menu.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/database/save.rs
+#: crates/glint-kit/src/kit/edit_menu.rs
 msgid "Redo"
 msgstr "重做"
 
@@ -1548,7 +1551,7 @@ msgstr "更多"
 msgid "Commands"
 msgstr "命令"
 
-#: crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/save.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
 #: crates/glint-views/src/components/preview/marks/draw.rs
 msgid "Saved"
@@ -1570,6 +1573,15 @@ msgstr "筛选"
 msgid "Value"
 msgstr "值"
 
+#: crates/fg-views/src/database/grid.rs crates/glint-kit/src/actions.rs
+#: crates/glint-kit/src/kit/edit_menu.rs
+#: crates/glint-views/src/components/command_bar/groups.rs
+#: crates/glint-views/src/components/command_bar/menus.rs
+#: crates/glint-views/src/components/menus/folder.rs
+#: crates/glint-views/src/notices/undo.rs
+msgid "Paste"
+msgstr "粘贴"
+
 #: crates/fg-views/src/database/grid.rs crates/fg-views/src/database/rows.rs
 #: crates/glint-views/src/components/preview/table/grid.rs
 msgid "No rows"
@@ -1584,13 +1596,15 @@ msgid "Couldn't copy the text"
 msgstr "无法复制文本"
 
 #. a count of one: {n} is 1
-#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} row"
 msgstr "{n} 行"
 
 #. a count other than one: {n} is the number
-#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} rows"
 msgstr "{n} 行"
@@ -1611,6 +1625,11 @@ msgstr "重试"
 #: crates/glint-views/src/components/preview/table.rs
 msgid "Rows of {name}"
 msgstr "{name} 的行"
+
+#: crates/fg-views/src/database/save.rs
+#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
+msgid "Changes"
+msgstr "更改"
 
 #: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/sheet.rs
@@ -4361,14 +4380,6 @@ msgstr "重命名多个，带查找和替换"
 #: crates/glint-views/src/notices.rs
 msgid "Delete for good"
 msgstr "彻底删除"
-
-#: crates/glint-kit/src/actions.rs crates/glint-kit/src/kit/edit_menu.rs
-#: crates/glint-views/src/components/command_bar/groups.rs
-#: crates/glint-views/src/components/command_bar/menus.rs
-#: crates/glint-views/src/components/menus/folder.rs
-#: crates/glint-views/src/notices/undo.rs
-msgid "Paste"
-msgstr "粘贴"
 
 #: crates/glint-kit/src/actions.rs
 msgid "Copy the path"
@@ -15121,10 +15132,6 @@ msgstr "上下文"
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "The changes and the lines around them"
 msgstr "更改及其周围的行"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "Changes"
-msgstr "更改"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Only the lines that changed"

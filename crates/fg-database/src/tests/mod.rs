@@ -1,8 +1,10 @@
 //! Databases made for the test, by the `SQLite` of this Windows.
 
 mod catalog;
+mod change;
 mod rows;
 mod session;
+mod write;
 
 use crate::*;
 use glint_win::sqlite::Connection;

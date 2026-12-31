@@ -4022,6 +4022,13 @@ msgstr ""
 "jetzt installieren, bricht der Vorgang ab."
 
 #: crates/fg-shell/src/updates.rs
+msgid ""
+"Changes to a database aren't saved yet. Installing the update loses them."
+msgstr ""
+"Änderungen an einer Datenbank sind noch nicht gespeichert. Beim Installieren "
+"des Updates gehen sie verloren."
+
+#: crates/fg-shell/src/updates.rs
 msgid "Install the update now?"
 msgstr "Update jetzt installieren?"
 
@@ -4095,6 +4102,12 @@ msgstr "Standard wiederherstellen"
 #: crates/fg-views/src/closing.rs
 msgid "Close the window?"
 msgstr "Fenster schließen?"
+
+#: crates/fg-views/src/closing.rs
+msgid "Changes to a database aren't saved yet. Closing the window loses them."
+msgstr ""
+"Änderungen an einer Datenbank sind noch nicht gespeichert. Beim Schließen "
+"des Fensters gehen sie verloren."
 
 #: crates/fg-views/src/closing.rs
 msgid ""
@@ -4178,7 +4191,7 @@ msgstr "Layout: {name}"
 msgid "Info pane ({0})"
 msgstr "Infobereich ({0})"
 
-#: crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/edits.rs
 msgid "The row was deleted."
 msgstr "Die Zeile wurde gelöscht."
 
@@ -4231,6 +4244,26 @@ msgstr ""
 #: crates/fg-views/src/database/cell.rs
 msgid "Cell"
 msgstr "Zelle"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't change the cells"
+msgstr "Die Zellen konnten nicht geändert werden"
+
+#: crates/fg-views/src/database/edits.rs
+msgid ""
+"There is a text in them that isn't valid UTF-8, and it wouldn't be the same "
+"in the new rows."
+msgstr ""
+"Darin steht ein Text, der kein gültiges UTF-8 ist und in den neuen Zeilen "
+"nicht derselbe wäre."
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't duplicate the rows"
+msgstr "Die Zeilen konnten nicht dupliziert werden"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't delete the rows"
+msgstr "Die Zeilen konnten nicht gelöscht werden"
 
 #: crates/fg-views/src/database/filter.rs
 msgid "contains"
@@ -4313,8 +4346,52 @@ msgid "Hide rows with this value"
 msgstr "Zeilen mit diesem Wert ausblenden"
 
 #: crates/fg-views/src/database/grid.rs
+msgid "Edit cell"
+msgstr "Zelle bearbeiten"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to NULL"
+msgstr "Auf NULL setzen"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to an empty text"
+msgstr "Auf leeren Text setzen"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Duplicate rows"
+msgstr "Zeilen duplizieren"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Delete rows"
+msgstr "Zeilen löschen"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Take back the changes to these rows"
+msgstr "Änderungen an diesen Zeilen zurücknehmen"
+
+#: crates/fg-views/src/database/grid.rs
 msgid "Not read yet"
 msgstr "Noch nicht gelesen"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, changed"
+msgstr "{row}, geändert"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, new"
+msgstr "{row}, neu"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, to be deleted"
+msgstr "{row}, wird gelöscht"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{value}, changed"
+msgstr "{value}, geändert"
 
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."
@@ -4348,6 +4425,24 @@ msgstr "Die Datenbank ist beschädigt."
 msgid "The drive is full."
 msgstr "Das Laufwerk ist voll."
 
+#: crates/fg-views/src/database/rows/edit.rs
+msgid ""
+"What was copied has more columns than there are from here on. The rest was "
+"left out."
+msgstr ""
+"Das Kopierte hat mehr Spalten, als ab hier vorhanden sind. Der Rest wurde "
+"weggelassen."
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "That is too much at once. Up to {n} cells can be changed in one step."
+msgstr ""
+"Das ist zu viel auf einmal. In einem Schritt können bis zu {n} Zellen "
+"geändert werden."
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "a new row"
+msgstr "eine neue Zeile"
+
 #: crates/fg-views/src/database/rows.rs
 msgid "Rows {first} to {last} of {count}"
 msgstr "Zeilen {first} bis {last} von {count}"
@@ -4368,6 +4463,181 @@ msgstr "Nächste Zeilen"
 msgid "Columns that aren't shown: {n}"
 msgstr "Nicht gezeigte Spalten: {n}"
 
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"The database is in a folder with a password. A copy to go back to would be "
+"outside of it, where anyone at this PC could read it, so GFiles makes none."
+msgstr ""
+"Die Datenbank liegt in einem Ordner mit Kennwort. Eine Kopie zum "
+"Zurücksetzen läge außerhalb, wo sie jeder an diesem PC lesen könnte. Deshalb "
+"legt GFiles keine an."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and save"
+msgstr "Kopie anlegen und speichern"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy of the database first?"
+msgstr "Zuerst eine Kopie der Datenbank anlegen?"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Before it is written to for the first time, GFiles makes a copy that leads "
+"back. This one takes {size}, and the copy is deleted after 7 days."
+msgstr ""
+"Bevor GFiles zum ersten Mal in eine Datenbank schreibt, legt es eine Kopie "
+"an, mit der Sie zurückkönnen. Diese hier belegt {size}, und die Kopie wird "
+"nach 7 Tagen gelöscht."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved: {why}"
+msgstr "Es wurde nichts gespeichert: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. The database doesn't take the row {row} of {table}: {why}"
+msgstr ""
+"Es wurde nichts gespeichert. Die Datenbank nimmt die Zeile {row} von {table} "
+"nicht an: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has changed how {table} is built. Discard "
+"the changes to go on with it."
+msgstr ""
+"Es wurde nichts gespeichert. Ein anderes Programm hat den Aufbau von {table} "
+"geändert. Verwerfen Sie die Änderungen, um damit weiterzuarbeiten."
+
+#: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was saved: {why}"
+msgstr ""
+"Es konnte keine Kopie der Datenbank angelegt werden, deshalb wurde nichts "
+"gespeichert: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved. Another program has the database locked."
+msgstr ""
+"Es wurde nichts gespeichert. Ein anderes Programm hat die Datenbank gesperrt."
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has the database locked. These have it "
+"open: {names}"
+msgstr ""
+"Es wurde nichts gespeichert. Ein anderes Programm hat die Datenbank "
+"gesperrt. Geöffnet ist sie in: {names}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy?"
+msgstr "Ohne Kopie speichern?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "And {n} more"
+msgstr "Und {n} weitere"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Keep theirs"
+msgstr "Fremde behalten"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Write mine"
+msgstr "Meine schreiben"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Another program has changed the same rows"
+msgstr "Ein anderes Programm hat dieselben Zeilen geändert"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved yet."
+msgstr "Es wurde noch nichts gespeichert."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Discard the changes?"
+msgstr "Änderungen verwerfen?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} is forgotten, and that can't be undone."
+msgstr ""
+"Was in {rows} geändert wurde, wird verworfen. Das lässt sich nicht "
+"rückgängig machen."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put the database back?"
+msgstr "Datenbank zurücksetzen?"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"It becomes what it was before you saved for the first time in this window. "
+"What other programs have written since is lost too."
+msgstr ""
+"Sie wird wieder so, wie sie vor dem ersten Speichern in diesem Fenster war. "
+"Was andere Programme seitdem geschrieben haben, geht auch verloren."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back"
+msgstr "Zurücksetzen"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database was put back"
+msgstr "Die Datenbank wurde zurückgesetzt"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database wasn't put back: {why}"
+msgstr "Die Datenbank wurde nicht zurückgesetzt: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save the changes?"
+msgstr "Änderungen speichern?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} isn't saved yet."
+msgstr "Was in {rows} geändert wurde, ist noch nicht gespeichert."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Don't save"
+msgstr "Nicht speichern"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Add row"
+msgstr "Zeile hinzufügen"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back what was there before you saved"
+msgstr "Zurück zum Stand vor dem ersten Speichern"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save ({n})"
+msgstr "Speichern ({n})"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy"
+msgstr "Ohne Kopie speichern"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"{table}, row {row}: it was deleted, so what you changed in it can't be saved."
+msgstr ""
+"{table}, Zeile {row}: wurde gelöscht. Was Sie darin geändert haben, lässt "
+"sich nicht speichern."
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"{table}, row {row}: something else in it was changed, or another row has its "
+"number now."
+msgstr ""
+"{table}, Zeile {row}: Darin wurde etwas anderes geändert, oder eine andere "
+"Zeile hat jetzt ihre Nummer."
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}: it was changed, and is to be deleted here."
+msgstr "{table}, Zeile {row}: wurde geändert und soll hier gelöscht werden."
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}, {column}: theirs is “{theirs}”, yours is “{mine}”."
+msgstr ""
+"{table}, Zeile {row}, {column}: dort steht jetzt „{theirs}“, bei Ihnen "
+"„{mine}“."
+
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."
 msgstr "Sie enthält keine Tabellen."
@@ -4379,6 +4649,15 @@ msgid ""
 msgstr ""
 "Sie liegt an einem schreibgeschützten Ort. Änderungen durch andere Programme "
 "sind deshalb womöglich nicht zu sehen."
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is on another computer. SQLite can't rely on locks there, so change it "
+"only while nobody else has it open."
+msgstr ""
+"Die Datenbank liegt auf einem anderen Computer. SQLite kann sich dort nicht "
+"auf Sperren verlassen. Ändern Sie sie nur, solange niemand sonst sie "
+"geöffnet hat."
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"

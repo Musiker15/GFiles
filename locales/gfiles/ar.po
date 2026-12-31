@@ -4201,6 +4201,11 @@ msgid ""
 msgstr "لا يزال هناك نسخ أو نقل أو حذف جارٍ، وسيوقفه تثبيت التحديث حيث وصل."
 
 #: crates/fg-shell/src/updates.rs
+msgid ""
+"Changes to a database aren't saved yet. Installing the update loses them."
+msgstr "لم تُحفظ بعد تغييرات في قاعدة بيانات. سيؤدي تثبيت التحديث إلى فقدانها."
+
+#: crates/fg-shell/src/updates.rs
 msgid "Install the update now?"
 msgstr "هل تريد تثبيت التحديث الآن؟"
 
@@ -4273,6 +4278,10 @@ msgstr "استعادة الإعدادات الافتراضية"
 #: crates/fg-views/src/closing.rs
 msgid "Close the window?"
 msgstr "هل تريد إغلاق النافذة؟"
+
+#: crates/fg-views/src/closing.rs
+msgid "Changes to a database aren't saved yet. Closing the window loses them."
+msgstr "لم تُحفظ بعد تغييرات في قاعدة بيانات. سيؤدي إغلاق النافذة إلى فقدانها."
 
 #: crates/fg-views/src/closing.rs
 msgid ""
@@ -4352,7 +4361,7 @@ msgstr "التخطيط: {name}"
 msgid "Info pane ({0})"
 msgstr "جزء المعلومات ({0})"
 
-#: crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/edits.rs
 msgid "The row was deleted."
 msgstr "حُذف الصف."
 
@@ -4403,6 +4412,24 @@ msgstr "هذه البداية فقط. احفظه كملف للحصول عليه 
 #: crates/fg-views/src/database/cell.rs
 msgid "Cell"
 msgstr "خلية"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't change the cells"
+msgstr "تعذّر تغيير الخلايا"
+
+#: crates/fg-views/src/database/edits.rs
+msgid ""
+"There is a text in them that isn't valid UTF-8, and it wouldn't be the same "
+"in the new rows."
+msgstr "يوجد فيها نص ليس UTF-8 صالحًا، ولن يكون هو نفسه في الصفوف الجديدة."
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't duplicate the rows"
+msgstr "تعذّر تكرار الصفوف"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't delete the rows"
+msgstr "تعذّر حذف الصفوف"
 
 #: crates/fg-views/src/database/filter.rs
 msgid "contains"
@@ -4485,8 +4512,52 @@ msgid "Hide rows with this value"
 msgstr "إخفاء الصفوف التي بها هذه القيمة"
 
 #: crates/fg-views/src/database/grid.rs
+msgid "Edit cell"
+msgstr "تحرير الخلية"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to NULL"
+msgstr "تعيين إلى NULL"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to an empty text"
+msgstr "تعيين إلى نص فارغ"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Duplicate rows"
+msgstr "تكرار الصفوف"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Delete rows"
+msgstr "حذف الصفوف"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Take back the changes to these rows"
+msgstr "التراجع عن التغييرات في هذه الصفوف"
+
+#: crates/fg-views/src/database/grid.rs
 msgid "Not read yet"
 msgstr "لم يُقرأ بعد"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Automatic"
+msgstr "تلقائي"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, changed"
+msgstr "{row}، تم تغييره"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, new"
+msgstr "{row}، جديد"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, to be deleted"
+msgstr "{row}، سيُحذف"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{value}, changed"
+msgstr "{value}، تم تغييرها"
 
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."
@@ -4520,6 +4591,21 @@ msgstr "قاعدة البيانات تالفة."
 msgid "The drive is full."
 msgstr "محرك الأقراص ممتلئ."
 
+#: crates/fg-views/src/database/rows/edit.rs
+msgid ""
+"What was copied has more columns than there are from here on. The rest was "
+"left out."
+msgstr ""
+"يحتوي ما تم نسخه على أعمدة أكثر من الموجودة ابتداءً من هنا. تم تجاهل الباقي."
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "That is too much at once. Up to {n} cells can be changed in one step."
+msgstr "هذا كثير دفعة واحدة. يمكن تغيير ما يصل إلى {n} خلية في خطوة واحدة."
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "a new row"
+msgstr "صف جديد"
+
 #: crates/fg-views/src/database/rows.rs
 msgid "Rows {first} to {last} of {count}"
 msgstr "الصفوف من {first} إلى {last} من أصل {count}"
@@ -4540,6 +4626,164 @@ msgstr "الصفوف التالية"
 msgid "Columns that aren't shown: {n}"
 msgstr "أعمدة غير معروضة: {n}"
 
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"The database is in a folder with a password. A copy to go back to would be "
+"outside of it, where anyone at this PC could read it, so GFiles makes none."
+msgstr ""
+"توجد قاعدة البيانات في مجلد محمي بكلمة مرور. ستكون نسخة الرجوع خارجه حيث "
+"يمكن لأي شخص على هذا الكمبيوتر قراءتها، لذلك لا ينشئ GFiles أي نسخة."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and save"
+msgstr "إنشاء نسخة والحفظ"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy of the database first?"
+msgstr "هل تريد إنشاء نسخة من قاعدة البيانات أولاً؟"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Before it is written to for the first time, GFiles makes a copy that leads "
+"back. This one takes {size}, and the copy is deleted after 7 days."
+msgstr ""
+"قبل الكتابة لأول مرة، ينشئ GFiles نسخة تتيح الرجوع. تشغل هذه {size}، وتُحذف "
+"النسخة بعد 7 أيام."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved: {why}"
+msgstr "لم يُحفظ أي شيء: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. The database doesn't take the row {row} of {table}: {why}"
+msgstr "لم يُحفظ أي شيء. لا تقبل قاعدة البيانات الصف {row} من {table}: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has changed how {table} is built. Discard "
+"the changes to go on with it."
+msgstr ""
+"لم يُحفظ أي شيء. غيّر برنامج آخر بنية {table}. تجاهل التغييرات للمتابعة."
+
+#: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was saved: {why}"
+msgstr "تعذّر إنشاء نسخة من قاعدة البيانات، لذلك لم يُحفظ أي شيء: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved. Another program has the database locked."
+msgstr "لم يُحفظ أي شيء. يقفل برنامج آخر قاعدة البيانات."
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has the database locked. These have it "
+"open: {names}"
+msgstr ""
+"لم يُحفظ أي شيء. يقفل برنامج آخر قاعدة البيانات. وهي مفتوحة في: {names}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy?"
+msgstr "هل تريد الحفظ بدون نسخة؟"
+
+#: crates/fg-views/src/database/save.rs
+msgid "And {n} more"
+msgstr "و{n} أخرى"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Keep theirs"
+msgstr "الاحتفاظ بتغييراتهم"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Write mine"
+msgstr "كتابة تغييراتي"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Another program has changed the same rows"
+msgstr "غيّر برنامج آخر الصفوف نفسها"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved yet."
+msgstr "لم يُحفظ أي شيء بعد."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Discard the changes?"
+msgstr "هل تريد تجاهل التغييرات؟"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} is forgotten, and that can't be undone."
+msgstr "سيتم تجاهل ما تغيّر ({rows})، ولا يمكن التراجع عن ذلك."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put the database back?"
+msgstr "هل تريد استعادة قاعدة البيانات؟"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"It becomes what it was before you saved for the first time in this window. "
+"What other programs have written since is lost too."
+msgstr ""
+"ستعود كما كانت قبل أول حفظ في هذه النافذة. وسيُفقد أيضًا ما كتبته البرامج "
+"الأخرى منذ ذلك الحين."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back"
+msgstr "استعادة"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database was put back"
+msgstr "تمت استعادة قاعدة البيانات"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database wasn't put back: {why}"
+msgstr "لم تتم استعادة قاعدة البيانات: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save the changes?"
+msgstr "هل تريد حفظ التغييرات؟"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} isn't saved yet."
+msgstr "ما تغيّر ({rows}) لم يُحفظ بعد."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Don't save"
+msgstr "عدم الحفظ"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Add row"
+msgstr "إضافة صف"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back what was there before you saved"
+msgstr "الرجوع إلى الحالة قبل أول حفظ"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save ({n})"
+msgstr "حفظ ({n})"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy"
+msgstr "الحفظ بدون نسخة"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"{table}, row {row}: it was deleted, so what you changed in it can't be saved."
+msgstr "{table}، الصف {row}: تم حذفه، لذلك لا يمكن حفظ ما غيّرته فيه."
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"{table}, row {row}: something else in it was changed, or another row has its "
+"number now."
+msgstr "{table}، الصف {row}: تم تغيير شيء آخر فيه، أو أصبح رقمه لصف آخر."
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}: it was changed, and is to be deleted here."
+msgstr "{table}، الصف {row}: تم تغييره، ومن المقرر حذفه هنا."
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}, {column}: theirs is “{theirs}”, yours is “{mine}”."
+msgstr "{table}، الصف {row}، {column}: قيمتهم «{theirs}» وقيمتك «{mine}»."
+
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."
 msgstr "لا تحتوي على جداول."
@@ -4550,6 +4794,14 @@ msgid ""
 "not be seen."
 msgstr ""
 "توجد في مكان لا يمكن الكتابة فيه، لذا قد لا تظهر تغييرات البرامج الأخرى."
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is on another computer. SQLite can't rely on locks there, so change it "
+"only while nobody else has it open."
+msgstr ""
+"إنها على كمبيوتر آخر. لا يستطيع SQLite الاعتماد على الأقفال هناك، لذا لا "
+"تغيّرها إلا عندما لا تكون مفتوحة لدى أي شخص آخر."
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"

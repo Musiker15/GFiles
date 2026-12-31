@@ -23,6 +23,8 @@ use windows::core::{PCSTR, s, w};
 /// A database (`sqlite3`) and a statement (`sqlite3_stmt`), whose insides are `SQLite`'s.
 type Db = c_void;
 type Stmt = c_void;
+/// A copy of a database that is being made (`sqlite3_backup`).
+type Backup = c_void;
 
 /// The functions of `winsqlite3.dll`, by their names there without `sqlite3_`.
 struct Functions {
@@ -53,6 +55,11 @@ struct Functions {
     bind_double: unsafe extern "system" fn(*mut Stmt, c_int, f64) -> c_int,
     bind_text: unsafe extern "system" fn(*mut Stmt, c_int, *const c_char, c_int, isize) -> c_int,
     bind_blob: unsafe extern "system" fn(*mut Stmt, c_int, *const c_void, c_int, isize) -> c_int,
+    backup_init: unsafe extern "system" fn(*mut Db, *const c_char, *mut Db, *const c_char) -> *mut Backup,
+    backup_step: unsafe extern "system" fn(*mut Backup, c_int) -> c_int,
+    backup_finish: unsafe extern "system" fn(*mut Backup) -> c_int,
+    backup_remaining: unsafe extern "system" fn(*mut Backup) -> c_int,
+    get_autocommit: unsafe extern "system" fn(*mut Db) -> c_int,
 }
 
 /// Asked again and again while a statement runs, with what was given for it. Anything but zero ends the statement.
@@ -115,6 +122,11 @@ static FUNCTIONS: LazyLock<Option<Functions>> = LazyLock::new(|| {
             bind_double: found(dll, s!("sqlite3_bind_double"))?,
             bind_text: found(dll, s!("sqlite3_bind_text"))?,
             bind_blob: found(dll, s!("sqlite3_bind_blob"))?,
+            backup_init: found(dll, s!("sqlite3_backup_init"))?,
+            backup_step: found(dll, s!("sqlite3_backup_step"))?,
+            backup_finish: found(dll, s!("sqlite3_backup_finish"))?,
+            backup_remaining: found(dll, s!("sqlite3_backup_remaining"))?,
+            get_autocommit: found(dll, s!("sqlite3_get_autocommit"))?,
         })
     }
 });

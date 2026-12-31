@@ -116,7 +116,8 @@ fn has_own_sign() -> bool {
 }
 
 /// What goes before the decimals.
-fn decimal_sign() -> &'static str {
+#[must_use]
+pub fn decimal_sign() -> &'static str {
     // Read once per run, as the grouping is.
     static USER: OnceLock<String> = OnceLock::new();
     if !has_own_sign() {

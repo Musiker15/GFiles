@@ -345,8 +345,8 @@ msgid "Remove “{name}”"
 msgstr "הסר את \"{name}\""
 
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
-#: crates/fg-shell/src/git/status.rs crates/fg-views/src/properties/window.rs
-#: crates/fg-views/src/quick_keys.rs
+#: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -382,8 +382,9 @@ msgstr "איכות"
 #: crates/fg-shell/src/file_actions/convert.rs
 #: crates/fg-shell/src/profiles/dialog.rs crates/fg-shell/src/rules/dialog.rs
 #: crates/fg-views/src/aliases.rs crates/fg-views/src/choose_columns.rs
-#: crates/fg-views/src/kept_tabs.rs crates/fg-views/src/properties/window.rs
-#: crates/fg-views/src/themes.rs crates/fg-views/src/toolbar/dialog.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/kept_tabs.rs
+#: crates/fg-views/src/properties/window.rs crates/fg-views/src/themes.rs
+#: crates/fg-views/src/toolbar/dialog.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
 #: crates/glint-views/src/components/sidebar/workspaces.rs
@@ -547,7 +548,8 @@ msgstr "הזז למטה"
 
 #: crates/fg-shell/src/file_actions/pdf/pages.rs
 #: crates/fg-shell/src/from_files.rs crates/fg-shell/src/kept.rs
-#: crates/glint-kit/src/actions.rs crates/glint-kit/src/kit/edit_menu.rs
+#: crates/fg-views/src/database/save.rs crates/glint-kit/src/actions.rs
+#: crates/glint-kit/src/kit/edit_menu.rs
 #: crates/glint-views/src/components/menus/folder.rs
 #: crates/glint-views/src/components/settings/custom_menu.rs
 #: crates/glint-views/src/components/settings/general.rs
@@ -997,7 +999,7 @@ msgstr "מחק"
 msgid "Open in {app}"
 msgstr "פתח ב-{app}"
 
-#: crates/fg-shell/src/git/switching.rs
+#: crates/fg-shell/src/git/switching.rs crates/fg-views/src/database/save.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 msgid "Discard"
 msgstr "השלך"
@@ -1110,7 +1112,8 @@ msgstr "לוח פקודות: תיקיות ופקודות"
 msgid "To the Recycle Bin (Shift: for good)"
 msgstr "לסל המיחזור (Shift: לצמיתות)"
 
-#: crates/fg-shell/src/keys.rs crates/glint-kit/src/kit/edit_menu.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/database/save.rs
+#: crates/glint-kit/src/kit/edit_menu.rs
 msgid "Redo"
 msgstr "ביצוע מחדש"
 
@@ -1587,7 +1590,7 @@ msgstr "עוד"
 msgid "Commands"
 msgstr "פקודות"
 
-#: crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/save.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
 #: crates/glint-views/src/components/preview/marks/draw.rs
 msgid "Saved"
@@ -1609,6 +1612,15 @@ msgstr "סנן"
 msgid "Value"
 msgstr "ערך"
 
+#: crates/fg-views/src/database/grid.rs crates/glint-kit/src/actions.rs
+#: crates/glint-kit/src/kit/edit_menu.rs
+#: crates/glint-views/src/components/command_bar/groups.rs
+#: crates/glint-views/src/components/command_bar/menus.rs
+#: crates/glint-views/src/components/menus/folder.rs
+#: crates/glint-views/src/notices/undo.rs
+msgid "Paste"
+msgstr "הדבקה"
+
 #: crates/fg-views/src/database/grid.rs crates/fg-views/src/database/rows.rs
 #: crates/glint-views/src/components/preview/table/grid.rs
 msgid "No rows"
@@ -1623,14 +1635,16 @@ msgid "Couldn't copy the text"
 msgstr "לא ניתן היה להעתיק את הטקסט"
 
 #. a count of one: {n} is 1
-#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} row"
 msgstr "שורה אחת"
 
 #. a count other than one: {n} is the number
 #. and in this language 0, 3, 4…, and the next form if left empty
-#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "{n} rows"
 msgstr "{n} שורות"
@@ -1656,6 +1670,11 @@ msgstr "נסה שוב"
 #: crates/glint-views/src/components/preview/table.rs
 msgid "Rows of {name}"
 msgstr "שורות של {name}"
+
+#: crates/fg-views/src/database/save.rs
+#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
+msgid "Changes"
+msgstr "שינויים"
 
 #: crates/fg-views/src/database/window.rs
 #: crates/glint-views/src/components/preview/sheet.rs
@@ -4545,14 +4564,6 @@ msgstr "שינוי שם למספר פריטים עם חיפוש והחלפה"
 #: crates/glint-views/src/notices.rs
 msgid "Delete for good"
 msgstr "מחיקה לצמיתות"
-
-#: crates/glint-kit/src/actions.rs crates/glint-kit/src/kit/edit_menu.rs
-#: crates/glint-views/src/components/command_bar/groups.rs
-#: crates/glint-views/src/components/command_bar/menus.rs
-#: crates/glint-views/src/components/menus/folder.rs
-#: crates/glint-views/src/notices/undo.rs
-msgid "Paste"
-msgstr "הדבקה"
 
 #: crates/glint-kit/src/actions.rs
 msgid "Copy the path"
@@ -15902,10 +15913,6 @@ msgstr "הקשר"
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "The changes and the lines around them"
 msgstr "השינויים והשורות שסביבם"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "Changes"
-msgstr "שינויים"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Only the lines that changed"

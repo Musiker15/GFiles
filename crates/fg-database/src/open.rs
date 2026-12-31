@@ -42,7 +42,7 @@ impl Open {
     /// # Errors
     ///
     /// As [`new`](Self::new).
-    fn as_it_is(path: &Path, access: Access) -> Result<Self, Refused> {
+    pub(crate) fn as_it_is(path: &Path, access: Access) -> Result<Self, Refused> {
         let connection = Connection::open(path, access)?;
         connection.wait_for_locks(WAIT);
         if access == Access::Write {
