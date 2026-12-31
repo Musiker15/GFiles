@@ -1807,7 +1807,6 @@ msgid "Beside the first one"
 msgstr "Accanto al primo"
 
 #: crates/fg-shell/src/from_files/words.rs
-#: crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/library.rs
 msgid "Default"
 msgstr "Predefinito"
@@ -4387,6 +4386,10 @@ msgid "Only the name of this column can be changed here."
 msgstr "Di questa colonna qui si può cambiare solo il nome."
 
 #: crates/fg-views/src/database/forms.rs
+msgid "Default value"
+msgstr "Valore predefinito"
+
+#: crates/fg-views/src/database/forms.rs
 msgid "Can't be NULL (NOT NULL)"
 msgstr "Non può essere NULL (NOT NULL)"
 
@@ -5152,8 +5155,8 @@ msgid "Sheet"
 msgstr "Foglio"
 
 #: crates/fg-views/src/database/transfer.rs
-msgid "Between the fields"
-msgstr "Tra i campi"
+msgid "Separator"
+msgstr "Separatore"
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "The first row has the names"

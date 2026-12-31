@@ -519,7 +519,7 @@ impl ImportForm {
             .children(
                 self.delimiter
                     .as_ref()
-                    .map(|state| choice(t!("Between the fields"), state)),
+                    .map(|state| choice(t!("Separator"), state)),
             )
             .child(
                 check_box("fg-database-import-names")

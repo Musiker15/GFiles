@@ -1725,7 +1725,6 @@ msgid "Beside the first one"
 msgstr ""
 
 #: crates/fg-shell/src/from_files/words.rs
-#: crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/library.rs
 msgid "Default"
 msgstr ""
@@ -4172,6 +4171,10 @@ msgid "Only the name of this column can be changed here."
 msgstr ""
 
 #: crates/fg-views/src/database/forms.rs
+msgid "Default value"
+msgstr ""
+
+#: crates/fg-views/src/database/forms.rs
 msgid "Can't be NULL (NOT NULL)"
 msgstr ""
 
@@ -4878,7 +4881,7 @@ msgid "Sheet"
 msgstr ""
 
 #: crates/fg-views/src/database/transfer.rs
-msgid "Between the fields"
+msgid "Separator"
 msgstr ""
 
 #: crates/fg-views/src/database/transfer.rs

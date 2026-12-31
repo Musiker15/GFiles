@@ -1818,7 +1818,6 @@ msgid "Beside the first one"
 msgstr "לצד הראשונה"
 
 #: crates/fg-shell/src/from_files/words.rs
-#: crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/library.rs
 msgid "Default"
 msgstr "ברירת מחדל"
@@ -4376,6 +4375,10 @@ msgid "Only the name of this column can be changed here."
 msgstr "בעמודה הזאת אפשר לשנות כאן רק את השם."
 
 #: crates/fg-views/src/database/forms.rs
+msgid "Default value"
+msgstr "ערך ברירת מחדל"
+
+#: crates/fg-views/src/database/forms.rs
 msgid "Can't be NULL (NOT NULL)"
 msgstr "לא יכולה להיות NULL (NOT NULL)"
 
@@ -5101,8 +5104,8 @@ msgid "Sheet"
 msgstr "גיליון"
 
 #: crates/fg-views/src/database/transfer.rs
-msgid "Between the fields"
-msgstr "בין השדות"
+msgid "Separator"
+msgstr "מפריד"
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "The first row has the names"

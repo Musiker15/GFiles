@@ -1915,7 +1915,6 @@ msgid "Beside the first one"
 msgstr "بجانب الأول"
 
 #: crates/fg-shell/src/from_files/words.rs
-#: crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/library.rs
 msgid "Default"
 msgstr "افتراضي"
@@ -4576,6 +4575,10 @@ msgid "Only the name of this column can be changed here."
 msgstr "يمكن هنا تغيير اسم هذا العمود فقط."
 
 #: crates/fg-views/src/database/forms.rs
+msgid "Default value"
+msgstr "القيمة الافتراضية"
+
+#: crates/fg-views/src/database/forms.rs
 msgid "Can't be NULL (NOT NULL)"
 msgstr "لا يقبل NULL (NOT NULL)"
 
@@ -5306,8 +5309,8 @@ msgid "Sheet"
 msgstr "ورقة"
 
 #: crates/fg-views/src/database/transfer.rs
-msgid "Between the fields"
-msgstr "بين الحقول"
+msgid "Separator"
+msgstr "الفاصل"
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "The first row has the names"

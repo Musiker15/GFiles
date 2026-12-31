@@ -1726,7 +1726,6 @@ msgid "Beside the first one"
 msgstr "在第一个旁边"
 
 #: crates/fg-shell/src/from_files/words.rs
-#: crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/library.rs
 msgid "Default"
 msgstr "默认"
@@ -4182,6 +4181,10 @@ msgid "Only the name of this column can be changed here."
 msgstr "此列在这里只能更改名称。"
 
 #: crates/fg-views/src/database/forms.rs
+msgid "Default value"
+msgstr "默认值"
+
+#: crates/fg-views/src/database/forms.rs
 msgid "Can't be NULL (NOT NULL)"
 msgstr "不能为 NULL (NOT NULL)"
 
@@ -4888,8 +4891,8 @@ msgid "Sheet"
 msgstr "工作表"
 
 #: crates/fg-views/src/database/transfer.rs
-msgid "Between the fields"
-msgstr "字段之间"
+msgid "Separator"
+msgstr "分隔符"
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "The first row has the names"

@@ -1816,7 +1816,6 @@ msgid "Beside the first one"
 msgstr "Neben dem ersten"
 
 #: crates/fg-shell/src/from_files/words.rs
-#: crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/library.rs
 msgid "Default"
 msgstr "Standard"
@@ -4411,6 +4410,10 @@ msgid "Only the name of this column can be changed here."
 msgstr "Von dieser Spalte lässt sich hier nur der Name ändern."
 
 #: crates/fg-views/src/database/forms.rs
+msgid "Default value"
+msgstr "Vorgabewert"
+
+#: crates/fg-views/src/database/forms.rs
 msgid "Can't be NULL (NOT NULL)"
 msgstr "Darf nicht NULL sein (NOT NULL)"
 
@@ -5189,8 +5192,8 @@ msgid "Sheet"
 msgstr "Blatt"
 
 #: crates/fg-views/src/database/transfer.rs
-msgid "Between the fields"
-msgstr "Zwischen den Feldern"
+msgid "Separator"
+msgstr "Trennzeichen"
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "The first row has the names"

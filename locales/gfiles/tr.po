@@ -1807,7 +1807,6 @@ msgid "Beside the first one"
 msgstr "İlkinin yanında"
 
 #: crates/fg-shell/src/from_files/words.rs
-#: crates/fg-views/src/database/forms.rs
 #: crates/fg-views/src/properties/library.rs
 msgid "Default"
 msgstr "Varsayılan"
@@ -4377,6 +4376,10 @@ msgid "Only the name of this column can be changed here."
 msgstr "Bu sütunun burada yalnızca adı değiştirilebilir."
 
 #: crates/fg-views/src/database/forms.rs
+msgid "Default value"
+msgstr "Varsayılan değer"
+
+#: crates/fg-views/src/database/forms.rs
 msgid "Can't be NULL (NOT NULL)"
 msgstr "NULL olamaz (NOT NULL)"
 
@@ -5136,8 +5139,8 @@ msgid "Sheet"
 msgstr "Sayfa"
 
 #: crates/fg-views/src/database/transfer.rs
-msgid "Between the fields"
-msgstr "Alanlar arasında"
+msgid "Separator"
+msgstr "Ayırıcı"
 
 #: crates/fg-views/src/database/transfer.rs
 msgid "The first row has the names"

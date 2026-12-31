@@ -363,9 +363,9 @@ impl Render for ColumnForm {
             .child(part(t!("Name")).child(Input::new(&self.name).aria_label(t!("Name"))))
             .child(part(t!("Type")).child(self.types.select().disabled(!self.is_whole)))
             .child(
-                part(t!("Default")).child(
+                part(t!("Default value")).child(
                     Input::new(&self.default)
-                        .aria_label(t!("Default"))
+                        .aria_label(t!("Default value"))
                         .disabled(!self.is_whole),
                 ),
             )
