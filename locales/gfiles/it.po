@@ -4581,10 +4581,11 @@ msgstr "Eliminare {name}?"
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
 "Rows of other tables point to it, and are deleted or changed with it: "
-"{tables}"
+"{tables}. If these tables have triggers, they run too."
 msgstr ""
 "Righe di altre tabelle vi fanno riferimento e vengono eliminate o modificate "
-"con essa: {tables}"
+"con essa: {tables}. Se queste tabelle hanno trigger, vengono eseguiti anche "
+"quelli."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Change values too?"

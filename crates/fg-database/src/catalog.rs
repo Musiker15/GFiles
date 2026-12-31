@@ -36,6 +36,12 @@ impl Column {
         keeps_text(&self.declared)
     }
 
+    /// Whether `SQLite` makes a number of a text that looks like one, which it does for every type but texts and bytes.
+    pub(crate) fn makes_numbers(&self) -> bool {
+        let declared = self.declared.to_uppercase();
+        declared.contains("INT") || !(self.keeps_text() || declared.trim().is_empty() || declared.contains("BLOB"))
+    }
+
     /// Whether it is meant for numbers, by its type.
     #[must_use]
     pub fn is_for_numbers(&self) -> bool {

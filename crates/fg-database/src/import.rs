@@ -22,7 +22,7 @@ pub struct Field {
     pub declared: &'static str,
     /// Its values have a comma before the decimals.
     pub has_comma: bool,
-    /// They look like `1,234`, which is another number here than there.
+    /// Some look like `1,234`, which is another number here than there, and none of the others says which.
     pub is_unclear: bool,
     /// What is in the first rows.
     pub sample: Vec<String>,
@@ -44,13 +44,20 @@ pub struct Preview {
 #[expect(clippy::struct_excessive_bools, reason = "each is a question of its own")]
 struct Fits {
     is_empty: bool,
+    /// All are whole numbers.
     integer: bool,
+    /// All are numbers with a point before the decimals.
     point: bool,
+    /// All are numbers with a comma there.
     comma: bool,
-    /// All with a sign in them have one, with three digits after it.
-    is_unclear: bool,
-    /// One of them has a comma.
-    has_commas: bool,
+    /// One can only be a number with a point there.
+    has_point: bool,
+    /// One can only be a number with a comma there.
+    has_comma: bool,
+    /// One is a number with a point in it in both ways.
+    is_unclear_point: bool,
+    /// One is a number with a comma in it in both ways.
+    is_unclear_comma: bool,
 }
 
 /// Whether `text` begins with a zero that a number wouldn't keep, as in `007`, or with a plus as a phone number does.
@@ -71,29 +78,31 @@ fn is_code(text: &str) -> bool {
         || text.chars().filter(char::is_ascii_digit).count() > MOST_DIGITS
 }
 
-/// Whether the comma or the point in `text` can be before the decimals or between the thousands, as in `1,234`.
-fn is_unclear(text: &str) -> bool {
-    let digits = text.strip_prefix('-').unwrap_or(text);
-    let are_digits = |text: &str| text.bytes().all(|byte| byte.is_ascii_digit());
-    digits.split_once([',', '.']).is_some_and(|(before, after)| {
-        (1..=3).contains(&before.len())
-            && !before.starts_with('0')
-            && after.len() == 3
-            && are_digits(before)
-            && are_digits(after)
-    })
+/// The number that `text` is with a comma before the decimals if it `has_comma`, and otherwise with a point there. The other sign can be
+/// between the thousands.
+fn read(text: &str, has_comma: bool) -> Option<Value> {
+    if has_comma {
+        local(text, ",")
+    } else {
+        decimal(text).or_else(|| local(text, "."))
+    }
 }
 
-/// The number that `text` is, with a comma before the decimals if it `has_comma`, and otherwise perhaps between the thousands.
+/// Whether the comma or the point in `text` can be before the decimals or between the thousands, as in `1,234`.
+fn is_unclear(text: &str) -> bool {
+    let number = |has_comma| match read(text, has_comma) {
+        Some(Value::Integer(number)) => Some(text_of(&Value::Integer(number))),
+        Some(Value::Real(number)) => Some(format!("{number}")),
+        _ => None,
+    };
+    let (point, comma) = (number(false), number(true));
+    text.contains(['.', ',']) && point.is_some() && comma.is_some() && point != comma
+}
+
+/// The number that `text` is.
 fn number(text: &str, has_comma: bool) -> Option<Value> {
     let whole = text.parse().ok().map(Value::Integer);
-    whole.or_else(|| {
-        if has_comma {
-            local(text, ",")
-        } else {
-            decimal(text).or_else(|| local(text, "."))
-        }
-    })
+    whole.or_else(|| read(text, has_comma))
 }
 
 impl Fits {
@@ -104,33 +113,42 @@ impl Fits {
         self.is_empty = false;
         let is_whole = text.parse::<i64>().is_ok_and(|number| number.to_string() == text);
         self.integer &= is_whole;
-        self.point &= !is_code(text) && (decimal(text).is_some() || local(text, ".").is_some());
-        self.comma &= !is_code(text) && local(text, ",").is_some();
-        self.is_unclear &= is_whole || is_unclear(text);
-        self.has_commas |= text.contains(',');
+        let (point, comma) = (read(text, false).is_some(), read(text, true).is_some());
+        self.point &= point && !is_code(text);
+        self.comma &= comma && !is_code(text);
+        if !text.contains(['.', ',']) {
+            return;
+        }
+        // What is no number says nothing, and the others count without it.
+        self.has_point |= point && !comma;
+        self.has_comma |= comma && !point;
+        if is_unclear(text) {
+            self.is_unclear_point |= text.contains('.');
+            self.is_unclear_comma |= text.contains(',');
+        }
     }
 
     /// The type they all fit in, whether they have a comma before the decimals, and whether that can't be told, in a text with
     /// `delimiter` between the fields.
     fn declared(self, delimiter: Delimiter) -> (&'static str, bool, bool) {
-        // A semicolon is there because the comma is before the decimals.
-        let is_comma = delimiter == Delimiter::Semicolon;
-        match self {
-            Self { is_empty: true, .. } => ("TEXT", is_comma, false),
-            Self { integer: true, .. } => ("INTEGER", is_comma, false),
-            Self {
-                point: false,
-                comma: false,
-                ..
-            } => ("TEXT", is_comma, false),
-            Self {
-                is_unclear: true,
-                has_commas,
-                ..
-            } if is_comma || has_commas => ("TEXT", is_comma, true),
-            Self { point: true, .. } => ("REAL", false, false),
-            Self { .. } => ("REAL", true, false),
-        }
+        let (has_comma, is_unclear) = if self.has_point == self.has_comma {
+            // A semicolon is there because the comma is before the decimals, and where a comma is between the fields a point is.
+            let is_point_clear = delimiter == Delimiter::Comma && !self.has_comma;
+            let is_unclear = self.is_unclear_comma || (self.is_unclear_point && !is_point_clear);
+            (delimiter == Delimiter::Semicolon, is_unclear)
+        } else {
+            (self.has_comma, false)
+        };
+        let declared = if self.is_empty || is_unclear {
+            "TEXT"
+        } else if self.integer {
+            "INTEGER"
+        } else if if has_comma { self.comma } else { self.point } {
+            "REAL"
+        } else {
+            "TEXT"
+        };
+        (declared, has_comma, is_unclear)
     }
 }
 
@@ -151,8 +169,10 @@ pub fn preview(text: &str, delimiter: Option<Delimiter>, has_names: Option<bool>
         integer: true,
         point: true,
         comma: true,
-        is_unclear: true,
-        has_commas: false,
+        has_point: false,
+        has_comma: false,
+        is_unclear_point: false,
+        is_unclear_comma: false,
     };
     let mut fits: Vec<Fits> = vec![new; first.fields.len()];
     let mut sample: Vec<Vec<String>> = Vec::new();
@@ -255,6 +275,16 @@ fn value(text: Cow<'_, str>, column: &Column, has_comma: bool) -> Value {
     bytes.unwrap_or_else(|| Value::Text(text.into_owned()))
 }
 
+/// The number that is in `column` once `value` is written there, if it is one. `SQLite` makes one of a text for a type that it doesn't
+/// know, such as `STRING`, too.
+fn stored(value: &Value, column: &Column) -> Option<Value> {
+    match value {
+        Value::Integer(_) | Value::Real(_) => Some(value.clone()),
+        Value::Text(text) if column.makes_numbers() => number(text, false).filter(|_| decimal(text).is_some()),
+        _ => None,
+    }
+}
+
 impl Open {
     /// Reads the records of `text` into a table as `import` says, all of them or none, after the database was copied to `copy`. If values
     /// become others in the type of their column that is only done when it `is_sure`. For this the database is open as
@@ -333,12 +363,12 @@ impl Open {
                     let may_differ = !is_sure && (is_code(&text) || (taken.is_unclear && is_unclear(&text)));
                     let before = may_differ.then(|| text.to_string());
                     let value = value(text, column, taken.has_comma);
-                    if let Some(before) = before
-                        && matches!(value, Value::Integer(_) | Value::Real(_))
-                        && text_of(&value) != before
-                    {
-                        others.0 += 1;
-                        others.1.get_or_insert_with(|| (before, text_of(&value)));
+                    if let Some(before) = before {
+                        let after = stored(&value, column).map_or_else(|| before.clone(), |number| text_of(&number));
+                        if after != before {
+                            others.0 += 1;
+                            others.1.get_or_insert((before, after));
+                        }
                     }
                     value
                 })

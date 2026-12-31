@@ -442,6 +442,10 @@ fn an_empty_one_is_made_and_nothing_is_written_over() {
     let open = Open::new(&path).expect("the database");
     assert_eq!(open.catalog(), Ok(Catalog::default()));
     drop(open);
+    // Where it can't be written, nothing is left of it.
+    std::fs::create_dir(folder.0.join("b.db-journal")).expect("in the way");
+    assert!(Open::make(&folder.0.join("b.db")).is_err());
+    assert!(!folder.0.join("b.db").exists());
     std::fs::write(folder.0.join("text.txt"), "mine").expect("written");
     assert!(Open::make(&folder.0.join("text.txt")).is_err());
     assert_eq!(std::fs::read(folder.0.join("text.txt")).expect("the file"), b"mine");
@@ -649,16 +653,23 @@ fn the_tables_that_go_with_one_are_found() {
             "CREATE TABLE b(id INTEGER PRIMARY KEY, a REFERENCES A ON DELETE CASCADE)",
             "CREATE TABLE c(b REFERENCES b ON DELETE SET NULL)",
             "CREATE TABLE empty(a REFERENCES a ON DELETE CASCADE)",
+            "CREATE TABLE codes(code UNIQUE REFERENCES a ON DELETE SET NULL)",
+            "CREATE TABLE uses(code REFERENCES codes(code) ON UPDATE CASCADE)",
+            "CREATE TABLE only_deletes(code REFERENCES codes(code) ON DELETE CASCADE)",
             "CREATE TABLE points_nowhere(a REFERENCES a ON DELETE CASCADE)",
             "CREATE TABLE kept(a REFERENCES a)",
             "INSERT INTO a VALUES (1)",
             "INSERT INTO b VALUES (1, 1)",
+            "INSERT INTO codes VALUES (1)",
+            "INSERT INTO uses VALUES (1)",
+            "INSERT INTO only_deletes VALUES (1)",
             "INSERT INTO c VALUES (1)",
             "INSERT INTO points_nowhere VALUES (NULL)",
         ],
     );
     let gone = |name: &str| open.alter(&Alter::DropTable(boxed(&open, name)), None, false);
-    assert_eq!(gone("a"), Err(NotAltered::Reaches(vec!["b".into(), "c".into()])));
+    let names = ["b", "codes", "c", "uses"].map(Into::into).to_vec();
+    assert_eq!(gone("a"), Err(NotAltered::Reaches(names)));
     assert_eq!(gone("c"), Ok(()));
 }
 
@@ -676,6 +687,12 @@ fn with_a_log_it_is_made_smaller_too() {
     );
     let (before, after) = open.compact(None).expect("written anew");
     assert!(after < before / 10, "{before} {after}");
+    // Another program that reads keeps the log, and isn't waited for.
+    run(&other, &["BEGIN", "SELECT * FROM much"]);
+    let since = std::time::Instant::now();
+    open.compact(None).expect("written anew");
+    assert!(since.elapsed().as_secs() < 3, "{:?}", since.elapsed());
+    run(&other, &["COMMIT"]);
     assert_eq!(std::fs::metadata(folder.path()).expect("the file").len(), after);
     assert_eq!(all(&other, "SELECT count(*) FROM much"), "0");
 }

@@ -4565,9 +4565,10 @@ msgstr "למחוק את {name}?"
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
 "Rows of other tables point to it, and are deleted or changed with it: "
-"{tables}"
+"{tables}. If these tables have triggers, they run too."
 msgstr ""
-"שורות של טבלאות אחרות מצביעות עליה, והן יימחקו או ישתנו יחד איתה: {tables}"
+"שורות של טבלאות אחרות מצביעות עליה, והן יימחקו או ישתנו יחד איתה: {tables}. "
+"אם לטבלאות האלה יש טריגרים, גם הם יפעלו."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Change values too?"

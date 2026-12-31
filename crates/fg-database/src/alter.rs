@@ -2,6 +2,7 @@
 
 use crate::catalog::Key;
 use crate::definition::{Anew, parts_of};
+use crate::open::{WAIT, WAIT_AT_ONCE};
 use crate::{Column, Index, Kind, Open, Refused, Structure, Table, TableKind, Trigger, Value, quoted, text_of};
 use std::path::Path;
 
@@ -713,7 +714,9 @@ impl Open {
         let done = self.run_patiently("VACUUM main");
         if done.is_ok() {
             // What is in the log goes to the file, which gets smaller then. While another program reads it does so later.
+            self.connection.wait_for_locks(WAIT_AT_ONCE);
             self.connection.rows("PRAGMA main.wal_checkpoint(TRUNCATE)", &[]).ok();
+            self.connection.wait_for_locks(WAIT);
         }
         self.set_writable(false).ok();
         done?;

@@ -4370,8 +4370,8 @@ msgstr "删除 {name}？"
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
 "Rows of other tables point to it, and are deleted or changed with it: "
-"{tables}"
-msgstr "其他表的行指向它，会随它一起被删除或更改：{tables}"
+"{tables}. If these tables have triggers, they run too."
+msgstr "其他表的行指向它，会随它一起被删除或更改：{tables}。如果这些表有触发器，它们也会运行。"
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Change values too?"

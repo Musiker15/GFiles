@@ -4360,7 +4360,7 @@ msgstr ""
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
 "Rows of other tables point to it, and are deleted or changed with it: "
-"{tables}"
+"{tables}. If these tables have triggers, they run too."
 msgstr ""
 
 #: crates/fg-views/src/database/jobs.rs

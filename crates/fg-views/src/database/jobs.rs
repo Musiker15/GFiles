@@ -493,7 +493,7 @@ impl DatabaseWindow {
             cx,
             t!("Delete {name}?", name = name),
             t!(
-                "Rows of other tables point to it, and are deleted or changed with it: {tables}",
+                "Rows of other tables point to it, and are deleted or changed with it: {tables}. If these tables have triggers, they run too.",
                 tables = tables.join(", ")
             ),
             vec![Choice::leave("fg-database-sure-cancel", t!("Cancel"))],

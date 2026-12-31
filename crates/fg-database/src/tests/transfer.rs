@@ -347,6 +347,101 @@ fn what_can_be_read_in_two_ways_is_no_number_by_itself() {
     // Between commas a point is before the decimals.
     assert_eq!(seen("1.234\n12.500", Delimiter::Comma), ("REAL", false, false));
     assert_eq!(seen("0,125\n0,250", Delimiter::Semicolon), ("REAL", true, false));
+    // Text out of a spreadsheet has the comma or the point of its country.
+    assert_eq!(seen("1.234\n12.500", Delimiter::Tab), ("TEXT", false, true));
+    assert_eq!(seen("1.234\n12.5", Delimiter::Tab), ("REAL", false, false));
+    // The others say it, whatever a word among them is.
+    assert_eq!(seen("0.125\n1.234\nn/a", Delimiter::Semicolon), ("TEXT", false, false));
+    assert_eq!(seen("\"1,234\"\n\"2,5\"\nn/a", Delimiter::Comma), ("TEXT", true, false));
+    assert_eq!(seen("\"1,234.50\"", Delimiter::Comma), ("REAL", false, false));
+    // One of each kind says nothing.
+    assert_eq!(seen("0.125\n2,5\n1.234", Delimiter::Semicolon), ("TEXT", true, true));
+}
+
+#[test]
+fn a_word_among_numbers_doesnt_change_them() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder);
+    for (text, expected) in [
+        (
+            "v;w\n0.125;a\n1.234;b\n12.5;c\nn/a;d",
+            ["0.125", "1.234", "12.5", "n/a"],
+        ),
+        (
+            "v,w\n\"1,234\",a\n\"2,5\",b\nn/a,c\n7,d",
+            ["1.234", "2.5", "n/a", "7.0"],
+        ),
+    ] {
+        run(&other, &["DROP TABLE IF EXISTS mixed", "CREATE TABLE mixed(v REAL, w)"]);
+        let wanted = import(text, "", Some(table(&open, "mixed")));
+        open.import(text, &wanted, None, false).expect("read");
+        let values = all(&other, "SELECT CAST(v AS TEXT) FROM mixed");
+        assert_eq!(values, expected.map(|value| [Value::Text(value.into())]));
+    }
+    // Where nothing says which it is, it is asked.
+    let text = "v;w\n1.234;a\nn/a;b";
+    let wanted = import(text, "", Some(table(&open, "mixed")));
+    let differs = NotAltered::Differs {
+        count: 1,
+        example: ("1.234".into(), "1234".into()),
+    };
+    assert_eq!(
+        open.import(text, &wanted, None, false),
+        Err(NotImported::NotAltered(differs))
+    );
+}
+
+/// `SQLite` makes numbers of texts for every type that it doesn't know.
+#[test]
+fn a_type_that_isnt_one_is_asked_about_too() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder);
+    for (declared, is_asked) in [
+        ("STRING", true),
+        ("DATE", true),
+        ("TEXT", false),
+        ("BLOB", false),
+        ("", false),
+    ] {
+        run(
+            &other,
+            &[
+                "DROP TABLE IF EXISTS odd",
+                &format!("CREATE TABLE odd(v {declared}, w)"),
+            ],
+        );
+        let text = "v;w\n007;a\n1E5;b\n2026-01-01;c";
+        let wanted = import(text, "", Some(table(&open, "odd")));
+        let done = open.import(text, &wanted, None, false);
+        if is_asked {
+            let differs = NotAltered::Differs {
+                count: 2,
+                example: ("007".into(), "7".into()),
+            };
+            assert_eq!(done, Err(NotImported::NotAltered(differs)), "{declared}");
+        } else {
+            assert_eq!(done, Ok(Imported { read: 3, added: 3 }), "{declared}");
+            assert_eq!(all(&other, "SELECT v FROM odd")[0], [Value::Text("007".into())]);
+        }
+    }
+}
+
+/// A full disk isn't the fault of a row.
+#[test]
+fn a_full_disk_is_said_as_one() {
+    let folder = Folder::new();
+    let (_other, open) = made(&folder);
+    open.connection.stay_within(false).expect("set");
+    let pages = all(&open.connection, "PRAGMA page_count")[0][0].clone();
+    let limit = format!("PRAGMA max_page_count = {}", text_of(&pages));
+    open.connection.rows(&limit, &[]).expect("set");
+    open.connection.stay_within(true).expect("set");
+    let text = format!("a,b\n{}", "0123456789,x\n".repeat(5000));
+    let full = open.import(&text, &import(&text, "much", None), None, false);
+    assert!(
+        matches!(&full, Err(NotImported::NotAltered(NotAltered::Refused(refused))) if refused.kind == Kind::Full),
+        "{full:?}"
+    );
 }
 
 #[test]
@@ -399,6 +494,21 @@ fn nothing_is_written_of_a_table_that_is_another_one_now() {
     assert!(!open.connection.is_in_transaction());
     // Nor are the names of its columns shown as if they were in its rows.
     assert!(open.cells(&before, &Keys::Numbers(vec![1])).is_err());
+    let asked = Asked {
+        conditions: vec![Condition {
+            column: Some(1),
+            test: Test::Is,
+            value: "city".into(),
+        }],
+        sort: None,
+    };
+    assert!(open.count(&before, &asked.conditions).is_err());
+    assert!(open.page(&before, &asked, 0).is_err());
+    let sorted = Asked {
+        sort: Some((1, false)),
+        ..Asked::default()
+    };
+    assert!(open.page(&before, &sorted, 0).is_err());
 }
 
 /// What a database says of itself may be written to do something else where the file is run.
@@ -446,6 +556,27 @@ fn a_text_with_bytes_that_say_nothing_is_the_same_afterwards() {
     open.run(&sql, None).expect("run");
     let bytes = |name: &str| all(&other, &format!("SELECT hex(a), typeof(a) FROM {name}"));
     assert_eq!(bytes("odd"), bytes("before"));
+}
+
+/// The bytes of a text depend on the encoding of the database.
+#[test]
+fn a_text_with_a_nul_is_the_same_in_another_encoding() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder);
+    run(
+        &other,
+        &[
+            "CREATE TABLE nul(a TEXT)",
+            "INSERT INTO nul VALUES ('ä''' || char(0) || 'b' || char(0))",
+        ],
+    );
+    let (_, sql) = exported(&open, "nul", &Asked::default(), Format::Sql);
+    let there = Folder::new();
+    let (there, _) = there.made(&["PRAGMA encoding = 'UTF-16le'", "CREATE TABLE t(a)"]);
+    for range in statements(&sql) {
+        there.run(sql.get(range).expect("a statement"), &[]).expect("run");
+    }
+    assert_eq!(all(&there, "SELECT * FROM nul"), [[Value::Text("ä'\0b\0".into())]]);
 }
 
 /// Rows that point to others may come before those.

@@ -131,21 +131,20 @@ impl Open {
                 others.push((other.name, links));
             }
         }
-        let mut reached: Vec<String> = Vec::new();
-        let mut at = Some(table.to_owned());
+        // Each with whether its rows go, or only what is in them changes. A table can be here with both.
+        let mut reached = vec![(table.to_owned(), true)];
         let mut next = 0;
-        while let Some(now) = at {
+        while let Some((now, is_gone)) = reached.get(next).cloned() {
+            next += 1;
             for (name, links) in &others {
-                let is_acted = |link: &&Link| {
-                    link.table.eq_ignore_ascii_case(&now)
-                        && ["CASCADE", "SET NULL", "SET DEFAULT"]
-                            .iter()
-                            .any(|action| link.on_delete.eq_ignore_ascii_case(action))
-                };
-                if reached.contains(name) {
-                    continue;
-                }
-                for link in links.iter().filter(is_acted) {
+                for link in links.iter().filter(|link| link.table.eq_ignore_ascii_case(&now)) {
+                    let action = if is_gone { &link.on_delete } else { &link.on_update };
+                    let is = |what: &str| action.eq_ignore_ascii_case(what);
+                    let becomes = (name.clone(), is_gone && is("CASCADE"));
+                    let is_acted = is("CASCADE") || is("SET NULL") || is("SET DEFAULT");
+                    if !is_acted || reached.contains(&becomes) {
+                        continue;
+                    }
                     // One without a value points to nothing.
                     let points: Vec<_> = link
                         .columns
@@ -158,15 +157,18 @@ impl Open {
                         points.join(" AND ")
                     );
                     if !self.connection.rows(&asks, &[])?.is_empty() {
-                        reached.push(name.clone());
-                        break;
+                        reached.push(becomes);
                     }
                 }
             }
-            at = reached.get(next).cloned();
-            next += 1;
         }
-        Ok(reached)
+        let mut names: Vec<String> = Vec::new();
+        for (name, _) in reached.into_iter().skip(1) {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        Ok(names)
     }
 
     /// The foreign keys of `table`.

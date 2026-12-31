@@ -4571,10 +4571,10 @@ msgstr "{name} silinsin mi?"
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
 "Rows of other tables point to it, and are deleted or changed with it: "
-"{tables}"
+"{tables}. If these tables have triggers, they run too."
 msgstr ""
 "Başka tabloların satırları buna başvuruyor ve onunla birlikte silinir veya "
-"değişir: {tables}"
+"değişir: {tables}. Bu tabloların tetikleyicileri varsa onlar da çalışır."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Change values too?"

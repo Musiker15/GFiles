@@ -1,6 +1,5 @@
 //! Rows written to a file: as CSV for a spreadsheet, as JSON for programs, and as SQL that makes them anew.
 
-use crate::definition::RULES;
 use crate::script::{statements, unique};
 use crate::text::text_of;
 use crate::{Asked, Kind, Open, Refused, Rows, Table, TableKind, Value, Which, quoted};
@@ -183,7 +182,12 @@ fn in_sql(value: &Value) -> String {
         Value::Null => "NULL".into(),
         Value::Real(number) if number.is_infinite() => if *number > 0.0 { "9e999" } else { "-9e999" }.into(),
         Value::Real(number) => format!("{number:?}"),
-        // SQL would end there.
+        // SQL would end there. As bytes a text is only right where the database has the same encoding, but `SQLite` allows only so many
+        // parts.
+        Value::Text(text) if (1..100).contains(&text.matches('\0').count()) => {
+            let parts = text.split('\0').map(|part| in_sql(&Value::Text(part.into())));
+            parts.collect::<Vec<_>>().join(" || char(0) || ")
+        }
         Value::Text(text) if text.contains('\0') => as_bytes(text.as_bytes().to_vec()),
         Value::Text(text) => format!("'{}'", text.replace('\'', "''")),
         value => text_of(value),
@@ -196,20 +200,67 @@ fn as_bytes(bytes: Vec<u8>) -> String {
     format!("CAST({} AS TEXT)", text_of(&Value::Blob(bytes, count)))
 }
 
+/// The words that types are made of. Others stand in quotes in SQL, as they may mean something else.
+const TYPES: [&str; 46] = [
+    "ANY",
+    "BIG",
+    "BIGINT",
+    "BINARY",
+    "BIT",
+    "BLOB",
+    "BOOL",
+    "BOOLEAN",
+    "CHAR",
+    "CHARACTER",
+    "CLOB",
+    "DATE",
+    "DATETIME",
+    "DEC",
+    "DECIMAL",
+    "DOUBLE",
+    "FLOAT",
+    "INT",
+    "INT2",
+    "INT4",
+    "INT8",
+    "INTEGER",
+    "JSON",
+    "LONGTEXT",
+    "MEDIUMINT",
+    "MEDIUMTEXT",
+    "MONEY",
+    "NATIVE",
+    "NCHAR",
+    "NUMBER",
+    "NUMERIC",
+    "NVARCHAR",
+    "PRECISION",
+    "REAL",
+    "SMALLINT",
+    "STRING",
+    "TEXT",
+    "TIME",
+    "TIMESTAMP",
+    "TINYINT",
+    "TINYTEXT",
+    "UNSIGNED",
+    "UUID",
+    "VARBINARY",
+    "VARCHAR",
+    "VARYING",
+];
+
 /// `declared` as SQL has a type. It is what someone wrote in the database, and may be more than a type then: in quotes it is a type
 /// too, whatever is in it.
 fn typed(declared: &str) -> String {
-    let (words, size) = declared.split_once('(').unwrap_or((declared, ")"));
-    let is_word = |word: &str| {
-        word.starts_with(|first: char| first.is_ascii_alphabetic())
-            && word.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-            && !RULES.iter().any(|rule| rule.eq_ignore_ascii_case(word))
-    };
-    let is_size = size.strip_suffix(')').is_some_and(|size| {
-        size.bytes()
-            .all(|byte| byte.is_ascii_digit() || matches!(byte, b',' | b' '))
-    });
-    if words.split_whitespace().all(is_word) && is_size {
+    let (words, size) = declared.split_once('(').unwrap_or((declared, "1)"));
+    let is_word = |word: &str| TYPES.iter().any(|one| one.eq_ignore_ascii_case(word));
+    let is_number = |number: &str| !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit());
+    let is_size = size
+        .strip_suffix(')')
+        .is_some_and(|size| size.split(',').count() <= 2 && size.split(',').all(|number| is_number(number.trim())));
+    let mut all = words.split_whitespace();
+    if declared.is_empty() || (all.clone().next().is_some() && all.all(is_word) && is_size) {
         declared.to_owned()
     } else {
         quoted(declared)
@@ -370,5 +421,33 @@ impl NotExported {
     #[must_use]
     pub fn is_stopped(&self) -> bool {
         matches!(self, Self::Refused(refused) if refused.kind == Kind::Stopped)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_first_statement_of_what_is_stored_is_written() {
+        assert_eq!(ended("CREATE TABLE a(b); DROP TABLE c"), "CREATE TABLE a(b);\n");
+        assert_eq!(ended("CREATE TABLE a(b)"), "CREATE TABLE a(b);\n");
+    }
+
+    #[test]
+    fn a_type_is_one_that_can_be_read_again() {
+        for declared in [
+            "",
+            "INTEGER",
+            "VARCHAR(10)",
+            "decimal(10, 2)",
+            "UNSIGNED BIG INT",
+            "DOUBLE PRECISION",
+        ] {
+            assert_eq!(typed(declared), declared);
+        }
+        for declared in ["VARCHAR()", "ORDER", "INT(1,2,3)", "(5)", "INT) --", "MINE"] {
+            assert_eq!(typed(declared), format!("\"{declared}\""));
+        }
     }
 }

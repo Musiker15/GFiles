@@ -180,10 +180,11 @@ default, its indexes, foreign keys and triggers, and the SQL that makes it, whic
   OpenDocument workbook, into a new table or one that is there. GFiles finds out the separator and the types, and shows for each
   column some of what is in it. Names, types and which columns are read can be changed first. A number such as `007`, a code such
   as `1E5` or a long card number stays a text, and `1.234,50` becomes a number where all of the column is written like that. Where
-  every value looks like `1,234`, which is another number here than there, the column stays text and the dialog says why. An empty
+  values look like `1,234`, which is another number here than there, and no other value of the column says which, it stays text and
+  the dialog says why. An empty
   field becomes `NULL`. Up to 300 fields of a row can be read.
 - Into a table that is there, the rows get the types of its columns. If values would become others by that, such as `007` in a
-  whole number, GFiles says how many and asks. If the table leaves rows out by a rule such as `ON CONFLICT IGNORE`, it says how many.
+  whole number or in a type that SQLite doesn't know, like `STRING`, GFiles says how many and asks. If the table leaves rows out by a rule such as `ON CONFLICT IGNORE`, it says how many.
 - **Export** writes the rows shown, with their filter and order, or what a statement gave, as CSV, JSON or SQL statements. The file
   is only there once it is whole. What isn't saved yet isn't in it, and GFiles says so. The tab SQL keeps up to 100,000 rows of a
   result, and an export of one that had more says that rows are missing.

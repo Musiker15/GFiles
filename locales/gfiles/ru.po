@@ -4695,10 +4695,10 @@ msgstr "Удалить {name}?"
 #: crates/fg-views/src/database/jobs.rs
 msgid ""
 "Rows of other tables point to it, and are deleted or changed with it: "
-"{tables}"
+"{tables}. If these tables have triggers, they run too."
 msgstr ""
 "На неё ссылаются строки других таблиц, и они будут удалены или изменены "
-"вместе с ней: {tables}"
+"вместе с ней: {tables}. Если у этих таблиц есть триггеры, они тоже сработают."
 
 #: crates/fg-views/src/database/jobs.rs
 msgid "Change values too?"

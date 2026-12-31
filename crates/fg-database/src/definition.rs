@@ -8,7 +8,7 @@ use crate::script::{Token, Tokens, is_key};
 use std::ops::Range;
 
 /// The words that end the type of a column.
-pub(crate) const RULES: [&str; 11] = [
+const RULES: [&str; 11] = [
     "CONSTRAINT",
     "PRIMARY",
     "NOT",
