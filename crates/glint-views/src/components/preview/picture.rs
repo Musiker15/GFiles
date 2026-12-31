@@ -73,6 +73,17 @@ pub(crate) fn retire(image: Arc<RenderImage>) {
     RETIRED.with(|retired| retired.borrow_mut().push(image));
 }
 
+/// Whether `image` was handed over, and no frame has let go of it yet.
+#[cfg(test)]
+pub(super) fn is_retired(image: &std::sync::Weak<RenderImage>) -> bool {
+    RETIRED.with(|retired| {
+        retired
+            .borrow()
+            .iter()
+            .any(|one| std::ptr::eq(Arc::as_ptr(one), image.as_ptr()))
+    })
+}
+
 /// Lets pictures that are no longer shown go of the GPU's atlas. Call once per frame from a view that has the
 /// window (the pane's render does).
 pub fn release_retired(window: &mut Window) {

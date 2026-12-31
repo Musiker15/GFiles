@@ -424,8 +424,11 @@ fn own_index(path: &Path) -> Option<usize> {
 }
 
 /// How Glint can make the thumbnail of `path` when Windows has made nothing of it, if it can: by its type, or as an AVIF
-/// that has another picture's name, as some do that were saved from the web.
+/// that has another picture's name, as some do that were saved from the web. Not of one that only a cloud has.
 fn after_handler(path: &Path) -> Option<Own> {
+    if !avif::is_here(path) {
+        return None;
+    }
     if let Some(at) = own_index(path) {
         return Some(OWN[at].1);
     }

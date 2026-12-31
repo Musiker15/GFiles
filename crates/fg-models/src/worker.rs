@@ -3,18 +3,23 @@
 use crate::soup::{Facts, Model, Soup, Unit};
 use crate::trouble::Trouble;
 use crate::{gltf, obj, stl, threemf};
+use glint_model::entries::attr;
 use glint_win::security::lower_integrity;
 use serde::{Deserialize, Serialize};
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io::{self, BufRead, BufWriter, Write};
 use std::os::windows::ffi::OsStringExt;
+use std::os::windows::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
 
 /// The word this program is started with to be it.
 pub(crate) const WORD: &str = "--model-worker";
 /// The stack it reads with: things can be in things.
 const STACK: usize = 32 << 20;
+
+/// The marks of a file that only a cloud has.
+const ELSEWHERE: u32 = attr::OFFLINE | attr::RECALL_ON_OPEN | attr::RECALL_ON_DATA_ACCESS;
 
 /// What it says before the triangles.
 #[derive(Debug, Serialize, Deserialize)]
@@ -111,6 +116,46 @@ pub(crate) fn beside(path: &Path, name: &str) -> Option<PathBuf> {
     let name = Path::new(name);
     let stays = |part: Component| matches!(part, Component::Normal(_) | Component::CurDir);
     name.components().all(stays).then(|| path.with_file_name("").join(name))
+}
+
+/// Opens the file called `name` that the model at `path` is made of.
+///
+/// # Errors
+///
+/// When it isn't on this PC in the model's folder or below it, not even by way of a link, or can't be opened.
+pub(crate) fn open_beside(path: &Path, name: &str) -> Result<File, Trouble> {
+    let missing = || Trouble::missing(name);
+    let file = beside(path, name).ok_or_else(missing)?;
+    let mut part = path.with_file_name("");
+    for one in Path::new(name)
+        .components()
+        .filter(|one| matches!(one, Component::Normal(_)))
+    {
+        if is_device(one.as_os_str()) {
+            return Err(missing());
+        }
+        part.push(one);
+        let known = part.symlink_metadata().map_err(|error| match error.kind() {
+            io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => missing(),
+            _ => error.into(),
+        })?;
+        // One that only a cloud has would be fetched.
+        if known.file_type().is_symlink() || known.file_attributes() & ELSEWHERE != 0 {
+            return Err(missing());
+        }
+    }
+    Ok(File::open(file)?)
+}
+
+/// Whether Windows takes `name` for a device, in whatever folder it is.
+fn is_device(name: &OsStr) -> bool {
+    let name = name.to_string_lossy().to_uppercase();
+    let stem = name.split('.').next().unwrap_or_default().trim_end();
+    let numbered = |kind| {
+        let number = stem.strip_prefix(kind).map(|number| number.chars().collect::<Vec<_>>());
+        number.is_some_and(|number| matches!(number[..], ['0'..='9' | '¹' | '²' | '³']))
+    };
+    ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"].contains(&stem) || numbered("COM") || numbered("LPT")
 }
 
 #[cfg(test)]

@@ -8,6 +8,8 @@ use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 /// What is before the triangles: something to say, and how many there are.
 const HEAD: usize = 84;
 const EACH: usize = 50;
+/// So much is looked at to tell which kind it is.
+const LOOKED_AT: usize = 1024;
 
 /// Reads the `file`.
 ///
@@ -19,22 +21,22 @@ pub(crate) fn read(mut file: File, soup: &mut Soup) -> Result<(), Trouble> {
     if length == 0 {
         return Err(Trouble::Empty);
     }
-    let mut head = Vec::with_capacity(HEAD);
-    (&mut file).take(HEAD as u64).read_to_end(&mut head)?;
-    // A subtitle for television, which has the same ending.
-    if head.get(3..6).is_some_and(|kind| kind == b"STL") {
-        return Err(Trouble::NotOne);
-    }
+    let mut head = Vec::with_capacity(LOOKED_AT);
+    (&mut file).take(LOOKED_AT as u64).read_to_end(&mut head)?;
     let count = head
-        .get(HEAD - 4..)
+        .get(HEAD - 4..HEAD)
         .and_then(|count| Some(u32::from_le_bytes(count.try_into().ok()?)));
-    let says_solid = head.trim_ascii_start().starts_with(b"solid");
-    match count.map(|count| (count, HEAD as u64 + u64::from(count) * EACH as u64)) {
+    let whole = count.map(|count| HEAD as u64 + u64::from(count) * EACH as u64);
+    let is_text = is_text(&head);
+    let kind = head.get(..7).unwrap_or_default();
+    match count {
         // Some programs write "solid" in front of these too, so what counts is the length.
-        Some((count, whole)) if whole == length || (!says_solid && count > 0 && whole < length) => {
-            binary(BufReader::with_capacity(EACH * 4096, file), count, soup)
-        }
-        _ if says_solid => {
+        Some(count) if whole == Some(length) => binary(file, count, soup),
+        // A subtitle for television, or a list of certificates, which have the same ending.
+        _ if matches!(kind, [_, _, _, b'S', b'T', b'L', b'0'..=b'9'] | [0x30, 0x80..=0x84, ..]) => Err(Trouble::NotOne),
+        // Some have more after the triangles.
+        Some(count) if !is_text && count > 0 && whole < Some(length) => binary(file, count, soup),
+        _ if is_text => {
             file.seek(SeekFrom::Start(0))?;
             text(BufReader::with_capacity(1 << 18, file), soup)
         }
@@ -42,10 +44,20 @@ pub(crate) fn read(mut file: File, soup: &mut Soup) -> Result<(), Trouble> {
     }
 }
 
+/// Whether a file that begins with `head` is one of text: it says so, and then has what such a file has.
+fn is_text(head: &[u8]) -> bool {
+    let words = head.trim_ascii_start().to_ascii_lowercase();
+    let has = |word: &[u8]| words.windows(word.len()).any(|here| here == word);
+    // A long name can be before the first of them, but no zeros.
+    words.starts_with(b"solid") && (has(b"facet") || has(b"endsolid") || !words.contains(&0))
+}
+
 /// # Errors
 ///
 /// When it is cut off.
-fn binary(mut from: impl Read, count: u32, soup: &mut Soup) -> Result<(), Trouble> {
+fn binary(mut file: File, count: u32, soup: &mut Soup) -> Result<(), Trouble> {
+    file.seek(SeekFrom::Start(HEAD as u64))?;
+    let mut from = BufReader::with_capacity(EACH * 4096, file);
     let mut one = [0; EACH];
     for _ in 0..count {
         from.read_exact(&mut one)?;

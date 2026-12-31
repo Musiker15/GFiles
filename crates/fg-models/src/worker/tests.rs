@@ -82,6 +82,7 @@ fn stl_is_read_packed_and_as_text() {
         (b"no model at all", Trouble::Damaged),
         (b"", Trouble::Empty),
         (b"solid a\nendsolid a\n", Trouble::Empty),
+        (b"\x30\x82\x01\x0a a list of certificates", Trouble::NotOne),
     ] {
         assert_eq!(scratch.read("c.stl", bytes), Err(trouble), "{:?}", bytes.get(..10));
     }
@@ -318,4 +319,156 @@ fn what_it_says_is_heard_as_it_was() {
     assert_eq!(heard, model(&path).unwrap());
     assert_eq!(heard.colors, [None, Some([0, 0, 255])]);
     assert!(crate::run::heard(&said[..said.len() - 1]).is_err(), "it ended early");
+}
+
+#[test]
+fn text_stl_in_capitals() {
+    let scratch = Scratch::new("stl");
+    let text = "SOLID A\r\n FACET NORMAL 0 0 1\r\n  OUTER LOOP\r\n   VERTEX 0 0 0\r\n   VERTEX 2.0E0 0 0\r\n   VERTEX 0 3 0\r\n  \
+        ENDLOOP\r\n ENDFACET\r\nENDSOLID A\r\n";
+    assert_eq!(facts(&scratch.read("b.stl", text).unwrap()), (1, [2., 3., 0.]));
+}
+
+#[test]
+fn packed_stl_whose_header_says_stl() {
+    let scratch = Scratch::new("stl2");
+    let mut packed = stl(&TWO);
+    packed[..28].copy_from_slice(b"An STL file made by program ");
+    assert_eq!(facts(&scratch.read("b.stl", packed).unwrap()).0, 2);
+}
+
+#[test]
+fn packed_stl_that_begins_with_solid_and_has_more_after_it() {
+    let scratch = Scratch::new("stl3");
+    let mut packed = stl(&TWO);
+    packed.extend([0, 0]);
+    assert_eq!(facts(&scratch.read("b.stl", packed).unwrap()).0, 2);
+}
+
+#[test]
+fn a_missing_file_is_named_in_one_short_line() {
+    let scratch = Scratch::new("name");
+    let name = "a\\n".repeat(200_000);
+    let said = scratch
+        .read("a.gltf", scene(&format!(r#""uri":"{name}","#), ""))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        said.len() < 1000,
+        "{} letters, {} lines",
+        said.len(),
+        said.lines().count()
+    );
+}
+
+#[test]
+fn a_link_to_another_folder_isnt_followed() {
+    let scratch = Scratch::new("link");
+    let (folder, other) = (scratch.0.join("in"), scratch.0.join("other"));
+    std::fs::create_dir(&folder).unwrap();
+    std::fs::create_dir(&other).unwrap();
+    std::fs::write(other.join("n.bin"), numbers()).unwrap();
+    let made = std::process::Command::new("cmd")
+        .arg("/c")
+        .arg("mklink")
+        .arg("/J")
+        .arg(folder.join("sub"))
+        .arg(&other)
+        .output()
+        .unwrap();
+    assert!(made.status.success(), "{made:?}");
+    let path = folder.join("a.gltf");
+    std::fs::write(&path, scene(r#""uri":"sub/n.bin","#, "")).unwrap();
+    let read = model(&path);
+    std::fs::remove_dir(folder.join("sub")).unwrap();
+    assert!(
+        matches!(read, Err(Trouble::Missing(_))),
+        "{:?}",
+        read.map(|model| model.facts)
+    );
+}
+#[test]
+fn a_missing_file_is_called_what_it_is_called() {
+    let missing = |name| match Trouble::missing(name) {
+        Trouble::Missing(name) => name,
+        _ => String::new(),
+    };
+    assert_eq!(missing("parts/a b.bin"), "a b.bin");
+    assert_eq!(missing("a\u{202E}nib.exe\r\n"), "anib.exe");
+    assert_eq!(missing(""), "");
+}
+
+#[test]
+fn no_device_is_opened() {
+    for name in ["CON", "nul.bin", "com1", "LPT9.mtl", "COM².a", "aux .bin"] {
+        assert!(is_device(OsStr::new(name)), "{name}");
+    }
+    for name in ["console.bin", "com10.bin", "a.con", "lpt.bin", "null"] {
+        assert!(!is_device(OsStr::new(name)), "{name}");
+    }
+}
+
+/// One in use by another program isn't said to be missing.
+#[test]
+fn a_file_that_cant_be_opened_is_there() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let scratch = Scratch::new("in-use");
+    std::fs::write(scratch.0.join("n.bin"), numbers()).unwrap();
+    let mut alone = File::options();
+    let held = alone.read(true).share_mode(0).open(scratch.0.join("n.bin")).unwrap();
+    let read = scratch.read("a.gltf", scene(r#""uri":"n.bin","#, ""));
+    assert!(matches!(read, Err(Trouble::Io(Some(32), _))), "{read:?}");
+    drop(held);
+}
+
+#[test]
+fn gltf_numbers_can_stand_apart_and_be_whole_ones() {
+    let scratch = Scratch::new("gltf-stride");
+    // Each corner has something else after it.
+    let numbers = numbers();
+    let (corners, order) = numbers.split_at(48);
+    let mut apart: Vec<u8> = corners
+        .chunks(12)
+        .flat_map(|corner| [corner, &[0xFF; 8]].concat())
+        .collect();
+    apart.extend(order);
+    std::fs::write(scratch.0.join("n.bin"), &apart).unwrap();
+    let text = scene(r#""uri":"n.bin","#, "")
+        .replace(r#""byteLength":48"#, r#""byteLength":80,"byteStride":20"#)
+        .replace(r#""byteOffset":48"#, r#""byteOffset":80"#);
+    let (count, size) = facts(&scratch.read("a.gltf", text).unwrap());
+    let near = |size: [f64; 3], wanted: [f64; 3]| {
+        size.iter()
+            .zip(wanted)
+            .all(|(size, wanted)| (size - wanted).abs() < 1e-3)
+    };
+    assert!(count == 2 && near(size, [2., 4., 6.]), "{size:?}");
+    // 32767 is one, as far as a whole number of 16 bits goes, and a corner fills up to eight bytes.
+    let corners: [[i16; 4]; 4] = [[0; 4], [32767, 0, 0, 0], [0, 16384, 0, 0], [0, 0, -32767, 0]];
+    let mut whole: Vec<u8> = corners.iter().flatten().flat_map(|at| at.to_le_bytes()).collect();
+    whole.extend(order);
+    std::fs::write(scratch.0.join("n.bin"), &whole).unwrap();
+    let text = scene(r#""uri":"n.bin","#, "")
+        .replace(r#""byteLength":48"#, r#""byteLength":32,"byteStride":8"#)
+        .replace(r#""byteOffset":48"#, r#""byteOffset":32"#)
+        .replace(r#""componentType":5126"#, r#""componentType":5122,"normalized":true"#);
+    let (count, size) = facts(&scratch.read("b.gltf", text).unwrap());
+    assert!(count == 2 && near(size, [2., 1., 2.]), "{size:?}");
+}
+
+#[test]
+fn numbers_that_are_none_arent_drawn() {
+    let model = Model::of(&TWO.map(|three| three.map(|corner| corner.map(f64::from))), None).unwrap();
+    let said = Said::Model {
+        facts: model.facts,
+        triangles: 1,
+        has_colors: false,
+    };
+    let mut bytes = Vec::new();
+    say(&mut bytes, &said).unwrap();
+    for number in [f32::NAN, f32::INFINITY, -9., 1., -1., 0.5, 0., 1e30, -0.25] {
+        bytes.extend(number.to_le_bytes());
+    }
+    let heard = crate::run::heard(bytes.as_slice()).unwrap().unwrap();
+    assert_eq!(heard.triangles, [[[0., 0., 0.], [1., -1., 0.5], [0., 0., -0.25]]]);
 }

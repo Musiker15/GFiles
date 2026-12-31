@@ -362,7 +362,7 @@ pub(super) fn read(path: &Path, markdown: &mut Markdown) -> Result<(), Error> {
                 break;
             }
             let html = header.read_text(chapter_text);
-            let written = page(&html, false, &mut |address| {
+            let written = page(&html, header.is_new(), &mut |address| {
                 let nth = number_of(address)?.checked_sub(1)?;
                 Some(format!("{INSIDE}{}", header.picture(nth, &records)?))
             });
@@ -400,6 +400,7 @@ fn cut<'a>(text: &'a [u8], chapters: &'a [index::Chapter]) -> Vec<(Option<&'a [u
         } else {
             *begins
         };
+        let begins = with_what_it_is_in(text, begins);
         if begins >= text.len() {
             break;
         }
@@ -412,6 +413,25 @@ fn cut<'a>(text: &'a [u8], chapters: &'a [index::Chapter]) -> Vec<(Option<&'a [u
     }
     parts.push((name, text.get(start..).unwrap_or_default()));
     parts
+}
+
+/// Where the tags begin that are opened right before `begins`: a chapter can be said to begin inside its own heading.
+fn with_what_it_is_in(text: &[u8], mut begins: usize) -> usize {
+    while let Some(before) = text.get(..begins).map(<[u8]>::trim_ascii_end)
+        && before.ends_with(b">")
+        && !before.ends_with(b"/>")
+        && let Some(at) = before.iter().rposition(|byte| *byte == b'<')
+        && let Some(tag) = before.get(at + 1..)
+    {
+        let name = tag.iter().take_while(|byte| byte.is_ascii_alphanumeric()).count();
+        let name = tag.get(..name).unwrap_or_default().to_ascii_lowercase();
+        // What is closed there, and what never has anything in it.
+        if name.is_empty() || matches!(&*name, b"br" | b"hr" | b"img" | b"mbp" | b"wbr" | b"body" | b"html") {
+            break;
+        }
+        begins = at;
+    }
+    begins
 }
 
 /// Writes `text`, which is a book of nothing but text.
@@ -443,4 +463,50 @@ pub(super) fn picture(path: &Path, part: &str) -> Result<Vec<u8>, Error> {
         Error::NoBook => Error::NoPart,
         error => error,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// As the programs for it pack: letters as they are, a letter with the space before it, and what comes again.
+    #[test]
+    fn what_comes_again_and_a_space_before_a_letter_are_unpacked() {
+        let mut packed = b"the".to_vec();
+        packed.push(b'q' | 0x80);
+        packed.extend(b"uick");
+        packed.push(b't' | 0x80);
+        packed.extend(b"he");
+        // Six letters that are ten back, and four that are one back, which are there only as they are written.
+        packed.extend([0x80, (10 << 3) | 3, 0x80, (1 << 3) | 1]);
+        packed.extend([2, 0xC3, 0xBC]);
+        let mut text = Vec::new();
+        unpack(&packed, &mut text);
+        assert_eq!(String::from_utf8(text).unwrap(), "the quick the quickkkkkü");
+        // What would be before its beginning isn't there.
+        let mut text = b"before ".to_vec();
+        unpack(&[b'a', 0x80, 5 << 3], &mut text);
+        assert_eq!(text, b"before a");
+    }
+
+    #[test]
+    fn a_chapter_takes_the_tags_along_that_it_is_in() {
+        let begins = |text: &str| {
+            let at = text.find('|').unwrap();
+            let begins = with_what_it_is_in(text.replace('|', "").as_bytes(), at);
+            text[..at][..begins].to_owned()
+        };
+        assert_eq!(begins("<p>a</p> <div class='x'> <h1>|A</h1>"), "<p>a</p> ");
+        for before in [
+            "<p>a</p>",
+            "<p>a",
+            "<img src='a'>",
+            "<br/>",
+            "<mbp:pagebreak>",
+            "<body>",
+            "",
+        ] {
+            assert_eq!(begins(&format!("{before}|<h1>A</h1>")), before);
+        }
+    }
 }

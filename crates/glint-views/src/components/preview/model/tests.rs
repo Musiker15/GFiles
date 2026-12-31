@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::components::preview::frame::Place;
+use crate::components::preview::picture::is_retired;
 use crate::components::preview::probe::{As, Probed, TextProbe};
 use crate::components::preview::sources::{Unread, fake};
 use crate::testing::{self, entry_of, has};
@@ -124,6 +125,7 @@ fn a_size_has_as_many_digits_as_say_something() {
     assert_eq!(size([12.345, 1.5, 0.], Some(Unit::Meter)), "12.3 × 1.5 × 0 m");
     assert_eq!(size([0.001_234, 0.001, 0.], Some(Unit::Inch)), "0.00123 × 0.001 × 0 in");
     assert_eq!(size([0.; 3], None), "0 × 0 × 0");
+    assert_eq!(size([220., 220., 0.4], None), "220 × 220 × 0.4");
 }
 
 /// What a file called a model is shown as when it reads as `answer`.
@@ -165,4 +167,44 @@ fn what_is_only_called_a_model_is_shown_as_what_it_is(cx: &mut TestAppContext) {
         _ => String::new(),
     });
     assert_eq!(why, "This 3D model needs the file a.bin, which isn't in its folder.");
+}
+
+#[gpui_kit::test]
+fn each_picture_goes_back_from_the_gpu(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    testing::set_rtl(false);
+    let (view, mut visual) = opened(cx);
+    let shown = |visual: &VisualTestContext| {
+        let picture = view.read_with(visual, |view, _| {
+            view.shown.as_ref().map(|(image, ..)| Arc::downgrade(image))
+        });
+        picture.expect("it is drawn")
+    };
+    let first = shown(&visual);
+    view.update(&mut visual, |view, cx| view.zoom_with(ZoomCommand::In, cx));
+    still(&view, &mut visual);
+    visual.update(|window, cx| window.render_frame(cx));
+    assert!(first.upgrade().is_none(), "the next one took its place");
+    let last = shown(&visual);
+    drop(view);
+    visual.update(|window, _| window.remove_window());
+    visual.run_until_parked();
+    // It waits for the next window that draws a preview, which lets go of it.
+    assert!(is_retired(&last), "nothing lets go of its place on the GPU");
+}
+
+#[gpui_kit::test]
+fn a_drag_doesnt_wait_for_smooth_edges(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    testing::set_rtl(false);
+    let (view, mut visual) = opened(cx);
+    view.update(&mut visual, |view, cx| {
+        let asked = view.shown.as_ref().map(|(_, asked, _)| *asked).expect("it is drawn");
+        // A smooth picture is on its way that never comes.
+        view.is_drawing = true;
+        view.drawing_fine = Some(asked);
+        view.view = view.view.turned(0.1, 0.);
+        cx.notify();
+    });
+    still(&view, &mut visual);
 }

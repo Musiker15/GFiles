@@ -210,4 +210,39 @@ mod tests {
                 .is_err()
         );
     }
+
+    /// Rare phrases have codes of more than eight bits, whose length only the second table says.
+    #[test]
+    fn long_codes_are_told_by_the_table_of_lengths() {
+        let mut huff = b"HUFF\0\0\0\x18".to_vec();
+        huff.extend(24_u32.to_be_bytes());
+        huff.extend((24_u32 + 1024).to_be_bytes());
+        huff.extend([0; 8]);
+        for first in 0..256_u32 {
+            // 1 is the first phrase. What begins with zeros has nine bits at least.
+            let entry = if first >= 0x80 { (1 << 8) | 0x80 | 1 } else { 9 };
+            huff.extend(u32::to_be_bytes(entry));
+        }
+        for bits in 1..=32_u32 {
+            // The least code of nine bits is 1, which is the second phrase (2 - 1), and the least of ten is 1 too: the third
+            // (3 - 1).
+            let (least, most) = match bits {
+                9 => (1, 2),
+                10 => (1, 3),
+                _ => (0, 0),
+            };
+            huff.extend(u32::to_be_bytes(least));
+            huff.extend(u32::to_be_bytes(most));
+        }
+        let (_, mut cdic) = records(b"d");
+        // The third one is as it reads.
+        let at = cdic.len() - 3;
+        cdic[at] |= 0x80;
+        let book = Huffman::read(&huff, &[cdic]).unwrap();
+        let mut into = Vec::new();
+        // 1, 000000001, 0000000001 and 1, and ones to the end of the byte.
+        book.unpack(&[0b1000_0000, 0b0100_0000, 0b0001_1111], &mut into, 5)
+            .unwrap();
+        assert_eq!(String::from_utf8(into).unwrap(), "abcdab");
+    }
 }

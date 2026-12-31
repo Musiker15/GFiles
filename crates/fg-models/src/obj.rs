@@ -2,7 +2,7 @@
 
 use crate::soup::{Color, Soup, stood_up};
 use crate::trouble::Trouble;
-use crate::worker::beside;
+use crate::worker::open_beside;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
@@ -61,7 +61,7 @@ pub(crate) fn read(path: &Path, file: File, soup: &mut Soup) -> Result<(), Troub
             "usemtl" => color = colors.get(rest.trim()).copied(),
             // Without it, it is shown without colors.
             "mtllib" => {
-                if let Some(file) = beside(path, rest.trim()).and_then(|at| File::open(at).ok()) {
+                if let Ok(file) = open_beside(path, rest.trim()) {
                     colors.extend(colors_of(BufReader::new(file.take(MOST_COLORS))));
                 }
             }

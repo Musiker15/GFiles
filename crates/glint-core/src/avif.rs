@@ -59,13 +59,17 @@ pub fn is_one(path: &Path) -> bool {
     open(path).is_some()
 }
 
+/// Whether the file at `path` is on this PC, and not only in a cloud, which reading it would fetch it from.
+pub(crate) fn is_here(path: &Path) -> bool {
+    attributes(path)
+        .is_ok_and(|marks| marks & (attr::OFFLINE | attr::RECALL_ON_OPEN | attr::RECALL_ON_DATA_ACCESS) == 0)
+}
+
 /// Whether the AVIF at `path` is one that Windows' codec gets wrong: with more than 8 bits to a color, as HDR pictures
 /// have, the colors come out too bright, and what is see-through comes out solid. A file that only a cloud has is never
 /// said to be one, as reading it would fetch it.
 pub(crate) fn is_misread(path: &Path) -> bool {
-    let is_here = attributes(path)
-        .is_ok_and(|marks| marks & (attr::OFFLINE | attr::RECALL_ON_OPEN | attr::RECALL_ON_DATA_ACCESS) == 0);
-    let file = is_here.then(|| open(path)).flatten();
+    let file = is_here(path).then(|| open(path)).flatten();
     file.and_then(|file| info_in(&file))
         .is_some_and(|info| info.bit_depth > 8 || info.has_alpha)
 }

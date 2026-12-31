@@ -3,7 +3,7 @@
 use crate::obj::part;
 use crate::soup::{Color, Soup, stood_up};
 use crate::trouble::Trouble;
-use crate::worker::beside;
+use crate::worker::open_beside;
 use serde::Deserialize;
 use std::fs::File;
 use std::io::Read;
@@ -227,11 +227,9 @@ fn buffer_of<'a>(
     }
     let name = unescaped(uri);
     // What leads out of the folder or into the net isn't followed.
-    let file = beside(path, &name).and_then(|at| File::open(at).ok());
+    let file = open_beside(path, &name)?;
     let mut bytes = Vec::new();
-    file.ok_or(Trouble::Missing(name))?
-        .take(most + 1)
-        .read_to_end(&mut bytes)?;
+    file.take(most + 1).read_to_end(&mut bytes)?;
     if bytes.len() as u64 > most {
         return Err(Trouble::TooBig);
     }

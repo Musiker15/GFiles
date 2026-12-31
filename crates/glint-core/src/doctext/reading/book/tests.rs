@@ -470,3 +470,62 @@ fn a_book_that_is_damaged_anywhere_is_read_or_refused() {
         }
     }
 }
+
+#[test]
+fn a_new_book_with_an_empty_title_tag_keeps_its_text() {
+    let scratch = Scratch::new("book-title");
+    let page = |words: &str| {
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title/>\
+             <link href=\"kindle:flow:0001?mime=text/css\" rel=\"stylesheet\"/></head><body></body></html><p>{words}</p>"
+        )
+    };
+    let text = [page("First words."), page("Second words."), page("Third words.")].concat();
+    let made = Made {
+        text: text.as_bytes(),
+        version: 8,
+        ..Made::default()
+    };
+    let read = read_as(&scratch, "a.azw3", &file(*b"BOOKMOBI", &made.records()))
+        .unwrap()
+        .text;
+    assert!(read.contains("First words.") && read.contains("Third words."), "{read}");
+}
+
+#[test]
+fn a_picture_in_an_svg_of_an_epub_is_shown() {
+    let scratch = Scratch::new("book-svg");
+    let package = r#"<package><metadata><title>New</title></metadata><manifest>
+        <item id="x" href="x.jpg" media-type="image/jpeg"/>
+        <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/></manifest>
+        <spine><itemref idref="a"/></spine></package>"#;
+    let path = epub(
+        &scratch,
+        &[
+            ("OPS/book.opf", package),
+            ("OPS/x.jpg", "jpg"),
+            (
+                "OPS/a.xhtml",
+                r#"<html><body><div><svg xmlns="s" viewBox="0 0 1 1"><image width="1" height="1" xlink:href="x.jpg"/></svg></div></body></html>"#,
+            ),
+        ],
+    );
+    let text = reading::read(&path).unwrap().text;
+    assert!(text.contains("x.jpg"), "{text}");
+}
+
+#[test]
+fn a_chapter_that_begins_inside_its_heading_keeps_it() {
+    let scratch = Scratch::new("book-heading");
+    let text = "<html><body><p>Before.</p><h1><a id=\"c1\"></a>Chapter 1</h1><p>Words.</p></body></html>";
+    let at = text.find("<a id").unwrap();
+    let made = Made {
+        text: text.as_bytes(),
+        chapters: &[(at, "Chapter 1")],
+        ..Made::default()
+    };
+    let read = read_as(&scratch, "a.mobi", &file(*b"BOOKMOBI", &made.records()))
+        .unwrap()
+        .text;
+    assert_eq!(read.matches("Chapter 1").count(), 1, "{read}");
+}

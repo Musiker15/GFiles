@@ -13,7 +13,8 @@
 use crate::soup::{Color, Model, Triangle};
 use rayon::prelude::*;
 use std::f32::consts::{FRAC_PI_2, TAU};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::LazyLock;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 /// How far away from the middle of the model, which has a radius of one, it is looked at from.
 const AWAY: f32 = 4.;
@@ -27,10 +28,26 @@ const LIGHT: [f32; 3] = [-0.35, 0.45, 0.821];
 const DIM: f32 = 0.28;
 /// How many triangles a thread takes at once.
 const SHARE: usize = 4096;
+/// After so many pixels a thread looks whether the picture is still waited for.
+const LOOKS_AFTER: usize = 1 << 20;
+/// No more pixels are looked at for a picture. A model has to have hundreds of layers for that, all of them as large as the
+/// picture. It isn't drawn to its end then, as a small file could keep the PC busy for minutes.
+const MOST_WORK: u64 = 8 << 30;
 /// The longest side of a picture.
 const LONGEST: u32 = 8192;
 /// No triangle.
 const NOTHING: u64 = u64::MAX;
+
+/// The threads that draw, one less than there are processors: what else goes on has its own. None if they can't start, and
+/// the thread that asks draws alone.
+static THREADS: LazyLock<Option<rayon::ThreadPool>> = LazyLock::new(|| {
+    let all = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(all.saturating_sub(1).max(1))
+        .thread_name(|nth| format!("model-draw-{nth}"))
+        .build()
+        .ok()
+});
 
 /// From where a model is looked at.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -152,10 +169,22 @@ impl Model {
     pub fn draw(
         &self,
         view: &View,
-        (width, height): (u32, u32),
+        size: (u32, u32),
         plain: [u8; 3],
         fine: bool,
         goes_on: impl Fn() -> bool + Sync,
+    ) -> Option<Picture> {
+        let draw = || self.draw_here(view, size, plain, fine, &goes_on);
+        THREADS.as_ref().map_or_else(draw, |threads| threads.install(draw))
+    }
+
+    fn draw_here(
+        &self,
+        view: &View,
+        (width, height): (u32, u32),
+        plain: [u8; 3],
+        fine: bool,
+        goes_on: &(impl Fn() -> bool + Sync),
     ) -> Option<Picture> {
         let (width, height) = (width.min(LONGEST), height.min(LONGEST));
         if width == 0 || height == 0 {
@@ -172,21 +201,31 @@ impl Model {
         let nearest: Vec<AtomicU64> = std::iter::repeat_with(|| AtomicU64::new(NOTHING))
             .take(wide * high)
             .collect();
+        let (work, is_enough) = (AtomicU64::new(0), AtomicBool::new(false));
+        // So many pixels more were looked at: whether that is enough.
+        let looked_at = |pixels: usize| {
+            let before = work.fetch_add(pixels as u64, Ordering::Relaxed);
+            if before + pixels as u64 > MOST_WORK || !goes_on() {
+                is_enough.store(true, Ordering::Relaxed);
+            }
+        };
         self.triangles
             .par_chunks(SHARE)
             .enumerate()
             .for_each(|(share, triangles)| {
-                if goes_on() {
-                    for (at, triangle) in triangles.iter().enumerate() {
-                        let number = (share * SHARE + at) as u64;
-                        place(
-                            triangle.map(|corner| camera.seen(corner)),
-                            number,
-                            &nearest,
-                            (wide, high),
-                        );
+                let mut pixels = 0;
+                for (at, triangle) in triangles.iter().enumerate() {
+                    if at == 0 || pixels > LOOKS_AFTER {
+                        looked_at(std::mem::take(&mut pixels));
                     }
+                    if is_enough.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    let number = (share * SHARE + at) as u64;
+                    let corners = triangle.map(|corner| camera.seen(corner));
+                    pixels += place(corners, number, &nearest, (wide, high));
                 }
+                looked_at(pixels);
             });
         if !goes_on() {
             return None;
@@ -254,8 +293,9 @@ impl Model {
     }
 }
 
-/// Puts the triangle `number`, whose corners are at these places, where it is nearer than what is there.
-fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): (usize, usize)) {
+/// Puts the triangle `number`, whose corners are at these places, where it is nearer than what is there: how many pixels it
+/// took to look at.
+fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): (usize, usize)) -> usize {
     let least = |axis: usize| a[axis].min(b[axis]).min(c[axis]);
     let most = |axis: usize| a[axis].max(b[axis]).max(c[axis]);
     // The middle of a pixel counts, which is half a pixel in.
@@ -263,12 +303,12 @@ fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): 
     let until = |axis: usize, end: usize| (most(axis) - 0.5).floor().min(end as f32 - 1.);
     let (right, bottom) = (until(0, wide), until(1, high));
     if right < 0. || bottom < 0. {
-        return;
+        return 0;
     }
     let twice = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     // It is seen from its edge.
     if twice == 0. || !twice.is_finite() {
-        return;
+        return 0;
     }
     // How much of a corner there is at a place: one at the corner itself, none at the side opposite, and in between evenly.
     let share = |from: [f32; 3], to: [f32; 3]| {
@@ -276,9 +316,11 @@ fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): 
         (down, across, -(down * from[0] + across * from[1]))
     };
     let (of_a, of_b) = (share(b, c), share(c, a));
-    for row in first(1)..=bottom as usize {
+    let (rows, columns) = (first(1)..bottom as usize + 1, first(0)..right as usize + 1);
+    let looked_at = rows.len() * columns.len();
+    for row in rows {
         let below = row as f32 + 0.5;
-        for column in first(0)..=right as usize {
+        for column in columns.clone() {
             let beside = column as f32 + 0.5;
             let at = |(down, across, zero): (f32, f32, f32)| down.mul_add(beside, across.mul_add(below, zero));
             let (in_a, in_b) = (at(of_a), at(of_b));
@@ -298,6 +340,7 @@ fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): 
             }
         }
     }
+    looked_at
 }
 
 #[cfg(test)]
@@ -415,6 +458,20 @@ mod tests {
         let model = Model::of(&square(0., 1.), None).unwrap();
         assert_eq!(model.draw(&FRONT, (10, 10), GRAY, true, || false), None);
         assert_eq!(model.draw(&FRONT, (0, 10), GRAY, true, || true), None);
+    }
+
+    /// A few bytes can say that one large thing is there a million times.
+    #[test]
+    fn many_layers_are_left_when_nobody_waits_for_them() {
+        let model = Model::of(&square(0., 1.).repeat(100_000), None).unwrap();
+        let start = std::time::Instant::now();
+        let goes_on = || start.elapsed().as_millis() < 100;
+        assert_eq!(
+            model.draw(&FRONT.zoomed(9., [0.; 2]), (1000, 800), GRAY, false, goes_on),
+            None
+        );
+        let took = start.elapsed();
+        assert!(took.as_secs() < 5, "it went on for {took:?}");
     }
 
     /// How long it takes, to be read by a person: `cargo test -p fg-models --release -- --ignored --nocapture`.

@@ -345,6 +345,9 @@ impl<'a> Writer<'a> {
             return TokenSinkResult::RawData(raw);
         }
         if is_skipped {
+            if name == "image" && self.skipped.first().is_some_and(|outer| outer == "svg") {
+                self.drawn_picture(tag);
+            }
             return TokenSinkResult::Continue;
         }
         match name {
@@ -508,6 +511,18 @@ impl<'a> Writer<'a> {
         }
     }
 
+    /// A picture in a drawing, which is how many books have their cover and pictures that fill a page. The rest of the
+    /// drawing isn't shown.
+    fn drawn_picture(&mut self, tag: &Tag) {
+        let is_shown = |one: &String| matches!(&**one, "svg" | "g" | "a" | "switch" | "image");
+        let address = attribute(tag, "href").or_else(|| attribute(tag, "xlink:href"));
+        if self.skipped.iter().all(is_shown)
+            && let Some(place) = address.and_then(|address| (self.place)(address.trim()))
+        {
+            self.line.push_picture(&place, "", None);
+        }
+    }
+
     fn picture(&mut self, tag: &Tag) {
         let name = attribute(tag, "alt").unwrap_or_default().trim();
         let side = |side| attribute(tag, side).and_then(|side| side.trim().trim_end_matches("px").parse::<u32>().ok());
@@ -541,6 +556,8 @@ impl TokenSink for Writer<'_> {
                 if matches!(&*tag.name, "td" | "th") {
                     let _ = self.start(&tag);
                     self.end(&tag.name);
+                } else if &*tag.name == "image" {
+                    let _ = self.start(&tag);
                 }
             }
             TagToken(tag) if tag.kind == StartTag => return self.start(&tag),
@@ -743,6 +760,25 @@ mod tests {
             markdown("<img src='cid:7' alt='A cat' width='90px'>"),
             r#"<img src="part:7" alt="A cat" width="90">"#
         );
+    }
+
+    #[test]
+    fn of_a_drawing_only_its_pictures_are_shown() {
+        let shown = r#"<img src="part:7""#;
+        for drawing in [
+            "<svg><image xlink:href='cid:7'/></svg>",
+            "<svg><g><title>A</title><image href='cid:7'></image></g><text>none</text></svg>",
+        ] {
+            let read = markdown(drawing);
+            assert!(read.contains(shown) && !read.contains("none"), "{drawing}: {read}");
+        }
+        for drawing in [
+            "<svg><defs><image href='cid:7'/></defs></svg>",
+            "<template><svg><image href='cid:7'/></svg></template>",
+            "<svg><image href='https://a.example/x.png'/></svg>",
+        ] {
+            assert_eq!(markdown(drawing), "", "{drawing}");
+        }
     }
 
     #[test]

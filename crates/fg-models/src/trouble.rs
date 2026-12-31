@@ -23,6 +23,27 @@ pub enum Trouble {
     Io(Option<i32>, String),
 }
 
+/// Of a name that a file says no more letters are repeated.
+const MOST_SAID: usize = 100;
+
+impl Trouble {
+    /// The file called `name` isn't there. What is said of it is one short line, whatever the model says.
+    pub(crate) fn missing(name: &str) -> Self {
+        // What breaks the line or turns the letters after it around.
+        let turns = |sign: char| matches!(sign, '\u{61C}' | '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{206F}');
+        let last = name
+            .rsplit(['/', '\\'])
+            .find(|part| !part.is_empty())
+            .unwrap_or_default();
+        let mut letters = last.chars().filter(|sign| !sign.is_control() && !turns(*sign));
+        let mut short: String = letters.by_ref().take(MOST_SAID).collect();
+        if letters.next().is_some() {
+            short.push('…');
+        }
+        Self::Missing(short)
+    }
+}
+
 impl From<io::Error> for Trouble {
     fn from(error: io::Error) -> Self {
         // What a reader of a file in the file says of what it reads.

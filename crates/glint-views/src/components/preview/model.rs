@@ -53,6 +53,17 @@ pub(super) struct ModelView {
     /// The next one, while it is drawn.
     drawing: Keep<Task<()>>,
     is_drawing: bool,
+    /// Whether that is one with smooth edges, and what it is drawn for.
+    drawing_fine: Option<Asked>,
+}
+
+impl Drop for ModelView {
+    fn drop(&mut self) {
+        // It goes back from the GPU.
+        if let Some((image, ..)) = self.shown.take() {
+            retire(image);
+        }
+    }
 }
 
 /// It never has a text to show instead.
@@ -69,6 +80,7 @@ impl ModelView {
             shown: None,
             drawing: Keep::default(),
             is_drawing: false,
+            drawing_fine: None,
         }
     }
 
@@ -81,6 +93,12 @@ impl ModelView {
             view: self.view,
             size: (pixels(space.width), pixels(space.height)),
         };
+        if self.drawing_fine.is_some_and(|drawn_for| drawn_for != asked) {
+            // It takes a while, and nobody is to see it any more.
+            self.drawing = Keep::default();
+            self.is_drawing = false;
+            self.drawing_fine = None;
+        }
         if self.is_drawing || asked.size.0 == 0 || asked.size.1 == 0 || !self.model.is_drawn() {
             return;
         }
@@ -95,6 +113,7 @@ impl ModelView {
             return;
         }
         self.is_drawing = true;
+        self.drawing_fine = fine.then_some(asked);
         // It goes with the view.
         let waiting = Arc::new(());
         let waited_for = Arc::downgrade(&waiting);
@@ -110,6 +129,7 @@ impl ModelView {
             drop(waiting);
             this.update(cx, |this, cx| {
                 this.is_drawing = false;
+                this.drawing_fine = None;
                 if let Some(image) = drawn
                     && let Some((old, ..)) = this.shown.replace((image, asked, fine))
                 {
@@ -274,11 +294,16 @@ fn triangles(facts: &Facts) -> SharedString {
 /// How wide, deep and high it is.
 fn size_of(facts: &Facts) -> SharedString {
     let longest = facts.size.iter().copied().fold(0., f64::max);
-    // Three digits of the longest side are enough for all of them, and at least the whole ones are there.
-    let digits = (0..6)
-        .find(|&digits| longest * 10_f64.powi(digits) >= 100.)
-        .unwrap_or(6);
+    // Three digits of the longest side are enough for all of them, and at least the whole ones are there. Of a flat thing's
+    // height there are two, or it would have none.
+    let digits_of = |side: f64, enough: f64| (0..6).find(|&digits| side * 10_f64.powi(digits) >= enough).unwrap_or(6);
+    let of_longest = digits_of(longest, 100.);
     let [width, depth, height] = facts.size.map(|side| {
+        let digits = if side > 0. {
+            of_longest.max(digits_of(side, 10.))
+        } else {
+            of_longest
+        };
         let text = decimal(side, usize::try_from(digits).unwrap_or(0));
         // Zeros at the end say nothing.
         let short = text.trim_end_matches('0').trim_end_matches(['.', ',', '٫']);
