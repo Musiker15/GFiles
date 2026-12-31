@@ -508,6 +508,7 @@ mod tests {
         let parts = cut(text, &chapters);
         let names: Vec<_> = parts.iter().filter_map(|(name, _)| *name).collect();
         assert_eq!(names, [&b"Part 1"[..], b"Chapter 1"]);
+        assert_eq!(parts[1].1, b"<section id=1>", "each has its own text");
         assert_eq!(
             parts.iter().flat_map(|(_, text)| *text).copied().collect::<Vec<_>>(),
             text
