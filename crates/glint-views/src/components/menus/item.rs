@@ -35,7 +35,7 @@ use glint_model::paths::{Keeper, device_name, into_text, same_path};
 use std::path::PathBuf;
 
 /// The pictures Windows' text recognition reads.
-const TEXT_PICTURES: &[&str] = &["png", "jpg", "jpeg", "jpe", "bmp", "gif", "tif", "tiff", "webp"];
+const TEXT_PICTURES: &[&str] = &["png", "jpg", "jpeg", "jpe", "bmp", "gif", "tif", "tiff", "webp", "avif"];
 
 /// The facts about the pane the items are in. Built by the host from the explorer, the saved state and
 /// [`MenuData`]; tests build it by hand.
