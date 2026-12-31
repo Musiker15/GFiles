@@ -222,10 +222,7 @@ impl SqlView {
         let task = cx.spawn_in(window, async move |this, cx| {
             let session = match session {
                 Some(session) => Ok(session),
-                None => match Session::for_sql(&path).await {
-                    Ok(session) => session.private(is_private).await,
-                    refused => refused,
-                },
+                None => Session::for_sql(&path, is_private).await,
             };
             let looked = match &session {
                 Ok(session) => {
@@ -307,6 +304,12 @@ impl SqlView {
                 std::fs::create_dir_all(folder).ok();
             }
             let ran = open.run(&sql, to.as_deref());
+            if let (Err(why), Some(copy)) = (&ran, &to)
+                && !matches!(why, NotRun::NoCopy(_))
+            {
+                // The window, which could do this too, may be gone by now.
+                std::fs::remove_file(copy).ok();
+            }
             // What the table shows is made ready here, as it can be a lot.
             Ok(ran.map(|mut ran| {
                 let result = ran.result.take().map(|rows| {

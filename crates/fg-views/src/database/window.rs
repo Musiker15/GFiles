@@ -101,8 +101,8 @@ pub struct DatabaseWindow {
 ///
 /// When it can't be opened or read.
 async fn open(path: PathBuf, is_private: bool) -> Result<(Session, Session, Said), Refused> {
-    let session = Session::open(&path).await?.private(is_private).await?;
-    let counter = Session::open(&path).await?.private(is_private).await?;
+    let session = Session::open(&path, is_private).await?;
+    let counter = Session::open(&path, is_private).await?;
     let said = session.ask(|open| said(open)).await?;
     Ok((session, counter, said))
 }

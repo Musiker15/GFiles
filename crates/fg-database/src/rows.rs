@@ -1,7 +1,7 @@
 //! The rows of a table: which there are, and what is in them.
 
 use crate::catalog::Key;
-use crate::{Cell, Condition, Open, Refused, Table, Value, cell, change, filter, quoted};
+use crate::{Cell, Column, Condition, Open, Refused, Table, Value, cell, change, filter, quoted};
 use glint_win::sqlite::Prepared;
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -116,9 +116,14 @@ impl Table {
         let columns: Vec<String> = self
             .columns
             .iter()
-            .map(|column| cell::asked(&quoted(&column.name)))
+            .map(|column| cell::asked(&self.asked_column(column)))
             .collect();
         columns.join(", ")
+    }
+
+    /// `column` with its table before it. By itself, one that is gone would be a text of that name for `SQLite`.
+    fn asked_column(&self, column: &Column) -> String {
+        format!("{}.{}", quoted(&self.name), quoted(&column.name))
     }
 
     /// What its key is, in SQL.
@@ -141,7 +146,7 @@ fn rest_of(table: &Table, asked: &Asked, from: usize, count: usize) -> (String, 
     {
         order.push(format!(
             "{}{}",
-            quoted(&column.name),
+            table.asked_column(column),
             if is_down { " DESC" } else { "" }
         ));
     }
@@ -290,7 +295,7 @@ impl Open {
         let columns: Vec<String> = columns
             .iter()
             .filter_map(|at| table.columns.get(*at))
-            .map(|column| quoted(&column.name))
+            .map(|column| table.asked_column(column))
             .collect();
         if columns.is_empty() {
             return Ok(());

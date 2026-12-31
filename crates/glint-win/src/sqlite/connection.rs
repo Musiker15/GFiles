@@ -186,7 +186,11 @@ impl Connection {
             says: error.to_string(),
         })?;
         drop(file);
-        Self::open(path, Access::Write)
+        let opened = Self::open(path, Access::Write);
+        if opened.is_err() {
+            std::fs::remove_file(path).ok();
+        }
+        opened
     }
 
     /// # Errors

@@ -33,8 +33,7 @@ pub struct Column {
 impl Column {
     /// Whether texts are kept as texts in it, even those that look like numbers (`SQLite`'s TEXT affinity).
     pub(crate) fn keeps_text(&self) -> bool {
-        let declared = self.declared.to_uppercase();
-        !declared.contains("INT") && ["CHAR", "CLOB", "TEXT"].iter().any(|text| declared.contains(text))
+        keeps_text(&self.declared)
     }
 
     /// Whether it is meant for numbers, by its type.
@@ -45,6 +44,12 @@ impl Column {
         let numbers = ["INT", "REAL", "FLOA", "DOUB", "NUM", "DEC"];
         !is_text && numbers.iter().any(|number| declared.contains(number))
     }
+}
+
+/// Whether a column of the type `declared` keeps texts as texts.
+pub(crate) fn keeps_text(declared: &str) -> bool {
+    let declared = declared.to_uppercase();
+    !declared.contains("INT") && ["CHAR", "CLOB", "TEXT"].iter().any(|text| declared.contains(text))
 }
 
 /// How a row of a table is told from the others.
@@ -68,21 +73,15 @@ pub struct Table {
     /// How many it has.
     pub all_columns: usize,
     pub(crate) key: Key,
+    /// The column that is another name for the number of a row.
+    pub(crate) number: Option<usize>,
 }
 
 impl Table {
     /// The column that is another name for the number of a row, which a new row gets by itself.
     #[must_use]
-    pub fn number_column(&self) -> Option<usize> {
-        let mut keys = self
-            .columns
-            .iter()
-            .enumerate()
-            .filter(|(_, column)| column.key.is_some());
-        match (&self.key, keys.next(), keys.next()) {
-            (Key::Number(_), Some((at, column)), None) if column.declared.eq_ignore_ascii_case("INTEGER") => Some(at),
-            _ => None,
-        }
+    pub const fn number_column(&self) -> Option<usize> {
+        self.number
     }
 
     /// Whether its rows can be told from each other, so that one of them can be changed.
@@ -212,6 +211,7 @@ impl Open {
             });
         }
         let key = key_of(&columns, kind, has_numbers);
+        let number = self.number_of(&name, &columns, &key);
         let all_columns = columns.len();
         columns.truncate(MOST_COLUMNS);
         Table {
@@ -220,7 +220,24 @@ impl Open {
             columns,
             all_columns,
             key,
+            number,
         }
+    }
+
+    /// Which of the `columns` of the table called `name` is another name for the number of a row.
+    fn number_of(&self, name: &str, columns: &[Column], key: &Key) -> Option<usize> {
+        let mut keys = columns.iter().enumerate().filter(|(_, column)| column.key.is_some());
+        let (Key::Number(_), Some((at, column)), None) = (key, keys.next(), keys.next()) else {
+            return None;
+        };
+        if at >= MOST_COLUMNS || !column.declared.eq_ignore_ascii_case("INTEGER") {
+            return None;
+        }
+        // Written `INTEGER PRIMARY KEY DESC` it is a column like any other, with an index for the key.
+        let asks = format!("PRAGMA main.index_list({})", quoted(name));
+        let indexes = self.connection.rows(&asks, &[]).unwrap_or_default();
+        let is_key = |index: &Vec<Value>| matches!(index.get(3), Some(Value::Text(origin)) if origin == "pk");
+        (!indexes.iter().any(is_key)).then_some(at)
     }
 }
 

@@ -35,30 +35,29 @@ fn locked(now: &Mutex<Now>) -> MutexGuard<'_, Now> {
 }
 
 impl Session {
-    /// Opens the database at `path` ([`Open::new`]).
+    /// Opens the database at `path` ([`Open::new`]), with nothing of it in a file elsewhere if it `is_private`
+    /// ([`Open::keep_private`]).
     ///
     /// # Errors
     ///
     /// When that fails.
-    pub async fn open(path: &Path) -> Result<Self, Refused> {
-        Self::open_with(path, Open::new).await
+    pub async fn open(path: &Path, is_private: bool) -> Result<Self, Refused> {
+        Self::open_with(path, Open::new).await?.private(is_private).await
     }
 
-    /// Opens the database at `path` for what someone writes themselves ([`Open::for_sql`]).
+    /// The same for what someone writes themselves ([`Open::for_sql`]).
     ///
     /// # Errors
     ///
     /// When that fails.
-    pub async fn for_sql(path: &Path) -> Result<Self, Refused> {
-        Self::open_with(path, Open::for_sql).await
+    pub async fn for_sql(path: &Path, is_private: bool) -> Result<Self, Refused> {
+        Self::open_with(path, Open::for_sql).await?.private(is_private).await
     }
 
-    /// The same, with nothing of it in a file elsewhere if it `is_private` ([`Open::keep_private`]).
-    ///
     /// # Errors
     ///
     /// When that can't be set.
-    pub async fn private(self, is_private: bool) -> Result<Self, Refused> {
+    async fn private(self, is_private: bool) -> Result<Self, Refused> {
         if is_private {
             self.ask(|open| open.keep_private()).await?;
         }

@@ -141,6 +141,12 @@ impl<'a> Records<'a> {
         }
     }
 
+    /// The text after the records it has given.
+    #[must_use]
+    pub const fn rest(&self) -> &'a str {
+        self.rest
+    }
+
     /// What comes next, without the blanks before it. A tab that ends a field is none.
     fn past_blanks(&self) -> &'a str {
         let delimiter = self.delimiter.as_char();

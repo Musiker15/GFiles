@@ -53,14 +53,14 @@ fn text(value: &Value) -> Option<String> {
 }
 
 impl Open {
-    /// How `table` is made.
+    /// How `table` is made. Its indexes and triggers come in the order in which they were.
     ///
     /// # Errors
     ///
     /// When it can't be read.
     pub fn structure(&self, table: &str) -> Result<Structure, Refused> {
         let name = [Value::Text(table.to_owned())];
-        let made = "SELECT type, name, sql FROM main.sqlite_schema WHERE tbl_name = ? COLLATE NOCASE ORDER BY name";
+        let made = "SELECT type, name, sql FROM main.sqlite_schema WHERE tbl_name = ? COLLATE NOCASE ORDER BY rowid";
         let mut structure = Structure::default();
         let mut sql_of_index = Vec::new();
         for row in self.connection.rows(made, &name)? {
@@ -116,6 +116,57 @@ impl Open {
             is_partial,
             sql,
         })
+    }
+
+    /// The other tables whose rows are deleted or changed when all rows of `table` are deleted, because they point to them.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be read.
+    pub(crate) fn reached_from(&self, table: &str) -> Result<Vec<String>, Refused> {
+        let mut others = Vec::new();
+        for other in self.catalog()?.tables {
+            if other.kind == TableKind::Table && !other.name.eq_ignore_ascii_case(table) {
+                let links = self.links(&other.name)?;
+                others.push((other.name, links));
+            }
+        }
+        let mut reached: Vec<String> = Vec::new();
+        let mut at = Some(table.to_owned());
+        let mut next = 0;
+        while let Some(now) = at {
+            for (name, links) in &others {
+                let is_acted = |link: &&Link| {
+                    link.table.eq_ignore_ascii_case(&now)
+                        && ["CASCADE", "SET NULL", "SET DEFAULT"]
+                            .iter()
+                            .any(|action| link.on_delete.eq_ignore_ascii_case(action))
+                };
+                if reached.contains(name) {
+                    continue;
+                }
+                for link in links.iter().filter(is_acted) {
+                    // One without a value points to nothing.
+                    let points: Vec<_> = link
+                        .columns
+                        .iter()
+                        .map(|(column, _)| format!("{} IS NOT NULL", quoted(column)))
+                        .collect();
+                    let asks = format!(
+                        "SELECT 1 FROM main.{} WHERE {} LIMIT 1",
+                        quoted(name),
+                        points.join(" AND ")
+                    );
+                    if !self.connection.rows(&asks, &[])?.is_empty() {
+                        reached.push(name.clone());
+                        break;
+                    }
+                }
+            }
+            at = reached.get(next).cloned();
+            next += 1;
+        }
+        Ok(reached)
     }
 
     /// The foreign keys of `table`.

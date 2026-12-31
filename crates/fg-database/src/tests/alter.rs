@@ -57,6 +57,12 @@ fn change(open: &Open, of: &str, column: &str, to: Option<&str>, anew: Anew) -> 
     }
 }
 
+/// The first trigger of the table `of`.
+fn trigger(open: &Open, of: &str) -> Trigger {
+    let triggers = open.structure(of).expect("read").triggers;
+    triggers.into_iter().next().expect("a trigger")
+}
+
 fn typed_as(declared: &str) -> Anew {
     Anew {
         declared: Some(declared.into()),
@@ -269,18 +275,19 @@ fn a_table_is_made_renamed_and_deleted() {
         "2"
     );
     let to = "PEOPLE two".to_owned();
-    let table = "people".to_owned();
-    open.alter(&Alter::RenameTable { table, to }, None, false)
+    let people = boxed(&open, "people");
+    open.alter(&Alter::RenameTable { table: people, to }, None, false)
         .expect("renamed");
     assert_eq!(all(&other, "SELECT * FROM names"), "Ä;b", "the view goes with it");
-    let gone = |name: &str, kind| Alter::DropTable {
-        table: name.into(),
-        kind,
-    };
-    open.alter(&gone("names", TableKind::View), None, false)
-        .expect("deleted");
-    open.alter(&gone("PEOPLE two", TableKind::Table), None, false)
-        .expect("deleted");
+    let gone = |name: &str| Alter::DropTable(boxed(&open, name));
+    open.alter(&gone("names"), None, false).expect("deleted");
+    // The rows that go with it are said first.
+    assert_eq!(
+        open.alter(&gone("PEOPLE two"), None, false),
+        Err(NotAltered::Reaches(vec!["orders".into()]))
+    );
+    assert_eq!(all(&other, "SELECT count(*) FROM orders"), "2");
+    open.alter(&gone("PEOPLE two"), None, true).expect("deleted");
     assert_eq!(all(&other, "SELECT count(*) FROM orders"), "0", "as their rule says");
 }
 
@@ -290,7 +297,7 @@ fn indexes_and_triggers_come_and_go() {
     let (other, open) = made(&folder, SHOP);
     let index = |is_unique| Alter::NewIndex {
         name: "by born".into(),
-        table: "people".into(),
+        table: boxed(&open, "people"),
         columns: vec!["born".into(), "id".into()],
         is_unique,
     };
@@ -300,9 +307,11 @@ fn indexes_and_triggers_come_and_go() {
         "there is one of this name"
     );
     assert_eq!(open.structure("people").expect("read").indexes.len(), 2);
-    open.alter(&Alter::DropIndex("by born".into()), None, false)
+    let born = open.structure("people").expect("read").indexes;
+    let born = born.into_iter().find(|index| index.name == "by born").expect("it");
+    open.alter(&Alter::DropIndex(Box::new(born)), None, false)
         .expect("deleted");
-    open.alter(&Alter::DropTrigger("gone".into()), None, false)
+    open.alter(&Alter::DropTrigger(trigger(&open, "people")), None, false)
         .expect("deleted");
     let people = open.structure("people").expect("read");
     assert_eq!((people.indexes.len(), people.triggers.len()), (1, 0));
@@ -384,7 +393,7 @@ fn without_a_copy_nothing_is_changed() {
     let folder = Folder::new();
     let (other, open) = made(&folder, SHOP);
     let nowhere = folder.0.join("nowhere").join("copy.db");
-    let alter = Alter::DropTrigger("gone".into());
+    let alter = Alter::DropTrigger(trigger(&open, "people"));
     assert!(matches!(
         open.alter(&alter, Some(&nowhere), false),
         Err(NotAltered::NoCopy(_))
@@ -413,8 +422,9 @@ fn it_is_checked_and_made_smaller() {
     assert_eq!(open.check(), Ok((Vec::new(), 1)));
     let length = || std::fs::metadata(folder.path()).expect("the file").len();
     let before = length();
-    open.compact(None).expect("written anew");
-    assert!(length() < before / 10);
+    let (was, is) = open.compact(None).expect("written anew");
+    assert_eq!((was, is), (before, length()));
+    assert!(is < before / 10);
     assert_eq!(all(&other, "SELECT count(*) FROM orders"), "3");
 }
 
@@ -435,4 +445,237 @@ fn an_empty_one_is_made_and_nothing_is_written_over() {
     std::fs::write(folder.0.join("text.txt"), "mine").expect("written");
     assert!(Open::make(&folder.0.join("text.txt")).is_err());
     assert_eq!(std::fs::read(folder.0.join("text.txt")).expect("the file"), b"mine");
+}
+
+/// Another program may have put something else there under the same name meanwhile.
+#[test]
+fn only_what_was_shown_is_renamed_indexed_or_deleted() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder, SHOP);
+    let orders = boxed(&open, "orders");
+    let index = open.structure("people").expect("read").indexes.remove(0);
+    let alters = [
+        Alter::RenameTable {
+            table: orders.clone(),
+            to: "x".into(),
+        },
+        Alter::NewIndex {
+            name: "x".into(),
+            table: orders.clone(),
+            columns: vec!["sum".into()],
+            is_unique: false,
+        },
+        Alter::DropTable(orders),
+    ];
+    let parts = [
+        Alter::DropTrigger(trigger(&open, "people")),
+        Alter::DropIndex(Box::new(index)),
+    ];
+    run(
+        &other,
+        &[
+            "ALTER TABLE orders RENAME COLUMN sum TO total",
+            "DROP TRIGGER gone",
+            "CREATE TRIGGER gone AFTER DELETE ON people BEGIN SELECT 1; END",
+            "DROP INDEX by_name",
+            "CREATE INDEX by_name ON people(born)",
+        ],
+    );
+    let everything = "SELECT name, sql FROM sqlite_schema ORDER BY name";
+    let before = all(&other, everything);
+    for (alter, name) in alters
+        .iter()
+        .map(|alter| (alter, "orders"))
+        .chain(parts.iter().zip(["gone", "by_name"]))
+    {
+        assert_eq!(
+            open.alter(alter, None, true),
+            Err(NotAltered::Structure(name.into())),
+            "{alter:?}"
+        );
+    }
+    assert_eq!(all(&other, everything), before);
+}
+
+#[test]
+fn a_key_that_counts_down_isnt_the_number_of_the_row() {
+    let folder = Folder::new();
+    let (other, open) = made(
+        &folder,
+        &[
+            "CREATE TABLE down(id INTEGER PRIMARY KEY DESC, worth TEXT)",
+            "INSERT INTO down(rowid, id, worth) VALUES (1, 30, '5'), (2, 20, '006'), (3, 10, '7')",
+            "CREATE TABLE up(id INTEGER PRIMARY KEY, worth)",
+        ],
+    );
+    assert_eq!(table(&open, "down").number_column(), None);
+    assert_eq!(table(&open, "up").number_column(), Some(0));
+    let alter = change(&open, "down", "worth", None, typed_as("INTEGER"));
+    let differs = NotAltered::Differs {
+        count: 1,
+        example: ("006".into(), "6".into()),
+    };
+    assert_eq!(open.alter(&alter, None, false), Err(differs));
+    open.alter(&alter, None, true).expect("changed");
+    assert_eq!(
+        all(&other, "SELECT rowid, id, worth FROM down ORDER BY rowid"),
+        "1|30|5;2|20|6;3|10|7"
+    );
+}
+
+#[test]
+fn rows_that_cant_be_told_apart_arent_changed() {
+    let folder = Folder::new();
+    let (other, open) = made(
+        &folder,
+        &[
+            "CREATE TABLE odd(rowid, _rowid_, oid, worth TEXT)",
+            "INSERT INTO odd VALUES (1, 1, 1, '007'), (1, 1, 1, '8')",
+            "CREATE TABLE pairs(a TEXT, b INTEGER, worth TEXT, PRIMARY KEY (a, b)) WITHOUT ROWID",
+            "INSERT INTO pairs VALUES ('x', 1, '1'), ('x', 2, '02'), ('y', 1, '3')",
+        ],
+    );
+    let alter = change(&open, "odd", "worth", None, typed_as("INTEGER"));
+    assert_eq!(open.alter(&alter, None, false), Err(NotAltered::Unknown("odd".into())));
+    assert_eq!(all(&other, "SELECT worth FROM odd"), "007;8");
+    let alter = change(&open, "pairs", "worth", None, typed_as("INTEGER"));
+    let differs = NotAltered::Differs {
+        count: 1,
+        example: ("02".into(), "2".into()),
+    };
+    assert_eq!(open.alter(&alter, None, false), Err(differs));
+}
+
+/// It is another table then, whose rows have other numbers.
+#[test]
+fn a_key_that_becomes_the_number_of_the_row_is_refused() {
+    let folder = Folder::new();
+    let (other, open) = made(
+        &folder,
+        &[
+            "CREATE TABLE codes(code TEXT PRIMARY KEY, x)",
+            "INSERT INTO codes VALUES ('7', 'a')",
+        ],
+    );
+    let alter = change(&open, "codes", "code", None, typed_as("INTEGER"));
+    assert_eq!(open.alter(&alter, None, true), Err(NotAltered::Unknown("codes".into())));
+    assert_eq!(all(&other, "SELECT typeof(code) FROM codes"), "text");
+}
+
+#[test]
+fn a_foreign_key_that_leads_nowhere_is_a_finding_and_in_nobodys_way() {
+    let folder = Folder::new();
+    let (other, open) = made(
+        &folder,
+        &[
+            "CREATE TABLE places(town)",
+            "CREATE TABLE trips(town REFERENCES places(town))",
+            "INSERT INTO trips VALUES ('Köln')",
+            "CREATE TABLE people(id INTEGER PRIMARY KEY, age TEXT)",
+            "CREATE TABLE notes(of INTEGER REFERENCES people)",
+            "INSERT INTO people VALUES (1, '5')",
+            "PRAGMA foreign_keys = OFF",
+            "INSERT INTO notes VALUES (1), (2)",
+        ],
+    );
+    let (says, broken) = open.check().expect("looked at");
+    assert!(
+        says.len() == 1 && says[0].contains("foreign key mismatch") && broken == 1,
+        "{says:?} {broken}"
+    );
+    let alter = change(&open, "people", "age", None, typed_as("INTEGER"));
+    open.alter(&alter, None, false).expect("changed");
+    assert_eq!(all(&other, "SELECT typeof(age) FROM people"), "integer");
+}
+
+#[test]
+fn triggers_and_statistics_are_as_before() {
+    let folder = Folder::new();
+    let (other, open) = made(
+        &folder,
+        &[
+            "CREATE TABLE t(a TEXT, b)",
+            "CREATE TABLE told(what)",
+            "CREATE TRIGGER z AFTER INSERT ON t BEGIN INSERT INTO told VALUES ('z'); END",
+            "CREATE TRIGGER a AFTER INSERT ON t BEGIN INSERT INTO told VALUES ('a'); END",
+            "CREATE INDEX by_b ON t(b)",
+            "INSERT INTO t VALUES ('1', 1), ('2', 1)",
+            "DELETE FROM told",
+            "ANALYZE",
+        ],
+    );
+    run(&other, &["INSERT INTO t VALUES ('3', 3)"]);
+    let before = all(&other, "SELECT what FROM told");
+    run(&other, &["DELETE FROM told"]);
+    // Something of the name that the table has meanwhile is there already.
+    run(&other, &["CREATE TABLE \"t (new)\"(mine)"]);
+    let alter = change(&open, "t", "a", None, typed_as("integer"));
+    open.alter(&alter, None, false).expect("changed");
+    run(&other, &["INSERT INTO t VALUES ('4', 4)"]);
+    assert_eq!(all(&other, "SELECT what FROM told"), before);
+    assert_eq!(all(&other, "SELECT idx FROM sqlite_stat1 WHERE tbl = 't'"), "by_b");
+    assert_eq!(all(&other, "SELECT count(*) FROM \"t (new)\""), "0");
+}
+
+#[test]
+fn a_name_changes_only_in_its_capitals() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder, SHOP);
+    let alter = Alter::RenameTable {
+        table: boxed(&open, "people"),
+        to: "People".into(),
+    };
+    open.alter(&alter, None, false).expect("renamed");
+    assert_eq!(
+        all(
+            &other,
+            "SELECT name FROM sqlite_schema WHERE sql LIKE 'CREATE TABLE%peo%(id INTEGER PRIMARY KEY A%'"
+        ),
+        "People"
+    );
+    assert_eq!(all(&other, "SELECT * FROM names"), "Ä;b");
+    run(&other, &["PRAGMA foreign_keys = ON", "DELETE FROM People WHERE id = 1"]);
+    assert_eq!(all(&other, "SELECT id FROM orders"), "2", "the foreign key leads to it");
+}
+
+/// Only those whose rows would be others are named, also through a table between them.
+#[test]
+fn the_tables_that_go_with_one_are_found() {
+    let folder = Folder::new();
+    let (_other, open) = made(
+        &folder,
+        &[
+            "CREATE TABLE a(id INTEGER PRIMARY KEY)",
+            "CREATE TABLE b(id INTEGER PRIMARY KEY, a REFERENCES A ON DELETE CASCADE)",
+            "CREATE TABLE c(b REFERENCES b ON DELETE SET NULL)",
+            "CREATE TABLE empty(a REFERENCES a ON DELETE CASCADE)",
+            "CREATE TABLE points_nowhere(a REFERENCES a ON DELETE CASCADE)",
+            "CREATE TABLE kept(a REFERENCES a)",
+            "INSERT INTO a VALUES (1)",
+            "INSERT INTO b VALUES (1, 1)",
+            "INSERT INTO c VALUES (1)",
+            "INSERT INTO points_nowhere VALUES (NULL)",
+        ],
+    );
+    let gone = |name: &str| open.alter(&Alter::DropTable(boxed(&open, name)), None, false);
+    assert_eq!(gone("a"), Err(NotAltered::Reaches(vec!["b".into(), "c".into()])));
+    assert_eq!(gone("c"), Ok(()));
+}
+
+#[test]
+fn with_a_log_it_is_made_smaller_too() {
+    let folder = Folder::new();
+    let (other, open) = made(
+        &folder,
+        &[
+            "PRAGMA journal_mode = WAL",
+            "CREATE TABLE much(bytes)",
+            "INSERT INTO much VALUES (zeroblob(1000000))",
+            "DELETE FROM much",
+        ],
+    );
+    let (before, after) = open.compact(None).expect("written anew");
+    assert!(after < before / 10, "{before} {after}");
+    assert_eq!(std::fs::metadata(folder.path()).expect("the file").len(), after);
+    assert_eq!(all(&other, "SELECT count(*) FROM much"), "0");
 }

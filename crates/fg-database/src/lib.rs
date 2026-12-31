@@ -34,7 +34,7 @@ pub use definition::{Anew, default_of, shown_default};
 pub use export::{Format, NotExported};
 pub use filter::{Condition, Test};
 pub use glint_win::sqlite::{Kind, Refused, Value};
-pub use import::{Field, Import, NotImported, Preview, preview};
+pub use import::{Field, Import, Imported, NotImported, Preview, Taken, preview};
 pub use open::Open;
 pub use rows::{Asked, Keys, PAGE, PAGE_WITHOUT_KEYS, Page, Which};
 pub use script::{Danger, at_cursor, dangers, is_in_text, names_in, statements};

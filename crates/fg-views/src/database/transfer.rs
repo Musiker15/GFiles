@@ -217,7 +217,9 @@ impl ImportForm {
         let path = self.path.clone();
         let answer = cx.background_spawn(async move {
             let read = read(path, sheet).await?;
-            let found = preview(&read.text, None, None);
+            // A sheet comes with commas, whatever is in its cells.
+            let delimiter = (!read.sheets.is_empty()).then_some(Delimiter::Comma);
+            let found = preview(&read.text, delimiter, None);
             Ok((read, found))
         });
         self.reading = Some(cx.spawn_in(window, async move |this, cx| {
@@ -366,7 +368,7 @@ impl ImportForm {
     }
 
     /// The fields that are read, with their columns.
-    fn fields(&self, cx: &App) -> Vec<(usize, bool, NewColumn)> {
+    fn fields(&self, cx: &App) -> Vec<fg_database::Taken> {
         let Some(preview) = &self.preview else {
             return Vec::new();
         };
@@ -390,14 +392,40 @@ impl ImportForm {
                     },
                     None => return None,
                 };
-                Some((at, field.has_comma, column))
+                Some(fg_database::Taken {
+                    at,
+                    has_comma: field.has_comma,
+                    is_unclear: field.is_unclear,
+                    column,
+                })
             })
             .collect()
     }
 
+    /// Says which of `fields` have values such as `1,234`, and what becomes of them in a new table.
+    fn unclear(fields: &[fg_database::Taken], is_new: bool, cx: &App) -> Option<AnyElement> {
+        let texts = fields
+            .iter()
+            .filter(|taken| taken.is_unclear && taken.column.declared == "TEXT");
+        let names: Vec<&str> = texts.map(|taken| taken.column.name.as_str()).collect();
+        (is_new && !names.is_empty()).then(|| {
+            div()
+                .id("fg-database-import-unclear")
+                .test_support()
+                .child(hint(
+                    t!(
+                        "In {columns} the comma or point can be before the decimals or between the thousands, so they stay text unless you choose another type.",
+                        columns = names.join(", ")
+                    ),
+                    cx,
+                ))
+                .into_any_element()
+        })
+    }
+
     /// Why it can't be read this way.
-    fn wrong(&self, fields: &[(usize, bool, NewColumn)], cx: &App) -> Option<SharedString> {
-        let names: Vec<String> = fields.iter().map(|(_, _, column)| column.name.to_lowercase()).collect();
+    fn wrong(&self, fields: &[fg_database::Taken], cx: &App) -> Option<SharedString> {
+        let names: Vec<String> = fields.iter().map(|taken| taken.column.name.to_lowercase()).collect();
         let twice = fields
             .iter()
             .enumerate()
@@ -411,7 +439,12 @@ impl ImportForm {
             None
         };
         of_table.or_else(|| {
-            twice.map(|(_, (_, _, column))| t!("Two fields go into the column {name}.", name = column.name.clone()))
+            twice.map(|(_, taken)| {
+                t!(
+                    "Two fields go into the column {name}.",
+                    name = taken.column.name.clone()
+                )
+            })
         })
     }
 
@@ -574,6 +607,7 @@ impl Render for ImportForm {
                     ),
                     cx,
                 ))
+                .children(Self::unclear(&fields, is_new, cx))
         });
         let is_reading = self.reading.is_some() && self.preview.is_none();
         col()

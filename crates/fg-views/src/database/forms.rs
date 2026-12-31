@@ -168,7 +168,7 @@ fn buttons<V: 'static>(
 
 /// Another name for a table.
 struct Rename {
-    table: String,
+    table: Arc<Table>,
     name: Entity<InputState>,
     taken: Taken,
     on_done: OnDone,
@@ -176,11 +176,11 @@ struct Rename {
 }
 
 /// Asks for another name for `table`.
-pub(super) fn rename(table: &str, others: Taken, on_done: OnDone, window: &mut Window, cx: &mut App) {
+pub(super) fn rename(table: Arc<Table>, others: Taken, on_done: OnDone, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| {
-        let (name, typed) = name_box(table, Rename::submit, window, cx);
+        let (name, typed) = name_box(&table.name, Rename::submit, window, cx);
         Rename {
-            table: table.to_owned(),
+            table,
             name,
             taken: others,
             on_done,
@@ -195,7 +195,7 @@ pub(super) fn rename(table: &str, others: Taken, on_done: OnDone, window: &mut W
 impl Rename {
     fn is_ready(&self, cx: &App) -> bool {
         let name = typed(&self.name, cx);
-        name != self.table && self.taken.is_free(&name)
+        name != self.table.name && self.taken.is_free(&name)
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -203,7 +203,7 @@ impl Rename {
             return;
         }
         let alter = Alter::RenameTable {
-            table: self.table.clone(),
+            table: Box::new((*self.table).clone()),
             to: typed(&self.name, cx),
         };
         let on_done = self.on_done.clone();
@@ -226,6 +226,14 @@ impl Render for Rename {
             ))
             .child(buttons(t!("Rename"), is_ready, Self::submit, cx))
     }
+}
+
+/// What `column` has where nothing is given, as it is typed.
+fn default_shown(column: &Column) -> String {
+    let default = column.default.as_deref();
+    default
+        .map(|default| shown_default(default, &column.declared))
+        .unwrap_or_default()
 }
 
 /// A column that is new, or another one than it was.
@@ -268,7 +276,7 @@ pub(super) fn column(table: Arc<Table>, at: Option<(usize, bool)>, on_done: OnDo
             is_generated: false,
         });
         let (name, named) = name_box(&of_was.name, ColumnForm::submit, window, cx);
-        let shown = of_was.default.as_deref().map(shown_default).unwrap_or_default();
+        let shown = default_shown(&of_was);
         let (default, defaulted) = name_box(&shown, ColumnForm::submit, window, cx);
         ColumnForm {
             types: Types::new(&of_was.declared, window, cx),
@@ -300,19 +308,18 @@ impl ColumnForm {
         let Some(was) = &self.was else {
             let column = NewColumn {
                 name,
-                declared,
                 is_required: self.is_required,
-                default: default_of(&default),
+                default: default_of(&default, &declared),
+                declared,
                 is_key: false,
             };
             return Some(Alter::AddColumn { table, column });
         };
         let mut anew = Anew::default();
         if self.is_whole {
-            anew.declared = (declared != was.declared).then_some(declared);
             anew.is_required = (self.is_required != was.is_required).then_some(self.is_required);
-            let shown = was.default.as_deref().map(shown_default).unwrap_or_default();
-            anew.default = (default != shown).then(|| default_of(&default));
+            anew.default = (default != default_shown(was)).then(|| default_of(&default, &declared));
+            anew.declared = (declared != was.declared).then_some(declared);
         }
         let to = (name != was.name).then_some(name);
         (to.is_some() || anew != Anew::default()).then(|| Alter::ChangeColumn {
@@ -326,7 +333,7 @@ impl ColumnForm {
     /// Why it can't be done.
     fn trouble(&self, cx: &App) -> Option<SharedString> {
         let needs_default = self.was.is_none() && self.is_required && {
-            let default = default_of(&typed(&self.default, cx));
+            let default = default_of(&typed(&self.default, cx), &self.types.chosen(cx));
             default.is_none_or(|default| default.eq_ignore_ascii_case("NULL"))
         };
         self.taken.why_not(&typed(&self.name, cx)).or_else(|| {
@@ -626,7 +633,7 @@ impl IndexForm {
         }
         let alter = Alter::NewIndex {
             name: typed(&self.name, cx),
-            table: self.table.name.clone(),
+            table: Box::new((*self.table).clone()),
             columns: self.names(),
             is_unique: self.is_unique,
         };

@@ -1,6 +1,7 @@
 //! Rows written to a file: as CSV for a spreadsheet, as JSON for programs, and as SQL that makes them anew.
 
-use crate::script::unique;
+use crate::definition::RULES;
+use crate::script::{statements, unique};
 use crate::text::text_of;
 use crate::{Asked, Kind, Open, Refused, Rows, Table, TableKind, Value, Which, quoted};
 use glint_model::delimited::{Delimiter, push_record};
@@ -40,6 +41,8 @@ pub enum NotExported {
     File(io::Error),
     /// The table has more columns than GFiles reads.
     TooWide,
+    /// The table is another one than when it was shown.
+    Structure(String),
 }
 
 impl From<Refused> for NotExported {
@@ -101,10 +104,12 @@ impl<'a> Lines<'a> {
         })
     }
 
+    /// Writes `row`. The text at a place in it has these `bytes`.
+    ///
     /// # Errors
     ///
     /// When it can't be written.
-    fn row(&mut self, row: &[Value]) -> io::Result<()> {
+    fn row(&mut self, row: &[Value], bytes: impl Fn(usize) -> Vec<u8>) -> io::Result<()> {
         self.line.clear();
         match self.format {
             Format::Csv => {
@@ -130,7 +135,16 @@ impl<'a> Lines<'a> {
                     if at > 0 {
                         self.line.push_str(", ");
                     }
-                    self.line.push_str(&in_sql(value));
+                    // A text can have bytes in it that say nothing, and were taken for this sign.
+                    let bytes = match value {
+                        Value::Text(text) if text.contains('\u{fffd}') => Some(bytes(at)),
+                        _ => None,
+                    };
+                    let sql = match bytes {
+                        Some(bytes) if std::str::from_utf8(&bytes).is_err() => as_bytes(bytes),
+                        _ => in_sql(value),
+                    };
+                    self.line.push_str(&sql);
                 }
                 self.line.push_str(");\n");
             }
@@ -170,18 +184,41 @@ fn in_sql(value: &Value) -> String {
         Value::Real(number) if number.is_infinite() => if *number > 0.0 { "9e999" } else { "-9e999" }.into(),
         Value::Real(number) => format!("{number:?}"),
         // SQL would end there.
-        Value::Text(text) if text.contains('\0') => {
-            let bytes = Value::Blob(text.as_bytes().to_vec(), text.len());
-            format!("CAST({} AS TEXT)", text_of(&bytes))
-        }
+        Value::Text(text) if text.contains('\0') => as_bytes(text.as_bytes().to_vec()),
         Value::Text(text) => format!("'{}'", text.replace('\'', "''")),
         value => text_of(value),
     }
 }
 
+/// The text of these `bytes` as SQL.
+fn as_bytes(bytes: Vec<u8>) -> String {
+    let count = bytes.len();
+    format!("CAST({} AS TEXT)", text_of(&Value::Blob(bytes, count)))
+}
+
+/// `declared` as SQL has a type. It is what someone wrote in the database, and may be more than a type then: in quotes it is a type
+/// too, whatever is in it.
+fn typed(declared: &str) -> String {
+    let (words, size) = declared.split_once('(').unwrap_or((declared, ")"));
+    let is_word = |word: &str| {
+        word.starts_with(|first: char| first.is_ascii_alphabetic())
+            && word.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+            && !RULES.iter().any(|rule| rule.eq_ignore_ascii_case(word))
+    };
+    let is_size = size.strip_suffix(')').is_some_and(|size| {
+        size.bytes()
+            .all(|byte| byte.is_ascii_digit() || matches!(byte, b',' | b' '))
+    });
+    if words.split_whitespace().all(is_word) && is_size {
+        declared.to_owned()
+    } else {
+        quoted(declared)
+    }
+}
+
 /// The SQL for a table called `name` with columns of these names and types, and no rules.
 fn plain<'a>(name: &str, columns: impl Iterator<Item = (&'a str, &'a str)>) -> String {
-    let columns = columns.map(|(name, declared)| format!("{} {declared}", quoted(name)).trim_end().to_owned());
+    let columns = columns.map(|(name, declared)| format!("{} {}", quoted(name), typed(declared)).trim_end().to_owned());
     format!(
         "CREATE TABLE {} ({})",
         quoted(name),
@@ -189,8 +226,14 @@ fn plain<'a>(name: &str, columns: impl Iterator<Item = (&'a str, &'a str)>) -> S
     )
 }
 
-/// `sql` with what ends it. It may have a comment last, which goes to the end of its line.
+/// `sql` with what ends it. It may have a comment last, which goes to the end of its line. If there is more than one statement in it,
+/// which `SQLite` doesn't look at, the others are left out.
 fn ended(sql: &str) -> String {
+    let sql = statements(sql)
+        .first()
+        .and_then(|first| sql.get(first.clone()))
+        .unwrap_or(sql);
+    let sql = sql.trim_end_matches(';');
     let line = if sql.contains("--") { "\n" } else { "" };
     format!("{sql}{line};\n")
 }
@@ -216,6 +259,27 @@ impl Open {
         if table.columns.len() < table.all_columns {
             return Err(NotExported::TooWide);
         }
+        // What is written is all from one moment, and of the table that was shown.
+        self.connection.run("BEGIN", &[])?;
+        let done = if self.catalog()?.table(&table.name) == Some(table) {
+            self.exported(table, asked, format, out)
+        } else {
+            Err(NotExported::Structure(table.name.clone()))
+        };
+        self.connection.run("ROLLBACK", &[]).ok();
+        done
+    }
+
+    /// # Errors
+    ///
+    /// As [`export`](Self::export).
+    fn exported(
+        &self,
+        table: &Table,
+        asked: &Asked,
+        format: Format,
+        out: &mut dyn Write,
+    ) -> Result<usize, NotExported> {
         let is_table = table.kind == TableKind::Table;
         // What is worked out works itself out again.
         let is_wanted = |at: &usize| format != Format::Sql || !is_table || !table.columns[*at].is_generated;
@@ -248,7 +312,11 @@ impl Open {
         let mut failed: Option<NotExported> = None;
         self.whole(table, &which, &columns, |row| {
             let written = self.go_on().map_err(NotExported::from);
-            match written.and_then(|()| Ok(lines.row(&row.row())?)) {
+            let bytes = |at: usize| {
+                let at = i32::try_from(at).unwrap_or(i32::MAX);
+                row.with_bytes(at, <[u8]>::to_vec)
+            };
+            match written.and_then(|()| Ok(lines.row(&row.row(), bytes)?)) {
                 Ok(()) => ControlFlow::Continue(()),
                 Err(error) => {
                     failed = Some(error);
@@ -287,7 +355,7 @@ impl Rows {
         }
         let mut lines = Lines::new(&mut *out, format, name, &columns)?;
         for row in &self.rows {
-            lines.row(row)?;
+            lines.row(row, |_| Vec::new())?;
         }
         let count = lines.end()?;
         if format == Format::Sql {

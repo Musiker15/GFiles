@@ -5,8 +5,8 @@ use super::forms::{self, Taken};
 use super::window::DatabaseWindow;
 use super::{transfer, why};
 use fg_database::{
-    Alter, Asked, Format, Import, Kind, NotAltered, NotExported, NotImported, Open, Rows, Session, Stopper, Table,
-    TableKind,
+    Alter, Asked, Format, Import, Imported, Index, Kind, NotAltered, NotExported, NotImported, Open, Rows, Session,
+    Stopper, Table, TableKind, Trigger,
 };
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
@@ -31,8 +31,8 @@ pub(super) enum Asks {
     DropColumn(usize),
     /// The names are those of the indexes that are there.
     NewIndex(Vec<String>),
-    DropIndex(String),
-    DropTrigger(String),
+    DropIndex(Box<Index>),
+    DropTrigger(Trigger),
     Import,
     Export(Format),
     Check,
@@ -50,6 +50,8 @@ pub(super) enum Wanted {
     Import {
         text: Arc<str>,
         import: Arc<Import>,
+        /// As with a change.
+        is_sure: bool,
     },
     Compact,
     Check,
@@ -76,6 +78,19 @@ impl Wanted {
         }
     }
 
+    /// The same, once someone has said that it may cost what it does.
+    fn surely(self) -> Self {
+        match self {
+            Self::Alter { alter, .. } => Self::Alter { alter, is_sure: true },
+            Self::Import { text, import, .. } => Self::Import {
+                text,
+                import,
+                is_sure: true,
+            },
+            other => other,
+        }
+    }
+
     /// Whether it writes to the database.
     const fn writes(&self) -> bool {
         matches!(self, Self::Alter { .. } | Self::Import { .. } | Self::Compact)
@@ -96,12 +111,13 @@ impl Wanted {
 /// What came of it.
 enum Did {
     Altered,
-    Imported(usize),
+    Imported(Imported),
     /// How large the file was, and is.
     Compacted(u64, u64),
     /// What is wrong with it, and how many rows point to others that aren't there.
     Checked(Vec<String>, u64),
-    Exported(usize),
+    /// How many rows there are in the file, and whether there were more.
+    Exported(usize, bool),
 }
 
 enum DidNot {
@@ -200,17 +216,29 @@ fn work(open: &Open, wanted: &Wanted, copy: Option<&Path>) -> Result<Did, DidNot
         // Where that fails, the copy does too, and says why.
         std::fs::create_dir_all(folder).ok();
     }
+    let done = did(open, wanted, copy);
+    if let (Err(why), Some(copy)) = (&done, copy)
+        && !matches!(why, DidNot::Altered(NotAltered::NoCopy(_)))
+    {
+        // The window, which could do this too, may be gone by now.
+        std::fs::remove_file(copy).ok();
+    }
+    done
+}
+
+/// # Errors
+///
+/// As [`work`].
+fn did(open: &Open, wanted: &Wanted, copy: Option<&Path>) -> Result<Did, DidNot> {
     Ok(match wanted {
         Wanted::Alter { alter, is_sure } => {
             open.alter(alter, copy, *is_sure).map_err(DidNot::Altered)?;
             Did::Altered
         }
-        Wanted::Import { text, import } => Did::Imported(open.import(text, import, copy)?),
+        Wanted::Import { text, import, is_sure } => Did::Imported(open.import(text, import, copy, *is_sure)?),
         Wanted::Compact => {
-            let size = || std::fs::metadata(open.path()).map_or(0, |file| file.len());
-            let before = size();
-            open.compact(copy).map_err(DidNot::Altered)?;
-            Did::Compacted(before, size())
+            let (before, after) = open.compact(copy).map_err(DidNot::Altered)?;
+            Did::Compacted(before, after)
         }
         Wanted::Check => {
             let (says, count) = open.check()?;
@@ -224,9 +252,27 @@ fn work(open: &Open, wanted: &Wanted, copy: Option<&Path>) -> Result<Did, DidNot
                     Ok(rows.export(name, *format, out)?)
                 }
             });
-            Did::Exported(count.map_err(DidNot::Exported)?)
+            let is_cut = matches!(what, Exported::Result(rows) if rows.is_cut);
+            Did::Exported(count.map_err(DidNot::Exported)?, is_cut)
         }
     })
+}
+
+/// A new file beside `to`, which nothing else writes to.
+///
+/// # Errors
+///
+/// When it can't be made.
+fn part_of(to: &Path) -> io::Result<(File, PathBuf)> {
+    for n in 0_u32.. {
+        let mut name = to.as_os_str().to_owned();
+        name.push(format!(".{}-{n}.part", std::process::id()));
+        match File::create_new(&name) {
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            made => return Ok((made?, name.into())),
+        }
+    }
+    Err(io::ErrorKind::AlreadyExists.into())
 }
 
 /// Has `write` write the file `to`, which is only there, or another one than before, once it is whole.
@@ -238,11 +284,9 @@ pub(crate) fn write_whole<R>(
     to: &Path,
     write: impl FnOnce(&mut BufWriter<File>) -> Result<R, NotExported>,
 ) -> Result<R, NotExported> {
-    let mut name = to.as_os_str().to_owned();
-    name.push(format!(".{}.part", std::process::id()));
-    let part = PathBuf::from(name);
+    let (file, part) = part_of(to)?;
     let written = || {
-        let mut out = BufWriter::new(File::create(&part)?);
+        let mut out = BufWriter::new(file);
         let done = write(&mut out)?;
         out.into_inner().map_err(io::IntoInnerError::into_error)?.flush()?;
         std::fs::rename(&part, to)?;
@@ -308,11 +352,7 @@ impl DatabaseWindow {
         }
         let (words, writes) = (wanted.words(), wanted.writes());
         let task = cx.spawn_in(window, async move |this, cx| {
-            let session = match Session::for_sql(&path).await {
-                Ok(session) => session.private(is_private).await,
-                refused => refused,
-            };
-            let done = match session {
+            let done = match Session::for_sql(&path, is_private).await {
                 Ok(session) => {
                     let (job, to) = (wanted.clone(), copy.clone());
                     let answer = session.ask(move |open| Ok(work(open, &job, to.as_deref())));
@@ -352,17 +392,9 @@ impl DatabaseWindow {
         open.jobs.now = None;
         if wanted.writes() {
             open.edits.update(cx, |edits, cx| edits.set_writing(false, cx));
-            match copy {
+            if done.is_ok() {
                 // The first one is the one that leads back.
-                Some(copy) if done.is_ok() => open.saving.copy = open.saving.copy.take().or(Some(copy)),
-                Some(copy) => {
-                    std::fs::remove_file(copy).ok();
-                }
-                None => {}
-            }
-            if done.is_ok()
-                && let Some(open) = self.database()
-            {
+                open.saving.copy = open.saving.copy.take().or(copy);
                 open.next = new_name(&wanted);
             }
             self.check_again(window, cx);
@@ -377,6 +409,7 @@ impl DatabaseWindow {
             Err(DidNot::Altered(NotAltered::Differs { count, example })) => {
                 Self::ask_whether_sure(wanted, count, &example, window, cx);
             }
+            Err(DidNot::Altered(NotAltered::Reaches(tables))) => Self::ask_for_the_others(wanted, &tables, window, cx),
             Err(why) => {
                 if let Some(open) = self.database() {
                     open.jobs.trouble = Some(why_not(why, &wanted));
@@ -396,12 +429,26 @@ impl DatabaseWindow {
         let rows = |count: usize| plural(count, "row");
         let says = match did {
             Did::Altered => return,
-            Did::Imported(count) => t!("Imported: {rows}", rows = rows(*count)),
-            Did::Exported(count) if is_unsaved => t!(
+            Did::Imported(Imported { read, added }) if added < read => t!(
+                "Imported: {rows}. Left out by a rule of the table: {n}",
+                rows = rows(*added),
+                n = format_count(read - added)
+            ),
+            Did::Imported(Imported { added, .. }) => t!("Imported: {rows}", rows = rows(*added)),
+            Did::Exported(count, true) => {
+                // This stays until it was read.
+                let says = t!(
+                    "Exported: {rows}. The statement gave more, which GFiles doesn't keep, so they aren't in the file.",
+                    rows = rows(*count)
+                );
+                self.say(says, cx);
+                return;
+            }
+            Did::Exported(count, _) if is_unsaved => t!(
                 "Exported: {rows}. What you haven't saved isn't in the file.",
                 rows = rows(*count)
             ),
-            Did::Exported(count) => t!("Exported: {rows}", rows = rows(*count)),
+            Did::Exported(count, _) => t!("Exported: {rows}", rows = rows(*count)),
             Did::Compacted(before, after) if after < before => t!(
                 "The database is {after} now. It was {before}.",
                 after = format_size(*after),
@@ -436,7 +483,29 @@ impl DatabaseWindow {
         window.push_notification(Notification::success(says), cx);
     }
 
-    /// Asks before values become others in the new type of their column.
+    /// Asks before a table is deleted that rows of other `tables` go with.
+    fn ask_for_the_others(wanted: Wanted, tables: &[String], window: &mut Window, cx: &mut Context<Self>) {
+        let Wanted::Alter { alter, .. } = &wanted else { return };
+        let Alter::DropTable(table) = &**alter else { return };
+        let (this, name) = (cx.weak_entity(), table.name.clone());
+        dialogs::choose(
+            window,
+            cx,
+            t!("Delete {name}?", name = name),
+            t!(
+                "Rows of other tables point to it, and are deleted or changed with it: {tables}",
+                tables = tables.join(", ")
+            ),
+            vec![Choice::leave("fg-database-sure-cancel", t!("Cancel"))],
+            Choice::new("fg-database-sure", t!("Delete"), move |window, cx| {
+                let wanted = wanted.clone().surely();
+                this.update(cx, |this, cx| this.want(wanted, window, cx)).ok();
+            }),
+            Question::Danger,
+        );
+    }
+
+    /// Asks before values become others in the type of their column.
     fn ask_whether_sure(
         wanted: Wanted,
         count: u64,
@@ -444,24 +513,20 @@ impl DatabaseWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Wanted::Alter { alter, .. } = wanted else { return };
         let this = cx.weak_entity();
         dialogs::choose(
             window,
             cx,
             t!("Change values too?"),
             t!(
-                "Values that would be others in the new type: {n}. For example, “{one}” would become “{two}”.",
+                "Values that would be others in the type of their column: {n}. For example, “{one}” would become “{two}”.",
                 n = format_count(usize::try_from(count).unwrap_or(usize::MAX)),
                 one = one.clone(),
                 two = two.clone()
             ),
             vec![Choice::leave("fg-database-sure-cancel", t!("Cancel"))],
             Choice::new("fg-database-sure", t!("Change them"), move |window, cx| {
-                let wanted = Wanted::Alter {
-                    alter: alter.clone(),
-                    is_sure: true,
-                };
+                let wanted = wanted.clone().surely();
                 this.update(cx, |this, cx| this.want(wanted, window, cx)).ok();
             }),
             Question::Danger,
@@ -498,13 +563,11 @@ impl DatabaseWindow {
             }
             (Asks::RenameTable, Some(table)) => {
                 let others = all().filter(|name| *name != table.name);
-                forms::rename(&table.name, Taken::new(others), on_done, window, cx);
+                let taken = Taken::new(others);
+                forms::rename(table, taken, on_done, window, cx);
             }
             (Asks::DropTable, Some(table)) => {
-                let alter = Alter::DropTable {
-                    table: table.name.clone(),
-                    kind: table.kind,
-                };
+                let alter = Alter::DropTable(Box::new((*table).clone()));
                 Self::ask_to_delete(&table.name, alter, on_done, window, cx);
             }
             (Asks::AddColumn, Some(table)) => forms::column(table, None, on_done, window, cx),
@@ -525,11 +588,11 @@ impl DatabaseWindow {
                 let taken = Taken::new(all().chain(names.iter().map(String::as_str)));
                 forms::index(table, taken, on_done, window, cx);
             }
-            (Asks::DropIndex(name), _) => {
-                Self::ask_to_delete(name, Alter::DropIndex(name.clone()), on_done, window, cx);
+            (Asks::DropIndex(index), _) => {
+                Self::ask_to_delete(&index.name, Alter::DropIndex(index.clone()), on_done, window, cx);
             }
-            (Asks::DropTrigger(name), _) => {
-                Self::ask_to_delete(name, Alter::DropTrigger(name.clone()), on_done, window, cx);
+            (Asks::DropTrigger(trigger), _) => {
+                Self::ask_to_delete(&trigger.name, Alter::DropTrigger(trigger.clone()), on_done, window, cx);
             }
             (_, None) => {}
         }
@@ -538,10 +601,10 @@ impl DatabaseWindow {
     fn ask_to_delete(name: &str, alter: Alter, on_done: forms::OnDone, window: &mut Window, cx: &mut Context<Self>) {
         let name = SharedString::from(name.to_owned());
         let says = match &alter {
-            Alter::DropTable {
-                kind: TableKind::View, ..
-            } => t!("The view is deleted. The tables it shows stay as they are."),
-            Alter::DropTable { .. } => t!("The table is deleted with all its rows, indexes and triggers."),
+            Alter::DropTable(table) if table.kind == TableKind::View => {
+                t!("The view is deleted. The tables it shows stay as they are.")
+            }
+            Alter::DropTable(_) => t!("The table is deleted with all its rows, indexes and triggers."),
             Alter::DropColumn { .. } => t!("The column is deleted with everything in it."),
             Alter::DropTrigger(_) => t!("The trigger is deleted. The rows stay as they are."),
             _ => t!("The index is deleted. The rows stay as they are."),
@@ -574,6 +637,7 @@ impl DatabaseWindow {
                     let wanted = Wanted::Import {
                         text,
                         import: Arc::new(import),
+                        is_sure: false,
                     };
                     this_one.update(cx, |this, cx| this.want(wanted, window, cx)).ok();
                 });
@@ -677,7 +741,9 @@ fn why_not(did_not: DidNot, wanted: &Wanted) -> SharedString {
             "Nothing was changed. GFiles can't rebuild {table} without losing something of it. You can still do it with SQL of your own.",
             table = table
         ),
-        DidNot::Altered(NotAltered::NoCopy(_) | NotAltered::Differs { .. }) => SharedString::default(),
+        DidNot::Altered(NotAltered::NoCopy(_) | NotAltered::Differs { .. } | NotAltered::Reaches(_)) => {
+            SharedString::default()
+        }
         DidNot::Row(row, refused) => t!(
             "Nothing was imported. Row {n} doesn't fit: {why}",
             n = format_count(row),
@@ -686,6 +752,10 @@ fn why_not(did_not: DidNot, wanted: &Wanted) -> SharedString {
         DidNot::Exported(NotExported::File(error)) => {
             t!("The file couldn't be written: {why}", why = error.to_string())
         }
+        DidNot::Exported(NotExported::Structure(table)) => t!(
+            "Nothing was exported. {table} is built in another way now, since another program has changed it.",
+            table = table
+        ),
         DidNot::Exported(NotExported::TooWide) => t!("The table has too many columns to be exported."),
     }
 }

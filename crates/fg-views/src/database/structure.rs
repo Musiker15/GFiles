@@ -182,7 +182,7 @@ impl StructureView {
                 ("fg-database-index-drop", at),
                 IconName::Trash,
                 t!("Delete {name}", name = index.name.clone()),
-                Asks::DropIndex(index.name.clone()),
+                Asks::DropIndex(Box::new(index.clone())),
                 cx,
             ))
         });
@@ -201,7 +201,7 @@ impl StructureView {
             ("fg-database-trigger-drop", at),
             IconName::Trash,
             t!("Delete {name}", name = trigger.name.clone()),
-            Asks::DropTrigger(trigger.name.clone()),
+            Asks::DropTrigger(trigger.clone()),
             cx,
         ));
         col()

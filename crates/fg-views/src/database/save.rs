@@ -344,7 +344,14 @@ impl DatabaseWindow {
                 // Where that fails, the copy does too, and says why.
                 std::fs::create_dir_all(folder).ok();
             }
-            Ok(open.write(&changes, &tables, &how))
+            let written = open.write(&changes, &tables, &how);
+            if let (Err(why), Some(copy)) = (&written, &how.copy)
+                && !matches!(why, NotWritten::NoCopy(_))
+            {
+                // The window, which could do this too, may be gone by now.
+                std::fs::remove_file(copy).ok();
+            }
+            Ok(written)
         });
         // It is written to its end, whatever becomes of the window.
         let answer = answer.to_the_end();
@@ -367,13 +374,8 @@ impl DatabaseWindow {
         let Some(open) = self.database() else { return };
         open.saving.writing = None;
         let edits = open.edits.clone();
-        // A copy that was made is there, even if nothing was written then.
-        if let Some(copy) = copy.filter(|_| !matches!(written, Err(NotWritten::NoCopy(_)))) {
-            if written.is_ok() {
-                open.saving.copy = Some(copy);
-            } else {
-                std::fs::remove_file(copy).ok();
-            }
+        if let (Ok(()), Some(copy)) = (&written, copy) {
+            open.saving.copy = Some(copy);
         }
         let closes = wants.closes || std::mem::take(&mut open.saving.closes);
         edits.update(cx, |edits, cx| {

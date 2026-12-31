@@ -2,7 +2,7 @@
 
 use crate::catalog::Key;
 use crate::definition::{Anew, parts_of};
-use crate::{Column, Kind, Open, Refused, Structure, Table, TableKind, Value, quoted, text_of};
+use crate::{Column, Index, Kind, Open, Refused, Structure, Table, TableKind, Trigger, Value, quoted, text_of};
 use std::path::Path;
 
 /// A column that is still to be made.
@@ -57,14 +57,11 @@ pub enum Alter {
         columns: Vec<NewColumn>,
     },
     RenameTable {
-        table: String,
+        table: Box<Table>,
         to: String,
     },
     /// Deletes a table or a view.
-    DropTable {
-        table: String,
-        kind: TableKind,
-    },
+    DropTable(Box<Table>),
     AddColumn {
         table: Box<Table>,
         column: NewColumn,
@@ -82,12 +79,12 @@ pub enum Alter {
     },
     NewIndex {
         name: String,
-        table: String,
+        table: Box<Table>,
         columns: Vec<String>,
         is_unique: bool,
     },
-    DropIndex(String),
-    DropTrigger(String),
+    DropIndex(Box<Index>),
+    DropTrigger(Trigger),
 }
 
 /// Why nothing was changed.
@@ -96,7 +93,7 @@ pub enum NotAltered {
     Refused(Refused),
     /// No copy could be made first.
     NoCopy(Refused),
-    /// The table is another one than when it was shown.
+    /// The table, index or trigger is another one than when it was shown.
     Structure(String),
     /// GFiles doesn't know its way around in how this table is written.
     Unknown(String),
@@ -105,6 +102,8 @@ pub enum NotAltered {
         count: u64,
         example: (String, String),
     },
+    /// The rows of these tables point to the one that would be deleted, and would be deleted or changed with it.
+    Reaches(Vec<String>),
 }
 
 impl From<Refused> for NotAltered {
@@ -112,6 +111,9 @@ impl From<Refused> for NotAltered {
         Self::Refused(refused)
     }
 }
+
+/// A table, and how many of its rows point to others that aren't there, or why that can't be told.
+type Broken = (String, Result<u64, String>);
 
 /// What a table keeps when it is made anew.
 struct Kept {
@@ -160,10 +162,12 @@ impl Alter {
                 }
                 format!("CREATE TABLE main.{} ({})", quoted(name), parts.join(", "))
             }
-            Self::RenameTable { table, to } => format!("ALTER TABLE main.{} RENAME TO {}", quoted(table), quoted(to)),
-            Self::DropTable { table, kind } => {
-                let what = if *kind == TableKind::View { "VIEW" } else { "TABLE" };
-                format!("DROP {what} main.{}", quoted(table))
+            Self::RenameTable { table, to } => {
+                format!("ALTER TABLE main.{} RENAME TO {}", quoted(&table.name), quoted(to))
+            }
+            Self::DropTable(table) => {
+                let what = if table.kind == TableKind::View { "VIEW" } else { "TABLE" };
+                format!("DROP {what} main.{}", quoted(&table.name))
             }
             Self::AddColumn { table, column } => {
                 format!("ALTER TABLE main.{} ADD COLUMN {}", quoted(&table.name), column.sql())
@@ -185,30 +189,42 @@ impl Alter {
                 format!(
                     "CREATE {unique}INDEX main.{} ON {} ({})",
                     quoted(name),
-                    quoted(table),
+                    quoted(&table.name),
                     list(columns)
                 )
             }
-            Self::DropIndex(name) => format!("DROP INDEX main.{}", quoted(name)),
-            Self::DropTrigger(name) => format!("DROP TRIGGER main.{}", quoted(name)),
+            Self::DropIndex(index) => format!("DROP INDEX main.{}", quoted(&index.name)),
+            Self::DropTrigger(trigger) => format!("DROP TRIGGER main.{}", quoted(&trigger.name)),
             Self::ChangeColumn { .. } => return None,
         })
     }
 
-    /// The table whose columns it is about, as it was shown.
+    /// The table it is about, as it was shown.
     fn table(&self) -> Option<&Table> {
         match self {
-            Self::AddColumn { table, .. } | Self::ChangeColumn { table, .. } | Self::DropColumn { table, .. } => {
-                Some(table)
-            }
+            Self::RenameTable { table, .. }
+            | Self::DropTable(table)
+            | Self::AddColumn { table, .. }
+            | Self::ChangeColumn { table, .. }
+            | Self::DropColumn { table, .. }
+            | Self::NewIndex { table, .. } => Some(table),
+            Self::NewTable { .. } | Self::DropIndex(_) | Self::DropTrigger(_) => None,
+        }
+    }
+
+    /// The name of the index or the trigger it is about, and how that was made when it was shown.
+    fn part(&self) -> Option<(&'static str, &str, Option<&str>)> {
+        match self {
+            Self::DropIndex(index) => Some(("index", &index.name, index.sql.as_deref())),
+            Self::DropTrigger(trigger) => Some(("trigger", &trigger.name, Some(&trigger.sql))),
             _ => None,
         }
     }
 }
 
 impl Open {
-    /// Makes the change, after the database was copied to `copy`. If values would be others afterwards that is only done when it
-    /// `is_sure`. For this the database is open as [`for_sql`](Self::for_sql).
+    /// Makes the change, after the database was copied to `copy`. If values would be others afterwards, or rows of other tables go with
+    /// a table, that is only done when it `is_sure`. For this the database is open as [`for_sql`](Self::for_sql).
     ///
     /// # Errors
     ///
@@ -219,7 +235,7 @@ impl Open {
         }
         // With them, deleting a table deletes its rows first, and asks those that point to them. All else keeps the rows where they
         // are, and only seems to delete them where a table is made anew.
-        let has_links = matches!(alter, Alter::DropTable { .. });
+        let has_links = matches!(alter, Alter::DropTable(_));
         self.with_links(has_links, || self.writing(|| self.altered(alter, is_sure)))
     }
 
@@ -272,6 +288,22 @@ impl Open {
                 return Err(NotAltered::Structure(table.name.clone()));
             }
         }
+        if let Some((kind, name, made)) = alter.part() {
+            let asks = "SELECT 1 FROM main.sqlite_schema WHERE type = ? AND name = ? AND sql IS ?";
+            let made = made.map_or(Value::Null, |made| Value::Text(made.into()));
+            let values = [Value::Text(kind.into()), Value::Text(name.into()), made];
+            if self.connection.rows(asks, &values)?.is_empty() {
+                return Err(NotAltered::Structure(name.into()));
+            }
+        }
+        if let (Alter::DropTable(table), false) = (alter, is_sure)
+            && table.kind != TableKind::View
+        {
+            let reached = self.reached_from(&table.name)?;
+            if !reached.is_empty() {
+                return Err(NotAltered::Reaches(reached));
+            }
+        }
         if let Alter::ChangeColumn {
             table,
             column,
@@ -280,6 +312,17 @@ impl Open {
         } = alter
         {
             return self.change_column(table, column, to.as_deref(), anew, is_sure);
+        }
+        if let Alter::RenameTable { table, to } = alter
+            && table.name.eq_ignore_ascii_case(to)
+        {
+            // For `SQLite` that would be the name of a table that is there.
+            let free = self.free_name(&table.name)?;
+            for (of, to) in [(&table.name, &free), (&free, to)] {
+                let sql = format!("ALTER TABLE main.{} RENAME TO {}", quoted(of), quoted(to));
+                self.connection.run(&sql, &[])?;
+            }
+            return Ok(());
         }
         let Some(sql) = alter.sql() else { return Ok(()) };
         self.connection.run("SAVEPOINT in_place", &[])?;
@@ -380,9 +423,13 @@ impl Open {
         let now = now.table(&table.name).ok_or_else(unknown)?;
         let is_as_expected = |(now, then): (&Column, &Column)| {
             let is_default = now.default == then.default || (now.name == name && anew.default.is_some());
+            // Some types come back in capitals.
+            let is_type = now.declared.eq_ignore_ascii_case(&then.declared);
             is_default
+                && is_type
                 && Column {
                     default: then.default.clone(),
+                    declared: then.declared.clone(),
                     ..now.clone()
                 } == *then
         };
@@ -436,17 +483,7 @@ impl Open {
         }
         let connection = &self.connection;
         let (old, new) = (quoted(&table.name), quoted(free));
-        let count = |sql: String| {
-            let rows = connection.rows(&sql, &[])?;
-            let number = rows.first().and_then(|row| row.first());
-            Ok::<_, Refused>(if let Some(Value::Integer(number)) = number {
-                *number
-            } else {
-                0
-            })
-        };
-        let broken = "SELECT count(*) FROM pragma_foreign_key_check".to_owned();
-        let broken_before = count(broken.clone())?;
+        let broken_before = self.broken_links()?;
         let views = self.views_that_work()?;
         let mut carried = list(&kept.columns);
         // The numbers of the rows are kept too, where no column has them.
@@ -460,7 +497,7 @@ impl Open {
                 &[],
             )
             .map_err(named)?;
-        let all = |name: &str| count(format!("SELECT count(*) FROM main.{name}"));
+        let all = |name: &str| self.number_in(&format!("SELECT count(*) FROM main.{name}"));
         if all(&old)? != all(&new)? {
             return Err(other("not all rows would be there").into());
         }
@@ -474,6 +511,14 @@ impl Open {
                 &[Value::Text(table.name.clone())],
             )
             .unwrap_or_default();
+        // What was found out of its indexes, which is how `SQLite` chooses one, has gone with the old one too.
+        let has_statistics = !connection
+            .rows(
+                "SELECT 1 FROM main.sqlite_stat1 WHERE tbl = ? COLLATE NOCASE LIMIT 1",
+                &[Value::Text(table.name.clone())],
+            )
+            .unwrap_or_default()
+            .is_empty();
         // With this the name is taken as it is, and what other tables and views say of it stays.
         connection.run("PRAGMA legacy_alter_table = ON", &[])?;
         connection.run(&format!("DROP TABLE main.{old}"), &[])?;
@@ -493,14 +538,75 @@ impl Open {
         for sql in indexes.chain(made.triggers.iter().map(|trigger| &trigger.sql)) {
             connection.run(sql, &[])?;
         }
-        if count(broken)? > broken_before {
-            return Err(other("rows would point to others that aren't there").into());
+        if has_statistics {
+            connection.run(&format!("ANALYZE main.{old}"), &[])?;
+        }
+        for (name, now) in self.broken_links()? {
+            let before = broken_before
+                .iter()
+                .find(|(one, _)| *one == name)
+                .map(|(_, count)| count);
+            // Where it couldn't be told before, it is no worse now.
+            let is_worse = match (before, &now) {
+                (Some(Ok(before)), Ok(now)) => now > before,
+                (Some(Ok(_)), Err(_)) => true,
+                _ => false,
+            };
+            if is_worse {
+                return Err(other("rows would point to others that aren't there").into());
+            }
         }
         // One that needs a column that is gone, for example.
         for view in views {
             connection.prepare(&format!("SELECT * FROM main.{}", quoted(&view)))?;
         }
         Ok(())
+    }
+
+    /// The number that `sql` asks for.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be read.
+    fn number_in(&self, sql: &str) -> Result<u64, Refused> {
+        let rows = self.connection.rows(sql, &[])?;
+        Ok(match rows.first().and_then(|row| row.first()) {
+            Some(Value::Integer(count)) => u64::try_from(*count).unwrap_or(0),
+            _ => 0,
+        })
+    }
+
+    /// For each table with foreign keys, how many of its rows point to others that aren't there, or why that can't be told: the other
+    /// table may be gone, or have no key.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be read which tables there are, or it was stopped.
+    fn broken_links(&self) -> Result<Vec<Broken>, Refused> {
+        let asks = "SELECT name FROM main.sqlite_schema WHERE type = 'table' ORDER BY name";
+        let names = self.connection.rows(asks, &[])?;
+        let mut all = Vec::new();
+        for name in names.iter().filter_map(|row| row.first()).map(text_of) {
+            let of = format!("({})", quoted(&name));
+            // One that a module makes may not even say that it has none.
+            let links = self.connection.rows(&format!("PRAGMA main.foreign_key_list{of}"), &[]);
+            if links.unwrap_or_default().is_empty() {
+                continue;
+            }
+            let mut count = 0;
+            let found = self.connection.prepare(&format!("PRAGMA main.foreign_key_check{of}"));
+            let found = found.and_then(|mut found| {
+                while found.step()? {
+                    count += 1;
+                }
+                Ok(count)
+            });
+            match found {
+                Err(refused) if refused.kind != Kind::Other => return Err(refused),
+                found => all.push((name, found.map_err(|refused| refused.says))),
+            }
+        }
+        Ok(all)
     }
 
     /// The views that can be read.
@@ -544,13 +650,16 @@ impl Open {
         // A number may be written in another way, and a text may become the number it says. More than that is told.
         let differs = format!(
             "FROM main.{old} AS one JOIN main.{new} AS two ON {same} \
-             WHERE +one.{column} IS NOT +two.{column} AND CAST(one.{column} AS TEXT) IS NOT CAST(two.{column} AS TEXT)"
+             WHERE +one.{column} IS NOT +two.{column} AND (CAST(one.{column} AS TEXT) IS NOT CAST(two.{column} AS TEXT) \
+             OR (typeof(one.{column}) = 'real' AND CAST(two.{column} AS REAL) IS NOT one.{column}))"
         );
-        let rows = self.connection.rows(&format!("SELECT count(*) {differs}"), &[])?;
-        let count = match rows.first().and_then(|row| row.first()) {
-            Some(Value::Integer(count)) => u64::try_from(*count).unwrap_or(0),
-            _ => 0,
-        };
+        let met = self.number_in(&format!(
+            "SELECT count(*) FROM main.{old} AS one JOIN main.{new} AS two ON {same}"
+        ))?;
+        if met != self.number_in(&format!("SELECT count(*) FROM main.{old}"))? {
+            return Err(NotAltered::Unknown(table.name.clone()));
+        }
+        let count = self.number_in(&format!("SELECT count(*) {differs}"))?;
         if count == 0 {
             return Ok(());
         }
@@ -565,38 +674,50 @@ impl Open {
         })
     }
 
-    /// What `SQLite` finds wrong with the database, and how many rows point to others that aren't there. Both are empty if it is fine.
+    /// What is wrong with the database, and how many rows point to others that aren't there. Both are empty if it is fine.
     ///
     /// # Errors
     ///
     /// When it can't be looked at.
     pub fn check(&self) -> Result<(Vec<String>, u64), Refused> {
         let rows = self.connection.rows("PRAGMA main.integrity_check", &[])?;
-        let says: Vec<String> = rows.iter().filter_map(|row| row.first()).map(text_of).collect();
-        let broken = self
-            .connection
-            .rows("SELECT count(*) FROM pragma_foreign_key_check", &[])?;
-        let broken = match broken.first().and_then(|row| row.first()) {
-            Some(Value::Integer(count)) => u64::try_from(*count).unwrap_or(0),
-            _ => 0,
-        };
-        Ok((if says == ["ok"] { Vec::new() } else { says }, broken))
+        let mut says: Vec<String> = rows.iter().filter_map(|row| row.first()).map(text_of).collect();
+        if says == ["ok"] {
+            says.clear();
+        }
+        let mut broken = 0;
+        for (_, found) in self.broken_links()? {
+            match found {
+                Ok(count) => broken += count,
+                Err(why) => says.push(why),
+            }
+        }
+        Ok((says, broken))
     }
 
-    /// Writes the database anew without the room that nothing is in any more, after it was copied to `copy`. For this the database is
-    /// open as [`for_sql`](Self::for_sql).
+    /// Writes the database anew without the room that nothing is in any more, after it was copied to `copy`, and says how many bytes it
+    /// had and has. For this the database is open as [`for_sql`](Self::for_sql).
     ///
     /// # Errors
     ///
     /// Why that wasn't done.
-    pub fn compact(&self, copy: Option<&Path>) -> Result<(), NotAltered> {
+    pub fn compact(&self, copy: Option<&Path>) -> Result<(u64, u64), NotAltered> {
         if let Some(copy) = copy {
             self.copy_first(copy)?;
         }
+        // With a log the file itself may be as large as before for a while.
+        let size =
+            || Ok::<_, Refused>(self.number_in("PRAGMA main.page_count")? * self.number_in("PRAGMA main.page_size")?);
+        let before = size()?;
         self.set_writable(true)?;
         let done = self.run_patiently("VACUUM main");
+        if done.is_ok() {
+            // What is in the log goes to the file, which gets smaller then. While another program reads it does so later.
+            self.connection.rows("PRAGMA main.wal_checkpoint(TRUNCATE)", &[]).ok();
+        }
         self.set_writable(false).ok();
-        Ok(done?)
+        done?;
+        Ok((before, size()?))
     }
 
     /// Makes an empty database at `path`, where there is nothing yet.
@@ -607,10 +728,14 @@ impl Open {
     pub fn make(path: &Path) -> Result<(), Refused> {
         let connection = glint_win::sqlite::Connection::make(path)?;
         // Without anything in it the file would have no bytes, and no program would know what it is.
-        for sql in ["CREATE TABLE t(a)", "DROP TABLE t", "VACUUM"] {
-            connection.run(sql, &[])?;
+        let made = ["CREATE TABLE t(a)", "DROP TABLE t", "VACUUM"]
+            .iter()
+            .try_for_each(|sql| connection.run(sql, &[]));
+        if made.is_err() {
+            drop(connection);
+            std::fs::remove_file(path).ok();
         }
-        Ok(())
+        made
     }
 }
 

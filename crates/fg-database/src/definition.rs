@@ -1,12 +1,14 @@
 //! The SQL a table is made with, taken apart as far as one column in it can be written anew. Everything else in it stays as someone
 //! wrote it: rules, comments, and words of a newer `SQLite`.
 
+use crate::catalog::keeps_text;
+use crate::import::is_padded;
 use crate::quoted;
 use crate::script::{Token, Tokens, is_key};
 use std::ops::Range;
 
 /// The words that end the type of a column.
-const RULES: [&str; 11] = [
+pub(crate) const RULES: [&str; 11] = [
     "CONSTRAINT",
     "PRIMARY",
     "NOT",
@@ -136,7 +138,9 @@ impl Parts<'_> {
         for (at, words) in edits.into_iter().rev() {
             column.replace_range(at, &words);
         }
-        self.written(table, &part, column.trim_end())
+        // The end of a line ends a comment too.
+        let is_open = text.contains("--");
+        self.written(table, &part, if is_open { &column } else { column.trim_end() })
     }
 
     /// The SQL for a table called `table` that is made like this one, with one more column, which `column` makes.
@@ -281,36 +285,34 @@ fn end_of_default(text: &str, start: usize) -> Option<usize> {
 }
 
 /// What someone has typed as the value that a new row gets by itself, as SQL: a number, a word such as `CURRENT_TIMESTAMP`, a text in
-/// quotes and what is in brackets stay as they are, and anything else is a text. `None` if nothing is typed.
+/// quotes and what is in brackets stay as they are, and anything else is a text. So is a number for a column of the type `declared` that
+/// has texts, and one with a zero before it or a plus. `None` if nothing is typed.
 #[must_use]
-pub fn default_of(typed: &str) -> Option<String> {
+pub fn default_of(typed: &str, declared: &str) -> Option<String> {
     let typed = typed.trim();
     if typed.is_empty() {
         return None;
     }
-    let words = [
-        "CURRENT_TIMESTAMP",
-        "CURRENT_DATE",
-        "CURRENT_TIME",
-        "NULL",
-        "TRUE",
-        "FALSE",
-    ];
-    let is_word = words.iter().any(|word| word.eq_ignore_ascii_case(typed));
+    let has_texts = keeps_text(declared);
+    let words = ["CURRENT_TIMESTAMP", "CURRENT_DATE", "CURRENT_TIME", "NULL"];
+    let truths = ["TRUE", "FALSE"];
+    let is_one_of = |words: &[&str]| words.iter().any(|word| word.eq_ignore_ascii_case(typed));
+    let is_word = is_one_of(&words) || (!has_texts && is_one_of(&truths));
+    let is_number = !has_texts && !is_padded(typed) && is_number(typed);
     let is_whole =
         typed.starts_with(['\'', '(']) && end_of_default(typed, 0) == Some(typed.len()) && !typed.ends_with(';');
     let is_closed = !typed.starts_with('\'') || (typed.len() > 1 && typed.ends_with('\''));
-    Some(if is_word || is_number(typed) || (is_whole && is_closed) {
+    Some(if is_word || is_number || (is_whole && is_closed) {
         typed.to_owned()
     } else {
         format!("'{}'", typed.replace('\'', "''"))
     })
 }
 
-/// The value of a column as `SQLite` says it, so that it is the same once it is written again.
+/// The value of a column of the type `declared` as `SQLite` says it, so that it is the same once it is written again.
 #[must_use]
-pub fn shown_default(default: &str) -> String {
-    match default_of(default) {
+pub fn shown_default(default: &str, declared: &str) -> String {
+    match default_of(default, declared) {
         Some(same) if same == default => same,
         // It gives what was in brackets without them.
         _ => format!("({default})"),
@@ -432,10 +434,43 @@ mod tests {
             ("(1) + 2", "'(1) + 2'"),
             ("(1", "'(1'"),
         ] {
-            assert_eq!(default_of(typed).as_deref(), Some(expected), "{typed}");
+            assert_eq!(default_of(typed, "").as_deref(), Some(expected), "{typed}");
         }
-        assert_eq!(default_of("  "), None);
-        assert_eq!(shown_default("1 + 2"), "(1 + 2)");
-        assert_eq!(shown_default("'a'"), "'a'");
+        assert_eq!(default_of("  ", ""), None);
+        assert_eq!(shown_default("1 + 2", ""), "(1 + 2)");
+        assert_eq!(shown_default("'a'", ""), "'a'");
+    }
+
+    #[test]
+    fn a_default_that_looks_like_a_number_stays_what_was_typed() {
+        for (typed, declared, expected) in [
+            ("01234", "INTEGER", "'01234'"),
+            ("+49123", "", "'+49123'"),
+            ("5", "INTEGER", "5"),
+            ("5", "varchar(9)", "'5'"),
+            ("1.50", "TEXT", "'1.50'"),
+            ("true", "TEXT", "'true'"),
+            ("true", "BOOLEAN", "true"),
+            ("null", "TEXT", "null"),
+            ("(1 + 2)", "TEXT", "(1 + 2)"),
+        ] {
+            assert_eq!(
+                default_of(typed, declared).as_deref(),
+                Some(expected),
+                "{typed} {declared}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_comment_that_ends_a_column_ends_with_its_line() {
+        let parts = parts_of("CREATE TABLE t(a TEXT -- the first\n NOT NULL, b)").expect("parts");
+        let anew = Anew {
+            is_required: Some(false),
+            ..Anew::default()
+        };
+        let sql = parts.with("t", "a", &anew).expect("a table");
+        let after = sql.split_once("-- the first").expect("the comment").1;
+        assert!(after.trim_start_matches([' ', '\r']).starts_with('\n'), "{sql}");
     }
 }

@@ -42,6 +42,7 @@ impl Rows {
             columns: columns.collect(),
             all_columns: self.columns.len(),
             key: Key::None,
+            number: None,
         }
     }
 
