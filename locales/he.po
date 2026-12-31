@@ -62,7 +62,7 @@ msgstr "כל הקיצורים בגיליון אחד: F1 או Ctrl+/ מכל מק�
 msgid "About"
 msgstr "אודות"
 
-#: crates/fg-shell/src/actions.rs
+#: crates/fg-shell/src/actions.rs crates/fg-views/src/settings/changed.rs
 #: crates/glint-ui/src/workspace/commands/cleanup.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/settings/cleanup.rs
@@ -2087,6 +2087,16 @@ msgstr "ללא הגבלה"
 #: crates/glint-views/src/components/settings/files.rs
 msgid "{n} MB/s"
 msgstr "{n} MB/s"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/transfer.rs
+msgid "Search history"
+msgstr "היסטוריית חיפוש"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Wallpaper"
+msgstr "רקע שולחן עבודה"
 
 #. a copy button's tooltip for a moment after it was pressed.
 #: crates/fg-views/src/settings/changed.rs crates/glint-views/src/clipboard.rs
@@ -11078,10 +11088,6 @@ msgid "Rotate"
 msgstr "סובב"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
-msgid "Wallpaper"
-msgstr "רקע שולחן עבודה"
-
-#: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Backdrop: {name}"
 msgstr "רקע: {name}"
 
@@ -13388,10 +13394,6 @@ msgstr "לא מותקן"
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Remote connections"
 msgstr "חיבורים מרוחקים"
-
-#: crates/glint-views/src/components/settings/transfer.rs
-msgid "Search history"
-msgstr "היסטוריית חיפוש"
 
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Folders Ctrl+K ranks"

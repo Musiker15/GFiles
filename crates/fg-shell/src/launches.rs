@@ -3,7 +3,7 @@
 
 use crate::actions::explorer;
 use crate::window::FilesWindow;
-use crate::{background, profiles, settings_tab};
+use crate::{background, look, profiles, settings_tab};
 use fg_views::settings;
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::LaunchTarget;
@@ -32,8 +32,8 @@ impl Global for Waiting {}
 pub(crate) fn hear(cx: &mut App) {
     let hub = launch::init(cx);
     cx.subscribe(&hub, |_, event: &LaunchEvent, cx| {
-        if *event == LaunchEvent::QuickSearch {
-            // It needs no folder, and the window stays where it is.
+        if matches!(event, LaunchEvent::QuickSearch | LaunchEvent::Change(_)) {
+            // They need no folder, and the window stays where it is.
             return answer(event, cx);
         }
         heard(event.clone(), cx);
@@ -105,5 +105,6 @@ pub(crate) fn answer(event: &LaunchEvent, cx: &mut App) {
             }
         }
         LaunchEvent::QuickSearch => quick_search::toggle(cx),
+        LaunchEvent::Change(change) => look::keep_for_another(change, cx),
     }
 }

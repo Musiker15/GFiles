@@ -62,7 +62,7 @@ msgstr "كلها في ورقة واحدة: F1 أو Ctrl+/ من أي مكان"
 msgid "About"
 msgstr "حول"
 
-#: crates/fg-shell/src/actions.rs
+#: crates/fg-shell/src/actions.rs crates/fg-views/src/settings/changed.rs
 #: crates/glint-ui/src/workspace/commands/cleanup.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/settings/cleanup.rs
@@ -2193,6 +2193,16 @@ msgstr "بلا حد"
 #: crates/glint-views/src/components/settings/files.rs
 msgid "{n} MB/s"
 msgstr "{n} MB/s"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/transfer.rs
+msgid "Search history"
+msgstr "سجل البحث"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Wallpaper"
+msgstr "خلفية سطح المكتب"
 
 #. a copy button's tooltip for a moment after it was pressed.
 #: crates/fg-views/src/settings/changed.rs crates/glint-views/src/clipboard.rs
@@ -11731,10 +11741,6 @@ msgid "Rotate"
 msgstr "تدوير"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
-msgid "Wallpaper"
-msgstr "خلفية سطح المكتب"
-
-#: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Backdrop: {name}"
 msgstr "الخلفية: {name}"
 
@@ -14191,10 +14197,6 @@ msgstr "غير مثبّت"
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Remote connections"
 msgstr "الاتصالات البعيدة"
-
-#: crates/glint-views/src/components/settings/transfer.rs
-msgid "Search history"
-msgstr "سجل البحث"
 
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Folders Ctrl+K ranks"

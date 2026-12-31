@@ -80,9 +80,8 @@ fn of_pinned(place: &Location, cx: &App) -> Option<Node> {
     if !pinned {
         return None;
     }
-    let groups = &choices(cx).pin_groups;
-    let now = pin_groups::of(groups, place).map(|group| group.name.as_str());
-    let each = groups.iter().map(|group| {
+    let now = pin_groups::of(&choices(cx).pin_groups, place).map(|group| group.name.as_str());
+    let each = pin_groups::shown(cx).into_iter().map(|group| {
         let wish = Wish::Group(place.clone(), group.name.clone());
         let here = now == Some(group.name.as_str());
         let row = Entry::pick(isolate(group.name.clone()), IconName::Folders, wish);

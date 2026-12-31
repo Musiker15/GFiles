@@ -43,15 +43,16 @@ const CTRL_ALT_G: Stroke = (MOD_CONTROL.0 | MOD_ALT.0, 0x47);
 enum Choice {
     /// Ctrl+Alt+G, and Ctrl+G where that leaves Listary its own.
     Glints,
-    /// Ctrl+Alt+G and these.
-    Also(Stroke),
+    /// These, and Ctrl+Alt+G beside them where it says so.
+    These(Stroke, bool),
     None,
 }
 
-/// Has `keys` (the modifiers and the key, by Windows' numbers) take the dialog in front to the folder shown, beside
-/// Ctrl+Alt+G, whatever else was in front before. Without any, no keys do.
-pub fn choose_keys(keys: Option<(u32, u32)>) {
-    *CHOICE.lock().unwrap_or_else(PoisonError::into_inner) = keys.map_or(Choice::None, Choice::Also);
+/// Has `keys` (the modifiers and the key, by Windows' numbers) take the dialog in front to the folder shown, whatever else
+/// was in front before, and Ctrl+Alt+G too with `ctrl_alt_g`. Without any, no keys do.
+pub fn choose_keys(keys: Option<(u32, u32)>, ctrl_alt_g: bool) {
+    let choice = keys.map_or(Choice::None, |keys| Choice::These(keys, ctrl_alt_g));
+    *CHOICE.lock().unwrap_or_else(PoisonError::into_inner) = choice;
 }
 
 /// How often a dialog box in front is looked at again until it shows a file dialog's parts (about 200 ms after it came
@@ -108,8 +109,8 @@ impl Keys {
 
     /// The keys this Glint holds, from the windows above the dialog that have a say, the highest (the one used last)
     /// first: Ctrl+Alt+G when its window is the Glint window used last, or when no Glint window is shown (its own is
-    /// in the tray); Ctrl+G when its window was used after every File Explorer window too. Keys that were chosen go with
-    /// Ctrl+Alt+G.
+    /// in the tray); Ctrl+G when its window was used after every File Explorer window too. Keys that were chosen are
+    /// held where Ctrl+Alt+G would be.
     fn above(choice: Choice, windows: impl IntoIterator<Item = Above>) -> Self {
         let mut windows = windows.into_iter().peekable();
         let used_last = windows.peek() == Some(&Above::Mine);
@@ -120,11 +121,11 @@ impl Keys {
                 ctrl_alt_g: turn,
                 quick: used_last.then_some(CTRL_G),
             },
-            Choice::Also(keys) if turn => Self {
-                ctrl_alt_g: true,
+            Choice::These(keys, ctrl_alt_g) if turn => Self {
+                ctrl_alt_g: ctrl_alt_g || keys == CTRL_ALT_G,
                 quick: Some(keys).filter(|keys| *keys != CTRL_ALT_G),
             },
-            Choice::Also(_) | Choice::None => Self::NONE,
+            Choice::These(..) | Choice::None => Self::NONE,
         }
     }
 }
@@ -402,13 +403,14 @@ mod tests {
             let keys = Keys::above(choice, windows.iter().copied());
             (keys.ctrl_alt_g, keys.quick)
         };
-        let chosen = Choice::Also(CTRL_SHIFT_J);
+        let chosen = Choice::These(CTRL_SHIFT_J, false);
         for turn in [&[][..], &[Mine], &[Explorer, Mine], &[Explorer]] {
-            assert_eq!(held(chosen, turn), (true, Some(CTRL_SHIFT_J)), "{turn:?}");
+            assert_eq!(held(chosen, turn), (false, Some(CTRL_SHIFT_J)), "{turn:?}");
         }
+        assert_eq!(held(Choice::These(CTRL_G, true), &[Mine]), (true, Some(CTRL_G)));
         assert_eq!(held(chosen, &[Glint, Mine]), (false, None), "another one answers");
         assert_eq!(
-            held(Choice::Also(CTRL_ALT_G), &[Mine]),
+            held(Choice::These(CTRL_ALT_G, false), &[Mine]),
             (true, None),
             "a key can be had once"
         );

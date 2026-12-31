@@ -15,13 +15,13 @@ use glint_kit::kit::prelude::*;
 use glint_kit::theme::size;
 use glint_kit::{i18n, t};
 use glint_model::english;
-use glint_model::file_dialog::FileDialogSettings;
 use glint_model::format::{format_count, format_size};
 use glint_model::grid::{TILE_SIZES, TileSize};
 use glint_model::store::{Accent, Backdrop, FontSize, InterfaceSize, Settings, TextWeight, Theme};
 use glint_model::wallpaper::{Every, Percent, Placing, Texture};
 use glint_views::components::settings::cleanup::DEFAULT_SIZE;
 use glint_views::components::settings::wallpaper::stays;
+use glint_views::components::settings::widgets;
 use glint_views::{clipboard, dialogs};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -41,8 +41,7 @@ fn first(cx: &App) -> (Settings, WindowLook) {
 
 /// A setting that Glint draws.
 struct Drawn {
-    /// Its word in the settings file, for the test that none is forgotten.
-    #[cfg_attr(not(test), expect(dead_code, reason = "the tests read it"))]
+    /// Its word in the settings file.
     saved: &'static str,
     page: SettingsPage,
     /// The name it is drawn with.
@@ -393,13 +392,33 @@ static DRAWN: &[Drawn] = &[
         on
     ),
     drawn!(
-        "fileDialogs",
+        "fileDialogs.on",
         Advanced,
         "Use Glint in Open and Save dialogs",
-        file_dialogs,
-        |dialogs: &FileDialogSettings| on(&dialogs.on)
+        file_dialogs.on,
+        on
+    ),
+    arranged!(
+        "fileDialogs.leftToWindows",
+        Advanced,
+        "Programs that keep Windows' dialogs",
+        file_dialogs.left_to_windows
     ),
 ];
+
+/// The section of the setting `saved`, whose name says too little alone.
+fn section_of(saved: &str) -> Option<&'static str> {
+    match saved {
+        "wallpaper.on" | "cleanup.keep" => None,
+        "maxHistoryItems" => Some(english!("Search history")),
+        _ if saved.starts_with("wallpaper.") => Some(english!("Wallpaper")),
+        _ if saved.starts_with("cleanup.") => Some(english!("Clean up")),
+        _ => None,
+    }
+}
+
+/// The rows that say something of the PC, which no settings of a first start change: they are off then.
+const OFF_AT_FIRST: [&str; 2] = ["win-e", "in-terminal"];
 
 /// What someone puts together in GFiles without a row that says it: its page, its name, whether it isn't as it was, and
 /// the way back.
@@ -439,6 +458,8 @@ static OWN: &[Own] = &[
 
 /// A setting that isn't as it came.
 pub(super) struct Changed {
+    /// The word for it in the ids of its elements.
+    key: String,
     /// Where it is, and its name.
     pub(super) found: Found,
     pub(super) now: SharedString,
@@ -450,11 +471,25 @@ pub(super) struct Changed {
     back: Act<()>,
 }
 
-/// What `row` says it is set to, and what sets it to that again. None for what only does something.
+/// What `row` says it is set to. None for what only does something.
+fn says(row: &Row) -> Option<SharedString> {
+    match row.control.as_ref()? {
+        Control::Switch { on: now, .. } => Some(on(now)),
+        // Something there is no name for, such as an editor that isn't installed.
+        Control::Choice(picks) | Control::Menu { picks, .. } => {
+            let pick = picks.iter().find(|pick| pick.chosen);
+            Some(pick.map_or_else(|| t!("Changed"), |pick| pick.name.clone()))
+        }
+        Control::Button { .. } => None,
+    }
+}
+
+/// What the first `row` was set to, and what sets it to that again.
 fn value(row: &Row) -> Option<(SharedString, Act<()>)> {
     match row.control.as_ref()? {
         Control::Switch { on: now, set } => {
-            let (now, set) = (*now, set.clone());
+            let now = *now && !OFF_AT_FIRST.contains(&row.key.as_str());
+            let set = set.clone();
             Some((on(&now), Rc::new(move |(), window, cx| set(now, window, cx))))
         }
         Control::Choice(picks) | Control::Menu { picks, .. } => {
@@ -470,9 +505,15 @@ pub(super) fn first_rows(cx: &mut App) -> Vec<Row> {
     let (settings, look) = first(cx);
     let size = row_size(cx);
     let own_settings = state::replace(cx, settings);
+    let mut all_shown = look.choices.clone();
     let own_choices = choices::replace(cx, look.choices);
     set_row_size(cx, look.row_size);
-    let rows = SettingsPage::ALL.into_iter().flat_map(|page| page.rows(cx)).collect();
+    let all = |cx: &App| SettingsPage::ALL.into_iter().flat_map(|page| page.rows(cx)).collect();
+    let mut rows: Vec<Row> = all(cx);
+    // A row that is only there with another one on. The first of a key counts.
+    all_shown.own_index = true;
+    choices::replace(cx, all_shown);
+    rows.extend(all(cx));
     set_row_size(cx, size);
     choices::replace(cx, own_choices);
     state::replace(cx, own_settings);
@@ -481,11 +522,13 @@ pub(super) fn first_rows(cx: &mut App) -> Vec<Row> {
 
 /// What isn't as `first_rows` and the first settings say, page by page.
 pub(super) fn changed(first_rows: &[Row], cx: &App) -> Vec<Changed> {
-    let firsts: HashMap<&str, &Row> = first_rows
+    let mut firsts: HashMap<&str, &Row> = HashMap::new();
+    for row in first_rows
         .iter()
         .flat_map(|row| std::iter::once(row).chain(&row.inside))
-        .map(|row| (row.key.as_str(), row))
-        .collect();
+    {
+        firsts.entry(&row.key).or_insert(row);
+    }
     let settings = state::settings(cx);
     let (first_settings, first_look) = first(cx);
     let own_colors = matches!(choices(cx).coloring, Coloring::Own(_));
@@ -494,11 +537,12 @@ pub(super) fn changed(first_rows: &[Row], cx: &App) -> Vec<Changed> {
         for card in page.rows(cx) {
             let mut look_at = |row: &Row, over: Option<&Row>| {
                 let was = firsts.get(row.key.as_str()).and_then(|first| value(first));
-                let (Some((now, _)), Some((was, back))) = (value(row), was) else {
+                let (Some(now), Some((was, back))) = (says(row), was) else {
                     return;
                 };
                 if now != was {
                     all.push(Changed {
+                        key: format!("row-{}", row.key),
                         found: Found::of_row(page, row, over),
                         now,
                         was,
@@ -519,7 +563,8 @@ pub(super) fn changed(first_rows: &[Row], cx: &App) -> Vec<Changed> {
             }
             let back = drawn.back;
             all.push(Changed {
-                found: Found::drawn(page, drawn.label),
+                key: drawn.saved.to_owned(),
+                found: Found::drawn(page, drawn.label).within(section_of(drawn.saved)),
                 now: (drawn.shows)(settings),
                 was: (drawn.shows)(&first_settings),
                 own_name: false,
@@ -534,6 +579,7 @@ pub(super) fn changed(first_rows: &[Row], cx: &App) -> Vec<Changed> {
             if differs(choices(cx), &first_look.choices) {
                 let back = *back;
                 all.push(Changed {
+                    key: format!("own-{label}"),
                     found: Found::drawn(page, label),
                     now: t!("Changed"),
                     was: t!("Usual"),
@@ -556,11 +602,13 @@ impl Changed {
         }
     }
 
-    /// Sets it back, once that is wanted where it takes something away.
-    fn go_back(&self, window: &mut Window, cx: &mut App) {
+    /// Sets it back, once that is wanted where it takes something away. The keyboard goes `to` the top of the page, as the
+    /// button it was on is gone then.
+    fn go_back(&self, to: FocusHandle, window: &mut Window, cx: &mut App) {
         let back = self.back.clone();
         if !self.arranged {
             back((), window, cx);
+            window.focus(&to, cx);
             return;
         }
         dialogs::confirm(
@@ -573,7 +621,12 @@ impl Changed {
             ),
             t!("Reset"),
             dialogs::Question::Plain,
-            move |window, cx| back((), window, cx),
+            move |window, cx| {
+                back((), window, cx);
+                let to = to.clone();
+                // The dialog gives the keyboard back first.
+                window.defer(cx, move |window, cx| window.focus(&to, cx));
+            },
         );
     }
 }
@@ -599,6 +652,12 @@ fn text(all: &[Changed]) -> String {
 }
 
 impl SettingsTab {
+    /// The keys of what is changed.
+    #[cfg(test)]
+    pub(crate) fn changed_keys(&self, cx: &App) -> Vec<String> {
+        changed(&self.first_rows, cx).into_iter().map(|one| one.key).collect()
+    }
+
     /// The page.
     pub(super) fn all_changed(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let p = palette(cx);
@@ -608,6 +667,7 @@ impl SettingsTab {
             return vec![
                 div()
                     .id("fg-settings-nothing-changed")
+                    .track_focus(&self.top)
                     .role(Role::Status)
                     .aria_label(nothing.clone())
                     .test_support()
@@ -634,6 +694,11 @@ impl SettingsTab {
             "What isn't as it came, with the way to it and the way back. The text for a report has no paths and no names of yours in it."
         );
         let head = row_start()
+            .id("fg-settings-changed-head")
+            .role(Role::Group)
+            .aria_label(about.clone())
+            .test_support()
+            .track_focus(&self.top)
             .flex_none()
             .flex_wrap()
             .items_center()
@@ -649,20 +714,19 @@ impl SettingsTab {
                     .child(about),
             )
             .child(copy);
-        let rows = all.into_iter().enumerate();
         std::iter::once(head.into_any_element())
-            .chain(rows.map(|(at, one)| Self::changed_row(at, one, &p, cx)))
+            .chain(all.into_iter().map(|one| self.changed_row(one, &p, cx)))
             .collect()
     }
 
     /// One of them: a press on its words goes there, the button sets it back.
-    fn changed_row(at: usize, one: Changed, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+    fn changed_row(&self, one: Changed, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let name = SharedString::from(one.name());
         let says = t!("{now}, originally {before}", now = one.now, before = one.was);
         let (hover, ring) = (p.control_secondary, p.accent);
         let found = one.found.clone();
         let words = row_start()
-            .id(("fg-settings-changed", at))
+            .id(widgets::id(&["fg-settings-changed", &one.key]))
             .role(Role::Button)
             .aria_label(SharedString::from(format!("{name}: {says}")))
             .test_support()
@@ -689,12 +753,18 @@ impl SettingsTab {
                     .child(div().text_size(size::XS).text_color(p.text_secondary).child(says)),
             )
             .on_click(cx.listener(move |this, _, window, cx| this.open_found(&found, window, cx)));
-        let back = Button::new(("fg-settings-changed-back", at))
+        let top = self.top.clone();
+        let back = Button::new(widgets::id(&["fg-settings-changed-back", &one.key]))
             .ghost()
             .icon(IconName::RotateCcw)
             .label(t!("Reset"))
             .accessibility_label(SharedString::from(format!("{}: {name}", t!("Reset"))))
-            .on_click(move |_, window, cx| one.go_back(window, cx));
+            .on_click(move |press: &ClickEvent, window, cx| {
+                // The next one is under the pointer as soon as this one has gone.
+                if press.click_count() < 2 {
+                    one.go_back(top.clone(), window, cx);
+                }
+            });
         card(p)
             .flex()
             .flex_row()
@@ -776,6 +846,7 @@ mod tests {
         let mut all = Vec::new();
         for word in saved(settings, "Settings") {
             match word.as_str() {
+                "fileDialogs" => all.extend(["on", "leftToWindows"].map(|word| format!("fileDialogs.{word}"))),
                 "wallpaper" => {
                     let inside = saved(wallpaper, "WallpaperSettings");
                     all.extend(inside.iter().map(|word| format!("wallpaper.{word}")));
@@ -799,6 +870,48 @@ mod tests {
                 "{} is no setting",
                 drawn.saved
             );
+        }
+    }
+
+    /// What GFiles keeps beyond Glint's settings and no row or [`OWN`] says: what is shown or put together where it is
+    /// used, what comes with another one, and what is a part of a row that is here.
+    const NOT_HERE: &[&str] = &[
+        "filter_bar",
+        "shelf",
+        "themes",
+        "pin_groups",
+        "start_pages",
+        "new_tab_folder",
+        "habits",
+    ];
+
+    #[test]
+    fn every_choice_is_on_the_page_or_left_out_for_a_reason() {
+        let source = include_str!("../../../fg-import/src/settings.rs");
+        let (_, fields) = source.split_once("pub struct Choices {").expect("the choices");
+        let (fields, _) = fields.split_once("\n}").expect("their end");
+        let word = |line: &str| Some(line.trim().strip_prefix("pub ")?.split_once(':')?.0.to_string());
+        let fields: Vec<String> = fields.lines().filter_map(word).collect();
+        assert!(fields.len() > 30, "they were read: {fields:?}");
+        // Every page reads its rows from the choices by these names.
+        let rows = concat!(
+            include_str!("general.rs"),
+            include_str!("appearance.rs"),
+            include_str!("layout.rs"),
+            include_str!("folders.rs"),
+            include_str!("commands.rs"),
+            include_str!("dev_tools.rs"),
+            include_str!("search.rs"),
+            include_str!("mod.rs"),
+            include_str!("advanced.rs"),
+            include_str!("../quick_keys.rs"),
+        );
+        let own = include_str!("changed.rs");
+        let (_, own) = own.split_once("static OWN").expect("what is put together");
+        let (own, _) = own.split_once("];").expect("its end");
+        for field in fields {
+            let is_said = rows.contains(&format!(".{field}")) || own.contains(&format!(".{field}"));
+            assert!(is_said || NOT_HERE.contains(&field.as_str()), "{field}");
         }
     }
 

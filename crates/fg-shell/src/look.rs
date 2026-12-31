@@ -6,12 +6,12 @@ use crate::window::FilesWindow;
 use crate::{NAME, keeps};
 use fg_import::{OCCASIONS, Toolbar, free_name, read_toolbar, write_toolbar};
 use fg_views::aliases;
-use fg_views::choices::{self, Choices, Coloring, Material, NewTab, PinGroup, Theme, choices};
+use fg_views::choices::{self, Choices, Chosen, Coloring, Material, NewTab, PinGroup, Theme, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::pin_groups;
 use fg_views::sidebar;
 use glint_explorer::persistence;
-use glint_explorer::platform::secondary;
+use glint_explorer::platform::{launch, secondary};
 use glint_kit::kit::prelude::*;
 use glint_model::aliases::Alias;
 use glint_model::grid::{cards_size, names_size, set_cards_size, set_names_size};
@@ -265,6 +265,7 @@ pub(crate) fn init_at(cx: &mut App, file: Option<PathBuf>) {
     choose(&look, cx);
     if let Some(file) = file.clone().filter(|_| secondary::is_secondary()) {
         follow_first(file, cx);
+        tell_first(cx);
     }
     cx.set_global(Kept {
         look,
@@ -275,7 +276,7 @@ pub(crate) fn init_at(cx: &mut App, file: Option<PathBuf>) {
     });
 }
 
-/// Keeps a later window's keys, toolbar and colors as the first one has them, for as long as it is open: a key that was moved
+/// Keeps a later window's keys, toolbar, colors and groups as the first one has them, for as long as it is open: a key that was moved
 /// must not go on doing the old thing there.
 fn follow_first(file: PathBuf, cx: &mut App) {
     let (changed_in, changed) = async_channel::unbounded::<()>();
@@ -296,13 +297,64 @@ fn follow_first(file: PathBuf, cx: &mut App) {
     .detach();
 }
 
-/// Takes the keys, the toolbar and the colors that `bytes` say. A file that is only half there says nothing.
+/// The groups of pinned folders as the first window has them, as far as this one knows.
+struct Groups(Vec<PinGroup>);
+
+impl Global for Groups {}
+
+/// Has the first window keep the groups of pinned folders that are changed in this later one, which keeps nothing itself.
+fn tell_first(cx: &mut App) {
+    // One after the other, or an older change could come last.
+    let (told_in, told) = async_channel::unbounded::<String>();
+    cx.background_spawn(async move {
+        while let Ok(change) = told.recv().await {
+            // Without a first window there is none to keep it.
+            let _ = launch::ask_main_to_keep(change);
+        }
+    })
+    .detach();
+    cx.set_global(Groups(choices(cx).pin_groups.clone()));
+    cx.observe_global::<Chosen>(move |cx| {
+        if let Some(change) = changed_groups(cx) {
+            told_in.try_send(change).ok();
+        }
+    })
+    .detach();
+}
+
+/// What the first window is to hear of the groups, if they were changed here.
+pub(crate) fn changed_groups(cx: &mut App) -> Option<String> {
+    let groups = choices(cx).pin_groups.clone();
+    if cx.global::<Groups>().0 == groups {
+        return None;
+    }
+    let change = json!({ "pin_groups": groups.iter().map(group_out).collect::<Vec<_>>() }).to_string();
+    cx.set_global(Groups(groups));
+    Some(change)
+}
+
+/// Keeps what a later window says was changed there: the groups of pinned folders, and nothing else.
+pub(crate) fn keep_for_another(change: &str, cx: &mut App) {
+    let Ok(change) = serde_json::from_str::<Value>(change) else {
+        return;
+    };
+    if change["pin_groups"].is_array() {
+        choices::change(cx, |choices| choices.pin_groups = groups_in(&change));
+    }
+}
+
+/// Takes the keys, the toolbar, the colors and the groups of pinned folders that `bytes` say. A file that is only half there
+/// says nothing.
 pub(crate) fn take_over(bytes: &[u8], cx: &mut App) {
     if serde_json::from_slice::<Map<String, Value>>(bytes).is_err() {
         return;
     }
     let first = parse(bytes).choices;
+    // Nothing the first window has to hear of.
+    cx.set_global(Groups(first.pin_groups.clone()));
     choices::change(cx, |choices| {
+        choices.pin_groups = first.pin_groups;
+        choices.dialog_keys = first.dialog_keys;
         choices.keys = first.keys;
         choices.toolbar_items = first.toolbar_items;
         choices.material = first.material;

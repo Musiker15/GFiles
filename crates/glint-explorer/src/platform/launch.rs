@@ -53,8 +53,11 @@ pub struct Request {
     /// (`open_main_settings`).
     pub settings: Option<SettingsAsk>,
     /// Items to select in folders a launch handed over just before: what an app's "Show in folder" asked for
-    /// (`shell_window`). Each in the tab showing its folder.
+    /// (`shell_window`). Each in the tab showing its folder. One without an item only has the window come forward.
     pub reveal: Vec<Target>,
+    /// From a secondary window: what was changed there of the settings that only the main one keeps, as the app that builds
+    /// on this writes it.
+    pub change: Option<String>,
 }
 
 /// A secondary window's request for the main window's Settings.
@@ -581,6 +584,17 @@ fn ask_main_for_settings_with(name: &str, section: Option<&str>, patience: Durat
     forward(name, &request, patience)
 }
 
+/// From a secondary window: has the main instance keep `change`. It stays where it is. Blocks up to
+/// `FORWARD_PATIENCE`: call it off the UI thread. True once the main instance took it.
+#[must_use]
+pub fn ask_main_to_keep(change: String) -> bool {
+    let request = Request {
+        change: Some(change),
+        ..Request::default()
+    };
+    forward(instance_name(), &request, FORWARD_PATIENCE)
+}
+
 /// The part of [`begin`] that is about instances, with the name, the patience and how long the folders handed over
 /// wait among the shell's windows (`hold`, zero for none) as parameters for tests.
 fn begin_with(name: &str, request: Request, patience: Duration, hold: Duration) -> Startup {
@@ -649,7 +663,7 @@ fn hand_over(
 fn with_asked(mut request: Request, asked: Request) -> Request {
     for item in asked.reveal {
         match request.open.iter_mut().find(|target| target.path == item.path) {
-            Some(target) => target.select = item.select,
+            Some(target) => target.select = item.select.or_else(|| target.select.take()),
             None => request.open.push(item),
         }
     }
@@ -659,7 +673,7 @@ fn with_asked(mut request: Request, asked: Request) -> Request {
 /// While `hold` lasts, each folder `request` opens waits among the shell's windows ([`shell_window`]) for an app's
 /// "Show in folder" to say which item in it to select. Only when folders open in Glint, the only way such a request
 /// reaches it, and only for folders on disk. What each heard asks for goes to `send` as a request: the item to select,
-/// or the window to come forward (an empty request brings it).
+/// or the window to come forward (the folder alone).
 fn stand_in_for(
     request: &Request,
     hold: Duration,
@@ -679,15 +693,16 @@ fn stand_in_for(
             let folder = target.path.clone();
             let send = send.clone();
             shell_window::stand_in(folder.clone(), hold, move |heard| {
-                send(match heard {
-                    Heard::Selected(item) => Request {
-                        reveal: vec![Target {
-                            path: folder.clone(),
-                            select: Some(item),
-                        }],
-                        ..Request::default()
-                    },
-                    Heard::Activated => Request::default(),
+                let select = match heard {
+                    Heard::Selected(item) => Some(item),
+                    Heard::Activated => None,
+                };
+                send(Request {
+                    reveal: vec![Target {
+                        path: folder.clone(),
+                        select,
+                    }],
+                    ..Request::default()
                 });
             })
         })
@@ -943,6 +958,8 @@ pub enum LaunchEvent {
     Open(Vec<Target>),
     /// The taskbar's Quick search task: summon quick search (the window is not brought forward).
     QuickSearch,
+    /// A secondary window changed something that this one keeps ([`ask_main_to_keep`]; the window is not brought forward).
+    Change(String),
     /// A secondary window asked for Settings (`open-settings`): open them here, at the section when one is named.
     /// The window has already been brought forward.
     Settings {
@@ -996,7 +1013,7 @@ pub fn init(cx: &mut App) -> Entity<LaunchEvents> {
                 }
                 // Outside any update: ShowWindow and SetForegroundWindow send GPUI's window procedure messages
                 // at once, and its handlers need the app, which an update holds.
-                if !request.quick_search {
+                if !request.quick_search && request.change.is_none() {
                     bring_to_front();
                 }
                 sink.update(cx, |_, cx| deliver(request, cx));
@@ -1047,6 +1064,10 @@ fn deliver(request: Request, cx: &mut Context<LaunchEvents>) {
         cx.emit(LaunchEvent::QuickSearch);
         return;
     }
+    if let Some(change) = request.change {
+        cx.emit(LaunchEvent::Change(change));
+        return;
+    }
     // The window came forward before this update (see `init`).
     if !request.open.is_empty() {
         cx.emit(LaunchEvent::Open(request.open));
@@ -1078,6 +1099,25 @@ mod tests {
         let _pretended = glint_core::portable::testing::as_portable(r"E:\Glint");
         assert_eq!(Some(instance_name()), glint_core::portable::name());
         assert_ne!(instance_name(), other);
+    }
+
+    #[test]
+    fn a_folder_that_only_comes_forward_keeps_the_item_asked_for_before() {
+        let target = |select: Option<&str>| Target {
+            path: "C:\\a".into(),
+            select: select.map(Into::into),
+        };
+        let asked = |select| Request {
+            reveal: vec![target(select)],
+            ..Request::default()
+        };
+        let open = Request {
+            open: vec![target(None)],
+            ..Request::default()
+        };
+        let selected = with_asked(open, asked(Some("C:\\a\\x.txt")));
+        assert_eq!(selected.open, [target(Some("C:\\a\\x.txt"))]);
+        assert_eq!(with_asked(selected.clone(), asked(None)), selected);
     }
 
     /// A folder of the test's own: tests run in parallel, and each deletes its folder when done.
@@ -1772,11 +1812,22 @@ mod tests {
                     cx,
                 );
                 deliver(Request::default(), cx);
+                deliver(
+                    Request {
+                        change: Some("groups".into()),
+                        ..Request::default()
+                    },
+                    cx,
+                );
             });
         });
         assert_eq!(
             events.borrow().as_slice(),
-            [LaunchEvent::Open(vec![folder]), LaunchEvent::Reveal(vec![item])]
+            [
+                LaunchEvent::Open(vec![folder]),
+                LaunchEvent::Reveal(vec![item]),
+                LaunchEvent::Change("groups".into())
+            ]
         );
     }
 }

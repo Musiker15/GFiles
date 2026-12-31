@@ -183,22 +183,16 @@ fn of_group(id: &str) -> Vec<Node> {
 /// The menu of the group of pinned folders `name`.
 fn of_folders(name: &str, cx: &App) -> Vec<Node> {
     let row = |label, sign, wish: fn(String) -> Wish| Entry::pick(label, sign, wish(name.to_string())).node();
-    let groups = &choices(cx).pin_groups;
-    let at = groups.iter().position(|group| group.name == name);
-    let step = |up: bool, label, sign, can: bool| {
+    let step = |up: bool, label, sign| {
         let wish = Wish::MoveFolders(name.to_string(), up);
+        let can = pin_groups::can_step(name, up, cx);
         Entry::pick(label, sign, wish).disabled(!can).node()
     };
     vec![
         row(t!("Open all in tabs"), IconName::SquarePlus, Wish::OpenFolders),
         row(t!("Rename group…"), IconName::PenLine, Wish::RenameFolders),
-        step(true, t!("Move up"), IconName::ArrowUp, at.is_some_and(|at| at > 0)),
-        step(
-            false,
-            t!("Move down"),
-            IconName::ArrowDown,
-            at.is_some_and(|at| at + 1 < groups.len()),
-        ),
+        step(true, t!("Move up"), IconName::ArrowUp),
+        step(false, t!("Move down"), IconName::ArrowDown),
         // For translators: the group goes, and its folders stay pinned.
         row(t!("Ungroup"), IconName::Ungroup, Wish::Ungroup),
     ]
@@ -334,9 +328,7 @@ impl FilesSidebar {
             Some(Wish::Unpin(id)) => explorer::explorer(cx).update(cx, |e, cx| e.unpin_set(&id, cx)),
             Some(Wish::OpenFolders(name)) => Self::open_group(&name, cx),
             Some(Wish::RenameFolders(name)) => pin_groups::ask_other(&name, window, cx),
-            Some(Wish::MoveFolders(name, up)) => {
-                pin_groups::change(cx, |groups| pin_groups::step(groups, &name, up));
-            }
+            Some(Wish::MoveFolders(name, up)) => pin_groups::move_one(&name, up, cx),
             Some(Wish::Ungroup(name)) => pin_groups::dissolve(cx, &name),
             Some(Wish::Reorder) => choices::change(cx, |choices| choices.section_order.clear()),
             Some(Wish::Open(folder)) => Self::open_place(&folder, cx),

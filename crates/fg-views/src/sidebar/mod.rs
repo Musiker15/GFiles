@@ -908,7 +908,7 @@ impl FilesSidebar {
                             ..
                         },
                     ..
-                }) => pin_groups::change(cx, |groups| pin_groups::step(groups, &name, key == "up")),
+                }) => pin_groups::move_one(&name, key == "up", cx),
                 _ => {}
             }
             cx.stop_propagation();
