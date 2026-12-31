@@ -90,6 +90,34 @@ msgstr "深灰色"
 msgid "Camouflage"
 msgstr "迷彩色"
 
+#: crates/fg-models/src/run.rs
+msgid "This 3D model takes too much memory or time to be read."
+msgstr "读取此 3D 模型需要的内存或时间过多。"
+
+#: crates/fg-models/src/trouble.rs
+msgid "This isn't a 3D model."
+msgstr "这不是 3D 模型。"
+
+#: crates/fg-models/src/trouble.rs
+msgid "There is nothing to see in this 3D model."
+msgstr "此 3D 模型中没有可显示的内容。"
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is damaged."
+msgstr "此 3D 模型已损坏。"
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which isn't in its folder."
+msgstr "此 3D 模型需要文件 {name}，但该文件不在其文件夹中。"
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is packed in a way that can't be read here ({way})."
+msgstr "此 3D 模型的压缩方式在这里无法读取（{way}）。"
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is too big to be shown."
+msgstr "此 3D 模型太大，无法显示。"
+
 #: crates/fg-pdf/src/run.rs
 msgid "GFiles couldn't work with this PDF"
 msgstr "GFiles 无法处理此 PDF"

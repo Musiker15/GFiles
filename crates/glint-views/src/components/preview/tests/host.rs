@@ -453,11 +453,11 @@ fn a_preview_of_a_surrogate_name_is_asked_for_again_when_that_file_is_unblocked(
 }
 
 #[gpui_kit::test]
-fn an_e_book_is_left_to_windows_previewer(cx: &mut TestAppContext) {
+fn a_comic_book_is_left_to_windows_previewer(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut env = setup(cx);
-    // Glint has no book reader: Windows' previewer is asked, over the file's icon.
-    env.select("book.mobi");
+    // Its pages are pictures in an archive. Windows' previewer is asked, over the file's icon.
+    env.select("comic.cbz");
     assert_eq!(env.body(), Some(Body::Shell));
-    assert!(env.fake.logged().contains(&format!("show 1 {}", env.path("book.mobi"))));
+    assert!(env.fake.logged().contains(&format!("show 1 {}", env.path("comic.cbz"))));
 }

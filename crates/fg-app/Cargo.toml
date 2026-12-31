@@ -25,6 +25,7 @@ glint-explorer = { path = "../glint-explorer" }
 glint-views = { path = "../glint-views" }
 fg-shell = { path = "../fg-shell" }
 fg-extensions = { path = "../fg-extensions" }
+fg-models = { path = "../fg-models" }
 fg-pdf = { path = "../fg-pdf" }
 fg-properties = { path = "../fg-properties" }
 # Glint.exe's allocator, kept the same here so the two measure alike.

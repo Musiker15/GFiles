@@ -18,6 +18,8 @@ glint-core = { path = "../glint-core" }
 glint-win = { path = "../glint-win" }
 glint-kit = { path = "../glint-kit" }
 glint-explorer = { path = "../glint-explorer" }
+# GFiles: reads and draws 3D models.
+fg-models = { path = "../fg-models" }
 async-channel = "2"
 # Already in the build (GPUI, glint-core, usvg), these decoders too (GPUI's): the preview's pictures, and pixels
 # straight into a RenderImage (PDF pages).

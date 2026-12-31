@@ -31,9 +31,22 @@ pub(super) struct Written {
 /// Reads `html`. A picture is shown if `place` gives an address in the document for its own one. Headings are `below` as
 /// many others.
 pub(super) fn read(html: &str, below: usize, place: &mut dyn FnMut(&str) -> Option<String>) -> Written {
+    read_as(html, false, below, place)
+}
+
+/// Reads `html` that is XML too, as in a book: there a tag that ends itself (`<title/>`) holds nothing, whichever it is.
+pub(super) fn read_xml(html: &str, below: usize, place: &mut dyn FnMut(&str) -> Option<String>) -> Written {
+    read_as(html, true, below, place)
+}
+
+fn read_as(html: &str, is_xml: bool, below: usize, place: &mut dyn FnMut(&str) -> Option<String>) -> Written {
     let mut input = BufferQueue::default();
     input.push_back(html.into());
-    let mut tokenizer = Tokenizer::new(Writer::new(below, place), TokenizerOpts::default());
+    let writer = Writer {
+        is_xml,
+        ..Writer::new(below, place)
+    };
+    let mut tokenizer = Tokenizer::new(writer, TokenizerOpts::default());
     let _ = tokenizer.feed(&mut input);
     tokenizer.end();
     tokenizer.sink.finish()
@@ -133,6 +146,8 @@ struct Table {
 }
 
 struct Writer<'a> {
+    /// A tag that ends itself holds nothing.
+    is_xml: bool,
     below: usize,
     place: &'a mut dyn FnMut(&str) -> Option<String>,
     blocks: Vec<Block>,
@@ -155,6 +170,7 @@ struct Writer<'a> {
 impl<'a> Writer<'a> {
     fn new(below: usize, place: &'a mut dyn FnMut(&str) -> Option<String>) -> Self {
         Self {
+            is_xml: false,
             below,
             place,
             blocks: Vec::new(),
@@ -496,7 +512,9 @@ impl<'a> Writer<'a> {
         let name = attribute(tag, "alt").unwrap_or_default().trim();
         let side = |side| attribute(tag, side).and_then(|side| side.trim().trim_end_matches("px").parse::<u32>().ok());
         let (width, height) = (side("width"), side("height"));
-        if let Some(place) = attribute(tag, "src").and_then(|address| (self.place)(address.trim())) {
+        // Old books for Amazon's readers say by its number which picture it is.
+        let address = attribute(tag, "src").or_else(|| attribute(tag, "recindex"));
+        if let Some(place) = address.and_then(|address| (self.place)(address.trim())) {
             self.line.push_picture(&place, name, width.filter(|width| *width > 0));
         } else if width.is_none_or(|width| width > TINY) && height.is_none_or(|height| height > TINY) {
             let address = attribute(tag, "src").unwrap_or_default().trim_start();
@@ -518,6 +536,13 @@ impl TokenSink for Writer<'_> {
     fn process_token(&mut self, token: Token, _: u64) -> TokenSinkResult<()> {
         match token {
             CharacterTokens(text) if self.skipped.is_empty() => self.text(&text),
+            TagToken(tag) if tag.kind == StartTag && self.is_xml && tag.self_closing && !is_empty(&tag.name) => {
+                // A cell with nothing in it is one all the same.
+                if matches!(&*tag.name, "td" | "th") {
+                    let _ = self.start(&tag);
+                    self.end(&tag.name);
+                }
+            }
             TagToken(tag) if tag.kind == StartTag => return self.start(&tag),
             TagToken(tag) if tag.kind == EndTag => self.end(&tag.name),
             _ => {}

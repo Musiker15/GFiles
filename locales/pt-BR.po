@@ -3056,6 +3056,13 @@ msgstr "Apesar do nome, o arquivo não contém uma tabela."
 msgid "None of its lines is a JSON object."
 msgstr "Nenhuma linha contém um objeto JSON."
 
+#: crates/glint-core/src/doctext/reading/book.rs
+msgid ""
+"This book has a copy protection. Only its title and its cover can be shown."
+msgstr ""
+"Este livro tem proteção contra cópia. Só é possível mostrar o título e a "
+"capa."
+
 #: crates/glint-core/src/doctext/reading/mail.rs
 msgid "No subject"
 msgstr "Sem assunto"
@@ -3111,6 +3118,10 @@ msgstr "O documento é protegido por senha ou usa um formato antigo do Office."
 #: crates/glint-core/src/doctext.rs
 msgid "This isn't a mail, or it is damaged."
 msgstr "Isto não é um email ou está danificado."
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a book of a kind that can be read here, or it is damaged."
+msgstr "Este tipo de livro não pode ser lido aqui, ou está danificado."
 
 #: crates/glint-core/src/doctext.rs
 msgid "The document has changed, and it isn't in there any more."
@@ -10123,16 +10134,32 @@ msgid "Its rows, read by Glint"
 msgstr "Linhas lidas pelo Glint"
 
 #: crates/glint-views/src/components/preview/choose.rs
+msgid "Model"
+msgstr "Modelo"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The 3D model, to be turned and zoomed"
+msgstr "O modelo 3D, para girar e ampliar"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The file as written"
+msgstr "Conteúdo original do arquivo"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "Previewer"
+msgstr "Visualizador"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "As Windows' previewer for it shows it"
+msgstr "Como a pré-visualização do Windows o mostra"
+
+#: crates/glint-views/src/components/preview/choose.rs
 msgid "Its values as a tree, with a jq filter"
 msgstr "Valores em árvore com filtro jq"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "The notebook as it reads"
 msgstr "O notebook formatado para leitura"
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "The file as written"
-msgstr "Conteúdo original do arquivo"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As Windows' previewer for it shows it (Excel's, with Office installed)"
@@ -10145,10 +10172,6 @@ msgstr "Texto e imagens lidos pelo Glint"
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As Windows' previewer for it shows it (Office's, with Office installed)"
 msgstr "Prévia do Windows (do Office, se instalado)"
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "Previewer"
-msgstr "Visualizador"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "The file as it is"
@@ -10712,6 +10735,36 @@ msgstr "Armazenado ao lado do arquivo"
 msgid "Kept on this PC"
 msgstr "Armazenado neste computador"
 
+#: crates/glint-views/src/components/preview/model.rs
+msgid "3D model: {name}"
+msgstr "Modelo 3D: {name}"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Drag to turn it, and use the mouse wheel to zoom."
+msgstr "Arraste para girar e use a roda do mouse para ampliar."
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Width, depth and height: {size}"
+msgstr "Largura, profundidade e altura: {size}"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Reset view"
+msgstr "Redefinir visualização"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "This 3D model has too many triangles to be drawn here."
+msgstr "Este modelo 3D tem triângulos demais para ser desenhado aqui."
+
+#. a count of one: {n} is 1
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangle"
+msgstr "{n} triângulo"
+
+#. a count other than one: {n} is the number
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangles"
+msgstr "{n} triângulos"
+
 #: crates/glint-views/src/components/preview/pane/several.rs
 msgid "{oldest} – {newest}"
 msgstr "{oldest} – {newest}"
@@ -11062,14 +11115,6 @@ msgid "{time} of {total}"
 msgstr "{time} de {total}"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Unmute"
-msgstr "Ativar som"
-
-#: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Mute"
-msgstr "Silenciar"
-
-#: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Playback speed: {speed}"
 msgstr "Velocidade de reprodução: {speed}"
 
@@ -11080,6 +11125,14 @@ msgstr "Velocidade de reprodução"
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Player controls"
 msgstr "Controles de reprodução"
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Unmute"
+msgstr "Ativar som"
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Mute"
+msgstr "Silenciar"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Seek"
@@ -11113,6 +11166,20 @@ msgstr "Não é possível reproduzir esta gravação aqui"
 #: crates/glint-views/src/components/preview/player/scrub.rs
 msgid "At {time}"
 msgstr "Em {time}"
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows has no device to play sound on right now."
+msgstr "O Windows não tem nenhum dispositivo para reproduzir áudio no momento."
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows can't play this video's sound. FFmpeg can."
+msgstr ""
+"O Windows não consegue reproduzir o áudio deste vídeo. O FFmpeg consegue.O "
+"Windows não consegue reproduzir o áudio deste vídeo. O FFmpeg consegue."
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "This video's sound can't be played here."
+msgstr "Não é possível reproduzir o áudio deste vídeo aqui."
 
 #: crates/glint-views/src/components/preview/previewer.rs
 msgid "Copied {hex}"
@@ -20155,17 +20222,6 @@ msgstr "Remoção dos Recentes: {what}"
 
 #~ msgid "Couldn't copy the picture"
 #~ msgstr "Não foi possível copiar a imagem"
-
-#~ msgid "Windows has no device to play sound on right now."
-#~ msgstr ""
-#~ "O Windows não tem nenhum dispositivo para reproduzir áudio no momento."
-
-#~ msgid "Windows can't play this video's sound. FFmpeg can."
-#~ msgstr ""
-#~ "O Windows não consegue reproduzir o áudio deste vídeo. O FFmpeg consegue."
-
-#~ msgid "This video's sound can't be played here."
-#~ msgstr "Não é possível reproduzir o áudio deste vídeo aqui."
 
 #~ msgid "The plugin “{name}” shows this file once you allow it."
 #~ msgstr "O plugin “{name}” mostrará este arquivo quando você permitir."

@@ -71,6 +71,9 @@ pub enum Body {
     /// The tables of a database (`preview::sheet`). Other programs call their files so too: one that is none goes to Windows'
     /// previewer, or its bytes.
     Database,
+    /// A 3D model (`preview::model`). Other programs call their files so too: one that is none goes to Windows' previewer, or
+    /// its bytes.
+    Model,
     /// The bytes (`preview::hex`).
     Hex,
     /// Video or sound played with Media Foundation (`preview::player`; a copy first for one in an archive).
@@ -121,7 +124,7 @@ fn is_sheet(entry: &FileEntry) -> bool {
     readable(entry) && one_of(entry, WORKBOOKS)
 }
 
-/// A document whose text Glint reads: Word's, PowerPoint's and OpenDocument's.
+/// A document whose text Glint reads: Word's, PowerPoint's, OpenDocument's and books.
 fn is_document(entry: &FileEntry) -> bool {
     readable(entry) && one_of(entry, doctext::READABLE)
 }
@@ -139,6 +142,16 @@ fn is_mail_in_text(entry: &FileEntry) -> bool {
 /// A notebook of Jupyter's.
 fn is_notebook(entry: &FileEntry) -> bool {
     readable(entry) && one_of(entry, &["ipynb"])
+}
+
+/// What may be a 3D model.
+fn is_model(entry: &FileEntry) -> bool {
+    readable(entry) && one_of(entry, &fg_models::ENDINGS)
+}
+
+/// A book. None of Windows' previewers shows one.
+fn is_book(entry: &FileEntry) -> bool {
+    one_of(entry, doctext::BOOKS)
 }
 
 /// What may be a database that Glint reads.
@@ -173,6 +186,21 @@ pub fn views(entry: &FileEntry) -> Vec<ViewChoice> {
         }
     } else if is_database(entry) {
         views.push(choice(View::File, t!("Table"), t!("Its rows, read by Glint")));
+    } else if is_model(entry) {
+        views.push(choice(
+            View::File,
+            t!("Model"),
+            t!("The 3D model, to be turned and zoomed"),
+        ));
+        if one_of(entry, &fg_models::IN_TEXT) {
+            views.push(choice(View::Source, t!("Text"), t!("The file as written")));
+        } else if !is_off_disk(entry) {
+            views.push(choice(
+                View::Source,
+                t!("Previewer"),
+                t!("As Windows' previewer for it shows it"),
+            ));
+        }
     } else if is_table(entry) || tree_of(entry).is_some() || is_notebook(entry) {
         let tree = |view| choice(view, t!("Tree"), t!("Its values as a tree, with a jq filter"));
         if is_notebook(entry) {
@@ -200,7 +228,7 @@ pub fn views(entry: &FileEntry) -> Vec<ViewChoice> {
         views.push(read);
         // Offered whether or not Windows has a previewer for it: without one, the view says so. None of them looks
         // inside an archive or at a phone.
-        if !is_off_disk(entry) {
+        if !is_off_disk(entry) && !is_book(entry) {
             views.push(choice(View::Source, t!("Previewer"), of_windows));
         }
     } else {
@@ -273,6 +301,13 @@ pub(super) fn built_in(entry: &FileEntry, view: View) -> Body {
     if is_database(entry) {
         return Body::Database;
     }
+    if is_model(entry) {
+        return match view {
+            View::Source if one_of(entry, &fg_models::IN_TEXT) => Body::Text,
+            View::Source if !off_disk => Body::Shell,
+            _ => Body::Model,
+        };
+    }
     if is_mail(entry) {
         return if source && is_mail_in_text(entry) {
             Body::Text
@@ -288,7 +323,7 @@ pub(super) fn built_in(entry: &FileEntry, view: View) -> Body {
         };
     }
     if is_document(entry) {
-        return if source && !off_disk {
+        return if source && !off_disk && !is_book(entry) {
             Body::Shell
         } else {
             Body::Document
@@ -370,28 +405,35 @@ mod tests {
     }
 
     #[test]
-    fn e_books_and_3d_models_go_to_windows_previewer_or_the_text_probe() {
+    fn books_read_as_documents_and_3d_models_are_drawn() {
         let body_of = |name: &str| choose(&file("C:\\x", name, 10, 1), View::File);
-        // Glint has no book reader: the kinds it knows are Windows' previewer over the icon, with no view of
-        // their own beyond the file as it is.
-        for book in ["book.epub", "book.mobi", "book.azw3", "comic.cbz"] {
-            assert_eq!(body_of(book), Body::Shell, "{book}");
+        // None of Windows' previewers shows a book, so none is offered.
+        for book in ["book.epub", "book.mobi", "book.azw3", "book.prc"] {
+            assert_eq!(body_of(book), Body::Document, "{book}");
             let entry = file("C:\\x", book, 10, 1);
             assert_eq!(
                 labels(&entry),
-                pairs(&[(View::File, "File"), (View::Hex, "Hex")]),
+                pairs(&[(View::File, "Text"), (View::Hex, "Hex")]),
                 "{book}"
             );
+            assert_eq!(choose(&entry, View::Source), Body::Document, "{book}");
         }
+        assert_eq!(body_of("comic.cbz"), Body::Shell);
         // What has a previewer of its own.
         assert_eq!(body_of("movie.mp4"), Body::Player(PlayerKind::Video));
         assert_eq!(body_of("song.mp3"), Body::Player(PlayerKind::Audio));
         assert_eq!(body_of("paper.pdf"), Body::Pdf);
-        // 3D models have no previewer of their own: their type is unknown, so the text probe looks, and hands a
-        // binary file to Windows' previewer (or its bytes).
-        for model in ["model.stl", "scene.glb", "scene.gltf", "mesh.ply", "part.3mf"] {
-            assert_eq!(body_of(model), Body::Text, "{model}");
+        for (model, source) in [
+            ("model.stl", Body::Shell),
+            ("scene.glb", Body::Shell),
+            ("part.3mf", Body::Shell),
+            ("scene.gltf", Body::Text),
+            ("part.obj", Body::Text),
+        ] {
+            assert_eq!(body_of(model), Body::Model, "{model}");
+            assert_eq!(choose(&file("C:\\x", model, 10, 1), View::Source), source, "{model}");
         }
+        assert_eq!(body_of("mesh.ply"), Body::Text);
     }
 
     #[test]
@@ -558,6 +600,9 @@ mod tests {
             "Text: Document, Previewer: Shell, Hex: Hex",
             "docx docm dotx dotm odt ott pptx pptm ppsx ppsm potx potm odp otp",
         ),
+        ("Text: Document, Hex: Hex", "epub mobi azw azw3 prc"),
+        ("Model: Model, Previewer: Shell, Hex: Hex", "stl glb 3mf"),
+        ("Model: Model, Text: Text, Hex: Hex", "obj gltf"),
         ("Table: Table, Text: Text, Hex: Hex", "csv tsv"),
         ("Table: Table, Tree: Tree(Json), Text: Text, Hex: Hex", "jsonl ndjson"),
         ("Tree: Tree(Json), Text: Text, Hex: Hex", "json geojson webmanifest har"),
@@ -574,12 +619,12 @@ mod tests {
         // Text, and the types nobody named, which are tried as text.
         (
             "File: Text, Hex: Hex",
-            "rs ts mts py html xml ini txt log env properties cast jsonc json5 vcf ics dot pot stl glb qoi zzqq",
+            "rs ts mts py html xml ini txt log env properties cast jsonc json5 vcf ics dot pot ply qoi zzqq",
         ),
         // Windows' own previewer, or the type's icon.
         (
             "File: Shell, Hex: Hex",
-            "doc rtf pages numbers ppt pps epub mobi azw3 cbz cbr mid midi",
+            "doc rtf pages numbers ppt pps cbz cbr mid midi",
         ),
         (
             "File: Shell, Hex: Hex",

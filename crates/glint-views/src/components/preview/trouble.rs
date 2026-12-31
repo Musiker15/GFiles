@@ -175,7 +175,21 @@ impl From<&Unread> for Trouble {
             Unread::Read(error) => error.into(),
             Unread::Copy(error) => error.into(),
             Unread::Document(error) => error.into(),
+            Unread::Model(error) => error.into(),
             Unread::App(why) => Self::new(why.clone()).passing(),
+        }
+    }
+}
+
+impl From<&fg_models::Error> for Trouble {
+    fn from(error: &fg_models::Error) -> Self {
+        use fg_models::Trouble as Wrong;
+        match error.trouble() {
+            Some(Wrong::Io(Some(code), _)) => (&io::Error::from_raw_os_error(*code)).into(),
+            // The other file can be put there.
+            Some(Wrong::Missing(_)) => Self::new(error.to_string()).passing(),
+            Some(_) => Self::new(error.to_string()),
+            None => Self::new(error.to_string()).passing(),
         }
     }
 }

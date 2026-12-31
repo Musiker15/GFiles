@@ -10,6 +10,7 @@ use super::scrub::{Frames, frames_of};
 use crate::components::preview::on_core::{self, TaskError};
 use crate::components::preview::picture::sniff;
 use crate::components::preview::sources::{ArchiveError, Ask, Fut, sources};
+use crate::components::settings::Backend;
 use crate::unheard::{Unheard, unheard};
 use glint_model::errors::WithSources;
 use gpui_kit::{App, Global, Image, RenderImage};
@@ -36,6 +37,8 @@ pub struct PlayerSources {
     pub extract: Ask<Result<PathBuf, ArchiveError>>,
     /// A video's scrub frames at a width in device pixels (`video_frames`).
     pub frames: FramesFn,
+    /// What installs FFmpeg for a video's sound that needs it; `None` without core.
+    pub tools: Option<Arc<dyn Backend>>,
 }
 
 /// Runs `work` on a thread of its own and hands back its answer: for work that is neither core's nor GPUI's
@@ -61,10 +64,11 @@ fn noted<T>(work: &str, error: &dyn std::fmt::Display) -> Option<T> {
 }
 
 impl PlayerSources {
-    /// Media Foundation, glint-core, and `preview::sources`' extraction.
+    /// Media Foundation, glint-core, and `preview::sources`' extraction and tools.
     pub fn core(cx: &mut App) -> Self {
         let renderer = cx.svg_renderer();
-        let extract = sources(cx).extract;
+        let sources = sources(cx);
+        let (extract, tools) = (sources.extract, sources.tools);
         PlayerSources {
             open: Rc::new(mf::open),
             peaks: Rc::new(|path| {
@@ -103,6 +107,7 @@ impl PlayerSources {
                     off_thread(move || frames_of(video)).await.flatten().map(Arc::new)
                 })
             }),
+            tools,
         }
     }
 }

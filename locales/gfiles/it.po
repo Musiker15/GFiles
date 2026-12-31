@@ -91,6 +91,37 @@ msgstr "Grigio scuro"
 msgid "Camouflage"
 msgstr "Mimetico"
 
+#: crates/fg-models/src/run.rs
+msgid "This 3D model takes too much memory or time to be read."
+msgstr ""
+"La lettura di questo modello 3D richiede troppa memoria o troppo tempo."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This isn't a 3D model."
+msgstr "Questo non è un modello 3D."
+
+#: crates/fg-models/src/trouble.rs
+msgid "There is nothing to see in this 3D model."
+msgstr "In questo modello 3D non c'è nulla da vedere."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is damaged."
+msgstr "Questo modello 3D è danneggiato."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which isn't in its folder."
+msgstr ""
+"Questo modello 3D ha bisogno del file {name}, che non è nella sua cartella."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is packed in a way that can't be read here ({way})."
+msgstr ""
+"Questo modello 3D è compresso in un modo che qui non si può leggere ({way})."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is too big to be shown."
+msgstr "Questo modello 3D è troppo grande per essere mostrato."
+
 #: crates/fg-pdf/src/run.rs
 msgid "GFiles couldn't work with this PDF"
 msgstr "GFiles non è riuscito a lavorare con questo PDF"

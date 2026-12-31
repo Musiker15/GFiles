@@ -3114,6 +3114,13 @@ msgstr "Wewnątrz nie ma tabeli, niezależnie od nazwy pliku."
 msgid "None of its lines is a JSON object."
 msgstr "Żaden z jego wierszy nie jest obiektem JSON."
 
+#: crates/glint-core/src/doctext/reading/book.rs
+msgid ""
+"This book has a copy protection. Only its title and its cover can be shown."
+msgstr ""
+"Ta książka ma zabezpieczenie przed kopiowaniem. Można pokazać tylko jej "
+"tytuł i okładkę."
+
 #: crates/glint-core/src/doctext/reading/mail.rs
 msgid "No subject"
 msgstr "Brak tematu"
@@ -3172,6 +3179,10 @@ msgstr ""
 #: crates/glint-core/src/doctext.rs
 msgid "This isn't a mail, or it is damaged."
 msgstr "To nie jest wiadomość e-mail albo jest uszkodzona."
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a book of a kind that can be read here, or it is damaged."
+msgstr "Tego rodzaju książki nie można tu odczytać albo jest uszkodzona."
 
 #: crates/glint-core/src/doctext.rs
 msgid "The document has changed, and it isn't in there any more."
@@ -10385,16 +10396,32 @@ msgid "Its rows, read by Glint"
 msgstr "Wiersze odczytane przez Glint"
 
 #: crates/glint-views/src/components/preview/choose.rs
+msgid "Model"
+msgstr "Model"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The 3D model, to be turned and zoomed"
+msgstr "Model 3D do obracania i powiększania"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The file as written"
+msgstr "Plik w postaci źródłowej"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "Previewer"
+msgstr "Moduł podglądu"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "As Windows' previewer for it shows it"
+msgstr "Tak, jak pokazuje go podgląd systemu Windows"
+
+#: crates/glint-views/src/components/preview/choose.rs
 msgid "Its values as a tree, with a jq filter"
 msgstr "Wartości jako drzewo, z filtrem jq"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "The notebook as it reads"
 msgstr "Notatnik tak, jak się go czyta"
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "The file as written"
-msgstr "Plik w postaci źródłowej"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As Windows' previewer for it shows it (Excel's, with Office installed)"
@@ -10411,10 +10438,6 @@ msgid "As Windows' previewer for it shows it (Office's, with Office installed)"
 msgstr ""
 "Tak jak wyświetla go moduł podglądu systemu Windows (pakietu Office, jeśli "
 "jest zainstalowany)"
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "Previewer"
-msgstr "Moduł podglądu"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "The file as it is"
@@ -10984,6 +11007,42 @@ msgstr "Przechowywane obok pliku"
 msgid "Kept on this PC"
 msgstr "Przechowywane na tym komputerze"
 
+#: crates/glint-views/src/components/preview/model.rs
+msgid "3D model: {name}"
+msgstr "Model 3D: {name}"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Drag to turn it, and use the mouse wheel to zoom."
+msgstr "Przeciągnij, aby obrócić, i użyj kółka myszy, aby powiększyć."
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Width, depth and height: {size}"
+msgstr "Szerokość, głębokość i wysokość: {size}"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Reset view"
+msgstr "Resetuj widok"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "This 3D model has too many triangles to be drawn here."
+msgstr "Ten model 3D ma zbyt wiele trójkątów, aby go tu narysować."
+
+#. a count of one: {n} is 1
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangle"
+msgstr "{n} trójkąt"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 5 to 21, 25 to 31…, and the next form if left empty
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangles"
+msgstr "{n} trójkątów"
+
+#. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
+msgctxt "few"
+msgid "{n} triangles"
+msgstr "{n} trójkąty"
+
 #: crates/glint-views/src/components/preview/pane/several.rs
 msgid "{oldest} – {newest}"
 msgstr "{oldest} – {newest}"
@@ -11345,14 +11404,6 @@ msgid "{time} of {total}"
 msgstr "{time} z {total}"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Unmute"
-msgstr "Wyłącz wyciszenie"
-
-#: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Mute"
-msgstr "Wycisz"
-
-#: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Playback speed: {speed}"
 msgstr "Prędkość odtwarzania: {speed}"
 
@@ -11363,6 +11414,14 @@ msgstr "Prędkość odtwarzania"
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Player controls"
 msgstr "Sterowanie odtwarzaczem"
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Unmute"
+msgstr "Wyłącz wyciszenie"
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Mute"
+msgstr "Wycisz"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Seek"
@@ -11396,6 +11455,18 @@ msgstr "Nie można tu odtworzyć tego nagrania"
 #: crates/glint-views/src/components/preview/player/scrub.rs
 msgid "At {time}"
 msgstr "Pozycja {time}"
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows has no device to play sound on right now."
+msgstr "System Windows nie ma teraz urządzenia do odtwarzania dźwięku."
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows can't play this video's sound. FFmpeg can."
+msgstr "System Windows nie może odtworzyć dźwięku tego wideo. FFmpeg może."
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "This video's sound can't be played here."
+msgstr "Nie można tu odtworzyć dźwięku tego wideo."
 
 #: crates/glint-views/src/components/preview/previewer.rs
 msgid "Copied {hex}"

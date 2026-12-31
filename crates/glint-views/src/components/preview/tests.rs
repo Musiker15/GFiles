@@ -101,6 +101,8 @@ pub(crate) struct Fake {
     pub texts: RefCell<HashMap<String, Answer<TextRead, Unread>>>,
     /// What a document reads as, by its path: one line for one not in here.
     pub documents: RefCell<HashMap<String, Answer<Reading, Unread>>>,
+    /// What a file reads as, asked for as a 3D model: as none, when this isn't set.
+    pub model: RefCell<Option<fn() -> Result<Arc<fg_models::Model>, Unread>>>,
     pub counts: RefCell<Set<Counts, CountError>>,
     pub archive: RefCell<Set<ArchiveFacts, ArchiveError>>,
     pub media: RefCell<Option<Media>>,
@@ -149,6 +151,14 @@ impl Fake {
         Sources {
             text: self.text(),
             document: self.document(),
+            model: {
+                let fake = fake.clone();
+                Rc::new(move |_| {
+                    let none = || Err(sources::fake::wrong_model(fg_models::Trouble::NotOne));
+                    let answer = fake.model.borrow().unwrap_or(none);
+                    Box::pin(async move { answer() })
+                })
+            },
             attachment: self.attachment(),
             dragged: {
                 let fake = fake.clone();
@@ -647,7 +657,7 @@ fn entries(dir: &str) -> Vec<FileEntry> {
         file(dir, "blob.zzqq", 600, 9),
         file(dir, "pack.zip", 700, 8),
         file(dir, "movie.mp4", 800, 10),
-        file(dir, "book.mobi", 160, 21),
+        file(dir, "comic.cbz", 160, 21),
         file(dir, "تقرير الربع.txt", 900, 11),
         file(dir, "صورة.bmp", 1000, 12),
         file(dir, "table.csv", 100, 15),

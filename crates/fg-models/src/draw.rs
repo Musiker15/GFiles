@@ -1,0 +1,442 @@
+//! Draws a model on the CPU, with as many threads as there are.
+//!
+//! Each pixel keeps the triangle that is nearest to whoever looks, with how near it is, in one number. The smaller one wins,
+//! so the threads can draw all over each other's triangles and still get the same picture.
+
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "from places to pixels, all of which are cut to the picture before"
+)]
+
+use crate::soup::{Color, Model, Triangle};
+use rayon::prelude::*;
+use std::f32::consts::{FRAC_PI_2, TAU};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// How far away from the middle of the model, which has a radius of one, it is looked at from.
+const AWAY: f32 = 4.;
+/// How large a ball of radius one looks from there: a little larger than from far away.
+const LOOKS: f32 = 1.033;
+/// The part of the picture that the model fills.
+const FILLS: f32 = 0.92;
+/// Where the light comes from: over the left shoulder.
+const LIGHT: [f32; 3] = [-0.35, 0.45, 0.821];
+/// How bright what is turned away from the light still is.
+const DIM: f32 = 0.28;
+/// How many triangles a thread takes at once.
+const SHARE: usize = 4096;
+/// The longest side of a picture.
+const LONGEST: u32 = 8192;
+/// No triangle.
+const NOTHING: u64 = u64::MAX;
+
+/// From where a model is looked at.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct View {
+    /// How far it is turned around its height.
+    pub turn: f32,
+    /// How far down one looks on it: from below at minus a quarter of a turn, from above at a quarter.
+    pub tilt: f32,
+    /// How much larger it is than when all of it is seen.
+    pub zoom: f32,
+    /// How far its middle is from that of the picture, in parts of the picture's shorter side.
+    pub middle: [f32; 2],
+}
+
+impl Default for View {
+    /// From the front, a little from the right and from above.
+    fn default() -> Self {
+        Self {
+            turn: -0.6,
+            tilt: 0.45,
+            zoom: 1.,
+            middle: [0.; 2],
+        }
+    }
+}
+
+impl View {
+    /// The smallest and the largest [`zoom`](Self::zoom).
+    pub const ZOOMS: (f32, f32) = (0.2, 60.);
+
+    /// Turned by parts of a whole turn to the right and down.
+    #[must_use]
+    pub fn turned(mut self, right: f32, down: f32) -> Self {
+        self.turn = (self.turn + right * TAU) % TAU;
+        self.tilt = down.mul_add(TAU, self.tilt).clamp(-FRAC_PI_2, FRAC_PI_2);
+        self
+    }
+
+    /// So many times as large, while what is at the place `at` stays there. It is given as [`middle`](Self::middle) is.
+    #[must_use]
+    pub fn zoomed(mut self, times: f32, at: [f32; 2]) -> Self {
+        let (least, most) = Self::ZOOMS;
+        let zoom = (self.zoom * times).clamp(least, most);
+        let times = zoom / self.zoom;
+        self.zoom = zoom;
+        // As far away that the model is out of the picture it needn't be.
+        let far = FILLS / 2. * zoom + 0.25;
+        self.middle = [0, 1].map(|axis| (self.middle[axis] - at[axis]).mul_add(times, at[axis]).clamp(-far, far));
+        self
+    }
+}
+
+/// A drawn model: blue, green, red and how much hides what is behind.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Picture {
+    /// How many pixels wide it is.
+    pub width: u32,
+    /// How many it is high.
+    pub height: u32,
+    /// Four numbers for each.
+    pub pixels: Vec<u8>,
+}
+
+impl std::fmt::Debug for Picture {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Picture({} x {})", self.width, self.height)
+    }
+}
+
+/// Where the corners of a model come to in a picture.
+struct Camera {
+    /// What is to the right, up and to whoever looks.
+    axes: [[f32; 3]; 3],
+    scale: f32,
+    middle: [f32; 2],
+}
+
+impl Camera {
+    fn new(view: &View, width: f32, height: f32) -> Self {
+        let (sin_turn, cos_turn) = view.turn.sin_cos();
+        let (sin_tilt, cos_tilt) = view.tilt.sin_cos();
+        let short = width.min(height);
+        Self {
+            axes: [
+                [cos_turn, -sin_turn, 0.],
+                [sin_turn * sin_tilt, cos_turn * sin_tilt, cos_tilt],
+                [-sin_turn * cos_tilt, -cos_turn * cos_tilt, sin_tilt],
+            ],
+            scale: short / 2. * FILLS / LOOKS * view.zoom * AWAY,
+            middle: [
+                view.middle[0].mul_add(short, width / 2.),
+                view.middle[1].mul_add(short, height / 2.),
+            ],
+        }
+    }
+
+    /// `way` as whoever looks has it: to the right, up, and to them.
+    fn turned(&self, way: [f32; 3]) -> [f32; 3] {
+        self.axes
+            .map(|axis| axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2])
+    }
+
+    /// The pixel that a corner is at, and how near it is. That grows evenly along a line in the picture.
+    fn seen(&self, corner: [f32; 3]) -> [f32; 3] {
+        let [right, up, near] = self.turned(corner);
+        let near = 1. / (AWAY - near);
+        [
+            (right * near).mul_add(self.scale, self.middle[0]),
+            (-up * near).mul_add(self.scale, self.middle[1]),
+            near,
+        ]
+    }
+}
+
+impl Model {
+    /// Draws it as seen from `view`, `plain` where it has no color, on nothing. `fine` pictures have smooth edges and take
+    /// longer. None once it no longer `goes_on`, and for a picture without a size.
+    #[must_use]
+    pub fn draw(
+        &self,
+        view: &View,
+        (width, height): (u32, u32),
+        plain: [u8; 3],
+        fine: bool,
+        goes_on: impl Fn() -> bool + Sync,
+    ) -> Option<Picture> {
+        let (width, height) = (width.min(LONGEST), height.min(LONGEST));
+        if width == 0 || height == 0 {
+            return None;
+        }
+        // Each pixel is made of so many a side.
+        let each = if fine && u64::from(width) * u64::from(height) <= 8 << 20 {
+            2
+        } else {
+            1_usize
+        };
+        let (wide, high) = (width as usize * each, height as usize * each);
+        let camera = Camera::new(view, wide as f32, high as f32);
+        let nearest: Vec<AtomicU64> = std::iter::repeat_with(|| AtomicU64::new(NOTHING))
+            .take(wide * high)
+            .collect();
+        self.triangles
+            .par_chunks(SHARE)
+            .enumerate()
+            .for_each(|(share, triangles)| {
+                if goes_on() {
+                    for (at, triangle) in triangles.iter().enumerate() {
+                        let number = (share * SHARE + at) as u64;
+                        place(
+                            triangle.map(|corner| camera.seen(corner)),
+                            number,
+                            &nearest,
+                            (wide, high),
+                        );
+                    }
+                }
+            });
+        if !goes_on() {
+            return None;
+        }
+        let mut pixels = vec![0; width as usize * height as usize * 4];
+        pixels
+            .par_chunks_mut(width as usize * 4)
+            .enumerate()
+            .for_each(|(row, line)| {
+                // Next to each other it is mostly the same one.
+                let mut last = (NOTHING, [0.; 3]);
+                let mut color_of = |at: usize| {
+                    let number = nearest.get(at).map_or(NOTHING, |cell| cell.load(Ordering::Relaxed)) & 0xFFFF_FFFF;
+                    if number == NOTHING & 0xFFFF_FFFF {
+                        return None;
+                    }
+                    if last.0 != number {
+                        last = (number, self.lit(number as usize, plain, &camera));
+                    }
+                    Some(last.1)
+                };
+                for (column, pixel) in line.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                    let (mut sum, mut hit) = ([0.; 3], 0.);
+                    for down in 0..each {
+                        for right in 0..each {
+                            if let Some(color) = color_of((row * each + down) * wide + column * each + right) {
+                                sum = [0, 1, 2].map(|part| sum[part] + color[part]);
+                                hit += 1.;
+                            }
+                        }
+                    }
+                    let all = (each * each) as f32;
+                    let part = |sum: f32| (sum / f32::max(hit, 1.)).round() as u8;
+                    *pixel = [
+                        part(sum[2]),
+                        part(sum[1]),
+                        part(sum[0]),
+                        (hit / all * 255.).round() as u8,
+                    ];
+                }
+            });
+        Some(Picture { width, height, pixels })
+    }
+
+    /// The color of the triangle number `at` in the light: red, green and blue.
+    fn lit(&self, at: usize, plain: Color, camera: &Camera) -> [f32; 3] {
+        let Some([a, b, c]) = self.triangles.get(at) else {
+            return [0.; 3];
+        };
+        let from_a = |corner: &[f32; 3]| [0, 1, 2].map(|axis| corner[axis] - a[axis]);
+        let ([x, y, z], [u, v, w]) = (from_a(b), from_a(c));
+        let way = camera.turned([y * w - z * v, z * u - x * w, x * v - y * u]);
+        let long = way[0].hypot(way[1]).hypot(way[2]);
+        // Files don't agree on which side of a triangle is its front, so both are.
+        let side = if way[2] < 0. { -1. } else { 1. };
+        let to_light = if long > 0. {
+            (way[0] * LIGHT[0] + way[1] * LIGHT[1] + way[2] * LIGHT[2]) * side / long
+        } else {
+            1.
+        };
+        let bright = to_light.max(0.).mul_add(1. - DIM, DIM);
+        let color = self.colors.get(at).copied().flatten().unwrap_or(plain);
+        color.map(|part| f32::from(part) * bright)
+    }
+}
+
+/// Puts the triangle `number`, whose corners are at these places, where it is nearer than what is there.
+fn place([a, b, c]: Triangle, number: u64, nearest: &[AtomicU64], (wide, high): (usize, usize)) {
+    let least = |axis: usize| a[axis].min(b[axis]).min(c[axis]);
+    let most = |axis: usize| a[axis].max(b[axis]).max(c[axis]);
+    // The middle of a pixel counts, which is half a pixel in.
+    let first = |axis: usize| (least(axis) - 0.5).ceil().max(0.) as usize;
+    let last = |axis: usize, end: usize| (most(axis) - 0.5).floor().min(end as f32 - 1.);
+    let (right, bottom) = (last(0, wide), last(1, high));
+    if right < 0. || bottom < 0. {
+        return;
+    }
+    let twice = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    // It is seen from its edge.
+    if twice == 0. || !twice.is_finite() {
+        return;
+    }
+    // How much of a corner there is at a place: one at the corner itself, none at the side opposite, and in between evenly.
+    let share = |from: [f32; 3], to: [f32; 3]| {
+        let (down, across) = ((from[1] - to[1]) / twice, (to[0] - from[0]) / twice);
+        (down, across, -(down * from[0] + across * from[1]))
+    };
+    let (of_a, of_b) = (share(b, c), share(c, a));
+    for row in first(1)..=bottom as usize {
+        let y = row as f32 + 0.5;
+        for column in first(0)..=right as usize {
+            let x = column as f32 + 0.5;
+            let at = |(down, across, zero): (f32, f32, f32)| down.mul_add(x, across.mul_add(y, zero));
+            let (in_a, in_b) = (at(of_a), at(of_b));
+            let in_c = 1. - in_a - in_b;
+            // A hair more than the triangle, so that no gap is between two of them.
+            if in_a < -1e-4 || in_b < -1e-4 || in_c < -1e-4 {
+                continue;
+            }
+            let near = in_a.mul_add(a[2], in_b.mul_add(b[2], in_c * c[2]));
+            // From one to none, as the nearest that anything can be is one away from the edge of the ball.
+            let far = (1. - near * (AWAY - 1.)).clamp(0., 1.);
+            let key = (u64::from((far * 4_294_967_040.) as u32) << 32) | number;
+            if let Some(cell) = nearest.get(row * wide + column)
+                && key < cell.load(Ordering::Relaxed)
+            {
+                cell.fetch_min(key, Ordering::Relaxed);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::f32::consts::TAU;
+
+    const GRAY: [u8; 3] = [200; 3];
+
+    fn square(x: f64, side: f64) -> [[[f64; 3]; 3]; 2] {
+        // Upright, across to the right and up, at `x` to the back.
+        let at = |right: f64, up: f64| [right * side, x, up * side];
+        [
+            [at(-1., -1.), at(1., -1.), at(1., 1.)],
+            [at(-1., -1.), at(1., 1.), at(-1., 1.)],
+        ]
+    }
+
+    const FRONT: View = View {
+        turn: 0.,
+        tilt: 0.,
+        zoom: 1.,
+        middle: [0.; 2],
+    };
+
+    fn pixel(picture: &Picture, x: u32, y: u32) -> [u8; 4] {
+        let at = ((y * picture.width + x) * 4) as usize;
+        picture.pixels[at..at + 4].try_into().unwrap()
+    }
+
+    #[test]
+    fn what_is_in_front_hides_what_is_behind_from_either_side() {
+        let mut model = Model::of(&[square(-1., 0.5), square(1., 1.)].concat(), None).unwrap();
+        model.colors = [[255, 0, 0], [0, 0, 255]].map(|color| [Some(color); 2]).concat();
+        let red = |[blue, _, red, _]: [u8; 4]| red > 100 && blue == 0;
+        let front = model.draw(&FRONT, (100, 100), GRAY, false, || true).unwrap();
+        assert!(red(pixel(&front, 50, 50)), "the small one is in front");
+        assert!(
+            !red(pixel(&front, 50, 30)) && pixel(&front, 50, 30)[0] > 100,
+            "and the other around it"
+        );
+        assert_eq!(pixel(&front, 1, 1), [0; 4]);
+        let back = model
+            .draw(&FRONT.turned(0.5, 0.), (100, 100), GRAY, false, || true)
+            .unwrap();
+        assert!(!red(pixel(&back, 50, 50)));
+    }
+
+    #[test]
+    fn up_is_up_and_right_is_right_however_it_is_turned() {
+        // A mark at the top right, seen from the front.
+        let mut triangles = square(0., 1.).to_vec();
+        triangles.push([[0.6, -0.1, 0.6], [1., -0.1, 0.6], [1., -0.1, 1.]]);
+        let mut model = Model::of(&triangles, None).unwrap();
+        model.colors = vec![None, None, Some([255, 0, 0])];
+        let where_is = |view: View| {
+            let picture = model.draw(&view, (100, 100), [0, 200, 0], false, || true).unwrap();
+            let marks = (0..100).flat_map(|y| (0..100).map(move |x| (x, y)));
+            let marks: Vec<_> = marks.filter(|&(x, y)| pixel(&picture, x, y)[2] > 60).collect();
+            let count = u32::try_from(marks.len()).unwrap().max(1);
+            let sum = marks.iter().fold((0, 0), |sum, at| (sum.0 + at.0, sum.1 + at.1));
+            (sum.0 / count, sum.1 / count)
+        };
+        let (x, y) = where_is(FRONT);
+        assert!(x > 65 && y < 35, "{x} {y}");
+        // The model follows the mouse: to the right, what is in front goes to the right.
+        let mut ahead = Model::of(&[square(-1., 0.2), square(1., 0.2)].concat(), None).unwrap();
+        ahead.colors = [Some([255, 0, 0]), None].map(|color| [color; 2]).concat();
+        let picture = ahead
+            .draw(&FRONT.turned(0.1, 0.), (100, 100), [0, 200, 0], false, || true)
+            .unwrap();
+        let reds: Vec<u32> = (0..100).filter(|&x| pixel(&picture, x, 50)[2] > 60).collect();
+        assert!(reds.iter().all(|&x| x > 50) && !reds.is_empty(), "{reds:?}");
+        // Dragged down, more of its top is seen: what is in front goes down.
+        let picture = ahead
+            .draw(&FRONT.turned(0., 0.1), (100, 100), [0, 200, 0], false, || true)
+            .unwrap();
+        let reds: Vec<u32> = (0..100).filter(|&y| pixel(&picture, 50, y)[2] > 60).collect();
+        assert!(reds.iter().all(|&y| y > 50) && !reds.is_empty(), "{reds:?}");
+    }
+
+    #[test]
+    fn two_triangles_of_a_side_have_no_gap_and_all_of_it_is_in_the_picture() {
+        let model = Model::of(&square(0., 1.), None).unwrap();
+        for step in 0..40_u8 {
+            let view = FRONT.turned(f32::from(step) / 200., f32::from(step) / 300.);
+            let picture = model.draw(&view, (120, 90), GRAY, true, || true).unwrap();
+            for y in 0..90 {
+                let hit: Vec<u32> = (0..120).filter(|&x| pixel(&picture, x, y)[3] > 0).collect();
+                if let (Some(first), Some(last)) = (hit.first(), hit.last()) {
+                    assert_eq!(hit.len() as u32, last - first + 1, "a gap in line {y} of step {step}");
+                    assert!(y > 0 && y < 89 && *first > 0 && *last < 119, "cut off in step {step}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zooming_keeps_the_place_under_the_pointer_and_tilting_ends_at_the_top() {
+        let view = FRONT.zoomed(4., [0.2, -0.1]);
+        assert!((view.zoom - 4.).abs() < 1e-6);
+        // What was in the middle is three times as far from there as it was.
+        assert!(
+            (view.middle[0] + 0.6).abs() < 1e-6 && (view.middle[1] - 0.3).abs() < 1e-6,
+            "{view:?}"
+        );
+        let back = view.zoomed(0.25, [0.2, -0.1]);
+        assert!(back.middle.iter().all(|at| at.abs() < 1e-6), "{back:?}");
+        assert!((FRONT.zoomed(1e9, [0.; 2]).zoom - View::ZOOMS.1).abs() < 1e-3);
+        assert!((FRONT.turned(0., 5.).tilt - TAU / 4.).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_picture_nobody_waits_for_isnt_made() {
+        let model = Model::of(&square(0., 1.), None).unwrap();
+        assert_eq!(model.draw(&FRONT, (10, 10), GRAY, true, || false), None);
+        assert_eq!(model.draw(&FRONT, (0, 10), GRAY, true, || true), None);
+    }
+
+    /// How long it takes, to be read by a person: `cargo test -p fg-models --release -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "measures"]
+    fn how_long_a_large_one_takes() {
+        let side = 1000_u32;
+        let at = |x: u32, y: u32| {
+            let (x, y) = (f64::from(x) / f64::from(side), f64::from(y) / f64::from(side));
+            [x, y, (x * 20.).sin() * (y * 20.).cos() * 0.1]
+        };
+        let squares = (0..side).flat_map(|x| (0..side).map(move |y| (x, y)));
+        let triangles: Vec<_> = squares
+            .flat_map(|(x, y)| {
+                let [a, b, c, d] = [at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)];
+                [[a, b, c], [b, d, c]]
+            })
+            .collect();
+        let model = Model::of(&triangles, None).unwrap();
+        for fine in [false, true] {
+            let now = std::time::Instant::now();
+            let _ = model.draw(&View::default(), (1600, 1200), GRAY, fine, || true);
+            println!("{} triangles, fine {fine}: {:?}", triangles.len(), now.elapsed());
+        }
+    }
+}

@@ -23,7 +23,7 @@ use crate::sheet::extension;
 pub use database::{BEGINS as DATABASE_BEGINS, DATABASES};
 use formats::{epub, numbered, odf_slides, paragraphs, part, pdf, sheets, slides};
 use glint_model::english;
-pub use reading::{Attachment, INSIDE, READABLE, Reading};
+pub use reading::{Attachment, BOOKS, INSIDE, READABLE, Reading};
 pub(crate) use search::{pattern, search};
 use std::io::{self, Read};
 use std::path::Path;
@@ -97,6 +97,9 @@ pub enum Error {
     /// The file is called a mail, but isn't one.
     #[error("{}", said(english!("This isn't a mail, or it is damaged."), &[]))]
     NoMail,
+    /// The file is called a book, but isn't one of the kinds that are read.
+    #[error("{}", said(english!("This isn't a book of a kind that can be read here, or it is damaged."), &[]))]
+    NoBook,
     /// The document doesn't have the part any more that was asked for.
     #[error("{}", said(english!("The document has changed, and it isn't in there any more."), &[]))]
     NoPart,

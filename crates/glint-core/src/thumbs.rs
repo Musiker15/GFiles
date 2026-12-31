@@ -911,8 +911,7 @@ pub fn straighten_alpha(bgra: &mut [u8]) {
 
 mod icon;
 mod own;
-use own::smaller;
-pub(crate) use own::{decoded_png, postscript};
+pub(crate) use own::{decoded_png, postscript, smaller};
 pub(crate) mod win;
 
 #[cfg(test)]

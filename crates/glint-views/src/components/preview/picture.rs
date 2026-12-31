@@ -2,7 +2,7 @@
 //! Rotate and Wallpaper.
 //!
 //! The file is read and decoded on a background thread, one in an archive from a temp copy of it. A picture that can't
-//! be read here (HEIC, AVIF, RAW…) is shown from Windows' own thumbnail of it, large, and an EPS drawing as stet draws
+//! be read here (HEIC, RAW…) is shown from Windows' own thumbnail of it, large, and an EPS drawing as stet draws
 //! it, where that tool is installed. Only as many of its pixels are held as it is drawn on: zoomed in past those it is
 //! read again for more, which are let go of when it is zoomed out (`PictureView::keep_sharp`). What isn't shown any more
 //! is let go of the GPU's atlas by the next frame ([`release_retired`]). A picture read before is kept (up to a budget)

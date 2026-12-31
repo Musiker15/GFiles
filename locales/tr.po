@@ -3052,6 +3052,11 @@ msgstr "Adı ne derse desin, içeriği bir tablo değil."
 msgid "None of its lines is a JSON object."
 msgstr "Satırlarından hiçbiri JSON nesnesi değil."
 
+#: crates/glint-core/src/doctext/reading/book.rs
+msgid ""
+"This book has a copy protection. Only its title and its cover can be shown."
+msgstr "Bu kitapta kopya koruması var. Yalnızca adı ve kapağı gösterilebilir."
+
 #: crates/glint-core/src/doctext/reading/mail.rs
 msgid "No subject"
 msgstr "Konu yok"
@@ -3108,6 +3113,10 @@ msgstr "Belge parolayla kilitli veya Office'in daha eski bir biçiminde."
 #: crates/glint-core/src/doctext.rs
 msgid "This isn't a mail, or it is damaged."
 msgstr "Bu bir posta değil ya da hasarlı."
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a book of a kind that can be read here, or it is damaged."
+msgstr "Bu tür kitaplar burada okunamıyor ya da kitap hasarlı."
 
 #: crates/glint-core/src/doctext.rs
 msgid "The document has changed, and it isn't in there any more."
@@ -10087,16 +10096,32 @@ msgid "Its rows, read by Glint"
 msgstr "Glint'in okuduğu satırları"
 
 #: crates/glint-views/src/components/preview/choose.rs
+msgid "Model"
+msgstr "Model"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The 3D model, to be turned and zoomed"
+msgstr "Döndürülüp yakınlaştırılabilen 3B model"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The file as written"
+msgstr "Dosyanın yazıldığı biçimi"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "Previewer"
+msgstr "Önizleyici"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "As Windows' previewer for it shows it"
+msgstr "Windows önizlemesinin gösterdiği gibi"
+
+#: crates/glint-views/src/components/preview/choose.rs
 msgid "Its values as a tree, with a jq filter"
 msgstr "Değerleri ağaç olarak, jq filtresiyle"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "The notebook as it reads"
 msgstr "Not defteri, okunduğu gibi"
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "The file as written"
-msgstr "Dosyanın yazıldığı biçimi"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As Windows' previewer for it shows it (Excel's, with Office installed)"
@@ -10113,10 +10138,6 @@ msgid "As Windows' previewer for it shows it (Office's, with Office installed)"
 msgstr ""
 "Windows'un bu tür için önizleyicisinin gösterdiği gibi (Office yüklüyse "
 "Office'inki)"
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "Previewer"
-msgstr "Önizleyici"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "The file as it is"
@@ -10681,6 +10702,37 @@ msgstr "Dosyanın yanında tutulur"
 msgid "Kept on this PC"
 msgstr "Bu bilgisayarda tutulur"
 
+#: crates/glint-views/src/components/preview/model.rs
+msgid "3D model: {name}"
+msgstr "3B model: {name}"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Drag to turn it, and use the mouse wheel to zoom."
+msgstr ""
+"Döndürmek için sürükleyin, yakınlaştırmak için fare tekerleğini kullanın."
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Width, depth and height: {size}"
+msgstr "Genişlik, derinlik ve yükseklik: {size}"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Reset view"
+msgstr "Görünümü sıfırla"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "This 3D model has too many triangles to be drawn here."
+msgstr "Bu 3B modelde burada çizilemeyecek kadar çok üçgen var."
+
+#. a count of one: {n} is 1
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangle"
+msgstr "{n} üçgen"
+
+#. a count other than one: {n} is the number
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangles"
+msgstr "{n} üçgen"
+
 #: crates/glint-views/src/components/preview/pane/several.rs
 msgid "{oldest} – {newest}"
 msgstr "{oldest} – {newest}"
@@ -11031,14 +11083,6 @@ msgid "{time} of {total}"
 msgstr "{time} / {total}"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Unmute"
-msgstr "Sesi aç"
-
-#: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Mute"
-msgstr "Sessiz"
-
-#: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Playback speed: {speed}"
 msgstr "Oynatma hızı: {speed}"
 
@@ -11049,6 +11093,14 @@ msgstr "Oynatma hızı"
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Player controls"
 msgstr "Oynatma denetimleri"
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Unmute"
+msgstr "Sesi aç"
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Mute"
+msgstr "Sessiz"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Seek"
@@ -11082,6 +11134,18 @@ msgstr "Bu kayıt burada oynatılamaz"
 #: crates/glint-views/src/components/preview/player/scrub.rs
 msgid "At {time}"
 msgstr "{time} konumunda"
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows has no device to play sound on right now."
+msgstr "Windows'ta şu anda ses çalacak bir aygıt yok."
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows can't play this video's sound. FFmpeg can."
+msgstr "Windows bu videonun sesini çalamıyor. FFmpeg çalabilir."
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "This video's sound can't be played here."
+msgstr "Bu videonun sesi burada çalınamaz."
 
 #: crates/glint-views/src/components/preview/previewer.rs
 msgid "Copied {hex}"
