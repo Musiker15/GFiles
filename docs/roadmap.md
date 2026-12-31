@@ -1,8 +1,8 @@
 # Roadmap
 
-As of 30 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools and the parts 6a to 6d of
+As of 31 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools and the parts 6a to 6d of
 [stage 6](#stage-6-faster-copying-and-more) came with 0.3.0. The parts 6e to 6h came with 0.4.0, and 6i came with
-0.5.0. 6j is next.
+0.5.0. The parts 6j to 6l came with 0.6.0.
 
 ## What works
 
@@ -179,7 +179,7 @@ And two more:
 Showing the copies and deletes of other programs in GFiles depends on
 [how many want it](https://github.com/Musiker15/GFiles/issues/96).
 
-**6l, what had no date yet** ([checklist](stage-6l-check.md))
+**6l, what had no date yet** ✅ ([checklist](stage-6l-check.md))
 
 - Install, repair and uninstall MSI packages from the menu. ✅
 - Locked BitLocker drives are marked as such and can be unlocked. ✅
@@ -232,7 +232,7 @@ Showing the copies and deletes of other programs in GFiles depends on
 | 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | done, but for signing and winget |
 | 5a to 5f | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles and extensions | done |
 | 5g | Tools for PDFs, as an option ([check](stage-5g-check.md)) | done |
-| 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | 6a to 6k done |
+| 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | done |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
 

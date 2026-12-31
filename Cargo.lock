@@ -2492,7 +2492,7 @@ dependencies = [
 
 [[package]]
 name = "fg-app"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "embed-resource",
  "fg-extensions",
@@ -2714,7 +2714,7 @@ dependencies = [
 
 [[package]]
 name = "fg-shell"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "async-channel",
  "fg-actions",
