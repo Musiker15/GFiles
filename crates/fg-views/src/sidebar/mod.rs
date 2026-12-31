@@ -122,7 +122,7 @@ pub enum FilesSidebarEvent {
 }
 
 /// How wide the sidebar is, in every window of the app.
-struct Width(Pixels);
+pub struct Width(Pixels);
 
 impl Global for Width {}
 

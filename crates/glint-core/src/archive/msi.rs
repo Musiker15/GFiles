@@ -101,22 +101,34 @@ pub(super) fn is_package(path: &Path) -> bool {
 ///
 /// # Errors
 ///
-/// When the file can't be opened, as while another program has it.
+/// When the file can't be opened or read, as while another program has it.
 pub fn product_code(path: &Path) -> io::Result<Option<String>> {
-    File::open(path)?;
-    Ok(code_of_product(path))
-}
-
-fn code_of_product(path: &Path) -> Option<String> {
     /// More properties than any package has.
     const MOST: usize = 10_000;
-    let mut package = msi::open(path).ok()?;
-    if package.package_type() != PackageType::Installer {
-        return None;
+    let mut package = match msi::open(path) {
+        Ok(package) if package.package_type() == PackageType::Installer => package,
+        Ok(_) => return Ok(None),
+        Err(error) => return no_package(&error),
+    };
+    let rows = match rows(&mut package, "Property", MOST) {
+        Ok(rows) => rows,
+        Err(Failure::Io(error)) => return no_package(&error),
+        Err(_) => return Ok(None),
+    };
+    let row = rows.iter().find(|row| text(row, "Property") == Some("ProductCode"));
+    Ok(row.and_then(|row| text(row, "Value")).map(str::to_owned))
+}
+
+/// No package, if `error` is about what is in the file and not Windows' about reading it.
+///
+/// # Errors
+///
+/// Windows' own.
+fn no_package(error: &io::Error) -> io::Result<Option<String>> {
+    match error.raw_os_error() {
+        Some(code) => Err(io::Error::from_raw_os_error(code)),
+        None => Ok(None),
     }
-    let rows = rows(&mut package, "Property", MOST).ok()?;
-    let row = rows.iter().find(|row| text(row, "Property") == Some("ProductCode"))?;
-    text(row, "Value").map(str::to_owned)
 }
 
 fn text<'a>(row: &'a Row, column: &str) -> Option<&'a str> {

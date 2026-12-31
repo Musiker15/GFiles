@@ -11,7 +11,7 @@ use super::nav::{Walk, Walking, failure_notice, navigate_in};
 use super::saved_sets::open_list;
 use super::sets::TabSet;
 use super::source::Effect;
-use super::tab::{Otherwise, Tab};
+use super::tab::{Otherwise, Tab, Wish};
 use super::types::{ExplorerEvent, LaunchTarget, NavOptions, Pane, TabId, ViewMode};
 use glint_core::fsx::ListKind;
 use glint_model::location::{Location, Place};
@@ -19,7 +19,7 @@ use glint_model::paths::into_text;
 use glint_model::store::{Session, StartFolder};
 use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// The folders shown are told to the next start this long after they last changed.
@@ -161,7 +161,9 @@ impl Explorer {
         for saved in session.panes.iter().filter(|p| !p.paths.is_empty()).take(2) {
             let opened = open_list(saved, |wanted| {
                 let id = self.new_tab_id();
-                let tab = Tab::blank(id, wanted.location.clone(), wanted.view, None).with_tiles(wanted.tiles);
+                let tab = Tab::blank(id, wanted.location.clone(), wanted.view, None)
+                    .with_tiles(wanted.tiles)
+                    .brought_back();
                 tabs.insert(id, tab);
                 id
             });
@@ -375,6 +377,12 @@ async fn open_locked(
     home: Option<Location>,
     message: String,
 ) {
+    // What was to be selected there goes when the other place opens.
+    let selected = this.read_with(cx, |this, _| {
+        let tab = this.tabs.get(&id)?;
+        let paths: Vec<PathBuf> = tab.selection.paths.iter().map(Path::to_path_buf).collect();
+        (!paths.is_empty()).then_some(paths)
+    });
     let mut walk = match home {
         Some(home) => navigate_in(this, cx, home, silently(id)).await,
         None => Walk::Failed,
@@ -387,11 +395,21 @@ async fn open_locked(
         return;
     }
     this.update(cx, |this, cx| {
-        if this.tabs.contains_key(&id)
-            && let Some(notice) = failure_notice(ListKind::DriveLocked, &message, &location, id, None)
-        {
+        let is_starting = !this.startup.restored;
+        let Some(tab) = this.tabs.get_mut(&id) else {
+            return;
+        };
+        tab.locked_out_of = Some(location.clone());
+        // Nobody asked for last time's tabs just now, and at sign-in there isn't even a window.
+        let kind = if is_starting && tab.wish == Wish::LastTimes {
+            ListKind::Other
+        } else {
+            ListKind::DriveLocked
+        };
+        if let Some(notice) = failure_notice(kind, &message, &location, id, selected.ok().flatten().as_ref()) {
             cx.emit(ExplorerEvent::Notice(notice));
         }
+        this.save_session(cx);
     })
     .ok();
 }

@@ -228,3 +228,66 @@ fn the_files_have_the_rest_of_the_window(cx: &mut TestAppContext) {
     aside(&mut visual, false);
     assert_eq!(panes(&mut visual), 2);
 }
+
+/// It is scrolled to, along the other way than before.
+#[gpui_kit::test]
+fn the_tab_shown_stays_in_sight_when_they_move(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, tabs) = with_tabs(cx, 29, false);
+    for side in [false, true, false] {
+        aside(&mut visual, side);
+        frame(&mut visual);
+        frame(&mut visual);
+        let shown = tab_at(&mut visual, tabs[29]);
+        let list = testing::bounds_of(&mut visual, "fg-tabs");
+        assert!(list.contains(&shown.center()), "{side}: {shown:?} in {list:?}");
+    }
+}
+
+#[gpui_kit::test]
+fn the_files_keep_their_room_in_a_narrow_window(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, _) = with_tabs(cx, 1, false);
+    for (window, wanted) in [(1200., Some(400.)), (800., Some(245.)), (640., Some(52.)), (560., None)] {
+        visual.update(|_, cx| tab_column::set_width(cx, px(400.)));
+        visual.simulate_resize(size(px(window), px(700.)));
+        frame(&mut visual);
+        let has = testing::has_id(&mut visual, "fg-tab-column");
+        let column = has.then(|| testing::bounds_of(&mut visual, "fg-tab-column").size.width);
+        assert_eq!(column, wanted.map(px), "{window}");
+        let page = testing::by_id(&mut visual, ("fg-page", 0usize)).bounds();
+        assert!(
+            page.size.width >= px(290.) && page.right() <= px(window),
+            "{window}: {page:?}"
+        );
+    }
+    // It has the width it was given again once there is room.
+    visual.simulate_resize(size(px(1200.), px(700.)));
+    frame(&mut visual);
+    assert_eq!(testing::bounds_of(&mut visual, "fg-tab-column").size.width, px(400.));
+}
+
+/// As the small window in front, and that of a program's dialog.
+#[gpui_kit::test]
+fn some_windows_have_them_at_the_top_all_the_same(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, tabs) = with_tabs(cx, 1, false);
+    visual.update(|_, cx| tab_column::never_while(cx, |_| true));
+    frame(&mut visual);
+    assert!(!testing::has_id(&mut visual, "fg-tab-column"));
+    let (first, second) = (tab_at(&mut visual, tabs[0]), tab_at(&mut visual, tabs[1]));
+    assert_eq!(first.top(), second.top());
+}
+
+/// The button for a new tab is the end of the list, also while that is scrolled to its start.
+#[gpui_kit::test]
+fn a_tab_let_go_on_the_plus_goes_to_the_end(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, tabs) = with_tabs(cx, 39, false);
+    act(&mut visual, |e, cx| e.activate_tab(tabs[0], cx));
+    frame(&mut visual);
+    frame(&mut visual);
+    let plus = testing::bounds_of(&mut visual, "fg-new-tab").center();
+    drag(&mut visual, tabs[1], plus);
+    assert_eq!(bar(&mut visual).last(), Some(&tabs[1]));
+}

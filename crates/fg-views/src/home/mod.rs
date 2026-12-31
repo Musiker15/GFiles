@@ -14,6 +14,7 @@ use crate::pins::{self, Pins};
 use crate::place;
 use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
 use crate::sources::{Marked, PcSources, Sources, Turns, can_open};
+use crate::tab_column;
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::tags::{self as marks, TagsChanged};
@@ -386,7 +387,8 @@ impl HomePage {
 
     /// As many columns as cards of the width `least` fit, six at most, stretched over the page.
     fn columns(least: f32, window: &Window, cx: &App) -> u16 {
-        let room = window.viewport_size().width - sidebar_width(cx) - BESIDE * 4.;
+        let tabs = tab_column::width_in(window, cx).unwrap_or_default();
+        let room = window.viewport_size().width - tabs - sidebar_width(cx) - BESIDE * 4.;
         (2..=MOST_COLUMNS)
             .rev()
             .find(|&n| f32::from(room) >= f32::from(n) * (least + f32::from(GAP)))

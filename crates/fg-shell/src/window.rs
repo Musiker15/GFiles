@@ -17,7 +17,7 @@ use fg_views::home::HomePage;
 use fg_views::nav_toolbar::{self, NavToolbar};
 use fg_views::settings;
 use fg_views::shelf::Shelf;
-use fg_views::sidebar::FilesSidebar;
+use fg_views::sidebar::{self, FilesSidebar};
 use fg_views::split::{SEAM, panes};
 use fg_views::tab_bar::TabBar;
 use fg_views::tab_column::{self, TabColumn};
@@ -161,8 +161,9 @@ impl FilesWindow {
             cx.subscribe_in(&explorer, window, Self::on_explorer),
             // A window that is narrow has one pane, and gets the other back once there is room.
             cx.observe_window_bounds(window, Self::follow_room),
-            // So does one whose tabs at the side get wider.
+            // So does one whose tabs at the side get wider, or whose sidebar does.
             cx.observe_global_in::<tab_column::Width>(window, Self::follow_room),
+            cx.observe_global_in::<sidebar::Width>(window, Self::follow_room),
             // The status bar was, or something else that is kept beside the window's look.
             cx.observe_global_in::<choices::Chosen>(window, Self::chosen),
             // The info pane was turned on or off, or the README over the files.
@@ -195,8 +196,8 @@ impl FilesWindow {
         cx.defer_in(window, Self::focus_first);
         let answers = Answers::new(window, cx);
         let lead = answers.as_ref().map(|own| own.asking.clone().into());
-        let tabs = cx.new(|cx| TabBar::with_lead(lead, compact::is_on, window, cx));
-        hang_queue(&queue, &tabs, cx);
+        let tabs = cx.new(|cx| TabBar::with_lead(lead, window, cx));
+        hang_queue(&queue, &tabs, window, cx);
         Self {
             focus: cx.focus_handle(),
             column: cx.new(|cx| TabColumn::new(tabs.clone(), cx)),
@@ -348,7 +349,7 @@ impl FilesWindow {
         pairs::make_room(pairs::has_room(window, cx), cx);
         self.follow_info(window, cx);
         self.follow_shelf(window, cx);
-        hang_queue(&self.queue, &self.tabs, cx);
+        hang_queue(&self.queue, &self.tabs, window, cx);
         cx.notify();
     }
 
@@ -550,8 +551,8 @@ impl Render for FilesWindow {
 }
 
 /// The panel of the copies hangs from the toolbar under the title bar, which is lower while the tabs are at the side.
-fn hang_queue(queue: &Entity<CopyQueue>, tabs: &Entity<TabBar>, cx: &mut App) {
-    let top = tabs.read(cx).height(cx) + nav_toolbar::HEIGHT + OVER_QUEUE;
+fn hang_queue(queue: &Entity<CopyQueue>, tabs: &Entity<TabBar>, window: &Window, cx: &mut App) {
+    let top = tabs.read(cx).height(window, cx) + nav_toolbar::HEIGHT + OVER_QUEUE;
     queue.update(cx, |queue, cx| queue.hang_from(top, cx));
 }
 

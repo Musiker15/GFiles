@@ -244,6 +244,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     properties::init(cx);
     database::init(cx);
     previews::init(cx);
+    pairs::init(cx);
     drives::init(cx);
     connections::init(cx);
     locked::init(cx);

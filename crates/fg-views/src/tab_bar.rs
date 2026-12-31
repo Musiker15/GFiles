@@ -81,7 +81,6 @@ pub struct TabBar {
     /// In place of the tabs, in a window that answers a program's dialog: it has one.
     lead: Option<AnyView>,
     /// Whether the window has no room at its side, whatever the settings say.
-    small: fn() -> bool,
     /// How the tabs stood at the last frame.
     stood: Stands,
     /// Where that button is.
@@ -350,7 +349,6 @@ impl TabBar {
             clicked: None,
             menu: None,
             lead: None,
-            small: || false,
             stood: Stands::Above,
             actions: Rc::default(),
             profile: Rc::default(),
@@ -488,6 +486,16 @@ impl TabBar {
             let bounds: Vec<Bounds<Pixels>> = (0..tabs.len())
                 .filter_map(|tab| self.scroll.bounds_for_item(tab))
                 .collect();
+            // Beside the list, on the "+", is its end, also while some of the tabs are scrolled out of it.
+            let list = self.scroll.bounds();
+            let is_past = match self.stood {
+                Stands::Above if glint_kit::i18n::is_rtl() => at.x < list.left(),
+                Stands::Above => at.x > list.right(),
+                Stands::Aside | Stands::Narrow => at.y > list.bottom(),
+            };
+            if is_past {
+                return tabs.len();
+            }
             // Those are where the tabs lie unscrolled.
             gap_at(
                 at - self.scroll.offset(),
@@ -811,11 +819,10 @@ impl TabBar {
 }
 
 impl TabBar {
-    /// A bar with `lead` in place of the tabs, if there is one. While the window is `small`, the tabs are never at its side.
-    pub fn with_lead(lead: Option<AnyView>, small: fn() -> bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    /// A bar with `lead` in place of the tabs, if there is one.
+    pub fn with_lead(lead: Option<AnyView>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self {
             lead,
-            small,
             ..Self::new(window, cx)
         }
     }
@@ -834,12 +841,12 @@ impl TabBar {
 }
 
 impl Render for TabBar {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let Some(lead) = self.lead.clone() {
             let strip = row_start().absolute().inset_0().px(px(4.)).child(lead);
             return Self::bar(HEIGHT, strip).into_any_element();
         }
-        self.stood = self.stands(cx);
+        self.stood = self.stands(window, cx);
         let menu = self.menu.as_ref().map(OpenMenu::layer);
         let profile = profiles::mine(cx).map(|name| self.profile_button(name, cx));
         if self.stood != Stands::Above {
@@ -851,7 +858,7 @@ impl Render for TabBar {
                 .children(menu);
             return Self::bar(HEIGHT_WITHOUT, strip).into_any_element();
         }
-        let tabs = self.tabs(cx);
+        let tabs = self.tabs(window, cx);
         Self::bar(
             HEIGHT,
             row_start()
@@ -888,20 +895,18 @@ impl Render for TabBar {
 
 impl TabBar {
     /// How the tabs stand now.
-    pub(crate) fn stands(&self, cx: &App) -> Stands {
-        if self.lead.is_some() || !choices(cx).side_tabs || (self.small)() {
-            Stands::Above
-        } else if tab_column::is_narrow(cx) {
-            Stands::Narrow
-        } else {
-            Stands::Aside
+    fn stands(&self, window: &Window, cx: &App) -> Stands {
+        match tab_column::width_in(window, cx).filter(|_| self.lead.is_none()) {
+            None => Stands::Above,
+            Some(width) if tab_column::is_narrow(width) => Stands::Narrow,
+            Some(_) => Stands::Aside,
         }
     }
 
     /// How high the title bar is.
     #[must_use]
-    pub fn height(&self, cx: &App) -> Pixels {
-        if self.stands(cx) == Stands::Above {
+    pub fn height(&self, window: &Window, cx: &App) -> Pixels {
+        if self.stands(window, cx) == Stands::Above {
             HEIGHT
         } else {
             HEIGHT_WITHOUT
@@ -922,7 +927,7 @@ impl TabBar {
     }
 
     /// Each tab, as they stand. The one shown is scrolled to when it is another than before.
-    fn tabs(&mut self, cx: &Context<Self>) -> Vec<AnyElement> {
+    fn tabs(&mut self, window: &Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         if !cx.has_active_drag() {
             self.held.let_go();
             self.gap = None;
@@ -933,7 +938,15 @@ impl TabBar {
         let active = views.iter().position(|view| view.active);
         let shown = active.and_then(|at| views.get(at)).map(|view| (view.id, self.stood));
         if shown != self.shown {
+            let turned = self.shown.is_some_and(|(_, stood)| stood != self.stood);
             self.shown = shown;
+            if turned {
+                // The list learns only in this frame which way it scrolls now, after it was asked to: once more in the next.
+                cx.defer_in(window, |this, _, cx| {
+                    this.shown = None;
+                    cx.notify();
+                });
+            }
             if let Some(at) = active {
                 self.scroll.scroll_to_item(at);
             }
@@ -946,10 +959,10 @@ impl TabBar {
     }
 
     /// The tabs below each other, for the side of the window, with what is beside them in the title bar otherwise.
-    pub(crate) fn column(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        self.stood = self.stands(cx);
+    pub(crate) fn column(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+        self.stood = self.stands(window, cx);
         let narrow = self.stood == Stands::Narrow;
-        let tabs = self.tabs(cx);
+        let tabs = self.tabs(window, cx);
         let new = Button::new("fg-new-tab")
             .ghost()
             .flex_none()
