@@ -2,7 +2,7 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
-## Next version
+## 0.6.0
 
 - **A window for SQLite databases**: **Edit database** in the right-click menu, or the pencil in the preview. It shows every row
   of every table, however many there are, sorts and filters them, and has all that is in a cell beside them: long texts, JSON
