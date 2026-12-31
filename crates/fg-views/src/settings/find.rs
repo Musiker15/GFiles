@@ -132,10 +132,13 @@ const WORDS: &[(&str, &str)] = &[
     ),
     (
         "new-tab-opens",
-        "new tab page opens folder location default home this pc same custom path plus ctrl t",
+        "new tabs open page folder location default home this pc same custom path plus ctrl t",
     ),
-    ("tabs-by-use", "ctrl tab switch recently used last order cycle mru"),
-    ("slow-click", "rename second slow click name f2 single"),
+    (
+        "tabs-by-use",
+        "ctrl+tab goes to the tab used last switch recently order cycle mru",
+    ),
+    ("slow-click", "rename with a second click on the name slow f2 single"),
     ("two-panes", "two panes in new tabs dual pane split second always"),
     ("panes-over", "second pane beside under horizontal vertical arrangement"),
     (
