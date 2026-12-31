@@ -4,7 +4,7 @@
 use fg_views::choices::{Chosen, choices};
 use fg_views::tab_bar;
 use glint_core::profile;
-use glint_explorer::platform::launch::{self, Elsewhere, Request, Target};
+use glint_explorer::platform::launch::{self, Elsewhere, Request};
 use glint_explorer::platform::secondary::{self, SecondaryWindow};
 use glint_kit::kit::prelude::*;
 use glint_model::location::Location;
@@ -230,6 +230,8 @@ pub(crate) fn follow(cx: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glint_explorer::platform::launch::Target;
+    use gpui_kit::TestAppContext;
     use std::cell::RefCell;
 
     /// Windows that aren't there, and what they were asked for.
@@ -441,7 +443,7 @@ mod tests {
     }
 
     #[gpui_kit::test]
-    fn it_goes_by_the_setting(cx: &mut gpui_kit::TestAppContext) {
+    fn it_goes_by_the_setting(cx: &mut TestAppContext) {
         use fg_views::choices::{self, Choices};
         let _guard = glint_views::testing::lock();
         cx.update(|cx| {

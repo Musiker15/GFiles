@@ -459,7 +459,7 @@ fn with_every_section_hidden_the_home_page_and_its_menu_are_left(cx: &mut TestAp
 #[gpui_kit::test]
 fn a_librarys_menu_opens_its_properties(cx: &mut TestAppContext) {
     thread_local! {
-        static ASKED: RefCell<Vec<std::path::PathBuf>> = const { RefCell::new(Vec::new()) };
+        static ASKED: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
     }
     let _guard = glint::lock();
     let (mut visual, _) = with_library(cx, &[]);
