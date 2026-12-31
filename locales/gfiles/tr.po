@@ -91,6 +91,39 @@ msgstr "Koyu gri"
 msgid "Camouflage"
 msgstr "Kamuflaj"
 
+#: crates/fg-models/src/run.rs
+msgid "This 3D model takes too much memory or time to be read."
+msgstr "Bu 3B modeli okumak çok fazla bellek veya zaman gerektiriyor."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This isn't a 3D model."
+msgstr "Bu bir 3B model değil."
+
+#: crates/fg-models/src/trouble.rs
+msgid "There is nothing to see in this 3D model."
+msgstr "Bu 3B modelde görülecek bir şey yok."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is damaged."
+msgstr "Bu 3B model hasarlı."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which isn't in its folder."
+msgstr "Bu 3B model, klasöründe bulunmayan {name} dosyasına ihtiyaç duyuyor."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which is only in the cloud."
+msgstr ""
+"Bu 3B model, yalnızca bulutta bulunan {name} dosyasına ihtiyaç duyuyor."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is packed in a way that can't be read here ({way})."
+msgstr "Bu 3B model, burada okunamayan bir yöntemle sıkıştırılmış ({way})."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is too big to be shown."
+msgstr "Bu 3B model gösterilemeyecek kadar büyük."
+
 #: crates/fg-pdf/src/run.rs
 msgid "GFiles couldn't work with this PDF"
 msgstr "GFiles bu PDF ile çalışamadı"

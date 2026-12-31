@@ -80,3 +80,28 @@ To look at by hand:
 - [ ] Change that group in a second window, close that window, and look at the first. Rename one of the pinned folders in
       GFiles and look whether it is still pinned and in its group.
 - [ ] Change a few settings and reset one of them on the new page. Copy the text and look that nothing of yours is in it.
+
+## 4. More previews
+
+- **AVIF** is read by a crate of its own ([heifer](https://crates.io/crates/heifer)), built without what reads HEVC. HEIC still
+  needs Microsoft's extension. Where Windows has a codec for AVIF its thumbnails are used, but not for pictures with more than
+  8 bits to a color or see-through ones, which it gets wrong.
+- **Sound by FFmpeg.** It decodes while the video plays, and jumps with it. Without FFmpeg the preview says that Windows can't
+  play the sound, and has the button that installs it.
+- **Books** become text with chapters and pictures, as documents do. The first 256 KB of that are shown, which is about a
+  novel's first third. A copy protection isn't looked at any further than to see that it is there. A `.prc` that is a Palm
+  program is none, and says so.
+- **3D models** are read by a process that may use 4 GB of memory and two minutes, and drawn on the processor. While one is
+  turned the picture is coarser, and it gets smooth edges when it stands still. A `.gltf` or `.obj` may only name files in its
+  own folder or below it. Models packed with Draco or meshopt aren't read, and the preview says which it is. A compiled `.obj`
+  is no model and goes to the other views.
+- **Not done yet:** a model can only be turned with the mouse, not with the keyboard. A figure with a skeleton is shown as its
+  corners stand in the file. A `.gltf` or `.obj` that is still in an archive has nothing beside it: unpack it first.
+
+To look at by hand:
+
+- [ ] Your own models: an STL for the 3D printer, a 3MF with colors, a GLB. Turn, zoom at the pointer, reset.
+- [ ] A large one with some hundred thousand triangles: it should follow the mouse.
+- [ ] Your own books: an EPUB, a MOBI and an AZW3, and one that was bought at Amazon.
+- [ ] An AVIF from the web and one of an iPhone or Android phone, in the preview and among the tiles.
+- [ ] A film with AC-3 or DTS sound: play, pause, jump, change the volume. First without FFmpeg, for the hint and its button.

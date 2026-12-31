@@ -3186,6 +3186,11 @@ msgstr "אין טבלה בתוך הקובץ, ללא קשר לשם שלו."
 msgid "None of its lines is a JSON object."
 msgstr "אף אחת מהשורות שלו אינה אובייקט JSON."
 
+#: crates/glint-core/src/doctext/reading/book.rs
+msgid ""
+"This book has a copy protection. Only its title and its cover can be shown."
+msgstr "לספר הזה יש הגנת העתקה. אפשר להציג רק את שמו ואת כריכתו."
+
 #: crates/glint-core/src/doctext/reading/mail.rs
 msgid "No subject"
 msgstr "ללא נושא"
@@ -3238,6 +3243,10 @@ msgstr "המסמך נעול בסיסמה, או בפורמט ישן יותר של
 #: crates/glint-core/src/doctext.rs
 msgid "This isn't a mail, or it is damaged."
 msgstr "זו אינה הודעת דואר, או שהיא פגומה."
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a book of a kind that can be read here, or it is damaged."
+msgstr "אי אפשר לקרוא כאן ספר מסוג זה, או שהוא פגום."
 
 #: crates/glint-core/src/doctext.rs
 msgid "The document has changed, and it isn't in there any more."
@@ -10206,16 +10215,32 @@ msgid "Its rows, read by Glint"
 msgstr "השורות שלו, כפי שנקראו על ידי Glint"
 
 #: crates/glint-views/src/components/preview/choose.rs
+msgid "Model"
+msgstr "מודל"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The 3D model, to be turned and zoomed"
+msgstr "המודל התלת-ממדי, לסיבוב ולהגדלה"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The file as written"
+msgstr "הקובץ כפי שנכתב"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "Previewer"
+msgstr "מציג תצוגה מקדימה"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "As Windows' previewer for it shows it"
+msgstr "כפי שהתצוגה המקדימה של Windows מציגה אותו"
+
+#: crates/glint-views/src/components/preview/choose.rs
 msgid "Its values as a tree, with a jq filter"
 msgstr "הערכים כעץ, עם מסנן jq"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "The notebook as it reads"
 msgstr "המחברת כפי שהיא נקראת"
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "The file as written"
-msgstr "הקובץ כפי שנכתב"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As Windows' previewer for it shows it (Excel's, with Office installed)"
@@ -10230,10 +10255,6 @@ msgstr "הטקסט והתמונות שלו, כפי שנקראו על ידי Glin
 msgid "As Windows' previewer for it shows it (Office's, with Office installed)"
 msgstr ""
 "כפי שמציג התצוגה המקדימה של Windows מציג אותו (של Office, כש-Office מותקן)"
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "Previewer"
-msgstr "מציג תצוגה מקדימה"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "The file as it is"
@@ -10803,6 +10824,42 @@ msgstr "נשמר לצד הקובץ"
 msgid "Kept on this PC"
 msgstr "נשמר במחשב זה"
 
+#: crates/glint-views/src/components/preview/model.rs
+msgid "3D model: {name}"
+msgstr "מודל תלת-ממדי: {name}"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Drag to turn it, and use the mouse wheel to zoom."
+msgstr "גררו כדי לסובב, והשתמשו בגלגלת העכבר כדי להגדיל."
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Width, depth and height: {size}"
+msgstr "רוחב, עומק וגובה: {size}"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Reset view"
+msgstr "איפוס התצוגה"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "This 3D model has too many triangles to be drawn here."
+msgstr "למודל התלת-ממדי הזה יש יותר מדי משולשים מכדי לצייר אותו כאן."
+
+#. a count of one: {n} is 1
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangle"
+msgstr "משולש אחד"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangles"
+msgstr "{n} משולשים"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} triangles"
+msgstr "שני משולשים"
+
 #: crates/glint-views/src/components/preview/pane/several.rs
 msgid "{oldest} – {newest}"
 msgstr "{oldest} – {newest}"
@@ -11156,14 +11213,6 @@ msgid "{time} of {total}"
 msgstr "{time} מתוך {total}"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Unmute"
-msgstr "בטל השתקה"
-
-#: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Mute"
-msgstr "השתק"
-
-#: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Playback speed: {speed}"
 msgstr "מהירות הפעלה: {speed}"
 
@@ -11174,6 +11223,14 @@ msgstr "מהירות הפעלה"
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Player controls"
 msgstr "פקדי נגן"
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Unmute"
+msgstr "בטל השתקה"
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Mute"
+msgstr "השתק"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Seek"
@@ -11207,6 +11264,18 @@ msgstr "לא ניתן להפעיל הקלטה זו כאן"
 #: crates/glint-views/src/components/preview/player/scrub.rs
 msgid "At {time}"
 msgstr "ב-{time}"
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows has no device to play sound on right now."
+msgstr "ל-Windows אין כרגע התקן להפעלת שמע."
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows can't play this video's sound. FFmpeg can."
+msgstr "Windows לא יכול להפעיל את השמע של סרטון זה. FFmpeg יכול."
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "This video's sound can't be played here."
+msgstr "לא ניתן להפעיל כאן את השמע של סרטון זה."
 
 #: crates/glint-views/src/components/preview/previewer.rs
 msgid "Copied {hex}"
@@ -20782,15 +20851,6 @@ msgstr "הוסרו מ\"אחרונים\": {what}"
 
 #~ msgid "Couldn't copy the picture"
 #~ msgstr "לא ניתן להעתיק את התמונה"
-
-#~ msgid "Windows has no device to play sound on right now."
-#~ msgstr "ל-Windows אין כרגע התקן להפעלת שמע."
-
-#~ msgid "Windows can't play this video's sound. FFmpeg can."
-#~ msgstr "Windows לא יכול להפעיל את השמע של סרטון זה. FFmpeg יכול."
-
-#~ msgid "This video's sound can't be played here."
-#~ msgstr "לא ניתן להפעיל כאן את השמע של סרטון זה."
 
 #~ msgid "The plugin “{name}” shows this file once you allow it."
 #~ msgstr "התוסף \"{name}\" יציג קובץ זה לאחר שתאפשר אותו."

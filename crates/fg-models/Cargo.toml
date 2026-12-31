@@ -1,0 +1,22 @@
+[package]
+name = "fg-models"
+description = "3D models on this PC: reads STL, OBJ, 3MF and glTF in a process of its own, and draws them on the CPU"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+glint-model = { path = "../glint-model" }
+glint-win = { path = "../glint-win" }
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+# Both already in the build (glint-core).
+quick-xml = "0.43"
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }

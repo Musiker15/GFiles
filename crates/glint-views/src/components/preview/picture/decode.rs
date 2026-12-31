@@ -1,5 +1,5 @@
 //! Reading a picture: its format from its first bytes, then its pixels or its shapes, an EPS drawing as stet draws it,
-//! and Windows' thumbnail of what can't be read here.
+//! an AVIF as the core reads it, and Windows' thumbnail of what can't be read here.
 //!
 //! A picture is read [`Whole`] and then made as large as it is drawn, which is all the GPU has to hold of it.
 
@@ -9,7 +9,8 @@ use crate::core_bridge;
 use crate::kit::Picture;
 use async_channel::{Receiver, Sender};
 use glint_core::archive::gunzip;
-use glint_core::{postscript, psd};
+use glint_core::thumbs::Pixels as Bgra;
+use glint_core::{avif, postscript, psd};
 use glint_model::entries::FileEntry;
 use glint_model::file_types::{is_photoshop, is_postscript};
 use glint_model::num::{nearest_f32, saturating_i32, saturating_u32, usize_from_u64};
@@ -161,7 +162,7 @@ pub(crate) struct Decoded {
 }
 
 /// Reads the picture `entry` whole from `path` (a temp copy for one in an archive), off the UI thread and until the
-/// future is dropped. What can't be read here (HEIC, AVIF, RAW…), or is bigger than [`MAX_BYTES`], comes from Windows'
+/// future is dropped. What can't be read here (HEIC, RAW…), or is bigger than [`MAX_BYTES`], comes from Windows'
 /// own thumbnail of it, large. A Photoshop document is read whatever its size: most of it is its layers, which are
 /// passed over. An EPS drawing is not read here: stet does that, and without it there is the small picture saved in it.
 ///
@@ -194,6 +195,9 @@ pub(crate) async fn open(
             if is_photoshop {
                 return Whole::flattened(&path, renderer, permit, waited_for);
             }
+            if let Some(pixels) = avif::whole(&path) {
+                return Whole::of_avif(pixels, permit).ok_or(NoPicture::Unknown);
+            }
             let bytes = read_file(&path, waited_for)?;
             Whole::of(bytes, &ext, renderer, permit).ok_or(NoPicture::Unknown)
         });
@@ -215,6 +219,26 @@ pub(crate) async fn open(
 }
 
 impl Whole {
+    /// An AVIF's picture, which the core has read already and turned as its file says it stands.
+    fn of_avif(pixels: Bgra, permit: Permit) -> Option<Self> {
+        let Bgra {
+            width,
+            height,
+            bgra: mut rgba,
+        } = pixels;
+        for [blue, _, red, _] in rgba.as_chunks_mut::<4>().0 {
+            std::mem::swap(blue, red);
+        }
+        Some(Self {
+            made_of: MadeOf::Pixels {
+                picture: RgbaImage::from_raw(width, height, rgba)?.into(),
+                own: (width, height),
+                turn: Orientation::NoTransforms,
+            },
+            permit: Some(permit),
+        })
+    }
+
     /// The picture whose file is `bytes`, with the extension `ext`. Its pixels are decoded here, which is work for a
     /// background thread. None when it isn't of a kind read here, is broken, or would take more than [`MAX_DECODED`].
     pub(crate) fn of(bytes: Vec<u8>, ext: &str, renderer: SvgRenderer, permit: Permit) -> Option<Self> {

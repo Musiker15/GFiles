@@ -1,6 +1,8 @@
 //! The player, headless: a fake engine behind the view, so what is drawn, and what clicks and keys send, are seen
 //! without Windows' media engine. The Arabic UI and Arabic content are used where direction or text matters.
 
+mod silent;
+
 use super::fake::{self, Answers, Opening};
 use super::scrub::{Scrub, ShowingChanged, frames_of};
 use super::sources::init_with;

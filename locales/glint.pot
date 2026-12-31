@@ -3096,6 +3096,11 @@ msgstr ""
 msgid "None of its lines is a JSON object."
 msgstr ""
 
+#: crates/glint-core/src/doctext/reading/book.rs
+msgid ""
+"This book has a copy protection. Only its title and its cover can be shown."
+msgstr ""
+
 #: crates/glint-core/src/doctext/reading/mail.rs
 msgid "No subject"
 msgstr ""
@@ -3147,6 +3152,10 @@ msgstr ""
 
 #: crates/glint-core/src/doctext.rs
 msgid "This isn't a mail, or it is damaged."
+msgstr ""
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a book of a kind that can be read here, or it is damaged."
 msgstr ""
 
 #: crates/glint-core/src/doctext.rs
@@ -9760,15 +9769,31 @@ msgid "Its rows, read by Glint"
 msgstr ""
 
 #: crates/glint-views/src/components/preview/choose.rs
+msgid "Model"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The 3D model, to be turned and zoomed"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The file as written"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "Previewer"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "As Windows' previewer for it shows it"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/choose.rs
 msgid "Its values as a tree, with a jq filter"
 msgstr ""
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "The notebook as it reads"
-msgstr ""
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "The file as written"
 msgstr ""
 
 #: crates/glint-views/src/components/preview/choose.rs
@@ -9781,10 +9806,6 @@ msgstr ""
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As Windows' previewer for it shows it (Office's, with Office installed)"
-msgstr ""
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "Previewer"
 msgstr ""
 
 #: crates/glint-views/src/components/preview/choose.rs
@@ -10347,6 +10368,36 @@ msgstr ""
 msgid "Kept on this PC"
 msgstr ""
 
+#: crates/glint-views/src/components/preview/model.rs
+msgid "3D model: {name}"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Drag to turn it, and use the mouse wheel to zoom."
+msgstr ""
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Width, depth and height: {size}"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Reset view"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "This 3D model has too many triangles to be drawn here."
+msgstr ""
+
+#. a count of one: {n} is 1
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangle"
+msgstr ""
+
+#. a count other than one: {n} is the number
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangles"
+msgstr ""
+
 #: crates/glint-views/src/components/preview/pane/several.rs
 msgid "{oldest} – {newest}"
 msgstr ""
@@ -10678,14 +10729,6 @@ msgid "{time} of {total}"
 msgstr ""
 
 #: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Unmute"
-msgstr ""
-
-#: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Mute"
-msgstr ""
-
-#: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Playback speed: {speed}"
 msgstr ""
 
@@ -10695,6 +10738,14 @@ msgstr ""
 
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Player controls"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Unmute"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Mute"
 msgstr ""
 
 #: crates/glint-views/src/components/preview/player/draw.rs
@@ -10728,6 +10779,18 @@ msgstr ""
 
 #: crates/glint-views/src/components/preview/player/scrub.rs
 msgid "At {time}"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows has no device to play sound on right now."
+msgstr ""
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows can't play this video's sound. FFmpeg can."
+msgstr ""
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "This video's sound can't be played here."
 msgstr ""
 
 #: crates/glint-views/src/components/preview/previewer.rs

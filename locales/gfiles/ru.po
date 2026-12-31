@@ -90,6 +90,38 @@ msgstr "Тёмно-серый"
 msgid "Camouflage"
 msgstr "Камуфляж"
 
+#: crates/fg-models/src/run.rs
+msgid "This 3D model takes too much memory or time to be read."
+msgstr "Чтение этой 3D-модели требует слишком много памяти или времени."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This isn't a 3D model."
+msgstr "Это не 3D-модель."
+
+#: crates/fg-models/src/trouble.rs
+msgid "There is nothing to see in this 3D model."
+msgstr "В этой 3D-модели нечего показать."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is damaged."
+msgstr "Эта 3D-модель повреждена."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which isn't in its folder."
+msgstr "Этой 3D-модели нужен файл {name}, которого нет в её папке."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which is only in the cloud."
+msgstr "Этой 3D-модели нужен файл {name}, который есть только в облаке."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is packed in a way that can't be read here ({way})."
+msgstr "Эта 3D-модель сжата способом, который здесь не читается ({way})."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is too big to be shown."
+msgstr "Эта 3D-модель слишком велика, чтобы её показать."
+
 #: crates/fg-pdf/src/run.rs
 msgid "GFiles couldn't work with this PDF"
 msgstr "GFiles не удалось обработать этот PDF"

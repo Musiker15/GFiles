@@ -31,9 +31,22 @@ pub(super) struct Written {
 /// Reads `html`. A picture is shown if `place` gives an address in the document for its own one. Headings are `below` as
 /// many others.
 pub(super) fn read(html: &str, below: usize, place: &mut dyn FnMut(&str) -> Option<String>) -> Written {
+    read_as(html, false, below, place)
+}
+
+/// Reads `html` that is XML too, as in a book: there a tag that ends itself (`<title/>`) holds nothing, whichever it is.
+pub(super) fn read_xml(html: &str, below: usize, place: &mut dyn FnMut(&str) -> Option<String>) -> Written {
+    read_as(html, true, below, place)
+}
+
+fn read_as(html: &str, is_xml: bool, below: usize, place: &mut dyn FnMut(&str) -> Option<String>) -> Written {
     let mut input = BufferQueue::default();
     input.push_back(html.into());
-    let mut tokenizer = Tokenizer::new(Writer::new(below, place), TokenizerOpts::default());
+    let writer = Writer {
+        is_xml,
+        ..Writer::new(below, place)
+    };
+    let mut tokenizer = Tokenizer::new(writer, TokenizerOpts::default());
     let _ = tokenizer.feed(&mut input);
     tokenizer.end();
     tokenizer.sink.finish()
@@ -133,6 +146,8 @@ struct Table {
 }
 
 struct Writer<'a> {
+    /// A tag that ends itself holds nothing.
+    is_xml: bool,
     below: usize,
     place: &'a mut dyn FnMut(&str) -> Option<String>,
     blocks: Vec<Block>,
@@ -155,6 +170,7 @@ struct Writer<'a> {
 impl<'a> Writer<'a> {
     fn new(below: usize, place: &'a mut dyn FnMut(&str) -> Option<String>) -> Self {
         Self {
+            is_xml: false,
             below,
             place,
             blocks: Vec::new(),
@@ -329,6 +345,9 @@ impl<'a> Writer<'a> {
             return TokenSinkResult::RawData(raw);
         }
         if is_skipped {
+            if name == "image" && self.skipped.first().is_some_and(|outer| outer == "svg") {
+                self.drawn_picture(tag);
+            }
             return TokenSinkResult::Continue;
         }
         match name {
@@ -492,15 +511,32 @@ impl<'a> Writer<'a> {
         }
     }
 
+    /// A picture in a drawing, which is how many books have their cover and pictures that fill a page. The rest of the
+    /// drawing isn't shown.
+    fn drawn_picture(&mut self, tag: &Tag) {
+        let is_shown = |one: &String| matches!(&**one, "svg" | "g" | "a" | "switch" | "image");
+        let address = attribute(tag, "href").or_else(|| attribute(tag, "xlink:href"));
+        let Some(address) = address.map(str::trim).filter(|_| self.skipped.iter().all(is_shown)) else {
+            return;
+        };
+        if let Some(place) = (self.place)(address) {
+            self.line.push_picture(&place, "", None);
+        } else {
+            self.left_out |= is_elsewhere(address);
+        }
+    }
+
     fn picture(&mut self, tag: &Tag) {
         let name = attribute(tag, "alt").unwrap_or_default().trim();
         let side = |side| attribute(tag, side).and_then(|side| side.trim().trim_end_matches("px").parse::<u32>().ok());
         let (width, height) = (side("width"), side("height"));
-        if let Some(place) = attribute(tag, "src").and_then(|address| (self.place)(address.trim())) {
+        // Old books for Amazon's readers say by its number which picture it is.
+        let address = attribute(tag, "src").or_else(|| attribute(tag, "recindex"));
+        if let Some(place) = address.and_then(|address| (self.place)(address.trim())) {
             self.line.push_picture(&place, name, width.filter(|width| *width > 0));
         } else if width.is_none_or(|width| width > TINY) && height.is_none_or(|height| height > TINY) {
             let address = attribute(tag, "src").unwrap_or_default().trim_start();
-            self.left_out |= ["http://", "https://", "//"].iter().any(|start| begins(address, start));
+            self.left_out |= is_elsewhere(address);
             if !name.is_empty() {
                 let look = Look {
                     italic: true,
@@ -512,12 +548,26 @@ impl<'a> Writer<'a> {
     }
 }
 
+/// Whether the picture at `address` would have to be fetched from the net.
+fn is_elsewhere(address: &str) -> bool {
+    ["http://", "https://", "//"].iter().any(|start| begins(address, start))
+}
+
 impl TokenSink for Writer<'_> {
     type Handle = ();
 
     fn process_token(&mut self, token: Token, _: u64) -> TokenSinkResult<()> {
         match token {
             CharacterTokens(text) if self.skipped.is_empty() => self.text(&text),
+            TagToken(tag) if tag.kind == StartTag && self.is_xml && tag.self_closing && !is_empty(&tag.name) => {
+                // A cell with nothing in it is one all the same.
+                if matches!(&*tag.name, "td" | "th") {
+                    let _ = self.start(&tag);
+                    self.end(&tag.name);
+                } else if &*tag.name == "image" {
+                    let _ = self.start(&tag);
+                }
+            }
             TagToken(tag) if tag.kind == StartTag => return self.start(&tag),
             TagToken(tag) if tag.kind == EndTag => self.end(&tag.name),
             _ => {}
@@ -708,6 +758,7 @@ mod tests {
         assert!(left_out("<img src='https://a.example/x.png' width=600>"));
         assert!(!left_out("<img src='https://a.example/x.gif' width=1 height='1'>"));
         assert!(left_out("<img src='//a.example/x.png'>"));
+        assert!(left_out("<svg><image href='https://a.example/x.png'/></svg>"));
         // Nobody is asked for these.
         assert!(!left_out("<img src='cid:gone'>") && !left_out("<img src='data:image/png;base64,AAAA'>"));
         assert_eq!(
@@ -718,6 +769,25 @@ mod tests {
             markdown("<img src='cid:7' alt='A cat' width='90px'>"),
             r#"<img src="part:7" alt="A cat" width="90">"#
         );
+    }
+
+    #[test]
+    fn of_a_drawing_only_its_pictures_are_shown() {
+        let shown = r#"<img src="part:7""#;
+        for drawing in [
+            "<svg><image xlink:href='cid:7'/></svg>",
+            "<svg><g><title>A</title><image href='cid:7'></image></g><text>none</text></svg>",
+        ] {
+            let read = markdown(drawing);
+            assert!(read.contains(shown) && !read.contains("none"), "{drawing}: {read}");
+        }
+        for drawing in [
+            "<svg><defs><image href='cid:7'/></defs></svg>",
+            "<template><svg><image href='cid:7'/></svg></template>",
+            "<svg><image href='https://a.example/x.png'/></svg>",
+        ] {
+            assert_eq!(markdown(drawing), "", "{drawing}");
+        }
     }
 
     #[test]

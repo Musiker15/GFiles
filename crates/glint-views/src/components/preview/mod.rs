@@ -18,6 +18,7 @@ pub mod frame;
 mod handover;
 pub mod look;
 pub mod marks;
+mod model;
 pub mod more;
 mod of_the_app;
 pub mod on_core;

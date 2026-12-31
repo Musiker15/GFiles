@@ -149,6 +149,7 @@ impl Fake {
         Sources {
             text: self.text(),
             document: self.document(),
+            model: Rc::new(|_| Box::pin(async { Err(sources::fake::wrong_model(fg_models::Trouble::NotOne)) })),
             attachment: self.attachment(),
             dragged: {
                 let fake = fake.clone();
@@ -647,7 +648,7 @@ fn entries(dir: &str) -> Vec<FileEntry> {
         file(dir, "blob.zzqq", 600, 9),
         file(dir, "pack.zip", 700, 8),
         file(dir, "movie.mp4", 800, 10),
-        file(dir, "book.mobi", 160, 21),
+        file(dir, "comic.cbz", 160, 21),
         file(dir, "تقرير الربع.txt", 900, 11),
         file(dir, "صورة.bmp", 1000, 12),
         file(dir, "table.csv", 100, 15),

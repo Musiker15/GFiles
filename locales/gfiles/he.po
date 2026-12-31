@@ -90,6 +90,38 @@ msgstr "אפור כהה"
 msgid "Camouflage"
 msgstr "הסוואה"
 
+#: crates/fg-models/src/run.rs
+msgid "This 3D model takes too much memory or time to be read."
+msgstr "קריאת המודל התלת-ממדי הזה דורשת יותר מדי זיכרון או זמן."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This isn't a 3D model."
+msgstr "זה לא מודל תלת-ממדי."
+
+#: crates/fg-models/src/trouble.rs
+msgid "There is nothing to see in this 3D model."
+msgstr "אין מה לראות במודל התלת-ממדי הזה."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is damaged."
+msgstr "המודל התלת-ממדי הזה פגום."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which isn't in its folder."
+msgstr "המודל התלת-ממדי הזה צריך את הקובץ {name}, שאינו בתיקייה שלו."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which is only in the cloud."
+msgstr "המודל התלת-ממדי הזה צריך את הקובץ {name}, שנמצא רק בענן."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is packed in a way that can't be read here ({way})."
+msgstr "המודל התלת-ממדי הזה ארוז בדרך שאי אפשר לקרוא כאן ({way})."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is too big to be shown."
+msgstr "המודל התלת-ממדי הזה גדול מכדי להציג אותו."
+
 #: crates/fg-pdf/src/run.rs
 msgid "GFiles couldn't work with this PDF"
 msgstr "GFiles לא הצליח לעבוד עם PDF זה"

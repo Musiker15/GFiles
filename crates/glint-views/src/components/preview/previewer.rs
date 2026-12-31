@@ -258,6 +258,9 @@ impl AnyPreviewer {
             Body::Database => cx
                 .new(|cx| TextProbe::new(entry, As::Database, Some(place), window, cx))
                 .into(),
+            Body::Model => cx
+                .new(|cx| TextProbe::new(entry, As::Model, Some(place), window, cx))
+                .into(),
             Body::App => cx
                 .new(|cx| TextProbe::new(entry, As::App, None, window, cx).at(place))
                 .into(),

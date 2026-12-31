@@ -11,9 +11,11 @@ use crate::components::menus::{self, MenuEvent};
 use crate::components::settings::{Backend, CoreBackend};
 use crate::core_bridge;
 use crate::platform::preview_host::{self, Event, Options, PreviewError, Token};
+use fg_models::Model;
 use glint_core::archive::{self, ExtractPurpose};
 use glint_core::doctext::{self, Attachment, Reading};
 use glint_core::fsx::TextPreview as TextRead;
+use glint_core::host::async_runtime::spawn_blocking;
 use glint_core::postscript;
 use glint_core::shell::QuarterTurn;
 use glint_model::entries::{FileEntry, is_off_disk};
@@ -110,6 +112,9 @@ pub enum Unread {
     /// It couldn't be read as a document.
     #[error(transparent)]
     Document(#[from] doctext::Error),
+    /// It couldn't be read as a 3D model.
+    #[error(transparent)]
+    Model(#[from] fg_models::Error),
     /// The app that shows it couldn't make anything of it, and why.
     #[error("{0}")]
     App(String),
@@ -122,7 +127,7 @@ impl Unread {
         match self {
             Unread::Read(error) => error.wants_password(),
             Unread::Copy(ArchiveError::Archive(archive::Error::Failure(failure))) => failure.wants_password(),
-            Unread::Copy(_) | Unread::Document(_) | Unread::Task(_) | Unread::App(_) => false,
+            Unread::Copy(_) | Unread::Document(_) | Unread::Model(_) | Unread::Task(_) | Unread::App(_) => false,
         }
     }
 }
@@ -240,6 +245,8 @@ pub struct Sources {
     pub text: TextFn,
     /// A document as Markdown, one of those in [`doctext::READABLE`].
     pub document: Ask<Result<Reading, Unread>>,
+    /// A 3D model, read until the future is dropped.
+    pub model: Ask<Result<Arc<Model>, Unread>>,
     /// A file sent along with a mail, copied out of it: the path of the copy.
     pub attachment: AttachmentFn,
     /// A copy of that copy, to be dragged somewhere: its path.
@@ -287,6 +294,7 @@ impl Sources {
                 )))
             }),
             document: Rc::new(read_converted),
+            model: Rc::new(read_model),
             attachment: Rc::new(|mail, one| {
                 Box::pin(on_core::try_run(doctext::save_attachment(
                     mail.to_path_buf(),
@@ -391,6 +399,20 @@ fn read_converted(path: &Path) -> Fut<Result<Reading, Unread>> {
         let read = running.await;
         drop(waiting);
         read
+    })
+}
+
+/// A 3D model, read until the future is dropped.
+fn read_model(path: &Path) -> Fut<Result<Arc<Model>, Unread>> {
+    let waiting = Arc::new(());
+    let waited_for = Arc::downgrade(&waiting);
+    let path = path.to_path_buf();
+    // It waits for another process, which isn't work for the threads that others share.
+    let running = spawn_blocking(move || fg_models::read(&path, || waited_for.strong_count() > 0));
+    Box::pin(async move {
+        let read = running.await.map_err(TaskError::from);
+        drop(waiting);
+        Ok(Arc::new(read??))
     })
 }
 
@@ -510,7 +532,7 @@ pub fn read_document<T: Send + 'static>(
 /// Texts that aren't on the disk, for tests.
 #[cfg(test)]
 pub mod fake {
-    use super::{App, Path, PathBuf, Rc, TextRead, Unread, init_with, sources};
+    use super::{App, Arc, Model, Path, PathBuf, Rc, TextRead, Unread, init_with, sources};
     use std::cell::RefCell;
 
     /// Each text asked for: its path, and the encoding to read it in.
@@ -533,6 +555,19 @@ pub mod fake {
         });
         init_with(cx, fake);
         asked
+    }
+
+    /// Reads every file asked for as a 3D model as `answer`.
+    pub fn models(cx: &mut App, answer: fn() -> Result<Arc<Model>, Unread>) {
+        let mut fake = sources(cx);
+        fake.model = Rc::new(move |_| Box::pin(async move { answer() }));
+        init_with(cx, fake);
+    }
+
+    /// Why a 3D model isn't read.
+    #[must_use]
+    pub fn wrong_model(why: fg_models::Trouble) -> Unread {
+        Unread::Model(fg_models::Error::Trouble(fg_models::TroubleError(why)))
     }
 
     /// Holds every read asked for from now on until the returned sender is closed: a read under way is then a state a

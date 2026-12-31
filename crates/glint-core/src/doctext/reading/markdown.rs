@@ -538,6 +538,11 @@ impl Markdown {
         self.more
     }
 
+    /// There is more of the document than was read of it.
+    pub(super) fn goes_on(&mut self) {
+        self.more = true;
+    }
+
     pub(super) fn push(&mut self, block: Block) {
         if let Block::Item(depth, marker, text) = block {
             if !text.is_empty() {

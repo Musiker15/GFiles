@@ -10,6 +10,7 @@ use super::find::{FindCommand, FindStatus, Searched};
 use super::frame::Place;
 use super::hex::HexPreview;
 use super::markdown::{Document, MarkdownPreview};
+use super::model::ModelView;
 use super::of_the_app;
 use super::previewer::{AnyPreviewer, Copyable, Previewer};
 use super::sheet::SheetPreview;
@@ -17,16 +18,19 @@ use super::shell::ShellHost;
 use super::sources::{Fut, TEXT_BYTES, Unread, read_document, read_text, sources};
 use super::states::{Waiting, empty};
 use super::text::{Extent, Start, TextPreview};
+use super::toolbar::ZoomCommand;
 use super::trouble::{Told, Trouble, cant_show, no_preview};
 use crate::dialogs::password::PasswordForm;
 use crate::keep::Keep;
 use crate::kit::prelude::*;
 use crate::t;
+use fg_models::Model;
 use glint_core::doctext::{self, DATABASE_BEGINS, OUTLOOK_BEGINS};
 use glint_core::fsx::TextPreview as TextRead;
 use glint_model::entries::{FileEntry, is_archived, is_off_disk};
 use gpui_kit::Task;
 use std::io::Read as _;
+use std::sync::Arc;
 
 /// What the file is read to be shown as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,6 +41,8 @@ pub enum As {
     Document,
     /// A database, if it is one: other programs call their files so too.
     Database,
+    /// A 3D model, if it is one: other programs call their files so too.
+    Model,
     /// What the app that embeds the preview makes of it.
     App,
 }
@@ -63,6 +69,7 @@ enum Found {
     Markdown(Document),
     /// It is a database.
     Database,
+    Model(Arc<Model>),
 }
 
 impl Found {
@@ -79,6 +86,9 @@ impl Found {
         }
         if kind == As::Database {
             return Self::of_database(entry, cx);
+        }
+        if kind == As::Model {
+            return Self::of_model(entry, cx);
         }
         if kind != As::Document {
             return read_text(&entry.path, TEXT_BYTES, None, move |read| Self::of(read, kind), cx);
@@ -106,6 +116,22 @@ impl Found {
         let nothing = if entry.size == 0 { Self::Empty } else { Self::Nothing };
         let ready = |file, reading| Document::converted(file, reading).map_or(nothing, Self::Markdown);
         read_document(entry, ready, cx)
+    }
+
+    /// Reads `entry` as a 3D model.
+    fn of_model(entry: &FileEntry, cx: &mut App) -> Fut<Result<Self, Unread>> {
+        if entry.size == 0 {
+            return Box::pin(async { Ok(Self::Empty) });
+        }
+        let sources = sources(cx);
+        let file = sources.file_of(entry);
+        Box::pin(async move {
+            match (sources.model)(&file.await?).await {
+                Ok(model) => Ok(Self::Model(model)),
+                Err(Unread::Model(error)) if error.trouble() == Some(&fg_models::Trouble::NotOne) => Ok(Self::Binary),
+                Err(error) => Err(error),
+            }
+        })
     }
 
     /// Looks whether `entry` is a database.
@@ -290,6 +316,10 @@ impl TextProbe {
                 let view = cx.new(|cx| SheetPreview::of_database(entry, window, cx));
                 self.shows(view, window, cx)
             }
+            Ok(Found::Model(model)) => {
+                let view = cx.new(|cx| ModelView::new(entry, model, cx));
+                self.shows(view, window, cx)
+            }
             Ok(Found::Markdown(document)) => {
                 let by_app = self.kind == As::App;
                 let view = cx.new(|cx| {
@@ -324,6 +354,11 @@ impl Previewer for TextProbe {
 
     fn page(&mut self, page: Page, cx: &mut Context<Self>) -> bool {
         self.previewer().is_some_and(|previewer| previewer.page(page, cx))
+    }
+
+    fn zoom_with(&mut self, command: ZoomCommand, cx: &mut Context<Self>) -> bool {
+        self.previewer()
+            .is_some_and(|previewer| previewer.zoom_with(command, cx))
     }
 
     fn copyable(&self, window: &Window, cx: &App) -> Option<Copyable> {

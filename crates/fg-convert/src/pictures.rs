@@ -3,7 +3,7 @@
 
 use crate::pdf::{Page, Pdf};
 use crate::{Error, Options, Quality, Target, ending, facts};
-use glint_core::{actions, tools};
+use glint_core::{actions, avif, tools};
 use image::codecs::ico::{IcoEncoder, IcoFrame};
 use image::codecs::jpeg::JpegEncoder;
 use image::codecs::png::{CompressionType, FilterType, PngEncoder};
@@ -121,7 +121,10 @@ fn read(path: &Path, options: Options) -> Result<Picture, Error> {
         ext if RAW.split(' ').any(|own| own == ext) => by_camera(path, options)?,
         _ => match decoded(path)? {
             Some(picture) => picture,
-            None => by_camera(path, options)?,
+            None => match by_core(path, options) {
+                Some(picture) => picture,
+                None => by_camera(path, options)?,
+            },
         },
     };
     if !options.facts {
@@ -154,6 +157,20 @@ fn by_camera(path: &Path, options: Options) -> Result<Picture, Error> {
     Ok(Picture {
         facts: options.facts.then(|| facts::of(path)).flatten(),
         ..by_windows(path, 0)?
+    })
+}
+
+/// The AVIF at `path`, which needs none of Windows' codecs. Upright, in sRGB. None when it is no AVIF, or can't be read.
+fn by_core(path: &Path, options: Options) -> Option<Picture> {
+    let read = avif::whole(path)?;
+    let mut rgba = read.bgra;
+    for [blue, _, red, _] in rgba.as_chunks_mut::<4>().0 {
+        std::mem::swap(blue, red);
+    }
+    Some(Picture {
+        pixels: RgbaImage::from_raw(read.width, read.height, rgba)?.into(),
+        icc: None,
+        facts: options.facts.then(|| facts::of(path)).flatten(),
     })
 }
 

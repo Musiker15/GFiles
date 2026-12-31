@@ -3,6 +3,7 @@
 //! What is written is kept, with its headings, lists, tables, notes, links and pictures. How it is laid out on the
 //! pages isn't.
 
+mod book;
 mod formula;
 mod html;
 mod mail;
@@ -28,8 +29,10 @@ use std::path::Path;
 /// The documents that [`read_markdown`](super::read_markdown) reads, by their extensions.
 pub const READABLE: &[&str] = &[
     "docx", "docm", "dotx", "dotm", "pptx", "pptm", "ppsx", "ppsm", "potx", "potm", "odt", "ott", "odp", "otp", "eml",
-    "msg", "ipynb",
+    "msg", "ipynb", "epub", "mobi", "azw", "azw3", "prc",
 ];
+/// The books among them, by their extensions.
+pub const BOOKS: &[&str] = &["epub", "mobi", "azw", "azw3", "prc"];
 /// What the address of a picture begins with that is in the document. Which part of it follows.
 pub const INSIDE: &str = "part:";
 /// A document's Markdown past this is left out. As much is shown of a text file: all of it is laid out in one frame.
@@ -100,6 +103,10 @@ pub(super) fn read(path: &Path) -> Result<Reading, Error> {
             notebook::read(path, &mut markdown)?;
             return Ok(markdown.finish());
         }
+        "epub" | "mobi" | "azw" | "azw3" | "prc" => {
+            book::read(path, &mut markdown)?;
+            return Ok(markdown.finish());
+        }
         "docx" | "docm" | "dotx" | "dotm" => word::read,
         "pptx" | "pptm" | "ppsx" | "ppsm" | "potx" | "potm" => slides::read,
         "odt" | "ott" | "odp" | "otp" => open_document::read,
@@ -112,10 +119,10 @@ pub(super) fn read(path: &Path) -> Result<Reading, Error> {
 /// Whether a part of the document at `path` is taken out of it by a worker. The rest are ZIP files, whose parts are
 /// there to be taken.
 pub(super) fn is_taken_apart(path: &Path) -> bool {
-    matches!(extension(path).as_str(), "eml" | "msg" | "ipynb")
+    matches!(extension(path).as_str(), "eml" | "msg" | "ipynb") || book::is_amazons(path)
 }
 
-/// The `part` of the mail or notebook at `path`, as it is in a file of its own.
+/// The `part` of the mail, notebook or book at `path`, as it is in a file of its own.
 ///
 /// # Errors
 ///
@@ -124,7 +131,9 @@ pub(super) fn part(path: &Path, part: &str) -> Result<Vec<u8>, Error> {
     if std::fs::metadata(path)?.len() > MAX_FILE {
         return Err(Error::TooBig);
     }
-    if extension(path) == "ipynb" {
+    if book::is_amazons(path) {
+        book::picture(path, part)
+    } else if extension(path) == "ipynb" {
         notebook::picture(path, part)
     } else {
         mail::part(path, part)

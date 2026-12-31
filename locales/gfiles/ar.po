@@ -90,6 +90,40 @@ msgstr "رمادي داكن"
 msgid "Camouflage"
 msgstr "تمويهي"
 
+#: crates/fg-models/src/run.rs
+msgid "This 3D model takes too much memory or time to be read."
+msgstr "تتطلب قراءة هذا النموذج ثلاثي الأبعاد ذاكرة أو وقتًا أكثر من اللازم."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This isn't a 3D model."
+msgstr "هذا ليس نموذجًا ثلاثي الأبعاد."
+
+#: crates/fg-models/src/trouble.rs
+msgid "There is nothing to see in this 3D model."
+msgstr "لا يوجد ما يُرى في هذا النموذج ثلاثي الأبعاد."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is damaged."
+msgstr "هذا النموذج ثلاثي الأبعاد تالف."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which isn't in its folder."
+msgstr ""
+"يحتاج هذا النموذج ثلاثي الأبعاد إلى الملف {name}، وهو غير موجود في مجلده."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model needs the file {name}, which is only in the cloud."
+msgstr ""
+"يحتاج هذا النموذج ثلاثي الأبعاد إلى الملف {name}، وهو موجود في السحابة فقط."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is packed in a way that can't be read here ({way})."
+msgstr "هذا النموذج ثلاثي الأبعاد مضغوط بطريقة لا يمكن قراءتها هنا ({way})."
+
+#: crates/fg-models/src/trouble.rs
+msgid "This 3D model is too big to be shown."
+msgstr "هذا النموذج ثلاثي الأبعاد أكبر من أن يُعرض."
+
 #: crates/fg-pdf/src/run.rs
 msgid "GFiles couldn't work with this PDF"
 msgstr "تعذر على GFiles التعامل مع ملف PDF هذا"

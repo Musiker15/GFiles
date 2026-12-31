@@ -3098,6 +3098,11 @@ msgstr "不管它叫什么名字，其内容并不是表格。"
 msgid "None of its lines is a JSON object."
 msgstr "它没有一行是 JSON 对象。"
 
+#: crates/glint-core/src/doctext/reading/book.rs
+msgid ""
+"This book has a copy protection. Only its title and its cover can be shown."
+msgstr "这本书有版权保护，只能显示书名和封面。"
+
 #: crates/glint-core/src/doctext/reading/mail.rs
 msgid "No subject"
 msgstr "无主题"
@@ -3150,6 +3155,10 @@ msgstr "文档受密码保护，或者是旧版 Office 的格式。"
 #: crates/glint-core/src/doctext.rs
 msgid "This isn't a mail, or it is damaged."
 msgstr "这不是邮件，或者它已损坏。"
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a book of a kind that can be read here, or it is damaged."
+msgstr "这里无法读取这种类型的书，或者它已损坏。"
 
 #: crates/glint-core/src/doctext.rs
 msgid "The document has changed, and it isn't in there any more."
@@ -9777,16 +9786,32 @@ msgid "Its rows, read by Glint"
 msgstr "其行，由 Glint 读取"
 
 #: crates/glint-views/src/components/preview/choose.rs
+msgid "Model"
+msgstr "模型"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The 3D model, to be turned and zoomed"
+msgstr "可旋转和缩放的 3D 模型"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The file as written"
+msgstr "文件源文"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "Previewer"
+msgstr "预览器"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "As Windows' previewer for it shows it"
+msgstr "按 Windows 预览程序的方式显示"
+
+#: crates/glint-views/src/components/preview/choose.rs
 msgid "Its values as a tree, with a jq filter"
 msgstr "以树显示的其值，带 jq 筛选器"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "The notebook as it reads"
 msgstr "以阅读形式显示的笔记本"
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "The file as written"
-msgstr "文件源文"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As Windows' previewer for it shows it (Excel's, with Office installed)"
@@ -9799,10 +9824,6 @@ msgstr "其文本和图片，由 Glint 读取"
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "As Windows' previewer for it shows it (Office's, with Office installed)"
 msgstr "按 Windows 的预览器显示（安装 Office 时为 Office 的）"
-
-#: crates/glint-views/src/components/preview/choose.rs
-msgid "Previewer"
-msgstr "预览器"
 
 #: crates/glint-views/src/components/preview/choose.rs
 msgid "The file as it is"
@@ -10364,6 +10385,36 @@ msgstr "保存在文件旁"
 msgid "Kept on this PC"
 msgstr "保存在此电脑上"
 
+#: crates/glint-views/src/components/preview/model.rs
+msgid "3D model: {name}"
+msgstr "3D 模型：{name}"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Drag to turn it, and use the mouse wheel to zoom."
+msgstr "拖动可旋转，滚动鼠标滚轮可缩放。"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Width, depth and height: {size}"
+msgstr "宽度、深度和高度：{size}"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "Reset view"
+msgstr "重置视图"
+
+#: crates/glint-views/src/components/preview/model.rs
+msgid "This 3D model has too many triangles to be drawn here."
+msgstr "此 3D 模型的三角形太多，无法在这里绘制。"
+
+#. a count of one: {n} is 1
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangle"
+msgstr "{n} 个三角形"
+
+#. a count other than one: {n} is the number
+#: crates/glint-views/src/components/preview/model.rs
+msgid "{n} triangles"
+msgstr "{n} 个三角形"
+
 #: crates/glint-views/src/components/preview/pane/several.rs
 msgid "{oldest} – {newest}"
 msgstr "{oldest} – {newest}"
@@ -10696,14 +10747,6 @@ msgid "{time} of {total}"
 msgstr "{total} 中的 {time}"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Unmute"
-msgstr "取消静音"
-
-#: crates/glint-views/src/components/preview/player/draw.rs
-msgid "Mute"
-msgstr "静音"
-
-#: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Playback speed: {speed}"
 msgstr "播放速度：{speed}"
 
@@ -10714,6 +10757,14 @@ msgstr "播放速度"
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Player controls"
 msgstr "播放器控件"
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Unmute"
+msgstr "取消静音"
+
+#: crates/glint-views/src/components/preview/player/draw.rs
+msgid "Mute"
+msgstr "静音"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Seek"
@@ -10747,6 +10798,18 @@ msgstr "此录音无法在此播放"
 #: crates/glint-views/src/components/preview/player/scrub.rs
 msgid "At {time}"
 msgstr "在 {time}"
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows has no device to play sound on right now."
+msgstr "Windows 目前没有可播放声音的设备。"
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "Windows can't play this video's sound. FFmpeg can."
+msgstr "Windows 无法播放此视频的声音，但 FFmpeg 可以。"
+
+#: crates/glint-views/src/components/preview/player/silent.rs
+msgid "This video's sound can't be played here."
+msgstr "此视频的声音无法在此播放。"
 
 #: crates/glint-views/src/components/preview/previewer.rs
 msgid "Copied {hex}"

@@ -2,7 +2,7 @@
 //! Rotate and Wallpaper.
 //!
 //! The file is read and decoded on a background thread, one in an archive from a temp copy of it. A picture that can't
-//! be read here (HEIC, AVIF, RAW…) is shown from Windows' own thumbnail of it, large, and an EPS drawing as stet draws
+//! be read here (HEIC, RAW…) is shown from Windows' own thumbnail of it, large, and an EPS drawing as stet draws
 //! it, where that tool is installed. Only as many of its pixels are held as it is drawn on: zoomed in past those it is
 //! read again for more, which are let go of when it is zoomed out (`PictureView::keep_sharp`). What isn't shown any more
 //! is let go of the GPU's atlas by the next frame ([`release_retired`]). A picture read before is kept (up to a budget)
@@ -71,6 +71,17 @@ thread_local! {
 /// Hands over a picture that is no longer shown, which the next frame lets go of the GPU's atlas.
 pub(crate) fn retire(image: Arc<RenderImage>) {
     RETIRED.with(|retired| retired.borrow_mut().push(image));
+}
+
+/// Whether `image` was handed over, and no frame has let go of it yet.
+#[cfg(test)]
+pub(super) fn is_retired(image: &std::sync::Weak<RenderImage>) -> bool {
+    RETIRED.with(|retired| {
+        retired
+            .borrow()
+            .iter()
+            .any(|one| std::ptr::eq(Arc::as_ptr(one), image.as_ptr()))
+    })
 }
 
 /// Lets pictures that are no longer shown go of the GPU's atlas. Call once per frame from a view that has the
