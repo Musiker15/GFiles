@@ -242,10 +242,10 @@ impl Open {
         if self.connection.is_in_transaction() {
             self.connection.run("ROLLBACK", &[]).ok();
         }
-        let links = if ran.is_ok() { plan.last } else { Some(had_links) };
-        if let Some(is_on) = links {
-            self.set_links(is_on).ok();
-        }
+        // It stays only where a script ends with it, or has nothing else in it. Many switch them off first and end there.
+        let links = plan.last.or(plan.first.filter(|_| plan.all.is_empty()));
+        let has_links = links.filter(|_| ran.is_ok()).unwrap_or(had_links);
+        self.set_links(has_links).ok();
         ran.map(|()| outcome)
     }
 

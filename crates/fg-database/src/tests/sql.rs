@@ -105,19 +105,24 @@ fn it_cant_reach_another_file() {
     let (other, open) = made(&folder);
     let out = folder.0.join("out.db");
     let path = out.to_str().expect("a name").replace('\'', "''");
+    // A folder that is there would be taken.
+    let there = folder.0.to_str().expect("a name");
     for sql in [
         format!("ATTACH '{path}' AS other"),
         "ATTACH 'out' || '.db' AS other".into(),
         format!("VACUUM INTO '{path}'"),
-        format!("PRAGMA temp_store_directory = '{path}'"),
+        format!("PRAGMA temp_store_directory = '{there}'"),
         "PRAGMA query_only = OFF".into(),
         "PRAGMA trusted_schema = ON".into(),
         "PRAGMA writable_schema = ON".into(),
         "PRAGMA locking_mode = EXCLUSIVE".into(),
-        format!("PRAGMA data_store_directory = '{path}'"),
+        format!("PRAGMA data_store_directory = '{there}'"),
         "SELECT load_extension('x')".into(),
     ] {
         assert!(open.run(&sql, None).is_err(), "{sql}");
+        // Nothing has written there before.
+        let anew = Open::for_sql(&folder.path()).expect("the database");
+        assert!(anew.run(&sql, None).is_err(), "{sql}");
     }
     assert!(!out.exists());
     assert!(
@@ -232,7 +237,12 @@ fn foreign_keys_are_set_before_and_after_and_not_in_the_middle() {
     assert_eq!(open.run(&middle, None), Err(NotRun::Links(31..55)));
     assert_eq!(lines(), Value::Integer(2));
     // One that fails leaves it as it was, and by itself it stays.
-    assert!(open.run("PRAGMA foreign_keys=OFF; DELETE FROM nothing", None).is_err());
+    let again = "PRAGMA foreign_keys=OFF; INSERT INTO orders VALUES (1)";
+    assert!(matches!(open.run(again, None), Err(NotRun::Statement { .. })));
+    assert!(is_on());
+    // Nor does it stay off after a script that says nothing of it at its end.
+    open.run("PRAGMA foreign_keys=OFF; INSERT INTO orders VALUES (9)", None)
+        .expect("run");
     assert!(is_on());
     open.run("PRAGMA foreign_keys=OFF", None).expect("run");
     assert!(!is_on());

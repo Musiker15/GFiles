@@ -241,8 +241,8 @@ fn setting<'a>(sql: &str, mut tokens: impl Iterator<Item = (Token<'a>, Range<usi
             Verb::Links(is_on || value.parse::<i64>().is_ok_and(|number| number != 0))
         }
         Some(_) if is(&"journal_mode") => Verb::Journal,
-        Some(_) if KEPT_SETTINGS.iter().any(|kept| is(kept)) => Verb::Alone,
-        _ if DOES.iter().any(|does| is(does)) => Verb::Alone,
+        Some(_) if KEPT_SETTINGS.iter().any(&is) => Verb::Alone,
+        _ if DOES.iter().any(is) => Verb::Alone,
         _ => Verb::Setting,
     }
 }
