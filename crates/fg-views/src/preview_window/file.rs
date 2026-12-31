@@ -111,7 +111,10 @@ mod tests {
 
     impl Folder {
         fn new(name: &str) -> Self {
-            let top = std::env::temp_dir().join(format!("gfiles-preview-window-{name}-{}", std::process::id()));
+            // Followed, a file has its long path, which that of the user's folder may not be.
+            let long = fs::canonicalize(std::env::temp_dir()).unwrap();
+            let temp = PathBuf::from(long.to_str().unwrap().trim_start_matches(r"\\?\"));
+            let top = temp.join(format!("gfiles-preview-window-{name}-{}", std::process::id()));
             fs::remove_dir_all(&top).ok();
             fs::create_dir_all(top.join("deeper")).unwrap();
             fs::write(top.join("a.txt"), "one").unwrap();

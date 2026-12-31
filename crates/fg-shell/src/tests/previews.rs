@@ -27,7 +27,10 @@ impl Drop for Rig {
 impl Rig {
     fn new(cx: &mut TestAppContext, name: &str) -> Self {
         cx.executor().allow_parking();
-        let root = std::env::temp_dir().join(format!("fg-shell-previews-{}-{name}", std::process::id()));
+        // Followed, a file has its long path, which that of the user's folder may not be.
+        let long = fs::canonicalize(std::env::temp_dir()).unwrap();
+        let temp = PathBuf::from(long.to_str().unwrap().trim_start_matches(r"\\?\"));
+        let root = temp.join(format!("fg-shell-previews-{}-{name}", std::process::id()));
         fs::remove_dir_all(&root).ok();
         fs::create_dir_all(root.join("deeper")).unwrap();
         for name in ["one.txt", "two.txt"] {
