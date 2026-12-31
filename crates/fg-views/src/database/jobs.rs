@@ -1,19 +1,43 @@
 //! What is done with the database as a whole, one thing at a time: what it is made of is changed, files are read into it and written
 //! from it, and it is checked and made smaller. Each can be stopped, and closing the window stops it too.
 
-use super::why;
-use super::window::{DatabaseWindow, Opened};
+use super::forms::{self, Taken};
+use super::window::DatabaseWindow;
+use super::{transfer, why};
 use fg_database::{
     Alter, Asked, Format, Import, Kind, NotAltered, NotExported, NotImported, Open, Rows, Session, Stopper, Table,
+    TableKind,
 };
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::format::{format_count, format_size, plural};
 use glint_views::dialogs::{self, Choice, Question};
+use std::cell::RefCell;
 use std::fs::File;
 use std::io::{self, BufWriter, Write as _};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::Arc;
+
+/// Something that is asked for with a button or in a menu. What there is to say of it is asked in a dialog first.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Asks {
+    NewTable,
+    RenameTable,
+    DropTable,
+    AddColumn,
+    /// The column at this place, and whether more than its name can be changed.
+    ChangeColumn(usize, bool),
+    DropColumn(usize),
+    /// The names are those of the indexes that are there.
+    NewIndex(Vec<String>),
+    DropIndex(String),
+    DropTrigger(String),
+    Import,
+    Export(Format),
+    Check,
+    Compact,
+}
 
 /// Something that is to be done.
 #[derive(Clone)]
@@ -105,6 +129,7 @@ impl From<NotImported> for DidNot {
 /// What is being done.
 struct Now {
     words: SharedString,
+    writes: bool,
     stopper: Option<Stopper>,
     _task: Task<()>,
 }
@@ -114,6 +139,8 @@ pub(super) struct Jobs {
     /// What is wanted, until it is known whether a copy is made first.
     wanted: Option<Wanted>,
     now: Option<Now>,
+    /// Why the last one wasn't done.
+    pub(super) trouble: Option<SharedString>,
 }
 
 impl Jobs {
@@ -207,7 +234,7 @@ fn work(open: &Open, wanted: &Wanted, copy: Option<&Path>) -> Result<Did, DidNot
 /// # Errors
 ///
 /// Those of `write`, and when the file can't be made.
-fn write_whole<R>(
+pub(crate) fn write_whole<R>(
     to: &Path,
     write: impl FnOnce(&mut BufWriter<File>) -> Result<R, NotExported>,
 ) -> Result<R, NotExported> {
@@ -235,13 +262,16 @@ impl DatabaseWindow {
         let Some(open) = self.database() else { return };
         let edits = open.edits.read(cx);
         let trouble = if open.jobs.is_working() || edits.is_writing() || open.runs_sql(cx) {
-            Some(t!("Something else is being done with the database. Try again once that is done."))
-        } else if wanted.writes() && !(edits.changes().is_empty() && !edits.is_waiting()) {
+            Some(t!(
+                "Something else is being done with the database. Try again once that is done."
+            ))
+        } else if wanted.writes() && (!edits.changes().is_empty() || edits.is_waiting()) {
             Some(t!("Save or discard your changes first."))
         } else {
             None
         };
         open.saving.trouble = None;
+        open.jobs.trouble = None;
         if let Some(trouble) = trouble {
             self.say(trouble, cx);
             return;
@@ -271,7 +301,7 @@ impl DatabaseWindow {
         if wanted.writes() {
             open.edits.update(cx, |edits, cx| edits.set_writing(true, cx));
         }
-        let words = wanted.words();
+        let (words, writes) = (wanted.words(), wanted.writes());
         let task = cx.spawn_in(window, async move |this, cx| {
             let session = match Session::for_sql(&path).await {
                 Ok(session) => session.private(is_private).await,
@@ -298,6 +328,7 @@ impl DatabaseWindow {
         });
         open.jobs.now = Some(Now {
             words,
+            writes,
             stopper: None,
             _task: task,
         });
@@ -324,19 +355,28 @@ impl DatabaseWindow {
                 }
                 None => {}
             }
+            if done.is_ok()
+                && let Some(open) = self.database()
+            {
+                open.next = new_name(&wanted);
+            }
             self.check_again(window, cx);
         }
         match done {
-            Ok(did) => Self::tell(&did, window, cx),
+            Ok(did) => self.tell(&did, window, cx),
             Err(DidNot::Altered(NotAltered::NoCopy(refused))) => {
                 // It is still wanted, if someone does without the copy.
-                self.ask_job_without_copy(&refused, window, cx);
+                Self::ask_job_without_copy(&refused, window, cx);
                 return;
             }
             Err(DidNot::Altered(NotAltered::Differs { count, example })) => {
                 Self::ask_whether_sure(wanted, count, &example, window, cx);
             }
-            Err(why) => self.say(why_not(why, &wanted), cx),
+            Err(why) => {
+                if let Some(open) = self.database() {
+                    open.jobs.trouble = Some(why_not(why, &wanted));
+                }
+            }
         }
         if let Some(open) = self.database() {
             open.jobs.wanted = None;
@@ -344,11 +384,18 @@ impl DatabaseWindow {
         cx.notify();
     }
 
-    fn tell(did: &Did, window: &mut Window, cx: &mut Context<Self>) {
+    fn tell(&mut self, did: &Did, window: &mut Window, cx: &mut Context<Self>) {
+        let is_unsaved = self
+            .database()
+            .is_some_and(|open| !open.edits.read(cx).changes().is_empty());
         let rows = |count: usize| plural(count, "row");
         let says = match did {
             Did::Altered => return,
             Did::Imported(count) => t!("Imported: {rows}", rows = rows(*count)),
+            Did::Exported(count) if is_unsaved => t!(
+                "Exported: {rows}. What you haven't saved isn't in the file.",
+                rows = rows(*count)
+            ),
             Did::Exported(count) => t!("Exported: {rows}", rows = rows(*count)),
             Did::Compacted(before, after) if after < before => t!(
                 "The database is {after} now. It was {before}.",
@@ -417,11 +464,179 @@ impl DatabaseWindow {
     }
 }
 
-impl Opened {
-    /// What someone does before the window closes, or doesn't: a job is ended.
-    pub(super) fn stops_job(&self) -> bool {
-        self.jobs.stop();
-        self.jobs.is_working()
+impl DatabaseWindow {
+    /// Asks what there is to say of what `asks` for, of the table called `name`, and has it done.
+    pub(super) fn ask_for(&mut self, asks: &Asks, name: Option<&str>, window: &mut Window, cx: &mut Context<Self>) {
+        let this = cx.weak_entity();
+        let Some(open) = self.database() else { return };
+        let tables = open.tables.clone();
+        let table = tables.iter().find(|table| Some(table.name.as_str()) == name).cloned();
+        let all = || tables.iter().map(|table| table.name.as_str());
+        let on_done: forms::OnDone = {
+            let this = this.clone();
+            Rc::new(move |alter, window, cx| {
+                this.update(cx, |this, cx| this.want(Wanted::alter(alter), window, cx))
+                    .ok();
+            })
+        };
+        match (asks, table) {
+            (Asks::NewTable, _) => forms::table(Taken::new(all()), on_done, window, cx),
+            (Asks::Check, _) => self.want(Wanted::Check, window, cx),
+            (Asks::Compact, _) => self.want(Wanted::Compact, window, cx),
+            (Asks::Import, _) => self.import(name.map(Into::into), window, cx),
+            (Asks::Export(format), Some(table)) => {
+                let rows = open.rows.as_ref().filter(|_| open.shown.as_ref() == Some(&table.name));
+                // Of the table that is shown it is the rows that are shown.
+                let asked = rows.map_or_else(Asked::default, |rows| rows.read(cx).asked().clone());
+                let name = table.name.clone();
+                self.export(Exported::Table(table, asked), &name, *format, window, cx);
+            }
+            (Asks::RenameTable, Some(table)) => {
+                let others = all().filter(|name| *name != table.name);
+                forms::rename(&table.name, Taken::new(others), on_done, window, cx);
+            }
+            (Asks::DropTable, Some(table)) => {
+                let alter = Alter::DropTable {
+                    table: table.name.clone(),
+                    kind: table.kind,
+                };
+                Self::ask_to_delete(&table.name, alter, on_done, window, cx);
+            }
+            (Asks::AddColumn, Some(table)) => forms::column(table, None, on_done, window, cx),
+            (Asks::ChangeColumn(at, is_whole), Some(table)) => {
+                forms::column(table, Some((*at, *is_whole)), on_done, window, cx);
+            }
+            (Asks::DropColumn(at), Some(table)) => {
+                let Some(column) = table.columns.get(*at).map(|column| column.name.clone()) else {
+                    return;
+                };
+                let alter = Alter::DropColumn {
+                    table: Box::new((*table).clone()),
+                    column: column.clone(),
+                };
+                Self::ask_to_delete(&column, alter, on_done, window, cx);
+            }
+            (Asks::NewIndex(names), Some(table)) => {
+                let taken = Taken::new(all().chain(names.iter().map(String::as_str)));
+                forms::index(table, taken, on_done, window, cx);
+            }
+            (Asks::DropIndex(name), _) => {
+                Self::ask_to_delete(name, Alter::DropIndex(name.clone()), on_done, window, cx);
+            }
+            (Asks::DropTrigger(name), _) => {
+                Self::ask_to_delete(name, Alter::DropTrigger(name.clone()), on_done, window, cx);
+            }
+            (_, None) => {}
+        }
+    }
+
+    fn ask_to_delete(name: &str, alter: Alter, on_done: forms::OnDone, window: &mut Window, cx: &mut Context<Self>) {
+        let name = SharedString::from(name.to_owned());
+        let says = match &alter {
+            Alter::DropTable {
+                kind: TableKind::View, ..
+            } => t!("The view is deleted. The tables it shows stay as they are."),
+            Alter::DropTable { .. } => t!("The table is deleted with all its rows, indexes and triggers."),
+            Alter::DropColumn { .. } => t!("The column is deleted with everything in it."),
+            Alter::DropTrigger(_) => t!("The trigger is deleted. The rows stay as they are."),
+            _ => t!("The index is deleted. The rows stay as they are."),
+        };
+        let alter = RefCell::new(Some(alter));
+        dialogs::confirm(
+            window,
+            cx,
+            t!("Delete {name}?", name = name),
+            says,
+            t!("Delete"),
+            Question::Danger,
+            move |window, cx| {
+                if let Some(alter) = alter.take() {
+                    on_done(alter, window, cx);
+                }
+            },
+        );
+    }
+
+    /// Has a file chosen, and asks how its rows are read into the table called `table` or another one.
+    fn import(&mut self, table: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        let picked = self.host.open_rows(window, cx);
+        cx.spawn_in(window, async move |this, cx| {
+            let Some(path) = picked.await else { return };
+            this.update_in(cx, |this, window, cx| {
+                let this_one = cx.weak_entity();
+                let Some(open) = this.database() else { return };
+                let on_done: transfer::OnDone = Rc::new(move |text, import, window, cx| {
+                    let wanted = Wanted::Import {
+                        text,
+                        import: Arc::new(import),
+                    };
+                    this_one.update(cx, |this, cx| this.want(wanted, window, cx)).ok();
+                });
+                transfer::import(path, &open.tables, table.as_deref(), on_done, window, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Has someone say where the rows are written to, and writes them.
+    pub(super) fn export(
+        &mut self,
+        what: Exported,
+        name: &str,
+        format: Format,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // A table can be called what no file can.
+        let name: String = name
+            .chars()
+            .map(|c| {
+                if c.is_control() || "\\/:*?\"<>|".contains(c) {
+                    '_'
+                } else {
+                    c
+                }
+            })
+            .collect();
+        let asking = self.host.save_as(&format!("{name}.{}", format.extension()), window, cx);
+        cx.spawn_in(window, async move |this, cx| {
+            let Some(to) = asking.await else { return };
+            this.update_in(cx, |this, window, cx| {
+                this.want(Wanted::Export { what, format, to }, window, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+}
+
+impl Jobs {
+    /// Ends what writes to the database before the window closes, and says whether there is such a thing.
+    pub(super) fn ends(&self) -> bool {
+        let writes = self.now.as_ref().is_some_and(|now| now.writes);
+        if writes {
+            self.stop();
+        }
+        writes
+    }
+}
+
+/// The table that there is now under a name it didn't have.
+fn new_name(done: &Wanted) -> Option<String> {
+    match done {
+        Wanted::Alter { alter, .. } => match &**alter {
+            Alter::NewTable { name, .. } => Some(name.clone()),
+            Alter::RenameTable { to, .. } => Some(to.clone()),
+            _ => None,
+        },
+        Wanted::Import { import, .. } => Some(
+            import
+                .table
+                .as_ref()
+                .map_or_else(|| import.name.clone(), |table| table.name.clone()),
+        ),
+        _ => None,
     }
 }
 
@@ -459,26 +674,5 @@ fn why_not(did_not: DidNot, wanted: &Wanted) -> SharedString {
             t!("The file couldn't be written: {why}", why = error.to_string())
         }
         DidNot::Exported(NotExported::TooWide) => t!("The table has too many columns to be exported."),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_file_is_there_once_it_is_whole() {
-        let folder = crate::tests::properties::Folder::new();
-        let to = folder.path().join("rows.csv");
-        std::fs::write(&to, "before").expect("written");
-        let failed = write_whole(&to, |out| {
-            out.write_all(b"half")?;
-            Err::<(), _>(NotExported::TooWide)
-        });
-        assert!(failed.is_err());
-        assert_eq!(std::fs::read(&to).expect("the file"), b"before");
-        write_whole(&to, |out| Ok(out.write_all(b"after")?)).expect("written");
-        assert_eq!(std::fs::read(&to).expect("the file"), b"after");
-        assert_eq!(std::fs::read_dir(folder.path()).expect("the folder").count(), 1);
     }
 }

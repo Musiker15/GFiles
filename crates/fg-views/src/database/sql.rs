@@ -6,9 +6,10 @@ mod words;
 use self::result::ResultView;
 use self::words::Words;
 use super::edits::Edits;
+use super::transfer::export_button;
 use super::{Host, why};
 use fg_database::{
-    Danger, Kind, NotRun, Outcome, Page, Refused, Rows, Session, Stopper, Table, at_cursor, dangers, statements,
+    Danger, Format, Kind, NotRun, Outcome, Page, Refused, Rows, Session, Stopper, Table, at_cursor, dangers, statements,
 };
 use fg_theme::palette;
 use glint_kit::kit::prelude::*;
@@ -42,6 +43,8 @@ pub(super) enum SqlEvent {
     Ended { copy: Option<PathBuf>, is_written: bool },
     /// No copy could be made, so nothing was run.
     NoCopy(Refused),
+    /// The result is to be written to a file.
+    Export(Arc<Rows>, Format),
 }
 
 /// What is to be run.
@@ -167,13 +170,15 @@ impl SqlView {
         matches!(self.now, Now::Working { .. })
     }
 
-    /// Runs nothing, as the changes in the tables are being written just now.
-    pub(super) fn has_to_wait(&mut self, cx: &mut Context<Self>) {
+    /// Runs nothing, as the changes in the tables are being written just now, or something else `is_done` with the database.
+    pub(super) fn has_to_wait(&mut self, is_done: bool, cx: &mut Context<Self>) {
         self.wanted = None;
-        self.say(
-            t!("Nothing was run, as your changes are being saved. Run it again once they are."),
-            true,
-        );
+        let says = if is_done {
+            t!("Something else is being done with the database. Try again once that is done.")
+        } else {
+            t!("Nothing was run, as your changes are being saved. Run it again once they are.")
+        };
+        self.say(says, true);
         cx.notify();
     }
 
@@ -567,6 +572,13 @@ impl SqlView {
             .child(all)
             .child(stop)
             .child(div().flex_1())
+            .children(self.result.clone().map(|result| {
+                let this = cx.weak_entity();
+                export_button("fg-database-sql-export", is_working, move |format, _, cx| {
+                    let rows = result.read(cx).rows().clone();
+                    this.update(cx, |_, cx| cx.emit(SqlEvent::Export(rows, format))).ok();
+                })
+            }))
             .child(self.past(cx))
     }
 

@@ -5,7 +5,7 @@
 
 mod csv;
 
-pub use csv::{csv_name, save_as_csv};
+pub use csv::{csv_name, save_as_csv, sheet_as_csv};
 
 use crate::data_lens::{ColumnKind, MAX_COLS, MAX_ROWS, TableColumn, TablePreview, cut, letters};
 use crate::host::async_runtime::{JoinError, spawn_blocking};

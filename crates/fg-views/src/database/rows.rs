@@ -372,6 +372,11 @@ impl Rows {
     }
 
     /// How many rows there are, once that is known, if nothing is filtered.
+    /// Which rows are shown, and in which order.
+    pub(super) const fn asked(&self) -> &Asked {
+        &self.asked
+    }
+
     pub(super) fn all(&self) -> Option<u64> {
         match self.count {
             Count::Known(count) if self.asked.conditions.is_empty() => Some(count),

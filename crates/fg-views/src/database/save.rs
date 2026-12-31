@@ -2,8 +2,10 @@
 
 use super::edits::{Edited, Edits};
 use super::grid::bytes;
+use super::jobs::{Asks, Exported};
 use super::rows::Rows;
-use super::sql::{SqlEvent, SqlView};
+use super::sql::SqlEvent;
+use super::transfer::export_button;
 use super::why;
 use super::window::{DatabaseWindow, Opened, Shows, State};
 use crate::locked;
@@ -28,7 +30,7 @@ const MOST_NAMED: usize = 6;
 #[derive(Default)]
 pub(super) struct Saving {
     /// The copy that was made before the first time something was written.
-    copy: Option<PathBuf>,
+    pub(super) copy: Option<PathBuf>,
     /// Whether nobody wants one.
     is_without_copy: bool,
     /// Whether it was asked about, as the database is large.
@@ -41,7 +43,7 @@ pub(super) struct Saving {
     /// Whether the window closes once all is written.
     closes: bool,
     /// Why nothing was written.
-    trouble: Option<SharedString>,
+    pub(super) trouble: Option<SharedString>,
 }
 
 /// What goes on once it is known whether a copy is made.
@@ -72,8 +74,8 @@ struct Wants {
 
 impl Saving {
     /// Why nothing was written, over the rows.
-    pub(super) fn trouble(&self, cx: &App) -> Option<AnyElement> {
-        let says = self.trouble.clone()?;
+    pub(super) fn trouble(&self, of_job: Option<SharedString>, cx: &App) -> Option<AnyElement> {
+        let says = self.trouble.clone().or(of_job)?;
         let line = div()
             .id("fg-database-trouble")
             .role(Role::Alert)
@@ -168,6 +170,13 @@ impl DatabaseWindow {
             );
             return;
         }
+        if open.jobs.is_working() {
+            self.say(
+                t!("Something else is being done with the database. Try again once that is done."),
+                cx,
+            );
+            return;
+        }
         if let Backup::Ready(copy) = self.copy_for(Then::Save(wants), window, cx) {
             self.write(copy, wants, window, cx);
         }
@@ -177,8 +186,9 @@ impl DatabaseWindow {
     pub(super) fn run_sql(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(open) = self.database() else { return };
         let Some(sql) = open.sql.clone() else { return };
-        if open.edits.read(cx).is_writing() {
-            sql.update(cx, SqlView::has_to_wait);
+        let is_working = open.jobs.is_working();
+        if is_working || open.edits.read(cx).is_writing() {
+            sql.update(cx, |sql, cx| sql.has_to_wait(is_working, cx));
             return;
         }
         let Backup::Ready(copy) = self.copy_for(Then::Run, window, cx) else {
@@ -192,6 +202,10 @@ impl DatabaseWindow {
     pub(super) fn on_sql(&mut self, event: &SqlEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
             SqlEvent::Writes => self.run_sql(window, cx),
+            SqlEvent::Export(rows, format) => {
+                let what = Exported::Result(rows.clone());
+                self.export(what, "result", *format, window, cx);
+            }
             SqlEvent::Ended { copy, is_written } => {
                 let copy = copy.clone();
                 if *is_written {
@@ -229,12 +243,7 @@ impl DatabaseWindow {
     }
 
     /// Asks whether something is to be done with all of the database though no copy of it could be made.
-    pub(super) fn ask_job_without_copy(
-        &self,
-        refused: &fg_database::Refused,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    pub(super) fn ask_job_without_copy(refused: &fg_database::Refused, window: &mut Window, cx: &mut Context<Self>) {
         let reason = t!(
             "No copy of the database could be made, so nothing was changed: {why}",
             why = why(refused)
@@ -477,6 +486,7 @@ impl DatabaseWindow {
             match then {
                 Then::Save(_) => t!("Save without a copy?"),
                 Then::Run => t!("Run it without a copy?"),
+                Then::Job => t!("Go on without a copy?"),
             },
             reason,
             vec![Choice::leave("fg-database-copy-cancel", t!("Cancel"))],
@@ -595,7 +605,7 @@ impl DatabaseWindow {
     fn put_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.stop_counting(cx);
         let Some(open) = self.database() else { return };
-        if open.runs_sql(cx) {
+        if open.runs_sql(cx) || open.jobs.is_working() {
             return;
         }
         let Some(copy) = open.saving.copy.clone() else { return };
@@ -625,7 +635,7 @@ impl DatabaseWindow {
     pub(super) fn may_close(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         self.commit(window, cx);
         let Some(open) = self.database() else { return true };
-        if open.stops_job() {
+        if open.jobs.ends() {
             return true;
         }
         let edits = open.edits.read(cx);
@@ -692,6 +702,20 @@ impl DatabaseWindow {
                     rows.update(cx, |rows, cx| rows.add(window, cx));
                 }
             }));
+        let this = cx.weak_entity();
+        let shown = open.shown.clone();
+        let is_working = open.jobs.is_working();
+        let export = export_button(
+            "fg-database-export",
+            is_working || shown.is_none(),
+            move |format, window, cx| {
+                let shown = shown.clone();
+                this.update(cx, |this, cx| {
+                    this.ask_for(&Asks::Export(format), shown.as_deref(), window, cx);
+                })
+                .ok();
+            },
+        );
         let undo = quiet("fg-database-undo", IconName::Undo2, t!("Undo"))
             .disabled(is_busy || !changes.can_undo())
             .on_click(cx.listener(|this, _, window, cx| this.step(false, window, cx)));
@@ -704,7 +728,7 @@ impl DatabaseWindow {
                 IconName::RotateCcwClock,
                 t!("Put back what was there before the first change"),
             )
-            .disabled(is_busy || open.runs_sql(cx) || !changes.is_empty())
+            .disabled(is_busy || open.runs_sql(cx) || open.jobs.is_working() || !changes.is_empty())
             .on_click(cx.listener(|_, _, window, cx| Self::go_back(window, cx)))
         });
         let count = changes.count();
@@ -738,6 +762,7 @@ impl DatabaseWindow {
             .border_color(p.divider)
             .child(Self::tabs(open, p, cx))
             .children((open.shows == Shows::Data).then_some(add))
+            .children((open.shows == Shows::Data).then_some(export))
             .child(div().flex_1())
             .children(back)
             .child(undo)

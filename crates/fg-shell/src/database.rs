@@ -6,9 +6,10 @@ use crate::properties::placed;
 use fg_views::database::{DatabaseWindow, Host, sweep_copies};
 use glint_core::locks::who_locks_now;
 use glint_explorer::core_bridge;
-use glint_explorer::platform::pickers::{self, Options};
+use glint_explorer::platform::pickers::{self, Filter, Options};
 use glint_kit::kit::prelude::*;
 use glint_kit::{interface_size, t, theme};
+use glint_model::file_types::{DELIMITED, WORKBOOKS};
 use glint_model::paths::{into_text, is_network_path, parent_path};
 use glint_views::components::preview::sheet;
 use glint_win::volumes::{DriveType, drive_type};
@@ -147,6 +148,18 @@ impl Host for Shell {
             .start(parent_path(&into_text(self.0.clone())))
             .owner(core_bridge::hwnd_of(window));
         let picked = pickers::save_file(options, name);
+        window.spawn(cx, async move |cx| pickers::chosen(picked, cx).await.map(PathBuf::from))
+    }
+
+    fn open_rows(&self, window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>> {
+        let kinds: Vec<&str> = DELIMITED.iter().chain(WORKBOOKS).copied().chain(["txt"]).collect();
+        let options = Options::new()
+            .title(t!("Import rows"))
+            .start(parent_path(&into_text(self.0.clone())))
+            .filter(Filter::new(t!("Tables and texts"), &kinds))
+            .filter(Filter::all_files())
+            .owner(core_bridge::hwnd_of(window));
+        let picked = pickers::open_file(options);
         window.spawn(cx, async move |cx| pickers::chosen(picked, cx).await.map(PathBuf::from))
     }
 

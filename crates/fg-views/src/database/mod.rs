@@ -4,6 +4,7 @@
 mod cell;
 mod edits;
 mod filter;
+mod forms;
 mod grid;
 mod jobs;
 mod rows;
@@ -17,6 +18,8 @@ pub use edits::has_unsaved;
 pub use save::sweep_copies;
 pub use window::DatabaseWindow;
 
+#[cfg(test)]
+pub(crate) use jobs::write_whole;
 #[cfg(test)]
 pub(crate) use rows::Rows;
 #[cfg(test)]

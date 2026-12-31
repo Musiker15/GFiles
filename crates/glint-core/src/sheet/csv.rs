@@ -58,12 +58,28 @@ pub async fn save_as_csv(path: PathBuf, sheet: String, to: PathBuf) -> Result<()
     .await?
 }
 
+/// The sheet called `sheet` of the workbook at `path` as the text [`save_as_csv`] writes.
+///
+/// # Errors
+///
+/// When the workbook can't be opened or read, or the task fails.
+pub async fn sheet_as_csv(path: PathBuf, sheet: String) -> Result<String, Error> {
+    spawn_blocking(move || {
+        let mut book = Book::open(&path, &extension(&path))?;
+        let mut text = Vec::new();
+        write(&mut book, &sheet, &mut text)?;
+        let text = text.strip_prefix(UTF_8_MARK).unwrap_or(&text);
+        Ok(String::from_utf8_lossy(text).into_owned())
+    })
+    .await?
+}
+
 /// Writes the sheet called `sheet` to `file`.
 ///
 /// # Errors
 ///
 /// When the sheet can't be read, or the file can't be written.
-fn write(book: &mut Book, sheet: &str, file: &mut File) -> Result<(), Error> {
+fn write(book: &mut Book, sheet: &str, file: &mut impl Write) -> Result<(), Error> {
     let filled = book.read(
         sheet,
         |_| None,
