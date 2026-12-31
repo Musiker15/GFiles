@@ -633,11 +633,19 @@ fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut Ap
     .detach();
 }
 
+/// The keys for Open and Save dialogs, by Windows' numbers, and whether Ctrl+Alt+G is one too: beside Ctrl+G, as it was
+/// before there was a choice, but not where a keyboard types a letter with it.
+fn dialog_keys(cx: &App) -> (Option<(u32, u32)>, bool) {
+    let chosen = choices(cx).dialog_keys.as_deref();
+    let ctrl_alt_g = chosen == Some("Ctrl+G") && !fg_import::types_with_alt_gr(u32::from(b'G'));
+    (chosen.and_then(platform_tray::parse), ctrl_alt_g)
+}
+
 /// The keys that take an Open or Save dialog to the folder shown are those of the settings.
 fn follow_dialog_keys(cx: &mut App) {
     let choose = |cx: &mut App| {
-        let keys = choices(cx).dialog_keys.as_deref().and_then(platform_tray::parse);
-        glint_core::dialogs::choose_keys(keys);
+        let (keys, ctrl_alt_g) = dialog_keys(cx);
+        glint_core::dialogs::choose_keys(keys, ctrl_alt_g);
     };
     choose(cx);
     cx.observe_global::<Chosen>(choose).detach();

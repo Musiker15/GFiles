@@ -560,3 +560,68 @@ fn the_theme_that_a_file_has_on_is_the_one_that_is_on(cx: &mut TestAppContext) {
         assert_eq!(now.coloring.theme(&now.themes).dark, theme("x", "#FF111111").dark);
     });
 }
+
+#[gpui_kit::test]
+fn a_later_window_has_the_groups_and_the_dialog_keys_of_the_first(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let file = br#"{"dialog_keys": "", "pin_groups": [{"name": "Work", "folders": ["C:\\x"], "folded": false}]}"#;
+    visual.update(|_, cx| {
+        look::take_over(file, cx);
+        assert_eq!(choices(cx).dialog_keys, None);
+        assert_eq!(choices(cx).pin_groups[0].name, "Work");
+        assert_eq!(look::changed_groups(cx), None, "the first window has them");
+        choices::change(cx, |choices| choices.pin_groups[0].folded = true);
+        let change = look::changed_groups(cx).expect("that is news");
+        assert_eq!(look::changed_groups(cx), None, "told once");
+        // The first window gets it.
+        choices::change(cx, |choices| {
+            choices.pin_groups.clear();
+            choices.status_bar = false;
+        });
+        look::keep_for_another(&change, cx);
+        assert!(choices(cx).pin_groups[0].folded);
+        assert!(!choices(cx).status_bar, "nothing else changes");
+        look::keep_for_another("{}", cx);
+        look::keep_for_another("no json", cx);
+        assert_eq!(choices(cx).pin_groups.len(), 1);
+        choices::change(cx, |choices| *choices = Choices::default());
+    });
+}
+
+#[gpui_kit::test]
+fn a_file_with_groups_leaves_those_that_are_here(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let group = |name: &str| choices::PinGroup {
+        name: name.into(),
+        folders: vec!["C:\\x".into()],
+        folded: false,
+    };
+    visual.update(|_, cx| {
+        let given = serde_json::json!({ "pin_groups": [{ "name": "Theirs", "folders": ["C:\\y"] }] });
+        choices::change(cx, |choices| choices.pin_groups = vec![group("Mine")]);
+        look::import(&given, false, cx);
+        assert_eq!(choices(cx).pin_groups, [group("Mine")]);
+        choices::change(cx, |choices| choices.pin_groups.clear());
+        look::import(&given, false, cx);
+        assert_eq!(choices(cx).pin_groups[0].name, "Theirs");
+        choices::change(cx, |choices| *choices = Choices::default());
+    });
+}
+
+#[gpui_kit::test]
+fn the_keys_for_dialogs_are_those_of_the_settings(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    visual.update(|_, cx| {
+        let keys = |chosen: Option<&str>, cx: &mut App| {
+            choices::change(cx, |choices| choices.dialog_keys = chosen.map(Into::into));
+            crate::dialog_keys(cx)
+        };
+        assert_eq!(keys(None, cx), (None, false));
+        assert_eq!(keys(Some("Ctrl+G"), cx).0, Some((2, 0x47)));
+        assert_eq!(keys(Some("Ctrl+Shift+J"), cx), (Some((6, 0x4A)), false));
+        choices::change(cx, |choices| *choices = Choices::default());
+    });
+}

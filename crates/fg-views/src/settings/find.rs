@@ -398,6 +398,14 @@ impl Found {
         }
     }
 
+    /// It in the section called `english`, if its own name says too little.
+    pub(super) fn within(self, english: Option<&'static str>) -> Self {
+        Self {
+            within: english.map(i18n::translate),
+            ..self
+        }
+    }
+
     /// What is drawn with the name `english`, by Glint or beside the rows.
     pub(super) fn drawn(page: SettingsPage, english: &'static str) -> Self {
         let label = i18n::translate(english);

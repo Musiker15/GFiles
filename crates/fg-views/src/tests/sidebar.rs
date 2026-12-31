@@ -11,6 +11,7 @@ use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::fake::{FakeDisk, folder};
 use glint_explorer::explorer::{self, explorer};
+use glint_explorer::platform::dragdrop::{Answer, DropAnswers, DropEvent};
 use glint_explorer::{persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_model::location::{Location, Moves};
@@ -22,6 +23,7 @@ use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -1165,5 +1167,81 @@ fn a_group_follows_a_folder_that_is_renamed(cx: &mut TestAppContext) {
         also(&moves, cx);
         let folders = &choices::choices(cx).pin_groups[0].folders;
         assert_eq!(folders, &["C:\\People"]);
+    });
+}
+
+#[gpui_kit::test]
+fn a_group_whose_folders_were_unpinned_elsewhere_is_in_nobodys_way(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = pinning(cx);
+    visual.update(|_, cx| {
+        crate::pin_groups::change(cx, |groups| {
+            crate::pin_groups::put(groups, "Work", &[Location::parse("D:\\gone")]);
+            crate::pin_groups::put(
+                groups,
+                "Home",
+                &[Location::parse("C:\\Users"), Location::parse("D:\\gone too")],
+            );
+        });
+        let shown: Vec<_> = crate::pin_groups::shown(cx)
+            .iter()
+            .map(|group| group.name.clone())
+            .collect();
+        assert_eq!(shown, ["Home"]);
+        assert_eq!(
+            crate::pin_groups::places("Home", cx),
+            [Location::parse("C:\\Users")],
+            "what isn't pinned doesn't open with the others"
+        );
+        assert!(!crate::pin_groups::can_step("Home", true, cx));
+    });
+    frame(&mut visual);
+    assert!(!there(&mut visual, in_group("Work", None)));
+    visual.update(|window, cx| {
+        crate::pin_groups::add("work", vec![Location::parse("C:\\Users")], window, cx);
+        let groups = &choices::choices(cx).pin_groups;
+        assert_eq!(groups.len(), 2, "{groups:?}");
+        assert_eq!(
+            groups[1].folders,
+            ["C:\\Users"],
+            "a new one, without the folder nobody saw"
+        );
+    });
+}
+
+#[gpui_kit::test]
+fn a_folder_dropped_on_a_group_is_pinned_there(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, asked) = pinning(cx);
+    visual.update(|window, cx| {
+        crate::pin_groups::add("Work", vec![Location::parse("C:\\Users")], window, cx);
+    });
+    frame(&mut visual);
+    let at = glint::by_id(&mut visual, in_group("Work", None)).bounds().center();
+    let (x, y) = (f32::from(at.x), f32::from(at.y));
+    // Whether it is a folder is asked of the disk, which has this one.
+    let paths = vec![PathBuf::from("C:\\Windows")];
+    let answers = DropAnswers::default();
+    let mut send = |event: DropEvent| {
+        visual.update(|window, cx| glint_views::drops::dispatch(event, &answers, window, cx));
+        frame(&mut visual);
+    };
+    send(DropEvent::Enter {
+        paths: paths.clone(),
+        x,
+        y,
+    });
+    send(DropEvent::Over { x, y });
+    assert!(matches!(answers.get(), Answer::Accept(_)));
+    send(DropEvent::Drop {
+        paths,
+        x,
+        y,
+        drag: glint::plain_drag(),
+    });
+    assert!(asked.borrow().contains(&"pin C:\\Windows".to_string()));
+    visual.update(|_, cx| {
+        let folders = &choices::choices(cx).pin_groups[0].folders;
+        assert_eq!(folders, &["C:\\Users", "C:\\Windows"]);
     });
 }

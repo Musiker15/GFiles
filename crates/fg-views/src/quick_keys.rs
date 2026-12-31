@@ -155,7 +155,13 @@ fn picks(what: For, offered: &[&str], now: Option<&str>) -> (SharedString, Vec<P
 
 /// The setting for the dialogs of other programs.
 pub(crate) fn dialog_row(cx: &App) -> Row {
-    let (name, picks) = picks(For::Dialogs, &FOR_DIALOGS, choices(cx).dialog_keys.as_deref());
+    let offered = FOR_DIALOGS.map(|keys| (keys, keys != "Ctrl+Alt+G" || !types_with_alt_gr(u32::from(b'G'))));
+    let offered: Vec<&str> = offered
+        .iter()
+        .filter(|(_, fits)| *fits)
+        .map(|(keys, _)| *keys)
+        .collect();
+    let (name, picks) = picks(For::Dialogs, &offered, choices(cx).dialog_keys.as_deref());
     rows::menu(
         "dialog-keys",
         t!("Bring Open and Save dialogs to my folder"),

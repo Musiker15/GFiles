@@ -104,9 +104,43 @@ pub fn take_out(groups: &mut Vec<PinGroup>, places: &[Location]) {
     groups.retain(|group| !group.folders.is_empty());
 }
 
+/// Whether the sidebar shows `group` while `pinned` are pinned. It doesn't when all its folders were unpinned in File
+/// Explorer. The group stays, for the pins that come back.
+#[must_use]
+pub fn is_shown(group: &PinGroup, pinned: &[Location]) -> bool {
+    pinned.iter().any(|pin| has(group, pin))
+}
+
+/// The groups that the sidebar shows.
+#[must_use]
+pub fn shown(cx: &App) -> Vec<&PinGroup> {
+    let pinned = pinned(cx);
+    choices(cx)
+        .pin_groups
+        .iter()
+        .filter(|group| is_shown(group, pinned))
+        .collect()
+}
+
+fn pinned(cx: &App) -> &[Location] {
+    persistence::app(cx)
+        .map(|app| app.pinned.as_slice())
+        .unwrap_or_default()
+}
+
+/// Takes the group `name` away if nobody sees it, for another to be called so.
+fn free(groups: &mut Vec<PinGroup>, name: &str, pinned: &[Location]) {
+    let name = name.to_lowercase();
+    groups.retain(|group| group.name.to_lowercase() != name || is_shown(group, pinned));
+}
+
 /// Calls the group `name` `new` from now on: whether it does, which it doesn't when another one is called so.
-pub fn rename(groups: &mut [PinGroup], name: &str, new: &str) -> bool {
-    let (from, new) = (at(groups, name), clean_pin_name(new));
+pub fn rename(groups: &mut Vec<PinGroup>, name: &str, new: &str, pinned: &[Location]) -> bool {
+    let new = clean_pin_name(new);
+    if new.to_lowercase() != name.to_lowercase() {
+        free(groups, &new, pinned);
+    }
+    let from = at(groups, name);
     let free = at(groups, &new).is_none_or(|there| Some(there) == from);
     match from.and_then(|from| groups.get_mut(from)) {
         Some(group) if free && !new.is_empty() => {
@@ -117,13 +151,35 @@ pub fn rename(groups: &mut [PinGroup], name: &str, new: &str) -> bool {
     }
 }
 
-/// Moves the group `name` one place up, or down.
-pub fn step(groups: &mut [PinGroup], name: &str, up: bool) {
-    let Some(from) = at(groups, name) else { return };
-    let to = if up { from.checked_sub(1) } else { Some(from + 1) };
-    if let Some(to) = to.filter(|to| *to < groups.len()) {
-        groups.swap(from, to);
+/// Where the group is that the sidebar shows over the group `name`, or under it.
+fn beside(groups: &[PinGroup], name: &str, up: bool, pinned: &[Location]) -> Option<usize> {
+    let from = at(groups, name)?;
+    let shown = |to: &usize| groups.get(*to).is_some_and(|group| is_shown(group, pinned));
+    if up {
+        (0..from).rev().find(shown)
+    } else {
+        (from + 1..groups.len()).find(shown)
     }
+}
+
+/// Whether the group `name` can be moved one place up, or down.
+#[must_use]
+pub fn can_step(name: &str, up: bool, cx: &App) -> bool {
+    beside(&choices(cx).pin_groups, name, up, pinned(cx)).is_some()
+}
+
+/// Moves the group `name` over the one above it, or under the one below.
+pub fn step(groups: &mut Vec<PinGroup>, name: &str, up: bool, pinned: &[Location]) {
+    if let (Some(from), Some(to)) = (at(groups, name), beside(groups, name, up, pinned)) {
+        let group = groups.remove(from);
+        groups.insert(to, group);
+    }
+}
+
+/// [`step`] for the groups there are.
+pub(crate) fn move_one(name: &str, up: bool, cx: &mut App) {
+    let pinned = pinned(cx).to_vec();
+    change(cx, |groups| step(groups, name, up, &pinned));
 }
 
 /// Changes the groups.
@@ -144,9 +200,7 @@ pub fn leave(place: &Location, cx: &mut App) {
 /// The folders of the group `name` that are pinned, in their order.
 #[must_use]
 pub fn places(name: &str, cx: &App) -> Vec<Location> {
-    let pinned = persistence::app(cx)
-        .map(|app| app.pinned.as_slice())
-        .unwrap_or_default();
+    let pinned = pinned(cx);
     let group = choices(cx).pin_groups.iter().find(|group| group.name == name);
     let folders = group.into_iter().flat_map(|group| &group.folders);
     folders
@@ -157,8 +211,11 @@ pub fn places(name: &str, cx: &App) -> Vec<Location> {
 
 /// Puts `places` in the group `name`, and pins those that aren't yet.
 pub fn add(name: &str, places: Vec<Location>, window: &mut Window, cx: &mut App) {
-    change(cx, |groups| put(groups, name, &places));
-    let pinned = persistence::app(cx).map(|app| app.pinned.clone()).unwrap_or_default();
+    let pinned = pinned(cx).to_vec();
+    change(cx, |groups| {
+        free(groups, name, &pinned);
+        put(groups, name, &places);
+    });
     let new: Vec<Location> = places
         .into_iter()
         .filter(|place| !pinned.iter().any(|pin| pin.same(place)))
@@ -256,8 +313,8 @@ impl GroupName {
                 add(&name, places, window, cx);
             }
             Names::Old(old) => {
-                let mut done = false;
-                change(cx, |groups| done = rename(groups, &old, &name));
+                let (mut done, pinned) = (false, pinned(cx).to_vec());
+                change(cx, |groups| done = rename(groups, &old, &name, &pinned));
                 if done {
                     window.close_dialog(cx);
                 } else {
@@ -355,15 +412,46 @@ mod tests {
     #[test]
     fn no_two_groups_get_the_same_name() {
         let mut groups = vec![group("Work", &["C:\\a"]), group("Home", &["C:\\b"])];
-        assert!(!rename(&mut groups, "Work", " home "));
-        assert!(!rename(&mut groups, "Work", " "));
-        assert!(rename(&mut groups, "Work", "work"), "its own name in other letters");
-        assert!(rename(&mut groups, "work", "Office"));
-        step(&mut groups, "Office", false);
-        step(&mut groups, "Office", false);
+        let pinned = [place("C:\\a"), place("C:\\b")];
+        assert!(!rename(&mut groups, "Work", " home ", &pinned));
+        assert!(!rename(&mut groups, "Work", " ", &pinned));
+        assert!(
+            rename(&mut groups, "Work", "work", &pinned),
+            "its own name in other letters"
+        );
+        assert!(rename(&mut groups, "work", "Office", &pinned));
+        step(&mut groups, "Office", false, &pinned);
+        step(&mut groups, "Office", false, &pinned);
         assert_eq!(groups, [group("Home", &["C:\\b"]), group("Office", &["C:\\a"])]);
-        step(&mut groups, "Office", true);
-        step(&mut groups, "Office", true);
+        step(&mut groups, "Office", true, &pinned);
+        step(&mut groups, "Office", true, &pinned);
         assert_eq!(groups[0].name, "Office");
+    }
+
+    /// Its folders were unpinned in File Explorer.
+    #[test]
+    fn a_group_that_nobody_sees_is_in_nobodys_way() {
+        let mut groups = vec![
+            group("Work", &["C:\\a"]),
+            group("Gone", &["D:\\x"]),
+            group("Away", &["D:\\y"]),
+            group("Home", &["C:\\b"]),
+        ];
+        let pinned = [place("C:\\a"), place("C:\\b")];
+        let names = |groups: &[PinGroup]| groups.iter().map(|group| group.name.clone()).collect::<Vec<_>>();
+        step(&mut groups, "Work", false, &pinned);
+        assert_eq!(names(&groups), ["Gone", "Away", "Home", "Work"], "one press is enough");
+        step(&mut groups, "Home", true, &pinned);
+        assert_eq!(
+            names(&groups),
+            ["Gone", "Away", "Home", "Work"],
+            "it is the first one shown"
+        );
+        assert!(rename(&mut groups, "Work", "gone", &pinned));
+        assert_eq!(
+            names(&groups),
+            ["Away", "Home", "gone"],
+            "the other kept its pins to itself"
+        );
     }
 }

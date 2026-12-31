@@ -263,6 +263,8 @@ pub struct SettingsTab {
     unfolded: BTreeSet<String>,
     /// GFiles' rows as they came, for the page of what is changed. Asked as that opens.
     first_rows: Vec<Row>,
+    /// The top of that page, for the keyboard.
+    top: FocusHandle,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -322,6 +324,7 @@ impl SettingsTab {
             marked: None,
             unfolded: BTreeSet::new(),
             first_rows: Vec::new(),
+            top: cx.focus_handle(),
             _subscriptions: subscriptions,
         };
         this.answer(window, cx);
