@@ -345,6 +345,9 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
 fn switches(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     root.on_action(cx.listener(|_, run: &RunCommand, window, cx| commands::run(run.code, window, cx)))
         .on_action(cx.listener(|this, _: &keys::ToggleFilterBar, window, cx| this.toggle_filter_bar(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::ToggleSideTabs, _, cx| {
+            choices::change(cx, |choices| choices.side_tabs = !choices.side_tabs);
+        }))
         .on_action(cx.listener(|_, _: &keys::ToggleDotFiles, _, cx| {
             choices::change(cx, |choices| choices.habits.dot_files = !choices.habits.dot_files);
         }))

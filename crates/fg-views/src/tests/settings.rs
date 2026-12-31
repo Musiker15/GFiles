@@ -385,6 +385,13 @@ fn appearance_cases() -> Vec<Case> {
             "false",
         ),
         (
+            "tabs",
+            Do::Choose(1, "At the side"),
+            |cx| choices(cx).side_tabs.to_string(),
+            "false",
+            "true",
+        ),
+        (
             "tab-actions",
             Do::Turn,
             |cx| choices(cx).tab_actions.to_string(),

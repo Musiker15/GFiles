@@ -62,6 +62,7 @@ mod rules;
 mod session;
 mod settings;
 mod shelf;
+mod side_tabs;
 mod split;
 mod terminal;
 mod updates;

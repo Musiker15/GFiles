@@ -1,12 +1,13 @@
 //! Files' tab bar: the window's tabs side by side in the title bar, each with its place's picture, its name and a
-//! button that closes it, and "+" after the last. Measures are Files v4.4's (`UserControls/TabBar/TabBar.xaml`) and
+//! button that closes it, and "+" after the last. Below each other at the side of the window they are the same tabs
+//! ([`crate::tab_column`]). Measures are Files v4.4's (`UserControls/TabBar/TabBar.xaml`) and
 //! `WinUI`'s where Files sets none (`controls/dev/TabView/TabView_themeresources.xaml`).
 
 use crate::choices::{Choices, Chosen, NewTab, choices};
 use crate::drops::{self, Held, OPENS_TAB};
 use crate::sidebar::asks_for_menu;
 use crate::split::fits;
-use crate::{closing, kept_tabs, place, profiles, settings, tab_menu, tab_names, tab_search};
+use crate::{closing, kept_tabs, place, profiles, settings, tab_column, tab_menu, tab_names, tab_search};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, Tab, TabId};
 use glint_explorer::persistence;
@@ -27,6 +28,8 @@ const ABOVE: Pixels = px(10.);
 const TAB_HEIGHT: Pixels = px(32.);
 /// The whole bar's height: the tabs, and the room over them that drags the window.
 pub const HEIGHT: Pixels = px(42.);
+/// How high the title bar is while the tabs are at the side: as high as Windows' own.
+const HEIGHT_WITHOUT: Pixels = px(32.);
 /// `TabViewItemMinWidth`: narrower than this the bar scrolls.
 const TAB_LEAST: Pixels = px(100.);
 /// `TabViewItemMaxWidth`: as wide as a tab gets, and is while there is room.
@@ -53,6 +56,8 @@ const PLUS: Pixels = px(30.);
 const NAME_MOST: Pixels = px(140.);
 /// What stays free after the "+" to drag the window by (`TabBar.xaml.cs:433-439`).
 const DRAG_ROOM: Pixels = px(40.);
+/// The corners of a tab among others below each other: those of the sidebar's rows.
+const ROW_RADIUS: Pixels = px(4.);
 /// The line that shows where a dragged tab would go.
 const GAP_LINE: Pixels = px(2.);
 /// What the window's own buttons take at the end of the bar (Files' fallback, `TabBar.xaml.cs:433-439`).
@@ -61,8 +66,8 @@ pub const CAPTION_ROOM: Pixels = px(138.);
 /// The tab bar of a window: the tabs of the explorer's first pane.
 pub struct TabBar {
     scroll: ScrollHandle,
-    /// The tab that was on screen at the last frame: another one is scrolled to.
-    shown: Option<TabId>,
+    /// The tab that was on screen at the last frame, and how it stood: another one is scrolled to.
+    shown: Option<(TabId, Stands)>,
     /// The tab that dragged files are over.
     held: Held<TabId>,
     /// The gap a dragged tab would go into: before the tab of this number, or after the last.
@@ -75,11 +80,26 @@ pub struct TabBar {
     menu: Option<OpenMenu>,
     /// In place of the tabs, in a window that answers a program's dialog: it has one.
     lead: Option<AnyView>,
+    /// Whether the window has no room at its side, whatever the settings say.
+    small: fn() -> bool,
+    /// How the tabs stood at the last frame.
+    stood: Stands,
     /// Where that button is.
     actions: Rc<Cell<Bounds<Pixels>>>,
     /// Where the button with the profile is.
     profile: Rc<Cell<Bounds<Pixels>>>,
     _subscriptions: [Subscription; 2],
+}
+
+/// How the tabs stand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Stands {
+    /// Beside each other in the title bar.
+    Above,
+    /// Below each other at the side of the window.
+    Aside,
+    /// The same, with so little room that a tab is its picture alone.
+    Narrow,
 }
 
 /// Whether a tab is pinned, and what of it a pinned one shows.
@@ -109,6 +129,15 @@ pub(crate) struct TabView {
 }
 
 impl TabView {
+    /// What is drawn of it where the tabs stand so: its picture, or that and its name, with a button to close it or without.
+    fn shows(&self, stands: Stands) -> Pinned {
+        match (stands, self.pinned) {
+            (Stands::Narrow, _) => Pinned::Icon,
+            (Stands::Aside, Pinned::Icon) => Pinned::IconAndName,
+            (_, pinned) => pinned,
+        }
+    }
+
     /// Its name, and the folder that tells it from another of that name.
     fn said(&self) -> SharedString {
         match &self.behind {
@@ -157,11 +186,13 @@ impl Render for DraggedTab {
     }
 }
 
-/// The gap that a tab let go at `x` takes among `tabs`, in their order: before the first whose middle the pointer
+/// The gap that a tab let go `at` a point takes among `tabs`, in their order: before the first whose middle the pointer
 /// hasn't passed, or after the last.
-fn gap_at(x: Pixels, tabs: &[Bounds<Pixels>], rtl: bool) -> usize {
-    let before = |tab: &Bounds<Pixels>| {
-        if rtl { x > tab.center().x } else { x < tab.center().x }
+fn gap_at(at: Point<Pixels>, tabs: &[Bounds<Pixels>], stands: Stands, rtl: bool) -> usize {
+    let before = |tab: &Bounds<Pixels>| match stands {
+        Stands::Above if rtl => at.x > tab.center().x,
+        Stands::Above => at.x < tab.center().x,
+        Stands::Aside | Stands::Narrow => at.y < tab.center().y,
     };
     tabs.iter().position(before).unwrap_or(tabs.len())
 }
@@ -319,6 +350,8 @@ impl TabBar {
             clicked: None,
             menu: None,
             lead: None,
+            small: || false,
+            stood: Stands::Above,
             actions: Rc::default(),
             profile: Rc::default(),
             _subscriptions: [
@@ -456,7 +489,12 @@ impl TabBar {
                 .filter_map(|tab| self.scroll.bounds_for_item(tab))
                 .collect();
             // Those are where the tabs lie unscrolled.
-            gap_at(at.x - self.scroll.offset().x, &bounds, glint_kit::i18n::is_rtl())
+            gap_at(
+                at - self.scroll.offset(),
+                &bounds,
+                self.stood,
+                glint_kit::i18n::is_rtl(),
+            )
         });
         let pinned = tabs.iter().filter(|&&tab| explorer.is_pinned(tab)).count();
         let gap = gap.map(|gap| gap_for(gap, explorer.is_pinned(dragged), pinned));
@@ -575,14 +613,13 @@ impl TabBar {
     }
 
     /// The line where a dragged tab would go, at the start of a tab or at its end.
-    fn gap_line(at_start: bool, p: &FilesPalette) -> impl IntoElement + use<> {
-        let line = div()
-            .absolute()
-            .top_0()
-            .bottom_0()
-            .w(GAP_LINE)
-            .rounded(GAP_LINE / 2.)
-            .bg(p.accent);
+    fn gap_line(&self, at_start: bool, p: &FilesPalette) -> impl IntoElement + use<> {
+        let line = div().absolute().rounded(GAP_LINE / 2.).bg(p.accent);
+        if self.stood != Stands::Above {
+            let line = line.left_0().right_0().h(GAP_LINE);
+            return if at_start { line.top_0() } else { line.bottom_0() };
+        }
+        let line = line.top_0().bottom_0().w(GAP_LINE);
         if at_start == glint_kit::i18n::is_rtl() {
             line.right_0()
         } else {
@@ -605,11 +642,79 @@ impl TabBar {
         Mark::new(Kind::Tab, 0, view.name.clone(), move |_, cx| Self::show(id, cx))
     }
 
+    /// `tab` with the size, the fill and the parts of `view`, as the tabs stand.
+    fn drawn(&self, tab: Stateful<Div>, view: &TabView, p: &FilesPalette, cx: &App) -> Stateful<Div> {
+        let shows = view.shows(self.stood);
+        let (hover, held) = (p.subtle_secondary, p.subtle_tertiary);
+        let line = p.divider;
+        tab.h(TAB_HEIGHT)
+            .map(|tab| match (self.stood, shows) {
+                (Stands::Above, Pinned::No) => tab.flex_initial().w(TAB_MOST).min_w(TAB_LEAST).rounded_t(TAB_RADIUS),
+                (Stands::Above, Pinned::Icon) => tab.flex_none().w(PINNED).justify_center().rounded_t(TAB_RADIUS),
+                (Stands::Above, Pinned::IconAndName) => tab.flex_none().max_w(PINNED_NAMED_MOST).rounded_t(TAB_RADIUS),
+                (_, Pinned::Icon) => tab.flex_none().w_full().justify_center().rounded(ROW_RADIUS),
+                _ => tab.flex_none().w_full().rounded(ROW_RADIUS),
+            })
+            .map(|tab| {
+                if shows != Pinned::No {
+                    tab.px(px(8.))
+                } else if glint_kit::i18n::is_rtl() {
+                    tab.pr(px(8.)).pl(px(4.))
+                } else {
+                    tab.pl(px(8.)).pr(px(4.))
+                }
+            })
+            .text_size(TEXT)
+            .text_color(p.text)
+            .map(|tab| {
+                if view.active {
+                    let fill = if self.stood == Stands::Above {
+                        p.address_bar
+                    } else {
+                        p.control
+                    };
+                    tab.bg(fill).font_weight(FontWeight::SEMIBOLD)
+                } else {
+                    tab.hover(move |style| style.bg(hover))
+                        .active(move |style| style.bg(held))
+                }
+            })
+            .child(div().flex_none().child(place::picture(view.glyph, PICTURE, cx)))
+            .when(shows == Pinned::No, |tab| {
+                tab.child(div().flex_1().min_w_0().mx(PICTURE_GAP).truncate().child(view.words(p)))
+                    .child(Self::close_button(view, p))
+            })
+            .when(shows == Pinned::IconAndName, |tab| {
+                let name = div().min_w_0().truncate().child(view.words(p));
+                if self.stood == Stands::Above {
+                    return tab.gap(px(6.)).child(name);
+                }
+                // There is room to say why it can't be closed.
+                tab.gap(PICTURE_GAP).child(name.flex_1()).child(
+                    icon(IconName::Pin)
+                        .flex_none()
+                        .size(CLOSE_GLYPH)
+                        .text_color(p.text_secondary),
+                )
+            })
+            .when(view.separated && self.stood == Stands::Above, |tab| {
+                let separator = div()
+                    .absolute()
+                    .top((TAB_HEIGHT - SEPARATOR_HEIGHT) / 2.)
+                    .h(SEPARATOR_HEIGHT)
+                    .w(px(1.))
+                    .bg(line);
+                tab.child(if glint_kit::i18n::is_rtl() {
+                    separator.left_0()
+                } else {
+                    separator.right_0()
+                })
+            })
+    }
+
     fn tab(&self, view: &TabView, (at, count): (usize, usize), p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let id = view.id;
-        let (hover, held) = (p.subtle_secondary, p.subtle_tertiary);
         let path = view.path.clone();
-        let line = p.divider;
         let ring = p.accent;
         let dragged = DraggedTab {
             id,
@@ -628,60 +733,14 @@ impl TabBar {
             .border_color(transparent_black())
             .focus_visible(move |style| style.border_color(ring))
             .tooltip(move |window, cx| tooltip(path.clone(), window, cx))
-            .test_support()
             .relative()
-            .h(TAB_HEIGHT)
-            .map(|tab| match view.pinned {
-                Pinned::No => tab.flex_initial().w(TAB_MOST).min_w(TAB_LEAST),
-                Pinned::Icon => tab.flex_none().w(PINNED).justify_center(),
-                Pinned::IconAndName => tab.flex_none().max_w(PINNED_NAMED_MOST),
-            })
-            .map(|tab| {
-                if view.pinned != Pinned::No {
-                    tab.px(px(8.))
-                } else if glint_kit::i18n::is_rtl() {
-                    tab.pr(px(8.)).pl(px(4.))
-                } else {
-                    tab.pl(px(8.)).pr(px(4.))
-                }
-            })
-            .rounded_t(TAB_RADIUS)
-            .text_size(TEXT)
-            .text_color(p.text)
-            .map(|tab| {
-                if view.active {
-                    tab.bg(p.address_bar).font_weight(FontWeight::SEMIBOLD)
-                } else {
-                    tab.hover(move |style| style.bg(hover))
-                        .active(move |style| style.bg(held))
-                }
-            })
-            .child(div().flex_none().child(place::picture(view.glyph, PICTURE, cx)))
-            .when(view.pinned == Pinned::No, |tab| {
-                tab.child(div().flex_1().min_w_0().mx(PICTURE_GAP).truncate().child(view.words(p)))
-                    .child(Self::close_button(view, p))
-            })
-            .when(view.pinned == Pinned::IconAndName, |tab| {
-                tab.gap(px(6.)).child(div().min_w_0().truncate().child(view.words(p)))
-            })
-            .when(view.separated, |tab| {
-                let separator = div()
-                    .absolute()
-                    .top((TAB_HEIGHT - SEPARATOR_HEIGHT) / 2.)
-                    .h(SEPARATOR_HEIGHT)
-                    .w(px(1.))
-                    .bg(line);
-                tab.child(if glint_kit::i18n::is_rtl() {
-                    separator.left_0()
-                } else {
-                    separator.right_0()
-                })
-            })
+            .map(|tab| self.drawn(tab, view, p, cx))
+            .test_support()
             .map(|tab| hop::mark(tab, || Self::hop_mark(view)))
             .when(self.held.lights(&id), |tab| drops::lit(tab, p.accent))
-            .when(self.gap == Some(at), |tab| tab.child(Self::gap_line(true, p)))
+            .when(self.gap == Some(at), |tab| tab.child(self.gap_line(true, p)))
             .when(self.gap == Some(count) && at + 1 == count, |tab| {
-                tab.child(Self::gap_line(false, p))
+                tab.child(self.gap_line(false, p))
             })
             .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
             .on_drag_move(cx.listener(move |this, event, _, cx| this.over_tab(id, event, cx)))
@@ -716,7 +775,7 @@ impl TabBar {
             cx.listener(move |this, event: &MouseDownEvent, window, cx| {
                 cx.stop_propagation();
                 window.prevent_default();
-                let rows = tab_menu::of_tab(id, cx);
+                let rows = tab_menu::of_tab(id, this.stood != Stands::Above, cx);
                 this.show_menu(rows, menu_name.clone(), event.position, window, cx);
             }),
         )
@@ -729,8 +788,9 @@ impl TabBar {
                 } else {
                     under.left()
                 };
-                let place = point(start + this.scroll.offset().x, under.bottom());
-                this.show_menu(tab_menu::of_tab(id, cx), key_name.clone(), place, window, cx);
+                let place = point(start, under.bottom()) + this.scroll.offset();
+                let rows = tab_menu::of_tab(id, this.stood != Stands::Above, cx);
+                this.show_menu(rows, key_name.clone(), place, window, cx);
             }
         }))
     }
@@ -751,18 +811,19 @@ impl TabBar {
 }
 
 impl TabBar {
-    /// A bar with `lead` in place of the tabs, if there is one.
-    pub fn with_lead(lead: Option<AnyView>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    /// A bar with `lead` in place of the tabs, if there is one. While the window is `small`, the tabs are never at its side.
+    pub fn with_lead(lead: Option<AnyView>, small: fn() -> bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self {
             lead,
+            small,
             ..Self::new(window, cx)
         }
     }
 
     /// The bar with `strip` in it, as wide as the window's buttons leave it.
-    fn bar(strip: impl IntoElement) -> impl IntoElement {
+    fn bar(height: Pixels, strip: impl IntoElement) -> impl IntoElement {
         TitleBar::new()
-            .h(HEIGHT)
+            .h(height)
             .pl(px(8.))
             .bg(transparent_black())
             .border_b_0()
@@ -776,46 +837,33 @@ impl Render for TabBar {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let Some(lead) = self.lead.clone() {
             let strip = row_start().absolute().inset_0().px(px(4.)).child(lead);
-            return Self::bar(strip).into_any_element();
+            return Self::bar(HEIGHT, strip).into_any_element();
         }
-        if !cx.has_active_drag() {
-            self.held.let_go();
-            self.gap = None;
-            self.dragged = None;
+        self.stood = self.stands(cx);
+        let menu = self.menu.as_ref().map(OpenMenu::layer);
+        let profile = profiles::mine(cx).map(|name| self.profile_button(name, cx));
+        if self.stood != Stands::Above {
+            let strip = row_start()
+                .absolute()
+                .inset_0()
+                .items_center()
+                .children(profile)
+                .children(menu);
+            return Self::bar(HEIGHT_WITHOUT, strip).into_any_element();
         }
-        let p = palette(cx);
-        let views = Self::views(cx);
-        let active = views.iter().position(|view| view.active);
-        let shown = active.and_then(|at| views.get(at)).map(|view| view.id);
-        if shown != self.shown {
-            self.shown = shown;
-            if let Some(at) = active {
-                self.scroll.scroll_to_item(at);
-            }
-        }
-        let tabs: Vec<AnyElement> = views
-            .iter()
-            .enumerate()
-            .map(|(at, view)| self.tab(view, (at, views.len()), &p, cx))
-            .collect();
+        let tabs = self.tabs(cx);
         Self::bar(
+            HEIGHT,
             row_start()
                 .absolute()
                 .inset_0()
                 .pt(ABOVE)
                 .pr(DRAG_ROOM)
                 .id("fg-tab-strip")
-                .on_drag_move(cx.listener(|this, event, _, cx| this.over_bar(event, cx)))
-                .on_drop(cx.listener(|this, tab: &DraggedTab, _, cx| this.put(tab, cx)))
-                .on_mouse_up_out(
-                    MouseButton::Left,
-                    cx.listener(|this, event: &MouseUpEvent, window, cx| {
-                        this.let_go(event.position, window, cx);
-                    }),
-                )
-                .children(profiles::mine(cx).map(|name| self.profile_button(name, cx)))
+                .map(|strip| Self::takes_tabs(strip, cx))
+                .children(profile)
                 .children(choices(cx).tab_actions.then(|| self.actions_button(cx)))
-                .children(self.menu.as_ref().map(OpenMenu::layer))
+                .children(menu)
                 .child(
                     row_start()
                         .id("fg-tabs")
@@ -835,5 +883,112 @@ impl Render for TabBar {
                 .child(Self::plus()),
         )
         .into_any_element()
+    }
+}
+
+impl TabBar {
+    /// How the tabs stand now.
+    pub(crate) fn stands(&self, cx: &App) -> Stands {
+        if self.lead.is_some() || !choices(cx).side_tabs || (self.small)() {
+            Stands::Above
+        } else if tab_column::is_narrow(cx) {
+            Stands::Narrow
+        } else {
+            Stands::Aside
+        }
+    }
+
+    /// How high the title bar is.
+    #[must_use]
+    pub fn height(&self, cx: &App) -> Pixels {
+        if self.stands(cx) == Stands::Above {
+            HEIGHT
+        } else {
+            HEIGHT_WITHOUT
+        }
+    }
+
+    /// `strip` takes the tabs that are dragged over it, and one let go outside the window gets another.
+    fn takes_tabs(strip: Stateful<Div>, cx: &Context<Self>) -> Stateful<Div> {
+        strip
+            .on_drag_move(cx.listener(|this, event, _, cx| this.over_bar(event, cx)))
+            .on_drop(cx.listener(|this, tab: &DraggedTab, _, cx| this.put(tab, cx)))
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|this, event: &MouseUpEvent, window, cx| {
+                    this.let_go(event.position, window, cx);
+                }),
+            )
+    }
+
+    /// Each tab, as they stand. The one shown is scrolled to when it is another than before.
+    fn tabs(&mut self, cx: &Context<Self>) -> Vec<AnyElement> {
+        if !cx.has_active_drag() {
+            self.held.let_go();
+            self.gap = None;
+            self.dragged = None;
+        }
+        let p = palette(cx);
+        let views = Self::views(cx);
+        let active = views.iter().position(|view| view.active);
+        let shown = active.and_then(|at| views.get(at)).map(|view| (view.id, self.stood));
+        if shown != self.shown {
+            self.shown = shown;
+            if let Some(at) = active {
+                self.scroll.scroll_to_item(at);
+            }
+        }
+        views
+            .iter()
+            .enumerate()
+            .map(|(at, view)| self.tab(view, (at, views.len()), &p, cx))
+            .collect()
+    }
+
+    /// The tabs below each other, for the side of the window, with what is beside them in the title bar otherwise.
+    pub(crate) fn column(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        self.stood = self.stands(cx);
+        let narrow = self.stood == Stands::Narrow;
+        let tabs = self.tabs(cx);
+        let new = Button::new("fg-new-tab")
+            .ghost()
+            .flex_none()
+            .w_full()
+            .h(TAB_HEIGHT)
+            .icon(icon(IconName::Plus).size(CLOSE_GLYPH))
+            .when(!narrow, |button| button.label(t!("New tab")).justify_start())
+            .accessibility_label(t!("New tab"))
+            .tooltip(t!("New tab"))
+            .on_click(|_, _, cx| explorer::explorer(cx).update(cx, open_new));
+        let actions = choices(cx).tab_actions.then(|| {
+            div()
+                .flex_none()
+                .when(narrow, |line| line.flex().justify_center())
+                .child(self.actions_button(cx))
+        });
+        col()
+            .id("fg-tab-strip")
+            .size_full()
+            .gap(px(2.))
+            .map(|strip| Self::takes_tabs(strip, cx))
+            .children(actions)
+            .child(
+                col()
+                    .id("fg-tabs")
+                    .role(Role::TabList)
+                    .aria_label(t!("Tabs"))
+                    .aria_orientation(Orientation::Vertical)
+                    .test_support()
+                    .flex_initial()
+                    .min_h_0()
+                    .gap(px(2.))
+                    .overflow_y_scroll()
+                    .track_scroll(&self.scroll)
+                    // The tabs take the mouse from the strip under them.
+                    .on_drop(cx.listener(|this, tab: &DraggedTab, _, cx| this.put(tab, cx)))
+                    .children(tabs),
+            )
+            .child(new)
+            .into_any_element()
     }
 }

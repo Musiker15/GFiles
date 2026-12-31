@@ -110,6 +110,7 @@ const WORDS: &[(&str, &str)] = &[
     ),
     ("toolbar", "show toolbar command bar buttons hide"),
     ("status-bar", "show status bar bottom items count hide"),
+    ("tabs", "tabs at the top side left right vertical column title bar tree"),
     (
         "tab-actions",
         "show the button for tab actions title bar panes window menu hide",
