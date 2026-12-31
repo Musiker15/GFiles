@@ -135,15 +135,17 @@ fn fold(name: &str) -> Box<str> {
 }
 
 impl Tree {
-    /// Builds the tree from the archive's entries, in the archive's order. Folders are made for every
-    /// path that implies them. When names clash (ignoring case, as Windows does), a later file
-    /// replaces an earlier one, as extracting them in order would, and a folder wins over a file.
+    /// [`Self::build_with`], where the same path again is newer.
+    #[cfg(test)]
     pub(crate) fn build(items: &[Item]) -> Tree {
         Self::build_with(items, true)
     }
 
-    /// [`Self::build`], where the same path again `is_newer`, as adding a file to a tar once more makes it. Otherwise the
-    /// earlier one is lost.
+    /// Builds the tree from the archive's entries, in the archive's order. Folders are made for every
+    /// path that implies them. When names clash (ignoring case, as Windows does), a later file
+    /// replaces an earlier one, as extracting them in order would, and a folder wins over a file.
+    ///
+    /// The same path again `is_newer`, as adding a file to a tar once more makes it. Otherwise the earlier one is lost.
     #[expect(
         clippy::indexing_slicing,
         reason = "a node number is one the tree gave out, and its nodes are never removed"

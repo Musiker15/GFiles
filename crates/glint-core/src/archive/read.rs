@@ -745,20 +745,20 @@ fn open_zip(path: &Path, password: Option<&Arc<Kept>>) -> Result<(Source, Vec<It
     ))
 }
 
-/// The files in the list of a zip, which begins at `list_at`, that the zip crate leaves out: it keeps the last of those with the same name.
+/// The files in the list of a zip, which begins at `list_at`, that the zip crate leaves out: it keeps the last of those
+/// with the same name.
 fn lost_names(tail: &ZipTail, meta: &ZipArchiveMetadata, list_at: u64) -> Vec<String> {
     let starts = (0..meta.len()).filter_map(|i| Some(meta.entry(i).ok()?.get_metadata().central_header_start));
     let kept: HashSet<u64> = starts.collect();
-    let last = kept.iter().max().copied().unwrap_or(0);
+    let end = kept.iter().max().copied().unwrap_or(0);
     let (mut at, mut lost) = (list_at, Vec::new());
-    while at <= last {
+    while at <= end {
         let Some(header) = tail.bytes_at(at, 46).filter(|header| header.starts_with(b"PK\x01\x02")) else {
             break;
         };
         let number = |from: usize| {
-            header
-                .get(from..from + 2)
-                .map_or(0, |two| usize::from(two[0]) | usize::from(two[1]) << 8)
+            let two = header.get(from..).and_then(<[u8]>::first_chunk);
+            usize::from(two.copied().map_or(0, u16::from_le_bytes))
         };
         let (flags, name, extra, comment) = (number(8), number(28), number(30), number(32));
         if !kept.contains(&at) {
