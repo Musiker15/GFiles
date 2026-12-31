@@ -2,6 +2,8 @@
 //! the item was the only one selected before the button went down, in a view that had the keyboard. The click may be the
 //! first half of a double click, so the rename box waits until the time for that is over, and stays shut if anything else
 //! was done meanwhile. The list and the grid share this.
+//!
+//! Where an item is selected by resting on it, every click on a name finds it selected, and none of them is a second one.
 
 use crate::explorer::Explorer;
 use crate::keep::Keep;
@@ -67,7 +69,9 @@ impl NameClick {
     /// the window to the front, isn't a second one.
     fn press(&mut self, path: &Path, event: &MouseDownEvent, window: &Window) {
         let single = event.click_count == 1 && !event.first_mouse && !event.modifiers.modified();
-        if single && self.focus.is_focused(window) && habits().slow_click_renames {
+        let habits = habits();
+        let second = habits.slow_click_renames && !habits.hover_selects;
+        if single && second && self.focus.is_focused(window) {
             self.pressed = Some(path.to_path_buf());
         }
     }

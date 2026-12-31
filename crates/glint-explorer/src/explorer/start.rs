@@ -185,8 +185,12 @@ impl Explorer {
         let kind = self.kind_of(id);
         self.update_tab(id, |t| t.kind = kind);
         self.show_as_kept(id, None, cx);
-        let location = self.tabs.get(&id).map(|t| t.location.clone()).unwrap_or_default();
-        let home = self.home_folder();
+        let (location, or_home_page) = self
+            .tabs
+            .get(&id)
+            .map(|tab| (tab.location.clone(), tab.or_home_page))
+            .unwrap_or_default();
+        let home = (!or_home_page).then(|| self.home_folder());
         let first = (!location.is_this_pc()).then(|| self.begin_walk(id, location.clone(), silently(id), cx));
         cx.spawn(async move |this, cx| open_tab_walk(&this, cx, id, location, home, first).await)
     }
@@ -361,13 +365,13 @@ fn silently(id: TabId) -> NavOptions {
 }
 
 /// The rest of `open_tab`: the folder (`first`, already under way), else the nearest parent that's there,
-/// else Home, else This PC.
+/// else Home, else This PC. Without a `home` This PC comes right after the folder.
 async fn open_tab_walk(
     this: &WeakEntity<Explorer>,
     cx: &mut AsyncApp,
     id: TabId,
     location: Location,
-    home: Location,
+    home: Option<Location>,
     first: Option<Walking>,
 ) {
     let mut first = first;
@@ -385,9 +389,15 @@ async fn open_tab_walk(
             if !this.update(cx, |this, _| this.tabs.contains_key(&id)).unwrap_or(false) {
                 return;
             }
-            at = at.parent();
+            at = if home.is_some() {
+                at.parent()
+            } else {
+                Location::Place(Place::ThisPc)
+            };
         }
-        if navigate_in(this, cx, home, silently(id)).await != Walk::Failed {
+        if let Some(home) = home
+            && navigate_in(this, cx, home, silently(id)).await != Walk::Failed
+        {
             return;
         }
     }

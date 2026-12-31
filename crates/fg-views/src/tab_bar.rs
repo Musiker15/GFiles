@@ -210,13 +210,13 @@ pub fn open_new(explorer: &mut Explorer, cx: &mut Context<Explorer>) {
     }
     let choices = choices(cx).clone();
     let opened = opened_new(explorer, &choices);
-    explorer.new_tab(Some(opened.clone()), cx);
+    explorer.new_tab_or_home_page(opened.clone(), cx);
     if choices.two_panes && explorer.has_room_for_two() {
         let side = if choices.panes_over { Side::Bottom } else { Side::End };
         let first = explorer.active_pane();
         let spot = Spot::Beside(first, side);
         if fits(Mosaic::of(first), &spot, cx) {
-            explorer.tile_folder(opened, &spot, cx);
+            explorer.tile_folder_or_home_page(opened, &spot, cx);
             explorer.focus_pane(first, cx);
         }
     }

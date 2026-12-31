@@ -518,3 +518,30 @@ fn resting_selects_nothing_while_a_name_is_typed(cx: &mut TestAppContext) {
         assert_eq!(ui.selected(), Vec::<String>::new(), "{view:?}");
     }
 }
+
+/// The pointer always rests on an item before it is clicked, so there no click on a name is a second one.
+#[gpui_kit::test]
+fn where_resting_selects_a_click_on_the_name_renames_nothing(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let habits = Habits {
+        slow_click_renames: true,
+        ..RESTS
+    };
+    let mut ui = open(cx, ViewMode::List, "C:\\x\\in", habits);
+    let blank = ui.blank();
+    ui.click(blank, 1);
+    ui.wait(SELECTS_AFTER);
+    ui.rest_on(1);
+    ui.wait(SELECTS_AFTER);
+    assert_eq!(ui.selected(), ["one.txt"]);
+    let name = ui.visual.update(|window, _| {
+        let row = window.find(("file-row", 1_usize)).bounds();
+        point(row.left() + px(50.), row.center().y)
+    });
+    ui.click(name, 1);
+    ui.wait(Duration::from_secs(1));
+    let renaming = ui
+        .explorer
+        .read_with(&ui.visual, |e, _| e.active_tab().and_then(|tab| tab.renaming.clone()));
+    assert_eq!(renaming, None);
+}

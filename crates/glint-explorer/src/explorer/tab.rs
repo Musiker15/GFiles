@@ -473,6 +473,8 @@ pub struct Tab {
     pub(super) usual: Usual,
     /// The size its grid's tiles were zoomed to. `None` follows Settings ([`Tab::tile_size`]).
     pub tiles: Option<TileSize>,
+    /// Where its folder is gone when it is first opened, the home page opens, and no folder near it.
+    pub(super) or_home_page: bool,
     /// The sort in force here: the folder's own, else its kind's, else Settings' (resolved, not stored).
     pub sort: Sort,
     /// What it goes by where that finds two items alike.
@@ -581,6 +583,7 @@ impl Tab {
             view,
             usual: Usual::of(view),
             tiles: None,
+            or_home_page: false,
             sort: Sort {
                 key: SortKey::Name,
                 desc: false,

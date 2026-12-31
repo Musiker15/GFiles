@@ -13,6 +13,8 @@ pub struct PlaceRows {
     pub rows: fn(&Location, &App) -> Vec<Node>,
     /// Does what a row stands for once it is chosen.
     pub chose: fn(&Run, &mut Window, &mut App),
+    /// Whether a page of the app's own is shown where the active tab's place would be.
+    pub covers: fn(&App) -> bool,
 }
 
 impl Global for PlaceRows {}
@@ -27,6 +29,11 @@ pub fn also_for_places(cx: &mut App, own: PlaceRows) {
 pub(super) fn with_own(nodes: Vec<Node>, place: &Location, cx: &App) -> Vec<Node> {
     let own = cx.try_global::<PlaceRows>().map(|own| (own.rows)(place, cx));
     before_properties(nodes, own.unwrap_or_default())
+}
+
+/// Whether the app shows a page of its own over the active tab's place.
+pub(super) fn covered(cx: &App) -> bool {
+    cx.try_global::<PlaceRows>().is_some_and(|own| (own.covers)(cx))
 }
 
 /// `nodes`, the menu of the folder shown, with the app's rows for it.

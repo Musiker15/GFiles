@@ -98,6 +98,57 @@ fn a_right_click_beside_the_items_opens_the_folders_menu(cx: &mut TestAppContext
     }
 }
 
+/// Windows' own menu opens then, which a test can't show: at least ours stays away.
+#[gpui_kit::test]
+fn with_shift_it_isnt_ours(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for key in ["ctrl-shift-1", "ctrl-shift-4"] {
+        let mut visual = open(cx, &disk(), "C:\\x");
+        press(&mut visual, key);
+        let at = below(&mut visual, 0);
+        visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::shift());
+        visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::shift());
+        opened(&mut visual);
+        assert!(!testing::has(&mut visual, "Folder menu"), "{key}");
+    }
+}
+
+#[gpui_kit::test]
+fn a_part_of_the_path_has_the_menu_of_its_folder(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let first = testing::by_id(&mut visual, ("address-crumb", 0_usize))
+        .bounds()
+        .center();
+    right_click(&mut visual, first);
+    assert!(testing::has(&mut visual, "Folder menu"));
+    assert!(testing::has(&mut visual, "Open in new tab"));
+    assert_eq!(shown(&mut visual), "C:\\x", "nothing is opened by it");
+}
+
+/// The settings are a tab on This PC, which they cover.
+#[gpui_kit::test]
+fn this_pc_can_be_opened_from_its_menu_while_the_settings_are_shown(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "");
+    let menu_of_home = |visual: &mut VisualTestContext| {
+        let shell = WINDOW.with_borrow(|window| window.as_ref().and_then(WeakEntity::upgrade));
+        visual.update(|window, cx| {
+            let host = shell.expect("the window").read(cx).menus.clone();
+            host.update(cx, |menus, cx| {
+                menus.open_folder_menu(&Location::default(), point(px(100.), px(100.)), window, cx);
+            });
+        });
+        opened(visual);
+        testing::has(visual, "Open in new tab")
+    };
+    assert!(!menu_of_home(&mut visual), "it is open");
+    press(&mut visual, "escape");
+    visual.update(|window, cx| crate::settings_tab::open(None, window, cx));
+    frame(&mut visual);
+    assert!(menu_of_home(&mut visual));
+}
+
 #[gpui_kit::test]
 fn the_menu_key_opens_it_at_the_selection(cx: &mut TestAppContext) {
     let _guard = testing::lock();
