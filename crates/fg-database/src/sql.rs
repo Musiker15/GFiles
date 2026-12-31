@@ -243,9 +243,16 @@ impl Open {
             self.connection.run("ROLLBACK", &[]).ok();
         }
         // It stays only where a script ends with it, or has nothing else in it. Many switch them off first and end there.
-        let links = plan.last.or(plan.first.filter(|_| plan.all.is_empty()));
-        let has_links = links.filter(|_| ran.is_ok()).unwrap_or(had_links);
-        self.set_links(has_links).ok();
+        let wanted = match plan.first {
+            Some(first) if plan.all.is_empty() => Some(plan.last.unwrap_or(first)),
+            _ => plan.last,
+        };
+        let state = if ran.is_ok() {
+            wanted.unwrap_or(had_links)
+        } else {
+            had_links
+        };
+        self.set_links(state).ok();
         ran.map(|()| outcome)
     }
 
