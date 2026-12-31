@@ -694,7 +694,11 @@ fn one_thing_is_done_at_a_time(cx: &mut TestAppContext) {
     it.visual.simulate_input("DELETE FROM files WHERE name = 'a'");
     glint::press(&mut it.visual, "escape");
     glint::press(&mut it.visual, "ctrl-enter");
-    frame(&mut it.visual);
+    // It has asked by then whether that writes.
+    until(&mut it.visual, |visual| {
+        glint::has_id(visual, "fg-database-sql-said")
+            && label(visual, "fg-database-sql-said").starts_with("Something else is being done")
+    });
     let other = it.other.as_ref().expect("it is open");
     other.run("COMMIT", &[]).expect("free");
     it.wait_for(table("2"));
