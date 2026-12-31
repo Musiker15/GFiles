@@ -492,9 +492,9 @@ mod tests {
     #[test]
     fn a_chapter_takes_the_tags_along_that_it_is_in() {
         let begins = |text: &str| {
-            let at = text.find('|').unwrap();
-            let begins = with_what_it_is_in(text.replace('|', "").as_bytes(), at);
-            text[..at][..begins].to_owned()
+            let (before, after) = text.split_once('|').unwrap();
+            let begins = with_what_it_is_in(format!("{before}{after}").as_bytes(), before.len());
+            before.get(..begins).unwrap().to_owned()
         };
         assert_eq!(begins("<p>a</p> <div class='x'> <h1>|A</h1>"), "<p>a</p> ");
         for before in [

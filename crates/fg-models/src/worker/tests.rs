@@ -402,10 +402,10 @@ fn a_missing_file_is_called_what_it_is_called() {
 #[test]
 fn no_device_is_opened() {
     for name in ["CON", "nul.bin", "com1", "LPT9.mtl", "COM².a", "aux .bin"] {
-        assert!(is_device(OsStr::new(name)), "{name}");
+        assert!(is_device(name), "{name}");
     }
     for name in ["console.bin", "com10.bin", "a.con", "lpt.bin", "null"] {
-        assert!(!is_device(OsStr::new(name)), "{name}");
+        assert!(!is_device(name), "{name}");
     }
     // Windows has this one in every folder.
     let model = std::env::temp_dir().join("a.gltf");

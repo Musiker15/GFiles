@@ -183,7 +183,7 @@ fn each_picture_goes_back_from_the_gpu(cx: &mut TestAppContext) {
     let first = shown(&visual);
     view.update(&mut visual, |view, cx| view.zoom_with(ZoomCommand::In, cx));
     still(&view, &mut visual);
-    visual.update(|window, cx| window.render_frame(cx));
+    visual.update(Window::render_frame);
     assert!(first.upgrade().is_none(), "the next one took its place");
     let last = shown(&visual);
     drop(view);

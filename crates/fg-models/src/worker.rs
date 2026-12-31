@@ -131,7 +131,7 @@ pub(crate) fn open_beside(path: &Path, name: &str) -> Result<File, Trouble> {
         .components()
         .filter(|one| matches!(one, Component::Normal(_)))
     {
-        if is_device(one.as_os_str()) {
+        if one.as_os_str().to_str().is_none_or(is_device) {
             return Err(missing());
         }
         part.push(one);
@@ -148,8 +148,8 @@ pub(crate) fn open_beside(path: &Path, name: &str) -> Result<File, Trouble> {
 }
 
 /// Whether Windows takes `name` for a device, in whatever folder it is.
-fn is_device(name: &OsStr) -> bool {
-    let name = name.to_string_lossy().to_uppercase();
+fn is_device(name: &str) -> bool {
+    let name = name.to_uppercase();
     let stem = name.split('.').next().unwrap_or_default().trim_end();
     let numbered = |kind| {
         let number = stem.strip_prefix(kind).map(|number| number.chars().collect::<Vec<_>>());
