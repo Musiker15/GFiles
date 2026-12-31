@@ -589,6 +589,68 @@ fn a_later_window_has_the_groups_and_the_dialog_keys_of_the_first(cx: &mut TestA
     });
 }
 
+/// In the tray nothing is drawn, and what a later window changed there would be gone with the app.
+#[gpui_kit::test]
+fn what_a_later_window_changed_is_written_without_a_frame(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let dir = Dir::new("told");
+    let mut visual = open_with(cx, &dir.file());
+    visual.update(|_, cx| {
+        look::keep_for_another(r#"{"pin_groups": [{"name": "Work", "folders": ["C:\\x"]}]}"#, cx);
+        look::flush(cx);
+    });
+    let written: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.file()).unwrap()).unwrap();
+    assert_eq!(written["pin_groups"][0]["name"], "Work");
+    visual.update(|_, cx| choices::change(cx, |choices| *choices = Choices::default()));
+}
+
+/// The first window's file comes a little later than what it is told, and has the state from before until then.
+#[gpui_kit::test]
+fn quick_changes_in_a_later_window_dont_undo_each_other(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let file = |folded: [bool; 2]| {
+        let [a, b] = folded;
+        serde_json::json!({ "pin_groups": [
+            { "name": "A", "folders": ["C:\\a"], "folded": a }, { "name": "B", "folders": ["C:\\b"], "folded": b }
+        ]})
+        .to_string()
+    };
+    let folded = |cx: &App| {
+        choices(cx)
+            .pin_groups
+            .iter()
+            .map(|group| group.folded)
+            .collect::<Vec<_>>()
+    };
+    let fold = |at: usize, cx: &mut App| {
+        choices::change(cx, |choices| choices.pin_groups[at].folded = true);
+        assert!(look::changed_groups(cx).is_some());
+    };
+    visual.update(|_, cx| {
+        look::take_over(file([false, false]).as_bytes(), cx);
+        fold(0, cx);
+        fold(1, cx);
+        look::take_over(file([true, false]).as_bytes(), cx);
+        assert_eq!(folded(cx), [true, true], "the file is from before the second");
+        look::take_over(file([true, true]).as_bytes(), cx);
+        // It has it all, and what comes now is news.
+        look::take_over(file([false, true]).as_bytes(), cx);
+        assert_eq!(folded(cx), [false, true]);
+        assert_eq!(look::changed_groups(cx), None);
+        fold(0, cx);
+        look::take_over(file([false, false]).as_bytes(), cx);
+        assert_eq!(folded(cx), [true, true]);
+    });
+    // The first window never took it, or another one changed the groups too.
+    wait(&mut visual, 6000);
+    visual.update(|_, cx| {
+        assert_eq!(folded(cx), [false, false]);
+        assert_eq!(look::changed_groups(cx), None);
+        choices::change(cx, |choices| *choices = Choices::default());
+    });
+}
+
 #[gpui_kit::test]
 fn a_file_with_groups_leaves_those_that_are_here(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -620,7 +682,9 @@ fn the_keys_for_dialogs_are_those_of_the_settings(cx: &mut TestAppContext) {
             crate::dialog_keys(cx)
         };
         assert_eq!(keys(None, cx), (None, false));
-        assert_eq!(keys(Some("Ctrl+G"), cx).0, Some((2, 0x47)));
+        // Ctrl+Alt+G too, but not where that is how a letter is typed.
+        let types_a_letter = fg_import::types_with_alt_gr(u32::from(b'G'));
+        assert_eq!(keys(Some("Ctrl+G"), cx), (Some((2, 0x47)), !types_a_letter));
         assert_eq!(keys(Some("Ctrl+Shift+J"), cx), (Some((6, 0x4A)), false));
         choices::change(cx, |choices| *choices = Choices::default());
     });
