@@ -1,7 +1,9 @@
 //! Navigations that an async task waits for.
 
+use super::Landed;
 use crate::explorer::model::Explorer;
 use crate::explorer::types::{NavOptions, TabId};
+use glint_core::fsx::ListKind;
 use glint_model::location::Location;
 use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
 
@@ -18,7 +20,7 @@ pub(in crate::explorer) enum Walk {
 
 /// A navigation started on behalf of a walk (opening a tab's folder, then its parents), to be waited for.
 pub(in crate::explorer) struct Walking {
-    task: Task<bool>,
+    task: Task<Landed>,
     id: TabId,
     /// The tab's navigation number the walk's own took.
     seq: Option<u64>,
@@ -27,15 +29,25 @@ pub(in crate::explorer) struct Walking {
 impl Walking {
     /// Waits for it.
     pub(crate) async fn finish(self, this: &WeakEntity<Explorer>, cx: &mut AsyncApp) -> Walk {
-        if self.task.await {
-            return Walk::Opened;
-        }
+        self.finish_or_locked(this, cx).await.0
+    }
+
+    /// Waits for it. With how it ended come Windows' words when the folder is on a drive that `BitLocker` keeps locked.
+    pub(in crate::explorer) async fn finish_or_locked(
+        self,
+        this: &WeakEntity<Explorer>,
+        cx: &mut AsyncApp,
+    ) -> (Walk, Option<String>) {
+        let locked = match self.task.await {
+            Landed::Opened => return (Walk::Opened, None),
+            Landed::Failed(ListKind::DriveLocked, message) => Some(message),
+            Landed::Failed(..) | Landed::Superseded => None,
+        };
         // A walk up to the parent folder stops when the tab's newest navigation isn't its own: the person has meanwhile
         // opened something else in the tab, and the walk would take the tab away from them.
         match this.update(cx, |this, _| this.tabs.get(&self.id).map(|t| t.nav.seq)) {
-            Ok(now) if now == self.seq => Walk::Failed,
-            Ok(_) => Walk::Superseded,
-            Err(_) => Walk::Failed,
+            Ok(now) if now != self.seq => (Walk::Superseded, None),
+            Ok(_) | Err(_) => (Walk::Failed, locked),
         }
     }
 }
@@ -54,7 +66,7 @@ impl Explorer {
             tab: Some(id),
             ..options
         };
-        let task = self.navigate_task(target, options, cx);
+        let task = self.navigate_landing(target, options, cx);
         Walking {
             task,
             id,

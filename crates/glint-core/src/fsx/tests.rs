@@ -786,6 +786,13 @@ fn a_folder_that_wont_list_says_why() {
 }
 
 #[test]
+fn a_typed_folder_that_is_locked_or_closed_opens_and_says_why() {
+    let opens = |code: u32| paths::says_when_opened(&io::Error::from_raw_os_error(code.cast_signed()));
+    // ERROR_ACCESS_DENIED, FVE_E_LOCKED_VOLUME, ERROR_FILE_NOT_FOUND
+    assert_eq!([5, 0x8031_0000, 2].map(opens), [true, true, false]);
+}
+
+#[test]
 fn an_archive_that_couldnt_be_read_says_what_its_listing_calls_for() {
     use archive::Failure;
     let kind = |failure: Failure| ListError::of_archive(r"C:\a.7z", &failure).kind;

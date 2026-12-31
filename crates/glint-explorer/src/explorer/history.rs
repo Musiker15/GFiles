@@ -26,6 +26,7 @@ use super::model::Explorer;
 use super::nav::{Landed, failure_notice, same_item};
 use super::tab::{PathSet, ScrollMemo, Selection, Step, Tab};
 use super::types::{ExplorerEvent, FindRun, NavOptions, Notice, TabId, ViewMode};
+use glint_core::fsx::ListKind;
 use glint_model::columns::ColumnId;
 use glint_model::entries::{FileEntry, Sort, Then};
 use glint_model::groups::Grouping;
@@ -360,7 +361,8 @@ impl Explorer {
                     })
                     .ok()
                     .flatten();
-                let gone = match asking {
+                // Nothing is found on a drive that is locked, which isn't gone.
+                let gone = match asking.filter(|_| kind != ListKind::DriveLocked) {
                     Some(asking) => !asking.await,
                     None => false,
                 };

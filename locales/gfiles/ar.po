@@ -1406,12 +1406,16 @@ msgid "Install driver"
 msgstr "تثبيت برنامج التشغيل"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "إصلاح"
+msgid "Install package"
+msgstr "تثبيت الحزمة"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "إلغاء التثبيت"
+msgid "Repair package"
+msgstr "إصلاح الحزمة"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "إلغاء تثبيت الحزمة"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -7909,3 +7913,9 @@ msgstr "كل ما عدا ذلك"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "دائمًا"
+
+#~ msgid "Repair"
+#~ msgstr "إصلاح"
+
+#~ msgid "Uninstall"
+#~ msgstr "إلغاء التثبيت"

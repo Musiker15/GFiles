@@ -1401,12 +1401,16 @@ msgid "Install driver"
 msgstr "Installa driver"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "Ripristina"
+msgid "Install package"
+msgstr "Installa pacchetto"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "Disinstalla"
+msgid "Repair package"
+msgstr "Ripara pacchetto"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "Disinstalla pacchetto"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -7748,3 +7752,9 @@ msgstr "Tutto il resto"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Sempre presenti"
+
+#~ msgid "Repair"
+#~ msgstr "Ripristina"
+
+#~ msgid "Uninstall"
+#~ msgstr "Disinstalla"

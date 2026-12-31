@@ -872,7 +872,12 @@ impl Source for FakeDisk {
         let state = self.state.clone();
         Box::pin(async move {
             let state = state.borrow();
-            paths.iter().all(|p| entry_of(&state, p).is_some())
+            // Windows finds nothing on a drive that is locked.
+            let on_locked = |path: &PathBuf| {
+                let folder = state.folders.get(&key(path));
+                folder.is_some_and(|folder| matches!(folder.failure, Some((ListKind::DriveLocked, _))))
+            };
+            paths.iter().all(|p| entry_of(&state, p).is_some() && !on_locked(p))
         })
     }
 

@@ -230,7 +230,7 @@ msgstr "Connecter un lecteur réseau…"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
-msgstr "Verrouiller tous les dossiers avec mot de passe"
+msgstr "Verrouiller tous les dossiers protégés par mot de passe"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/profiles.rs
@@ -1419,12 +1419,16 @@ msgid "Install driver"
 msgstr "Installer le pilote"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "Réparer"
+msgid "Install package"
+msgstr "Installer le paquet"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "Désinstaller"
+msgid "Repair package"
+msgstr "Réparer le paquet"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "Désinstaller le paquet"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -7897,3 +7901,9 @@ msgstr "Tout le reste"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Toujours présents"
+
+#~ msgid "Repair"
+#~ msgstr "Réparer"
+
+#~ msgid "Uninstall"
+#~ msgstr "Désinstaller"

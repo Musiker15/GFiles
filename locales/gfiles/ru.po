@@ -1406,12 +1406,16 @@ msgid "Install driver"
 msgstr "Установить драйвер"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "Восстановить"
+msgid "Install package"
+msgstr "Установить пакет"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "Удалить программу"
+msgid "Repair package"
+msgstr "Восстановить пакет"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "Удалить пакет"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -7864,3 +7868,9 @@ msgstr "Всё остальное"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Есть всегда"
+
+#~ msgid "Repair"
+#~ msgstr "Восстановить"
+
+#~ msgid "Uninstall"
+#~ msgstr "Удалить программу"

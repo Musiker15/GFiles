@@ -1341,12 +1341,16 @@ msgid "Install driver"
 msgstr "安装驱动程序"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "修复"
+msgid "Install package"
+msgstr "安装程序包"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "卸载"
+msgid "Repair package"
+msgstr "修复程序包"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "卸载程序包"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -7361,3 +7365,9 @@ msgstr "其他所有内容"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "始终存在"
+
+#~ msgid "Repair"
+#~ msgstr "修复"
+
+#~ msgid "Uninstall"
+#~ msgstr "卸载"

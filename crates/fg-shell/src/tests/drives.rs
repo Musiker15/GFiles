@@ -10,7 +10,9 @@ use glint_explorer::explorer::ListKind;
 use glint_explorer::persistence;
 use glint_views::components::palette;
 use std::cell::RefCell;
+use std::io;
 use std::path::PathBuf;
+use std::sync::Mutex;
 
 const FORMAT: &str = "Format the drive…";
 const CLEAN: &str = "Clean up the drive";
@@ -133,6 +135,13 @@ fn a_formatted_drive_is_read_again(cx: &mut TestAppContext) {
     assert_eq!(shown(&mut visual), "Q:\\");
 }
 
+/// What the window says when it closes: that the drive stays locked, unless there is something here.
+static ANSWER: Mutex<Option<io::Result<bool>>> = Mutex::new(None);
+
+fn answer(with: Option<io::Result<bool>>) {
+    *ANSWER.lock().unwrap() = with;
+}
+
 thread_local! {
     /// How often Windows was asked to unlock which drive, and what its window waits for.
     static ASKED: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
@@ -142,12 +151,11 @@ thread_local! {
 /// The disks with Q: locked, and a window of Windows' that stays open until the sender goes.
 fn locked(cx: &mut TestAppContext) -> (FakeDisk, VisualTestContext, async_channel::Sender<()>) {
     let disk = drives();
-    disk.set_drives(with_q(true));
-    disk.fail_listing("Q:\\", ListKind::DriveLocked, "It is locked.");
-    disk.fail_listing("Q:\\music", ListKind::DriveLocked, "It is locked.");
+    lock(&disk);
     let visual = open_at(cx, &disk, "C:\\x");
     let (close, closes) = async_channel::bounded(1);
     ASKED.with_borrow_mut(Vec::clear);
+    answer(None);
     CLOSES.set(Some(closes));
     visual.cx.update(|cx| {
         cx.set_global(Unlocks(|root, cx| {
@@ -155,6 +163,7 @@ fn locked(cx: &mut TestAppContext) -> (FakeDisk, VisualTestContext, async_channe
             let closes = CLOSES.with_borrow(Clone::clone).expect("it was opened");
             cx.background_spawn(async move {
                 closes.recv().await.ok();
+                ANSWER.lock().unwrap().take().unwrap_or(Ok(false))
             })
         }));
     });
@@ -174,6 +183,27 @@ fn with_q(locked: bool) -> Vec<Drive> {
         locked,
     };
     vec![drive("C:\\", false), drive("Q:\\", locked)]
+}
+
+fn lock(disk: &FakeDisk) {
+    disk.set_drives(with_q(true));
+    disk.fail_listing("Q:\\", ListKind::DriveLocked, "It is locked.");
+    disk.fail_listing("Q:\\music", ListKind::DriveLocked, "It is locked.");
+}
+
+/// Windows gets the right password.
+fn unlock(disk: &FakeDisk) {
+    disk.set_drives(with_q(false));
+    disk.folder("Q:\\", vec![folder("Q:\\", "music")]);
+    disk.folder("Q:\\music", vec![file("Q:\\music", "song.mp3", 1, 0)]);
+    answer(Some(Ok(true)));
+}
+
+/// Windows' window closes.
+fn closed(visual: &mut VisualTestContext, close: async_channel::Sender<()>) {
+    drop(close);
+    visual.run_until_parked();
+    frame(visual);
 }
 
 fn asked() -> Vec<PathBuf> {
@@ -198,12 +228,12 @@ fn a_locked_drive_opens_once_windows_has_its_password(cx: &mut TestAppContext) {
     go(&mut visual);
     assert_eq!(asked().len(), 1);
 
-    disk.set_drives(with_q(false));
-    disk.folder("Q:\\music", vec![file("Q:\\music", "song.mp3", 1, 0)]);
+    unlock(&disk);
     drop(close);
     visual.run_until_parked();
     frame(&mut visual);
     assert_eq!(shown(&mut visual), "Q:\\music");
+    assert_eq!(asked().len(), 1);
 }
 
 #[gpui_kit::test]
@@ -238,12 +268,112 @@ fn a_tab_that_went_elsewhere_meanwhile_stays_there(cx: &mut TestAppContext) {
         e.navigate(Location::parse("R:\\"), NavOptions::default(), cx);
     });
     frame(&mut visual);
-    disk.set_drives(with_q(false));
-    disk.folder("Q:\\", Vec::new());
+    unlock(&disk);
     drop(close);
     visual.run_until_parked();
     frame(&mut visual);
     assert_eq!(shown(&mut visual), "R:\\");
+}
+
+/// As for a volume in a folder of a drive that isn't locked itself: there is no window for it, or that of another drive.
+#[gpui_kit::test]
+fn a_folder_that_stays_locked_is_asked_for_once(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for says in [Ok(true), Err(io::ErrorKind::Unsupported.into())] {
+        let (_disk, mut visual, close) = locked(cx);
+        answer(Some(says));
+        act(&mut visual, |e, cx| {
+            e.navigate(Location::parse("Q:\\music"), NavOptions::default(), cx);
+        });
+        closed(&mut visual, close);
+        assert_eq!(asked().len(), 1);
+        assert_eq!(testing::notices(&mut visual), 1, "it says why");
+        assert_eq!(shown(&mut visual), "C:\\x");
+        // Someone asks once more.
+        act(&mut visual, |e, cx| {
+            e.navigate(Location::parse("Q:\\music"), NavOptions::default(), cx);
+        });
+        frame(&mut visual);
+        assert_eq!(asked().len(), 2);
+    }
+}
+
+#[gpui_kit::test]
+fn a_new_tab_on_a_locked_drive_asks_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for path in ["Q:\\", "Q:\\music"] {
+        let (disk, mut visual, close) = locked(cx);
+        act(&mut visual, |e, cx| e.new_tab(Some(Location::parse(path)), cx));
+        frame(&mut visual);
+        assert_eq!(asked(), [PathBuf::from("Q:\\")], "{path}");
+        assert_eq!(testing::notices(&mut visual), 0);
+        assert_eq!(shown(&mut visual), "", "it waits on the home page");
+        unlock(&disk);
+        closed(&mut visual, close);
+        assert_eq!(shown(&mut visual), path);
+    }
+}
+
+#[gpui_kit::test]
+fn the_last_place_asked_for_opens(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (disk, mut visual, close) = locked(cx);
+    for path in ["Q:\\", "Q:\\music"] {
+        act(&mut visual, |e, cx| {
+            e.navigate(Location::parse(path), NavOptions::default(), cx);
+        });
+        frame(&mut visual);
+    }
+    unlock(&disk);
+    closed(&mut visual, close);
+    assert_eq!((shown(&mut visual).as_str(), asked().len()), ("Q:\\music", 1));
+}
+
+/// Pulled out and put back in, it is locked again.
+#[gpui_kit::test]
+fn going_back_to_a_drive_that_is_locked_now_asks_and_keeps_the_place(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (disk, mut visual, close) = locked(cx);
+    unlock(&disk);
+    answer(None);
+    for path in ["Q:\\music", "C:\\x"] {
+        act(&mut visual, |e, cx| {
+            e.navigate(Location::parse(path), NavOptions::default(), cx);
+        });
+        frame(&mut visual);
+    }
+    lock(&disk);
+    act(&mut visual, |e, cx| e.go_through_history(true, 1, cx).detach());
+    visual.run_until_parked();
+    frame(&mut visual);
+    assert_eq!(asked().len(), 1);
+    assert_eq!(testing::notices(&mut visual), 0, "it isn't gone");
+    assert!(read(&mut visual, |e| {
+        let back = e
+            .active_tab()
+            .map(|tab| tab.back.iter().any(|visit| visit.location.text() == "Q:\\music"));
+        back.unwrap_or_default()
+    }));
+    unlock(&disk);
+    closed(&mut visual, close);
+    assert_eq!(shown(&mut visual), "Q:\\music");
+}
+
+/// Locked while it is shown: a change on it, or coming back to its tab, reads it again.
+#[gpui_kit::test]
+fn a_folder_that_is_read_again_by_itself_asks_for_nothing(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (disk, mut visual, _close) = locked(cx);
+    unlock(&disk);
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse("Q:\\music"), NavOptions::default(), cx);
+    });
+    lock(&disk);
+    act(&mut visual, |e, cx| e.reload_folder("Q:\\music", cx));
+    visual.run_until_parked();
+    frame(&mut visual);
+    assert_eq!(asked(), [] as [PathBuf; 0]);
+    assert_eq!(testing::notices(&mut visual), 1, "it says why it can't be read");
 }
 
 #[gpui_kit::test]

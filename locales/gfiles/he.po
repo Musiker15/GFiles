@@ -1385,12 +1385,16 @@ msgid "Install driver"
 msgstr "התקן מנהל התקן"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "תקן"
+msgid "Install package"
+msgstr "התקן חבילה"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "הסר התקנה"
+msgid "Repair package"
+msgstr "תקן חבילה"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "הסר חבילה"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -7648,3 +7652,9 @@ msgstr "כל השאר"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "תמיד"
+
+#~ msgid "Repair"
+#~ msgstr "תקן"
+
+#~ msgid "Uninstall"
+#~ msgstr "הסר התקנה"

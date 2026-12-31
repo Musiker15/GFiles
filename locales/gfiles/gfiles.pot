@@ -1340,11 +1340,15 @@ msgid "Install driver"
 msgstr ""
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
+msgid "Install package"
 msgstr ""
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
+msgid "Repair package"
+msgstr ""
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
 msgstr ""
 
 #: crates/fg-shell/src/file_actions/mod.rs
