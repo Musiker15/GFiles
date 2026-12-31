@@ -86,7 +86,7 @@ fn opened(
             return Err(e);
         }
     };
-    let tree = Tree::build(&items);
+    let tree = Tree::build_with(&items, matches!(source, Source::Stream(_)));
     let lost = tree.lost.iter().filter_map(|(item, why)| {
         let item = items.get(usize::try_from(*item).ok()?)?;
         Some((item.path.clone(), Failure::Unreadable(why.clone())))
@@ -153,6 +153,14 @@ pub(super) fn stamp_of(outer: &str) -> Result<(u64, i64), Failure> {
         .filter(|e| !e.dir)
         .map(|e| (e.size, e.modified))
         .ok_or(Failure::NotFound)
+}
+
+/// The size and date that the archive file `outer` had when it was read, if it is still known.
+pub(super) fn read_stamp(outer: &str) -> Option<(u64, i64)> {
+    let key = outer.to_lowercase();
+    let state = state();
+    let found = state.opened.iter().find(|opened| opened.path.to_lowercase() == key);
+    found.map(|opened| opened.stamp)
 }
 
 /// Where `path` leads in the archive it goes into; None when it doesn't go into one.

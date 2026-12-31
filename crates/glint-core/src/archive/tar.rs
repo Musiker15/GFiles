@@ -403,29 +403,34 @@ fn entry_of(
 /// When a header's checksum or size is wrong, a name or extended header is too big, the tar ends too early or can't be
 /// read, or it has more than `max_entries` entries.
 pub(super) fn walk<R: Read>(reader: &mut R, max_entries: usize, skip_by: Skip<'_, R>) -> Result<Vec<Entry>, Failure> {
-    walk_all(reader, max_entries, skip_by).map(|(entries, _)| entries)
+    walk_all(reader, max_entries, skip_by).map(|walked| walked.entries)
 }
 
-/// [`walk`], with the paths of what isn't an entry: devices and FIFOs.
+/// What is in a tar.
+pub(super) struct Walked {
+    pub(super) entries: Vec<Entry>,
+    /// The paths of what isn't an entry: devices and FIFOs.
+    pub(super) devices: Vec<String>,
+    /// It has the block of zeros that a tar ends with.
+    pub(super) has_end: bool,
+}
+
+/// [`walk`], with what isn't an entry.
 ///
 /// # Errors
 ///
 /// Those of [`walk`].
-pub(super) fn walk_all<R: Read>(
-    reader: &mut R,
-    max_entries: usize,
-    skip_by: Skip<'_, R>,
-) -> Result<(Vec<Entry>, Vec<String>), Failure> {
+pub(super) fn walk_all<R: Read>(reader: &mut R, max_entries: usize, skip_by: Skip<'_, R>) -> Result<Walked, Failure> {
     let mut entries = Vec::new();
     let mut devices = Vec::new();
     let mut at = 0u64;
     let mut pending = Pending::default();
     let mut block = [0u8; 512];
-    loop {
+    let has_end = loop {
         // The end: a block of zeros (two, by the book; one, or none, from tools that stop early).
         let got = read_block(reader, &mut block)?;
         if !got || block.iter().all(|&b| b == 0) {
-            break;
+            break got;
         }
         at = moved(at, 512)?;
         if !checksum_ok(&block) {
@@ -454,9 +459,13 @@ pub(super) fn walk_all<R: Read>(
             return Err(Failure::TooManyEntries(entries.len() + 1));
         }
         entries.push(entry);
-    }
+    };
     resolve_links(&mut entries);
-    Ok((entries, devices))
+    Ok(Walked {
+        entries,
+        devices,
+        has_end,
+    })
 }
 
 /// What becomes of an entry of a tar that is copied.

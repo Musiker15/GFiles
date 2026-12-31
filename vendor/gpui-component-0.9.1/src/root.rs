@@ -470,6 +470,13 @@ impl WindowState {
             .map(|dialog| dialog.id)
     }
 
+    /// GFiles: Whether the dialog `id` is open, and not just fading out.
+    pub fn has_dialog(&self, id: usize) -> bool {
+        self.active_dialogs
+            .iter()
+            .any(|dialog| dialog.id == id && !dialog.closing)
+    }
+
     /// GFiles: Closes the dialog `id`, also when another one lies over it, which stays. Nothing when it is closed.
     pub fn close_dialog_with(
         &mut self,

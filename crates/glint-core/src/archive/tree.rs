@@ -138,11 +138,17 @@ impl Tree {
     /// Builds the tree from the archive's entries, in the archive's order. Folders are made for every
     /// path that implies them. When names clash (ignoring case, as Windows does), a later file
     /// replaces an earlier one, as extracting them in order would, and a folder wins over a file.
+    pub(crate) fn build(items: &[Item]) -> Tree {
+        Self::build_with(items, true)
+    }
+
+    /// [`Self::build`], where the same path again `is_newer`, as adding a file to a tar once more makes it. Otherwise the
+    /// earlier one is lost.
     #[expect(
         clippy::indexing_slicing,
         reason = "a node number is one the tree gave out, and its nodes are never removed"
     )]
-    pub(crate) fn build(items: &[Item]) -> Tree {
+    pub(crate) fn build_with(items: &[Item], is_newer: bool) -> Tree {
         let mut tree = Tree {
             nodes: vec![Node {
                 name: "".into(),
@@ -225,11 +231,9 @@ impl Tree {
                 }
                 Entry::Occupied(existing) => {
                     let earlier = std::mem::replace(&mut nodes[*existing.get() as usize], file).item;
-                    // The same path again is a newer version of the file, as adding to a tar makes it.
-                    if items
-                        .get(earlier as usize)
-                        .is_none_or(|earlier| earlier.path != item.path)
-                    {
+                    // Names that aren't valid text read the same here, but aren't.
+                    let is_same = |earlier: &Item| earlier.path == item.path && !item.path.contains('\u{FFFD}');
+                    if !(is_newer && items.get(earlier as usize).is_some_and(is_same)) {
                         lost.push((earlier, Unreadable::NameTaken));
                     }
                 }

@@ -708,11 +708,18 @@ fn is_solid(archive: &Archive) -> bool {
 /// Whether `archive` has the block that a RAR ends with, or is from before there was one. RAR 3 and 4 leave it out when
 /// told to (`-en`).
 fn has_end(archive: &Archive) -> bool {
+    if archive.truncation().is_some_and(|cut| !cut.members_complete) {
+        return false;
+    }
     if let Some(archive) = archive.as_rar50() {
         archive.blocks.iter().any(|block| matches!(block, rar50::Block::End(_)))
     } else if let Some(archive) = archive.as_rar15_40() {
         let is_end = |block: &rar15_40::Block| matches!(block, rar15_40::Block::End(_));
-        archive.files().all(|file| file.unp_ver < 29) || archive.blocks.iter().any(is_end)
+        // A file that isn't packed says that an older RAR can read it. Exact times and salt came with RAR 3, as the end did.
+        let is_older = |file: &rar15_40::FileHeader| {
+            file.unp_ver < FIRST_UNICODE && file.ext_time.is_empty() && file.salt.is_none()
+        };
+        archive.files().all(is_older) || archive.blocks.iter().any(is_end)
     } else {
         true
     }

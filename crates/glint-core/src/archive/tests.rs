@@ -2911,6 +2911,107 @@ fn a_volume_of_another_set_isnt_the_archives() {
     assert_eq!(files, names[..3], "what goes to the Recycle Bin");
 }
 
+/// What is said to be missing after all of the archive of these `bytes` was extracted, if anything came out.
+fn said_missing(dir: &Path, name: &str, bytes: &[u8]) -> Option<Vec<String>> {
+    let path = dir.join(name);
+    fs::write(&path, bytes).unwrap();
+    let made = extract_beside(&text(&path), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).ok()?;
+    Some(made.skipped.into_iter().map(|skipped| skipped.reason).collect())
+}
+
+/// RAR 4 writes the version of an older one to files that it doesn't pack.
+#[test]
+fn an_old_rar_that_broke_off_isnt_whole() {
+    let dir = scratch("left-out-rar4");
+    let bytes = include_bytes!("fixtures/rar4.rar");
+    assert_eq!(said_missing(&dir, "whole.rar", bytes), Some(Vec::new()));
+    // Between two files, and a little into what comes next. The last is where the block that ends it was.
+    for at in [148, 150, 153, 226, 229, 329, 332] {
+        let said = said_missing(&dir, &format!("{at}.rar"), &bytes[..at]);
+        assert_ne!(said, Some(Vec::new()), "cut at {at}");
+    }
+}
+
+#[test]
+fn a_tar_that_broke_off_between_two_files_isnt_whole() {
+    let dir = scratch("left-out-tar");
+    let whole = write_tar(&[("a.txt", b"a"), ("b.txt", b"b"), ("c.txt", b"c")]);
+    assert_eq!(said_missing(&dir, "whole.tar", &whole), Some(Vec::new()));
+    let said = said_missing(&dir, "cut.tar", &whole[..2048]).expect("two files are there");
+    assert_eq!(said.len(), 1, "{said:?}");
+    // Packed, its stream says that it is whole, so a program made it without an end.
+    let mut packed = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    packed.write_all(&whole[..2048]).unwrap();
+    let packed = packed.finish().unwrap();
+    assert_eq!(said_missing(&dir, "cut.tar.gz", &packed), Some(Vec::new()));
+}
+
+/// Names from an old PC that aren't valid text all look alike, and only one of them can be there.
+#[test]
+fn files_whose_names_cant_be_read_arent_versions_of_each_other() {
+    let dir = scratch("left-out-names");
+    let mut tar = write_tar(&[("1.txt", b"one"), ("2.txt", b"two")]);
+    for (header, letter) in [(0, 0xE4_u8), (1024, 0xF6)] {
+        tar[header] = letter;
+        tar[header + 148..header + 156].fill(b' ');
+        let sum: u32 = tar[header..header + 512].iter().map(|&byte| u32::from(byte)).sum();
+        tar[header + 148..header + 156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+    }
+    let said = said_missing(&dir, "a.tar", &tar).expect("one of them comes out");
+    assert_eq!(said.len(), 1, "{said:?}");
+}
+
+/// In other archives than a tar, nothing says that the later one of a name is the newer.
+#[test]
+fn two_files_of_one_name_in_a_zip_arent_versions() {
+    let dir = scratch("left-out-twice");
+    let path = dir.join("a.zip");
+    let mut zip = ::zip::ZipWriter::new(fs::File::create(&path).unwrap());
+    for name in ["a.txt", "b.txt"] {
+        zip.start_file(name, ::zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(name.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap();
+    let mut bytes = fs::read(&path).unwrap();
+    let names: Vec<usize> = (0..bytes.len() - 5)
+        .filter(|&at| &bytes[at..at + 5] == b"b.txt")
+        .collect();
+    for at in names {
+        bytes[at] = b'a';
+    }
+    let said = said_missing(&dir, "b.zip", &bytes);
+    assert_ne!(said, Some(Vec::new()));
+}
+
+#[test]
+fn what_goes_to_the_bin_is_what_was_read() {
+    let dir = scratch("left-out-replaced");
+    // A part of a larger 7z of the same name, from before.
+    let whole = dir.join("s.7z");
+    let mut sevenz = ::sevenz_rust2::ArchiveWriter::create(&whole).unwrap();
+    let entry = ::sevenz_rust2::ArchiveEntry::new_file("a.txt");
+    sevenz
+        .push_archive_entry(entry, Some(&b"some text to pack"[..]))
+        .unwrap();
+    sevenz.finish().unwrap();
+    let bytes = fs::read(&whole).unwrap();
+    let parts = [1, 2, 3].map(|n| dir.join(format!("s.7z.00{n}")));
+    let (first, second) = bytes.split_at(bytes.len() / 2);
+    fs::write(&parts[0], first).unwrap();
+    fs::write(&parts[1], second).unwrap();
+    fs::write(&parts[2], b"from a larger one").unwrap();
+    assert_eq!(whole::files_read(&parts[0]).unwrap(), parts[..2]);
+
+    let tar = dir.join("a.tar");
+    fs::write(&tar, write_tar(&[("a.txt", b"a")])).unwrap();
+    extract_beside(&text(&tar), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    assert!(!whole::was_replaced(&tar));
+    fs::write(&tar, write_tar(&[("a.txt", b"a"), ("new.txt", b"never extracted")])).unwrap();
+    assert!(whole::was_replaced(&tar));
+    assert_eq!(for_the_bin(&tar), None);
+}
+
 /// A tar can have what Windows has no file for, and a newer version of a file it had already.
 #[test]
 fn a_device_is_said_and_an_older_version_isnt() {

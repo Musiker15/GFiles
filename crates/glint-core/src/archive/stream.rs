@@ -123,6 +123,8 @@ pub(super) struct StreamSource {
     problems: Vec<Option<Failure>>,
     /// What a tar has that isn't an entry, by its path.
     devices: Vec<String>,
+    /// Nothing is missing at its end, as far as can be told: one that broke off between two entries has the rest nowhere.
+    has_end: bool,
     /// What the stream unpacks to, and what it takes on disk.
     total: u64,
     packed: u64,
@@ -183,18 +185,17 @@ impl StreamSource {
             Kind::Tar(Codec::Plain) => {
                 // Uncompressed: the headers are read with a seek over each entry's data.
                 let mut reader = BufReader::with_capacity(64 << 10, file);
-                let (mut entries, devices) =
-                    tar::walk_all(&mut reader, max_entries, &mut |r: &mut BufReader<File>, n| {
-                        let by = i64::try_from(n).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-                        r.seek_relative(by).map(|()| n)
-                    })?;
+                let mut walked = tar::walk_all(&mut reader, max_entries, &mut |r: &mut BufReader<File>, n| {
+                    let by = i64::try_from(n).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+                    r.seek_relative(by).map(|()| n)
+                })?;
                 // A seek goes past the end without failing: data that would be there is missing.
-                for entry in &mut entries {
+                for entry in &mut walked.entries {
                     if matches!(entry.data, Data::At { offset, size } if offset.saturating_add(size) > packed) {
                         entry.problem = Some(Failure::Damaged(Damage::EndsBeforeData));
                     }
                 }
-                Ok(Self::from_tar(Codec::Plain, entries, devices, packed, packed))
+                Ok(Self::from_tar(Codec::Plain, walked, packed, packed))
             }
             Kind::Tar(codec) => {
                 let counted = Counted {
@@ -206,13 +207,14 @@ impl StreamSource {
                     scan,
                     decoded: 0,
                 };
-                let (entries, devices) = tar::walk_all(&mut guarded, max_entries, &mut tar::read_through)
+                let mut walked = tar::walk_all(&mut guarded, max_entries, &mut tar::read_through)
                     .map_err(|e| scan_failure(e, scan))?;
                 // On past the tar's end (padding, as a rule) to the stream's: its checksum is there, and
                 // covers every entry, which a tar doesn't check on its own.
                 io::copy(&mut guarded, &mut io::sink()).map_err(|e| scan_failure(e.into(), scan))?;
-                let total = guarded.decoded;
-                Ok(Self::from_tar(codec, entries, devices, total, packed))
+                // Its stream is whole, so that is how it was made.
+                walked.has_end = true;
+                Ok(Self::from_tar(codec, walked, guarded.decoded, packed))
             }
             Kind::Single(codec) => {
                 let total = if let Some(size) = codec.stated_size(&mut file) {
@@ -246,6 +248,7 @@ impl StreamSource {
                         data: vec![Data::At { offset: 0, size: total }],
                         problems: vec![None],
                         devices: Vec::new(),
+                        has_end: true,
                         total,
                         packed,
                     },
@@ -260,13 +263,17 @@ impl StreamSource {
         &self.devices
     }
 
-    fn from_tar(
-        codec: Codec,
-        entries: Vec<tar::Entry>,
-        devices: Vec<String>,
-        total: u64,
-        packed: u64,
-    ) -> (StreamSource, Vec<Item>) {
+    /// Whether nothing is missing at its end.
+    pub(super) fn has_end(&self) -> bool {
+        self.has_end
+    }
+
+    fn from_tar(codec: Codec, walked: tar::Walked, total: u64, packed: u64) -> (StreamSource, Vec<Item>) {
+        let tar::Walked {
+            entries,
+            devices,
+            has_end,
+        } = walked;
         let mut data = Vec::with_capacity(entries.len());
         let mut problems = Vec::with_capacity(entries.len());
         let mut items = Vec::with_capacity(entries.len());
@@ -282,6 +289,7 @@ impl StreamSource {
                 data,
                 problems,
                 devices,
+                has_end,
                 total,
                 packed,
             },

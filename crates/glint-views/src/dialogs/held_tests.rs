@@ -210,6 +210,25 @@ fn the_rest_can_be_done_and_leaving_does_nothing(cx: &mut TestAppContext) {
     assert_eq!(heard.try_recv(), Err(async_channel::TryRecvError::Closed));
 }
 
+/// The program ends while the dialog, which was called off, still fades out.
+#[gpui_kit::test]
+fn nothing_goes_on_after_cancel_while_the_dialog_fades_out(cx: &mut TestAppContext) {
+    let _guard = lock();
+    let (mut visual, word) = with(cx, program(), Vec::new());
+    visual.update(|_, cx| cx.set_reduce_motion(false));
+    let heard = ask_about(&mut visual, &["C:\\a\\a.docx"], false);
+    pass(&mut visual, 1);
+    click(&mut visual, ("held-close", 0_usize));
+    click(&mut visual, "held-close-now");
+    visual.update(|window, cx| {
+        window.close_dialog(cx);
+        word.ended.set(true);
+    });
+    visual.executor().advance_clock(LOOK);
+    visual.run_until_parked();
+    assert_ne!(heard.try_recv(), Ok(OnHeld::Again));
+}
+
 #[gpui_kit::test]
 fn who_has_a_file_open_is_looked_up_again_after_one_closed(cx: &mut TestAppContext) {
     let _guard = lock();

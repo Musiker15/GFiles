@@ -1,11 +1,12 @@
 //! The files that one archive is made of, for what is done with it as a whole.
 
-use super::open::spot;
+use super::open::{read_stamp, spot, stamp_of};
 use super::parts::part_files;
 use crate::recycle::is_taken;
 use glint_model::archives::split_name;
 use glint_model::paths::into_text;
-use std::fs::OpenOptions;
+use std::fs::{File, OpenOptions};
+use std::io::Read;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use windows::Win32::Storage::FileSystem::{DELETE, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE};
@@ -45,6 +46,9 @@ pub fn one_each(paths: Vec<PathBuf>) -> Vec<PathBuf> {
 /// is no bin or too little room in it, and when a program has one of them open or the user may not delete it.
 #[must_use]
 pub fn for_the_bin(path: &Path) -> Option<Vec<PathBuf>> {
+    if was_replaced(path) {
+        return None;
+    }
     let files = files_read(path)?;
     let size = files
         .iter()
@@ -71,7 +75,33 @@ pub(super) fn files_read(path: &Path) -> Option<Vec<PathBuf>> {
         let spot = spot(path.to_str()?)?.ok()?;
         files.truncate(spot.archive.source.volumes());
     }
+    if let Some(end) = files.first().and_then(|first| end_of_7z(first)) {
+        let mut begins = 0;
+        files.retain(|file| {
+            let is_in_it = begins < end;
+            begins += file.metadata().map_or(0, |found| found.len());
+            is_in_it
+        });
+    }
     Some(files)
+}
+
+/// How long the 7z is that begins in the file at `first`, as it says itself.
+fn end_of_7z(first: &Path) -> Option<u64> {
+    let mut head = [0; 32];
+    File::open(first).ok()?.read_exact(&mut head).ok()?;
+    if !head.starts_with(b"7z\xBC\xAF\x27\x1C") {
+        return None;
+    }
+    let number = |at| Some(u64::from_le_bytes(head.get(at..at + 8)?.try_into().ok()?));
+    number(12)?.checked_add(number(20)?)?.checked_add(32)
+}
+
+/// Whether the archive at `path` isn't the one any more that was read last.
+pub(super) fn was_replaced(path: &Path) -> bool {
+    let path = into_text(path);
+    let read = read_stamp(&path);
+    read.is_some_and(|read| stamp_of(&path).ok() != Some(read))
 }
 
 /// Whether the file at `path` is by its name a later part of the archive that begins with the one at `first`, or another

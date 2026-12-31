@@ -269,6 +269,10 @@ impl Held {
 
     /// A program has ended: goes on with what waits for that.
     fn freed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // It was called off, and is only fading out.
+        if self.dialog.is_some_and(|dialog| !window.has_dialog(dialog, cx)) {
+            return;
+        }
         match &self.why {
             For::Task { ask } => {
                 ask.answer.say(OnHeld::Again);
