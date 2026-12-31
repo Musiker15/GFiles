@@ -33,6 +33,7 @@ mod locate;
 pub use locate::{Located, is_archive_name, is_inside, is_read_only, locate, maybe_inside, sniff};
 mod msi;
 mod open;
+pub use msi::product_code;
 pub use open::{ReadProgress, archive_progress, cancel_archive_read};
 mod pack;
 mod pack_sevenz;

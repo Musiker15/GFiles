@@ -1,7 +1,7 @@
 //! What a place is called and the picture it carries, the same in a tab, the sidebar and the home page.
 
 use crate::settings;
-use glint_core::fsx::DriveKind;
+use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::{Explorer, Tab, drive_at};
 use glint_kit::kit::prelude::*;
 use glint_kit::{art, t, theme};
@@ -40,6 +40,8 @@ pub enum Glyph {
     Home,
     /// A drive of this kind.
     Drive(DriveKind),
+    /// A drive that `BitLocker` keeps locked.
+    LockedDrive,
     /// Desktop, Documents and the others Windows knows.
     Known(KnownId),
     /// Any other folder.
@@ -73,12 +75,29 @@ pub fn glyph(explorer: &Explorer, location: &Location) -> Glyph {
         Location::Place(Place::Recent) => Glyph::Recent,
         Location::Place(Place::Gallery) => Glyph::Gallery,
         Location::Disk(path) => match drive_at(explorer.drives(), location) {
-            Some(drive) => Glyph::Drive(drive.kind),
+            Some(drive) => drive_glyph(drive),
             None => explorer.known_id_of(path).map_or(Glyph::Folder, Glyph::Known),
         },
         // One that was unplugged is no drive any more.
         Location::Device(_) if location.is_root() => Glyph::Drive(DriveKind::Device),
         Location::Archive { .. } | Location::Device(_) => Glyph::Folder,
+    }
+}
+
+/// What a drive says that `BitLocker` keeps locked.
+#[must_use]
+pub fn locked() -> SharedString {
+    // For translators: said of a drive that needs its password before it opens.
+    t!("Locked")
+}
+
+/// Which picture `drive` has.
+#[must_use]
+pub fn drive_glyph(drive: &Drive) -> Glyph {
+    if drive.locked {
+        Glyph::LockedDrive
+    } else {
+        Glyph::Drive(drive.kind)
     }
 }
 
@@ -89,6 +108,7 @@ pub fn picture(glyph: Glyph, across: Pixels, cx: &App) -> AnyElement {
     match glyph {
         Glyph::Home => sign(IconName::House, home_tone()),
         Glyph::Drive(kind) => sign(drive_icon(kind), theme::tokens(cx).muted_foreground),
+        Glyph::LockedDrive => sign(IconName::Lock, theme::tokens(cx).muted_foreground),
         Glyph::Known(id) => art::known_folder(id, across, cx).into_any_element(),
         Glyph::Folder => art::folder(across, theme::folder_tone(cx), None, cx).into_any_element(),
         Glyph::RecycleBin => sign(IconName::Trash, theme::place_tone(theme::Place::RecycleBin, cx)),

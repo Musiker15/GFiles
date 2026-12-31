@@ -96,6 +96,41 @@ pub(super) fn is_package(path: &Path) -> bool {
     msi::open(path).is_ok_and(|p| p.package_type() == PackageType::Installer)
 }
 
+/// The code (`{12345678-…}`) that Windows knows the product by which the package at `path` installs. `None` for anything
+/// that isn't such a package. Blocks on the disk.
+///
+/// # Errors
+///
+/// When the file can't be opened or read, as while another program has it.
+pub fn product_code(path: &Path) -> io::Result<Option<String>> {
+    /// More properties than any package has.
+    const MOST: usize = 10_000;
+    let mut package = match msi::open(path) {
+        Ok(package) if package.package_type() == PackageType::Installer => package,
+        Ok(_) => return Ok(None),
+        Err(error) => return no_package(&error),
+    };
+    let rows = match rows(&mut package, "Property", MOST) {
+        Ok(rows) => rows,
+        Err(Failure::Io(error)) => return no_package(&error),
+        Err(_) => return Ok(None),
+    };
+    let row = rows.iter().find(|row| text(row, "Property") == Some("ProductCode"));
+    Ok(row.and_then(|row| text(row, "Value")).map(str::to_owned))
+}
+
+/// No package, if `error` is about what is in the file and not Windows' about reading it.
+///
+/// # Errors
+///
+/// Windows' own.
+fn no_package(error: &io::Error) -> io::Result<Option<String>> {
+    match error.raw_os_error() {
+        Some(code) => Err(io::Error::from_raw_os_error(code)),
+        None => Ok(None),
+    }
+}
+
 fn text<'a>(row: &'a Row, column: &str) -> Option<&'a str> {
     row.has_column(column).then(|| row[column].as_str()).flatten()
 }
@@ -650,6 +685,51 @@ mod tests {
         );
         assert_eq!(target("LOOP1"), "b\\a", "a loop stops where it comes back");
         assert_eq!(target("ORPHAN"), "orphan");
+    }
+
+    #[test]
+    fn a_package_says_which_product_it_installs() {
+        use msi::{Column, Insert, Value};
+        const CODE: &str = "{7B1F0F6E-2C1B-4E39-9A53-0C7D1D0E5A11}";
+        let dir = std::env::temp_dir().join(format!("glint-msi-code-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let make = |name: &str, kind, properties: &[(&str, &str)]| {
+            let path = dir.join(name);
+            let mut open = std::fs::OpenOptions::new();
+            let file = open
+                .read(true)
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .open(&path)
+                .unwrap();
+            let mut package = Package::create(kind, file).unwrap();
+            let columns = vec![
+                Column::build("Property").primary_key().id_string(72),
+                Column::build("Value").text_string(0),
+            ];
+            package.create_table("Property", columns).unwrap();
+            let rows = properties
+                .iter()
+                .map(|(name, value)| vec![Value::from(*name), Value::from(*value)]);
+            package
+                .insert_rows(rows.fold(Insert::into("Property"), Insert::row))
+                .unwrap();
+            package.flush().unwrap();
+            path
+        };
+        let all = [("ProductName", "A tool"), ("ProductCode", CODE)];
+        let whole = make("whole.msi", PackageType::Installer, &all);
+        assert_eq!(product_code(&whole).unwrap().as_deref(), Some(CODE));
+        let nameless = make("nameless.msi", PackageType::Installer, &all[..1]);
+        assert_eq!(product_code(&nameless).unwrap(), None);
+        let patch = make("patch.msi", PackageType::Patch, &all);
+        assert_eq!(product_code(&patch).unwrap(), None, "a patch installs no product");
+        std::fs::write(dir.join("text.msi"), "no package").unwrap();
+        assert_eq!(product_code(&dir.join("text.msi")).unwrap(), None);
+        assert!(product_code(&dir.join("missing.msi")).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

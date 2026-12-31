@@ -1,9 +1,10 @@
 //! Starting programs with a file, and having Windows do what it can do with one ("run as another user").
 
+use glint_win::volumes::{self, DriveType, drive_type, volume_names};
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::os::windows::process::CommandExt as _;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 use std::process::Command;
 use windows::Win32::Foundation::{ERROR_CANCELLED, HWND};
 use windows::Win32::UI::Shell::{
@@ -72,6 +73,74 @@ fn class_of(path: &Path) -> &'static str {
     } else {
         "CERFile"
     }
+}
+
+/// What Windows' installer can do with a package.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Setup {
+    Install,
+    /// Puts back what is missing or damaged.
+    Repair,
+    Uninstall,
+}
+
+impl Setup {
+    /// What Windows itself calls it, in the menu of packages.
+    const fn verb(self) -> &'static str {
+        match self {
+            Self::Install => "Open",
+            Self::Repair => "Repair",
+            Self::Uninstall => "Uninstall",
+        }
+    }
+}
+
+/// What Windows itself calls installer packages.
+const PACKAGE: &str = "Msi.Package";
+
+/// Has Windows' installer do `what` with the package at `path`, over the window `owner`. It asks in windows of its own, also
+/// for an administrator, and Windows warns of a package from the internet as it does in File Explorer. Another program that
+/// opens packages has no say in it.
+///
+/// # Errors
+///
+/// When Windows can't start it, `Declined` when the person said no to the warning.
+pub fn set_up(owner: isize, what: Setup, path: &Path) -> Result<(), Failure> {
+    execute(owner, Some(what.verb()), path.as_os_str(), None, As::Class(PACKAGE))
+}
+
+/// Shows Windows' window that asks for the password of the drive at `root` (`E:\`), which `BitLocker` keeps locked, and waits
+/// until it is closed. Whether the drive is open then. The password goes to nobody but Windows.
+///
+/// # Errors
+///
+/// When the window can't be shown, or the drive isn't one of this PC with a letter.
+pub fn unlock_drive(root: &Path) -> io::Result<bool> {
+    let is_locked = || volume_names(root).is_err_and(|error| volumes::is_locked(&error));
+    if !has_letter(root) || drive_type(root) == DriveType::Remote {
+        // Windows' window is about the drives of this PC, and names them by their letters.
+        return Err(io::ErrorKind::Unsupported.into());
+    }
+    // Unlocked in the meantime: the window has nothing to ask then.
+    if is_locked() {
+        unlock_command(root).status()?;
+    }
+    Ok(!is_locked())
+}
+
+/// Whether `root` is the top of a drive with a letter: `E:\`.
+fn has_letter(root: &Path) -> bool {
+    let mut parts = root.components();
+    let first = parts.next();
+    let is_drive = matches!(first, Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_)));
+    is_drive && parts.next() == Some(Component::RootDir) && parts.next().is_none()
+}
+
+/// The program of Windows with that window, for the drive at `root`.
+fn unlock_command(root: &Path) -> Command {
+    let mut asks = Command::new(system("bdeunlock.exe"));
+    asks.arg(root).creation_flags(glint_win::process::WITH_ERROR_BOXES);
+    asks
 }
 
 /// Which verbs of a file Windows looks through.
@@ -318,6 +387,22 @@ mod tests {
         }
     }
 
+    /// The verbs are Windows' own, and each does what its name says.
+    #[test]
+    fn a_package_goes_to_windows_installer() {
+        for (what, switch) in [(Setup::Install, "/i"), (Setup::Repair, "/f"), (Setup::Uninstall, "/x")] {
+            let key = format!(r"{PACKAGE}\shell\{}\command", what.verb());
+            let command = windows_registry::CLASSES_ROOT
+                .open(key)
+                .unwrap()
+                .get_string("")
+                .unwrap()
+                .to_lowercase();
+            let wanted = command.contains("msiexec") && command.contains(switch) && command.contains("\"%1\"");
+            assert!(wanted, "{what:?}: {command}");
+        }
+    }
+
     #[test]
     fn a_script_runs_whatever_it_is_called() {
         let dir = Dir::new("scripts");
@@ -391,6 +476,21 @@ mod tests {
         ] {
             assert_eq!(base64(bytes.as_bytes()), text);
         }
+    }
+
+    /// The window itself is never opened here.
+    #[test]
+    fn only_a_locked_drive_of_this_pc_is_asked_for() {
+        let asks = unlock_command(Path::new(r"E:\"));
+        assert!(Path::new(asks.get_program()).ends_with(r"System32\bdeunlock.exe"));
+        assert_eq!(asks.get_args().collect::<Vec<_>>(), [r"E:\"]);
+        for root in [r"\\nas\share\", r"\\?\Volume{0}\", r"C:\Windows", "C:"] {
+            let error = unlock_drive(Path::new(root)).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::Unsupported, "{root}");
+        }
+        // The drive that Windows runs from is open, so there is nothing to ask.
+        let windows = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+        assert!(unlock_drive(windows.ancestors().last().unwrap()).unwrap());
     }
 
     #[test]

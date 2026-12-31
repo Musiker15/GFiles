@@ -203,6 +203,343 @@ msgstr "لا يمكن أن يبدأ مع Windows سوى ملف التعريف ا
 msgid "Only an installed {app} can start with Windows."
 msgstr "لا يمكن أن يبدأ مع Windows إلا {app} المثبّت."
 
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Copy the path with quotes"
+msgstr "نسخ المسار مع علامات الاقتباس"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Paste into the folder selected"
+msgstr "لصق في المجلد المحدد"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Connect to a server or cloud…"
+msgstr "الاتصال بخادم أو خدمة سحابية…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Map network drive…"
+msgstr "تعيين محرك أقراص الشبكة…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Lock all folders with a password"
+msgstr "قفل كل المجلدات المحمية بكلمة مرور"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/profiles.rs
+msgid "New profile…"
+msgstr "ملف تعريف جديد…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/profiles.rs
+msgid "Manage profiles…"
+msgstr "إدارة ملفات التعريف…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Extensions…"
+msgstr "الملحقات…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/drives.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/drive.rs
+msgid "Format the drive…"
+msgstr "تهيئة محرك الأقراص…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/drives.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/drive.rs
+msgid "Clean up the drive"
+msgstr "تنظيف محرك الأقراص"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Open this folder in the other pane"
+msgstr "فتح هذا المجلد في الجزء الآخر"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Windows' properties"
+msgstr "خصائص Windows"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress with options…"
+msgstr "ضغط مع خيارات…"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress to a zip file"
+msgstr "ضغط إلى ملف zip"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress to a 7z file"
+msgstr "ضغط إلى ملف 7z"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Set as GFiles' wallpaper"
+msgstr "تعيين كخلفية لـ GFiles"
+
+#: crates/fg-shell/src/commands.rs crates/fg-views/src/sort_menu.rs
+msgid "Clear selection"
+msgstr "إلغاء التحديد"
+
+#: crates/fg-shell/src/commands.rs crates/fg-views/src/layout_menu.rs
+msgid "Adaptive"
+msgstr "متكيّف"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Larger items"
+msgstr "عناصر أكبر"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by name"
+msgstr "فرز حسب الاسم"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date modified"
+msgstr "فرز حسب تاريخ التعديل"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date created"
+msgstr "فرز حسب تاريخ الإنشاء"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by size"
+msgstr "فرز حسب الحجم"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by type"
+msgstr "فرز حسب النوع"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by sync status"
+msgstr "فرز حسب حالة المزامنة"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by label"
+msgstr "فرز حسب التصنيف"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by path"
+msgstr "فرز حسب المسار"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by original folder"
+msgstr "فرز حسب الموقع الأصلي"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date deleted"
+msgstr "فرز حسب تاريخ الحذف"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Without groups"
+msgstr "بلا مجموعات"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by name"
+msgstr "تجميع حسب الاسم"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified"
+msgstr "تجميع حسب تاريخ التعديل"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date created"
+msgstr "تجميع حسب تاريخ الإنشاء"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by size"
+msgstr "تجميع حسب الحجم"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by type"
+msgstr "تجميع حسب النوع"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by sync status"
+msgstr "تجميع حسب حالة المزامنة"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by label"
+msgstr "تجميع حسب التصنيف"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by folder path"
+msgstr "تجميع حسب مسار المجلد"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by original folder"
+msgstr "تجميع حسب الموقع الأصلي"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted"
+msgstr "تجميع حسب تاريخ الحذف"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by year"
+msgstr "تجميع حسب تاريخ الحذف، حسب السنة"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by month"
+msgstr "تجميع حسب تاريخ الحذف، حسب الشهر"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by day"
+msgstr "تجميع حسب تاريخ الحذف، حسب اليوم"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by year"
+msgstr "تجميع حسب تاريخ التعديل، حسب السنة"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by month"
+msgstr "تجميع حسب تاريخ التعديل، حسب الشهر"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by day"
+msgstr "تجميع حسب تاريخ التعديل، حسب اليوم"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Duplicate the tab"
+msgstr "تكرار علامة التبويب"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Pin or unpin the tab"
+msgstr "تثبيت علامة التبويب أو إلغاء تثبيتها"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Rename the tab…"
+msgstr "إعادة تسمية علامة التبويب…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Search tabs…"
+msgstr "البحث في علامات التبويب…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the left"
+msgstr "إغلاق علامات التبويب الموجودة إلى اليسار"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the right"
+msgstr "إغلاق علامات التبويب الموجودة إلى اليمين"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close all tabs, and the window"
+msgstr "إغلاق كل علامات التبويب والنافذة"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Split the tab side by side"
+msgstr "تقسيم علامة التبويب جنبًا إلى جنب"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Split the tab one over the other"
+msgstr "تقسيم علامة التبويب واحدًا فوق الآخر"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the pane"
+msgstr "إغلاق الجزء"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/settings/commands.rs
+msgid "Customize toolbar…"
+msgstr "تخصيص شريط الأدوات…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Help"
+msgstr "تعليمات"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Full screen"
+msgstr "ملء الشاشة"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Small window in front, or back to the big one"
+msgstr "نافذة صغيرة في المقدمة، أو الرجوع إلى الكبيرة"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Small window in front"
+msgstr "نافذة صغيرة في المقدمة"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Back to the big window"
+msgstr "العودة إلى النافذة الكبيرة"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/nav_toolbar.rs
+msgid "Show or hide the sidebar"
+msgstr "إظهار الشريط الجانبي أو إخفاؤه"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide the toolbar"
+msgstr "إظهار شريط الأدوات أو إخفاؤه"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/command_bar.rs
+msgid "Info pane"
+msgstr "جزء المعلومات"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/from_files/words.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
+#: crates/fg-views/src/shelf.rs
+msgid "Shelf"
+msgstr "الرف"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide files that start with a dot"
+msgstr "إظهار الملفات التي تبدأ بنقطة أو إخفاؤها"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide file extensions"
+msgstr "إظهار امتدادات الملفات أو إخفاؤها"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide the filter bar"
+msgstr "إظهار شريط التصفية أو إخفاؤه"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Light theme"
+msgstr "السمة الفاتحة"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Dark theme"
+msgstr "السمة الداكنة"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Windows' theme"
+msgstr "سمة Windows"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Switch between light and dark"
+msgstr "التبديل بين الفاتح والداكن"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Pin the folder to the sidebar, or unpin it"
+msgstr "تثبيت المجلد في الشريط الجانبي أو إلغاء تثبيته"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Take the label off"
+msgstr "إزالة التصنيف"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Create branch…"
+msgstr "Git: إنشاء فرع…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/shelf.rs
+msgid "Add to the Shelf"
+msgstr "إضافة إلى الرف"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Go to a folder alias"
+msgstr "الانتقال إلى اسم مستعار لمجلد"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Shelf: copy everything here"
+msgstr "الرف: نسخ كل شيء إلى هنا"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Shelf: move everything here"
+msgstr "الرف: نقل كل شيء إلى هنا"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Hop to something by its letters"
+msgstr "الانتقال إلى عنصر بأحرفه"
+
 #: crates/fg-shell/src/compare.rs
 msgid "Or one in each pane, side by side (Ctrl+Shift+S)."
 msgstr "أو واحد في كل جزء، جنبًا إلى جنب (Ctrl+Shift+S)."
@@ -554,7 +891,7 @@ msgstr ""
 "ملفات تغيّرت هنا ولم تصل إلى الخادم بعد: {files}. اتصل أولًا دون تغيير أي "
 "شيء حتى لا يُفقد شيء."
 
-#: crates/fg-shell/src/database.rs
+#: crates/fg-shell/src/database.rs crates/fg-shell/src/file_actions/mod.rs
 msgid "Edit database"
 msgstr "تحرير قاعدة البيانات"
 
@@ -582,19 +919,13 @@ msgstr "الإخراج من المجموعة"
 msgid "Group in the sidebar"
 msgstr "مجموعة في الشريط الجانبي"
 
-#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/properties/drive.rs
-msgid "Format the drive…"
-msgstr "تهيئة محرك الأقراص…"
-
-#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/properties/drive.rs
-msgid "Clean up the drive"
-msgstr "تنظيف محرك الأقراص"
-
 #: crates/fg-shell/src/drives.rs
 msgid "Eject"
 msgstr "إخراج"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Unlock…"
+msgstr "إلغاء القفل…"
 
 #: crates/fg-shell/src/events.rs
 #: crates/fg-views/src/properties/security/advanced.rs
@@ -965,6 +1296,199 @@ msgstr "يحصل كل أرشيف على مجلد خاص به هناك."
 msgid "Open the folder afterwards"
 msgstr "فتح المجلد بعد ذلك"
 
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "New item…"
+msgstr "عنصر جديد…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "New shortcut…"
+msgstr "اختصار جديد…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "New folders from a list…"
+msgstr "مجلدات جديدة من قائمة…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New SQLite database"
+msgstr "قاعدة بيانات SQLite جديدة"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Duplicate"
+msgstr "تكرار"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "New folder with a password…"
+msgstr "مجلد جديد بكلمة مرور…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Protect with a password…"
+msgstr "حماية بكلمة مرور…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Rules…"
+msgstr "القواعد…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create shortcut"
+msgstr "إنشاء اختصار"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create folder with selection"
+msgstr "إنشاء مجلد من التحديد"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Create alternate data stream…"
+msgstr "إنشاء دفق بيانات بديل…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Flatten folder…"
+msgstr "تسطيح المجلد…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Extract files…"
+msgstr "استخراج الملفات…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Extract here (smart)"
+msgstr "استخراج هنا (ذكي)"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Extract to a folder of its own"
+msgstr "استخراج إلى مجلد خاص"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Convert…"
+msgstr "تحويل…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Combine PDFs…"
+msgstr "دمج ملفات PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Pages of the PDF…"
+msgstr "صفحات ملف PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Make PDFs smaller…"
+msgstr "تصغير ملفات PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set a password for the PDF…"
+msgstr "تعيين كلمة مرور لملف PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Remove the password of the PDF…"
+msgstr "إزالة كلمة مرور ملف PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Pin to Start"
+msgstr "تثبيت في قائمة ابدأ"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "من يفتحه؟"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install certificate"
+msgstr "تثبيت الشهادة"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install font"
+msgstr "تثبيت الخط"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install driver"
+msgstr "تثبيت برنامج التشغيل"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install package"
+msgstr "تثبيت الحزمة"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Repair package"
+msgstr "إصلاح الحزمة"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "إلغاء تثبيت الحزمة"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Run as another user"
+msgstr "تشغيل كمستخدم آخر"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Run with PowerShell"
+msgstr "تشغيل باستخدام PowerShell"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open in Terminal as administrator"
+msgstr "فتح في الطرفية كمسؤول"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Play all"
+msgstr "تشغيل الكل"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set as lock screen picture"
+msgstr "تعيين كصورة لشاشة القفل"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set as desktop slideshow"
+msgstr "تعيين كعرض شرائح لسطح المكتب"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Edit in Notepad"
+msgstr "تحرير في المفكرة"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Fetch"
+msgstr "Git: جلب"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Pull"
+msgstr "Git: سحب"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Push"
+msgstr "Git: دفع"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Sync"
+msgstr "Git: مزامنة"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Initialize repository"
+msgstr "Git: تهيئة مستودع"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Clone repository…"
+msgstr "Git: استنساخ مستودع…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Open the folder in the code editor"
+msgstr "فتح المجلد في محرر الشيفرة"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Open the repository in the code editor"
+msgstr "فتح المستودع في محرر الشيفرة"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open the log"
+msgstr "فتح السجل"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open the log's folder"
+msgstr "فتح مجلد السجل"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Edit the settings file"
+msgstr "تحرير ملف الإعدادات"
+
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "{app} writes this file while it runs. Close {app} before you save a change."
@@ -1023,11 +1547,6 @@ msgid "{n} shortcuts"
 msgstr "{n} اختصارًا"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-#: crates/fg-views/src/settings/general.rs
-msgid "Create shortcut"
-msgstr "إنشاء اختصار"
-
-#: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "Windows can't make a shortcut here: {reason} Put it on the desktop instead?"
 msgstr ""
@@ -1037,11 +1556,6 @@ msgstr ""
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Put on the desktop"
 msgstr "وضع على سطح المكتب"
-
-#: crates/fg-shell/src/file_actions/mod.rs
-#: crates/fg-views/src/settings/general.rs
-msgid "Create folder with selection"
-msgstr "إنشاء مجلد من التحديد"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 #: crates/fg-views/src/settings/general.rs
@@ -1085,10 +1599,6 @@ msgstr "تسطيح"
 #: crates/fg-shell/src/file_actions/new_database.rs
 msgid "New database"
 msgstr "قاعدة بيانات جديدة"
-
-#: crates/fg-shell/src/file_actions/new_database.rs
-msgid "New SQLite database"
-msgstr "قاعدة بيانات SQLite جديدة"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "2026\\January"
@@ -1804,11 +2314,6 @@ msgstr "زر إجراءات علامات التبويب"
 msgid "Folder aliases"
 msgstr "الأسماء المستعارة للمجلدات"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/nav_toolbar.rs crates/fg-views/src/shelf.rs
-msgid "Shelf"
-msgstr "الرف"
-
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Button for the Shelf"
 msgstr "زر الرف"
@@ -1831,10 +2336,6 @@ msgstr "الجزء الثاني"
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Size of the rows"
 msgstr "حجم الصفوف"
-
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/command_bar.rs
-msgid "Info pane"
-msgstr "جزء المعلومات"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
@@ -2685,212 +3186,16 @@ msgid "Restore every option to its default"
 msgstr "استعادة القيمة الافتراضية لكل الخيارات"
 
 #: crates/fg-shell/src/keys.rs
-msgid "Pin or unpin the tab"
-msgstr "تثبيت علامة التبويب أو إلغاء تثبيتها"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Rename the tab…"
-msgstr "إعادة تسمية علامة التبويب…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Go to a folder alias"
-msgstr "الانتقال إلى اسم مستعار لمجلد"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Shelf: copy everything here"
-msgstr "الرف: نسخ كل شيء إلى هنا"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Shelf: move everything here"
-msgstr "الرف: نقل كل شيء إلى هنا"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
-msgid "Connect to a server or cloud…"
-msgstr "الاتصال بخادم أو خدمة سحابية…"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
-msgid "Map network drive…"
-msgstr "تعيين محرك أقراص الشبكة…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "New folder with a password…"
-msgstr "مجلد جديد بكلمة مرور…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Protect with a password…"
-msgstr "حماية بكلمة مرور…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Rules…"
-msgstr "القواعد…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Who has it open?"
-msgstr "من يفتحه؟"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Lock all folders with a password"
-msgstr "قفل كل المجلدات المحمية بكلمة مرور"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
-msgid "New profile…"
-msgstr "ملف تعريف جديد…"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
-msgid "Manage profiles…"
-msgstr "إدارة ملفات التعريف…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extensions…"
-msgstr "الملحقات…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide files that start with a dot"
-msgstr "إظهار الملفات التي تبدأ بنقطة أو إخفاؤها"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide file extensions"
-msgstr "إظهار امتدادات الملفات أو إخفاؤها"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Light theme"
-msgstr "السمة الفاتحة"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Dark theme"
-msgstr "السمة الداكنة"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Windows' theme"
-msgstr "سمة Windows"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/commands.rs
-msgid "Customize toolbar…"
-msgstr "تخصيص شريط الأدوات…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the tabs to the left"
-msgstr "إغلاق علامات التبويب الموجودة إلى اليسار"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the tabs to the right"
-msgstr "إغلاق علامات التبويب الموجودة إلى اليمين"
-
-#: crates/fg-shell/src/keys.rs
 msgid "The layout that suits what is in the folder"
 msgstr "التخطيط الذي يناسب محتوى المجلد"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Larger items"
-msgstr "عناصر أكبر"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Items in the usual size"
 msgstr "العناصر بالحجم المعتاد"
 
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
-msgid "Show or hide the sidebar"
-msgstr "إظهار الشريط الجانبي أو إخفاؤه"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide the toolbar"
-msgstr "إظهار شريط الأدوات أو إخفاؤه"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Split the tab side by side"
-msgstr "تقسيم علامة التبويب جنبًا إلى جنب"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Split the tab one over the other"
-msgstr "تقسيم علامة التبويب واحدًا فوق الآخر"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the pane"
-msgstr "إغلاق الجزء"
-
-#: crates/fg-shell/src/keys.rs
-msgid "New item…"
-msgstr "عنصر جديد…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open in Terminal as administrator"
-msgstr "فتح في الطرفية كمسؤول"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open the log"
-msgstr "فتح السجل"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open the log's folder"
-msgstr "فتح مجلد السجل"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Edit the settings file"
-msgstr "تحرير ملف الإعدادات"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Paste into the folder selected"
-msgstr "لصق في المجلد المحدد"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Copy the path with quotes"
-msgstr "نسخ المسار مع علامات الاقتباس"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/general.rs
-msgid "Duplicate"
-msgstr "تكرار"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extract files…"
-msgstr "استخراج الملفات…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extract here (smart)"
-msgstr "استخراج هنا (ذكي)"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/window.rs
-msgid "Windows' properties"
-msgstr "خصائص Windows"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Duplicate the tab"
-msgstr "تكرار علامة التبويب"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Search tabs…"
-msgstr "البحث في علامات التبويب…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close all tabs, and the window"
-msgstr "إغلاق كل علامات التبويب والنافذة"
-
 #: crates/fg-shell/src/keys.rs
 msgid "Open the folder in Terminal"
 msgstr "فتح المجلد في الطرفية"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/shelf.rs
-msgid "Add to the Shelf"
-msgstr "إضافة إلى الرف"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Full screen"
-msgstr "ملء الشاشة"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Small window in front, or back to the big one"
-msgstr "نافذة صغيرة في المقدمة، أو الرجوع إلى الكبيرة"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Switch between light and dark"
-msgstr "التبديل بين الفاتح والداكن"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Help"
-msgstr "تعليمات"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide the filter bar"
-msgstr "إظهار شريط التصفية أو إخفاؤه"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "Folders with a password are opened in the first window of GFiles."
@@ -5632,10 +5937,6 @@ msgid "Its keys"
 msgstr "مفاتيحه"
 
 #: crates/fg-views/src/layout_menu.rs
-msgid "Adaptive"
-msgstr "متكيّف"
-
-#: crates/fg-views/src/layout_menu.rs
 msgid "Adaptive isn't available while all folders share one layout"
 msgstr "لا يتوفر التخطيط المتكيّف عندما تشترك كل المجلدات في تخطيط واحد"
 
@@ -5728,6 +6029,11 @@ msgstr "تعذر تثبيت «{name}»"
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't unpin “{name}”"
 msgstr "تعذر إلغاء تثبيت «{name}»"
+
+#. said of a drive that needs its password before it opens.
+#: crates/fg-views/src/place.rs
+msgid "Locked"
+msgstr "مقفل"
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"
@@ -7056,12 +7362,12 @@ msgid "For example: {date}"
 msgstr "مثلًا: {date}"
 
 #: crates/fg-views/src/settings/general.rs
-msgid "Pin to Start"
-msgstr "تثبيت في قائمة ابدأ"
-
-#: crates/fg-views/src/settings/general.rs
 msgid "Protect with a password"
 msgstr "حماية بكلمة مرور"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Install, repair and uninstall packages"
+msgstr "تثبيت الحزم وإصلاحها وإلغاء تثبيتها"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Customize the context menu"
@@ -7389,10 +7695,6 @@ msgstr "الإضافة إلى “{name}”"
 msgid "Resize the sidebar"
 msgstr "تغيير حجم الشريط الجانبي"
 
-#: crates/fg-views/src/sort_menu.rs
-msgid "Clear selection"
-msgstr "إلغاء التحديد"
-
 #: crates/fg-views/src/sources.rs
 msgid "OneDrive isn't installed any more."
 msgstr "لم يعد OneDrive مثبّتًا."
@@ -7611,3 +7913,9 @@ msgstr "كل ما عدا ذلك"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "دائمًا"
+
+#~ msgid "Repair"
+#~ msgstr "إصلاح"
+
+#~ msgid "Uninstall"
+#~ msgstr "إلغاء التثبيت"

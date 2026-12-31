@@ -204,6 +204,343 @@ msgstr "Z systemem Windows może się uruchamiać tylko pierwszy profil."
 msgid "Only an installed {app} can start with Windows."
 msgstr "Z systemem Windows może się uruchamiać tylko zainstalowany {app}."
 
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Copy the path with quotes"
+msgstr "Kopiuj ścieżkę w cudzysłowie"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Paste into the folder selected"
+msgstr "Wklej do zaznaczonego folderu"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Connect to a server or cloud…"
+msgstr "Połącz z serwerem lub chmurą…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Map network drive…"
+msgstr "Mapuj dysk sieciowy…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Lock all folders with a password"
+msgstr "Zablokuj wszystkie foldery z hasłem"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/profiles.rs
+msgid "New profile…"
+msgstr "Nowy profil…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/profiles.rs
+msgid "Manage profiles…"
+msgstr "Zarządzaj profilami…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Extensions…"
+msgstr "Rozszerzenia…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/drives.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/drive.rs
+msgid "Format the drive…"
+msgstr "Formatuj dysk…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/drives.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/drive.rs
+msgid "Clean up the drive"
+msgstr "Oczyść dysk"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Open this folder in the other pane"
+msgstr "Otwórz ten folder w drugim panelu"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Windows' properties"
+msgstr "Właściwości systemu Windows"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress with options…"
+msgstr "Kompresuj z opcjami…"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress to a zip file"
+msgstr "Kompresuj do pliku zip"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress to a 7z file"
+msgstr "Kompresuj do pliku 7z"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Set as GFiles' wallpaper"
+msgstr "Ustaw jako tapetę GFiles"
+
+#: crates/fg-shell/src/commands.rs crates/fg-views/src/sort_menu.rs
+msgid "Clear selection"
+msgstr "Wyczyść zaznaczenie"
+
+#: crates/fg-shell/src/commands.rs crates/fg-views/src/layout_menu.rs
+msgid "Adaptive"
+msgstr "Adaptacyjny"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Larger items"
+msgstr "Większe elementy"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by name"
+msgstr "Sortuj według: nazwa"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date modified"
+msgstr "Sortuj według: data modyfikacji"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date created"
+msgstr "Sortuj według: data utworzenia"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by size"
+msgstr "Sortuj według: rozmiar"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by type"
+msgstr "Sortuj według: typ"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by sync status"
+msgstr "Sortuj według: stan synchronizacji"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by label"
+msgstr "Sortuj według: etykieta"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by path"
+msgstr "Sortuj według: ścieżka"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by original folder"
+msgstr "Sortuj według: oryginalna lokalizacja"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date deleted"
+msgstr "Sortuj według: data usunięcia"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Without groups"
+msgstr "Bez grup"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by name"
+msgstr "Grupuj według: nazwa"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified"
+msgstr "Grupuj według: data modyfikacji"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date created"
+msgstr "Grupuj według: data utworzenia"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by size"
+msgstr "Grupuj według: rozmiar"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by type"
+msgstr "Grupuj według: typ"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by sync status"
+msgstr "Grupuj według: stan synchronizacji"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by label"
+msgstr "Grupuj według: etykieta"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by folder path"
+msgstr "Grupuj według: ścieżka folderu"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by original folder"
+msgstr "Grupuj według: oryginalna lokalizacja"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted"
+msgstr "Grupuj według: data usunięcia"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by year"
+msgstr "Grupuj według: data usunięcia, według roku"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by month"
+msgstr "Grupuj według: data usunięcia, według miesiąca"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by day"
+msgstr "Grupuj według: data usunięcia, według dnia"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by year"
+msgstr "Grupuj według: data modyfikacji, według roku"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by month"
+msgstr "Grupuj według: data modyfikacji, według miesiąca"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by day"
+msgstr "Grupuj według: data modyfikacji, według dnia"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Duplicate the tab"
+msgstr "Duplikuj kartę"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Pin or unpin the tab"
+msgstr "Przypnij lub odepnij kartę"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Rename the tab…"
+msgstr "Zmień nazwę karty…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Search tabs…"
+msgstr "Szukaj kart…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the left"
+msgstr "Zamknij karty po lewej"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the right"
+msgstr "Zamknij karty po prawej"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close all tabs, and the window"
+msgstr "Zamknij wszystkie karty i okno"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Split the tab side by side"
+msgstr "Podziel kartę: panele obok siebie"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Split the tab one over the other"
+msgstr "Podziel kartę: jeden nad drugim"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the pane"
+msgstr "Zamknij panel"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/settings/commands.rs
+msgid "Customize toolbar…"
+msgstr "Dostosuj pasek narzędzi…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Help"
+msgstr "Pomoc"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Full screen"
+msgstr "Pełny ekran"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Small window in front, or back to the big one"
+msgstr "Małe okno na wierzchu lub z powrotem duże"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Small window in front"
+msgstr "Małe okno na wierzchu"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Back to the big window"
+msgstr "Wróć do dużego okna"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/nav_toolbar.rs
+msgid "Show or hide the sidebar"
+msgstr "Pokaż lub ukryj pasek boczny"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide the toolbar"
+msgstr "Pokaż lub ukryj pasek narzędzi"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/command_bar.rs
+msgid "Info pane"
+msgstr "Okienko informacji"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/from_files/words.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
+#: crates/fg-views/src/shelf.rs
+msgid "Shelf"
+msgstr "Półka"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide files that start with a dot"
+msgstr "Pokaż lub ukryj pliki zaczynające się od kropki"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide file extensions"
+msgstr "Pokaż lub ukryj rozszerzenia plików"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide the filter bar"
+msgstr "Pokaż lub ukryj pasek filtru"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Light theme"
+msgstr "Jasny motyw"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Dark theme"
+msgstr "Ciemny motyw"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Windows' theme"
+msgstr "Motyw systemu Windows"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Switch between light and dark"
+msgstr "Przełącz między jasnym a ciemnym motywem"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Pin the folder to the sidebar, or unpin it"
+msgstr "Przypnij folder do paska bocznego lub odepnij go"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Take the label off"
+msgstr "Usuń etykietę"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Create branch…"
+msgstr "Git: Utwórz gałąź…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/shelf.rs
+msgid "Add to the Shelf"
+msgstr "Dodaj do Półki"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Go to a folder alias"
+msgstr "Przejdź do aliasu folderu"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Shelf: copy everything here"
+msgstr "Półka: kopiuj wszystko tutaj"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Shelf: move everything here"
+msgstr "Półka: przenieś wszystko tutaj"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Hop to something by its letters"
+msgstr "Przejdź do elementu po literach"
+
 #: crates/fg-shell/src/compare.rs
 msgid "Or one in each pane, side by side (Ctrl+Shift+S)."
 msgstr "Lub po jednym w każdym panelu, obok siebie (Ctrl+Shift+S)."
@@ -559,7 +896,7 @@ msgstr ""
 "Zmienione tutaj, a jeszcze niewysłane na serwer: {files}. Najpierw połącz "
 "się bez zmieniania czegokolwiek, aby nic nie przepadło."
 
-#: crates/fg-shell/src/database.rs
+#: crates/fg-shell/src/database.rs crates/fg-shell/src/file_actions/mod.rs
 msgid "Edit database"
 msgstr "Edytuj bazę danych"
 
@@ -587,19 +924,13 @@ msgstr "Usuń z grupy"
 msgid "Group in the sidebar"
 msgstr "Grupa na pasku bocznym"
 
-#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/properties/drive.rs
-msgid "Format the drive…"
-msgstr "Formatuj dysk…"
-
-#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/properties/drive.rs
-msgid "Clean up the drive"
-msgstr "Oczyść dysk"
-
 #: crates/fg-shell/src/drives.rs
 msgid "Eject"
 msgstr "Wysuń"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Unlock…"
+msgstr "Odblokuj…"
 
 #: crates/fg-shell/src/events.rs
 #: crates/fg-views/src/properties/security/advanced.rs
@@ -967,6 +1298,199 @@ msgstr "Każde archiwum otrzyma tam własny folder."
 msgid "Open the folder afterwards"
 msgstr "Potem otwórz folder"
 
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "New item…"
+msgstr "Nowy element…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "New shortcut…"
+msgstr "Nowy skrót…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "New folders from a list…"
+msgstr "Nowe foldery z listy…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New SQLite database"
+msgstr "Nowa baza danych SQLite"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Duplicate"
+msgstr "Duplikuj"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "New folder with a password…"
+msgstr "Nowy folder z hasłem…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Protect with a password…"
+msgstr "Chroń hasłem…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Rules…"
+msgstr "Reguły…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create shortcut"
+msgstr "Utwórz skrót"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create folder with selection"
+msgstr "Utwórz folder z zaznaczeniem"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Create alternate data stream…"
+msgstr "Utwórz alternatywny strumień danych…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Flatten folder…"
+msgstr "Spłaszcz folder…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Extract files…"
+msgstr "Wypakuj pliki…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Extract here (smart)"
+msgstr "Wypakuj tutaj (inteligentnie)"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Extract to a folder of its own"
+msgstr "Wypakuj do osobnego folderu"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Convert…"
+msgstr "Konwertuj…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Combine PDFs…"
+msgstr "Połącz pliki PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Pages of the PDF…"
+msgstr "Strony pliku PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Make PDFs smaller…"
+msgstr "Zmniejsz pliki PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set a password for the PDF…"
+msgstr "Ustaw hasło pliku PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Remove the password of the PDF…"
+msgstr "Usuń hasło pliku PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Pin to Start"
+msgstr "Przypnij do ekranu startowego"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "Kto ma to otwarte?"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install certificate"
+msgstr "Zainstaluj certyfikat"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install font"
+msgstr "Zainstaluj czcionkę"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install driver"
+msgstr "Zainstaluj sterownik"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install package"
+msgstr "Zainstaluj pakiet"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Repair package"
+msgstr "Napraw pakiet"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "Odinstaluj pakiet"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Run as another user"
+msgstr "Uruchom jako inny użytkownik"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Run with PowerShell"
+msgstr "Uruchom w programie PowerShell"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open in Terminal as administrator"
+msgstr "Otwórz w terminalu jako administrator"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Play all"
+msgstr "Odtwórz wszystko"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set as lock screen picture"
+msgstr "Ustaw jako obraz ekranu blokady"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set as desktop slideshow"
+msgstr "Ustaw jako pokaz slajdów na pulpicie"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Edit in Notepad"
+msgstr "Edytuj w Notatniku"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Fetch"
+msgstr "Git: Pobierz"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Pull"
+msgstr "Git: Pull"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Push"
+msgstr "Git: Push"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Sync"
+msgstr "Git: Synchronizuj"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Initialize repository"
+msgstr "Git: Zainicjuj repozytorium"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Clone repository…"
+msgstr "Git: Klonuj repozytorium…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Open the folder in the code editor"
+msgstr "Otwórz folder w edytorze kodu"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Open the repository in the code editor"
+msgstr "Otwórz repozytorium w edytorze kodu"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open the log"
+msgstr "Otwórz dziennik"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open the log's folder"
+msgstr "Otwórz folder dziennika"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Edit the settings file"
+msgstr "Edytuj plik ustawień"
+
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "{app} writes this file while it runs. Close {app} before you save a change."
@@ -1012,11 +1536,6 @@ msgid "{n} shortcuts"
 msgstr "{n} skróty"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-#: crates/fg-views/src/settings/general.rs
-msgid "Create shortcut"
-msgstr "Utwórz skrót"
-
-#: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "Windows can't make a shortcut here: {reason} Put it on the desktop instead?"
 msgstr ""
@@ -1026,11 +1545,6 @@ msgstr ""
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Put on the desktop"
 msgstr "Umieść na pulpicie"
-
-#: crates/fg-shell/src/file_actions/mod.rs
-#: crates/fg-views/src/settings/general.rs
-msgid "Create folder with selection"
-msgstr "Utwórz folder z zaznaczeniem"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 #: crates/fg-views/src/settings/general.rs
@@ -1074,10 +1588,6 @@ msgstr "Spłaszcz"
 #: crates/fg-shell/src/file_actions/new_database.rs
 msgid "New database"
 msgstr "Nowa baza danych"
-
-#: crates/fg-shell/src/file_actions/new_database.rs
-msgid "New SQLite database"
-msgstr "Nowa baza danych SQLite"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "2026\\January"
@@ -1751,11 +2261,6 @@ msgstr "Przycisk akcji kart"
 msgid "Folder aliases"
 msgstr "Aliasy folderów"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/nav_toolbar.rs crates/fg-views/src/shelf.rs
-msgid "Shelf"
-msgstr "Półka"
-
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Button for the Shelf"
 msgstr "Przycisk Półki"
@@ -1778,10 +2283,6 @@ msgstr "Drugi panel"
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Size of the rows"
 msgstr "Rozmiar wierszy"
-
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/command_bar.rs
-msgid "Info pane"
-msgstr "Okienko informacji"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
@@ -2581,212 +3082,16 @@ msgid "Restore every option to its default"
 msgstr "Przywróć wartości domyślne wszystkich opcji"
 
 #: crates/fg-shell/src/keys.rs
-msgid "Pin or unpin the tab"
-msgstr "Przypnij lub odepnij kartę"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Rename the tab…"
-msgstr "Zmień nazwę karty…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Go to a folder alias"
-msgstr "Przejdź do aliasu folderu"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Shelf: copy everything here"
-msgstr "Półka: kopiuj wszystko tutaj"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Shelf: move everything here"
-msgstr "Półka: przenieś wszystko tutaj"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
-msgid "Connect to a server or cloud…"
-msgstr "Połącz z serwerem lub chmurą…"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
-msgid "Map network drive…"
-msgstr "Mapuj dysk sieciowy…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "New folder with a password…"
-msgstr "Nowy folder z hasłem…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Protect with a password…"
-msgstr "Chroń hasłem…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Rules…"
-msgstr "Reguły…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Who has it open?"
-msgstr "Kto ma to otwarte?"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Lock all folders with a password"
-msgstr "Zablokuj wszystkie foldery z hasłem"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
-msgid "New profile…"
-msgstr "Nowy profil…"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
-msgid "Manage profiles…"
-msgstr "Zarządzaj profilami…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extensions…"
-msgstr "Rozszerzenia…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide files that start with a dot"
-msgstr "Pokaż lub ukryj pliki zaczynające się od kropki"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide file extensions"
-msgstr "Pokaż lub ukryj rozszerzenia plików"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Light theme"
-msgstr "Jasny motyw"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Dark theme"
-msgstr "Ciemny motyw"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Windows' theme"
-msgstr "Motyw systemu Windows"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/commands.rs
-msgid "Customize toolbar…"
-msgstr "Dostosuj pasek narzędzi…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the tabs to the left"
-msgstr "Zamknij karty po lewej"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the tabs to the right"
-msgstr "Zamknij karty po prawej"
-
-#: crates/fg-shell/src/keys.rs
 msgid "The layout that suits what is in the folder"
 msgstr "Układ pasujący do zawartości folderu"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Larger items"
-msgstr "Większe elementy"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Items in the usual size"
 msgstr "Elementy w zwykłym rozmiarze"
 
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
-msgid "Show or hide the sidebar"
-msgstr "Pokaż lub ukryj pasek boczny"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide the toolbar"
-msgstr "Pokaż lub ukryj pasek narzędzi"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Split the tab side by side"
-msgstr "Podziel kartę: panele obok siebie"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Split the tab one over the other"
-msgstr "Podziel kartę: jeden nad drugim"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the pane"
-msgstr "Zamknij panel"
-
-#: crates/fg-shell/src/keys.rs
-msgid "New item…"
-msgstr "Nowy element…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open in Terminal as administrator"
-msgstr "Otwórz w terminalu jako administrator"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open the log"
-msgstr "Otwórz dziennik"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open the log's folder"
-msgstr "Otwórz folder dziennika"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Edit the settings file"
-msgstr "Edytuj plik ustawień"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Paste into the folder selected"
-msgstr "Wklej do zaznaczonego folderu"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Copy the path with quotes"
-msgstr "Kopiuj ścieżkę w cudzysłowie"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/general.rs
-msgid "Duplicate"
-msgstr "Duplikuj"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extract files…"
-msgstr "Wypakuj pliki…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extract here (smart)"
-msgstr "Wypakuj tutaj (inteligentnie)"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/window.rs
-msgid "Windows' properties"
-msgstr "Właściwości systemu Windows"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Duplicate the tab"
-msgstr "Duplikuj kartę"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Search tabs…"
-msgstr "Szukaj kart…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close all tabs, and the window"
-msgstr "Zamknij wszystkie karty i okno"
-
 #: crates/fg-shell/src/keys.rs
 msgid "Open the folder in Terminal"
 msgstr "Otwórz folder w terminalu"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/shelf.rs
-msgid "Add to the Shelf"
-msgstr "Dodaj do Półki"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Full screen"
-msgstr "Pełny ekran"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Small window in front, or back to the big one"
-msgstr "Małe okno na wierzchu lub z powrotem duże"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Switch between light and dark"
-msgstr "Przełącz między jasnym a ciemnym motywem"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Help"
-msgstr "Pomoc"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide the filter bar"
-msgstr "Pokaż lub ukryj pasek filtru"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "Folders with a password are opened in the first window of GFiles."
@@ -5540,10 +5845,6 @@ msgid "Its keys"
 msgstr "Przypisane klawisze"
 
 #: crates/fg-views/src/layout_menu.rs
-msgid "Adaptive"
-msgstr "Adaptacyjny"
-
-#: crates/fg-views/src/layout_menu.rs
 msgid "Adaptive isn't available while all folders share one layout"
 msgstr ""
 "Układ adaptacyjny jest niedostępny, gdy wszystkie foldery mają wspólny układ"
@@ -5638,6 +5939,11 @@ msgstr "Nie udało się przypiąć „{name}”"
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't unpin “{name}”"
 msgstr "Nie udało się odpiąć „{name}”"
+
+#. said of a drive that needs its password before it opens.
+#: crates/fg-views/src/place.rs
+msgid "Locked"
+msgstr "Zablokowany"
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"
@@ -6940,12 +7246,12 @@ msgid "For example: {date}"
 msgstr "Na przykład: {date}"
 
 #: crates/fg-views/src/settings/general.rs
-msgid "Pin to Start"
-msgstr "Przypnij do ekranu startowego"
-
-#: crates/fg-views/src/settings/general.rs
 msgid "Protect with a password"
 msgstr "Chroń hasłem"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Install, repair and uninstall packages"
+msgstr "Instalowanie, naprawianie i odinstalowywanie pakietów"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Customize the context menu"
@@ -7282,10 +7588,6 @@ msgstr "Dodaj do „{name}”"
 msgid "Resize the sidebar"
 msgstr "Zmień rozmiar paska bocznego"
 
-#: crates/fg-views/src/sort_menu.rs
-msgid "Clear selection"
-msgstr "Wyczyść zaznaczenie"
-
 #: crates/fg-views/src/sources.rs
 msgid "OneDrive isn't installed any more."
 msgstr "OneDrive nie jest już zainstalowany."
@@ -7505,3 +7807,9 @@ msgstr "Wszystko inne"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Zawsze dostępne"
+
+#~ msgid "Repair"
+#~ msgstr "Napraw"
+
+#~ msgid "Uninstall"
+#~ msgstr "Odinstaluj"

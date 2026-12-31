@@ -1,7 +1,7 @@
 //! What the actions have Windows do, off the window's thread. Tests put a fake in its place: nothing there starts a
 //! program or changes a setting of the PC.
 
-use fg_actions::{Failure, Plan, Target};
+use fg_actions::{Failure, Plan, Setup, Target};
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_explorer::core_bridge;
 use glint_kit::kit::prelude::*;
@@ -38,6 +38,8 @@ pub(crate) enum Job {
     Certificates(Vec<PathBuf>),
     Fonts(Vec<PathBuf>),
     Driver(PathBuf),
+    /// What Windows' installer is to do with this package.
+    Package(Setup, PathBuf),
     PowerShell(PathBuf),
     TerminalAsAdmin(PathBuf),
     Notepad(Vec<PathBuf>),
@@ -61,6 +63,20 @@ pub(crate) trait System: Send + Sync {
     /// When `root` can't be read.
     fn plan(&self, root: &Path) -> io::Result<Plan> {
         fg_actions::plan(root)
+    }
+
+    /// The code of the product that the package at `path` installs.
+    ///
+    /// # Errors
+    ///
+    /// When the file can't be opened.
+    fn product_code(&self, path: &Path) -> io::Result<Option<String>> {
+        glint_core::archive::product_code(path)
+    }
+
+    /// Whether the product with this code is installed.
+    fn is_installed(&self, product: &str) -> bool {
+        glint_win::installer::is_installed(product)
     }
 
     /// Where a new folder called `name` can be in `folder`: with a number where that is taken.
@@ -125,6 +141,7 @@ impl System for Pc {
             }
             Job::Fonts(paths) => fg_actions::install_fonts(&paths).map(|()| Vec::new()),
             Job::Driver(path) => fg_actions::driver(owner, &path).map(|()| Vec::new()),
+            Job::Package(what, path) => fg_actions::set_up(owner, what, &path).map(|()| Vec::new()),
             Job::PowerShell(path) => {
                 let folder = path.parent().map(Path::to_path_buf).unwrap_or_default();
                 fg_actions::power_shell(&path, &folder).map(|()| Vec::new())
@@ -143,7 +160,7 @@ fn off_the_window<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static, 
     cx.background_spawn(async move { core_bridge::call(working).await.ok() })
 }
 
-fn system(cx: &App) -> Arc<dyn System> {
+pub(super) fn system(cx: &App) -> Arc<dyn System> {
     match cx.try_global::<Uses>() {
         Some(uses) => uses.0.clone(),
         None => Arc::new(Pc),

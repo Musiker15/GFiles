@@ -103,6 +103,14 @@ pub(super) fn failure_notice(
             select: select.cloned(),
         });
     }
+    if kind == ListKind::DriveLocked {
+        return Some(Notice::DriveLocked {
+            path: target.clone(),
+            tab,
+            select: select.cloned(),
+            message: message.to_string(),
+        });
+    }
     Some(Notice::CannotOpen {
         path: target.text().into_owned(),
         message: message.to_string(),
@@ -637,6 +645,10 @@ impl Explorer {
         self.update_tab(id, |tab| {
             tab.ready = true;
             tab.location = location.clone();
+            // Read again it still stands in for the other.
+            if !same {
+                tab.locked_out_of = None;
+            }
             tab.listing = listing;
             tab.load = load;
             tab.loading = false;

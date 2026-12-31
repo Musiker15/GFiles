@@ -319,11 +319,11 @@ struct Row {
 
 /// A command that is an action of its own.
 macro_rules! action {
-    ($code:literal, $what:literal, $sign:ident, $action:expr, $when:expr) => {
+    ($code:literal, $what:expr, $sign:ident, $action:expr, $when:expr) => {
         Row {
             command: Command {
                 code: $code,
-                what: english!($what),
+                what: $what,
                 sign: IconName::$sign,
                 action: || Box::new($action),
             },
@@ -349,11 +349,11 @@ macro_rules! file {
 
 /// A command done here.
 macro_rules! own {
-    ($code:literal, $what:literal, $sign:ident, $does:expr) => {
+    ($code:literal, $what:expr, $sign:ident, $does:expr) => {
         Row {
             command: Command {
                 code: $code,
-                what: english!($what),
+                what: $what,
                 sign: IconName::$sign,
                 action: || Box::new(RunCommand { code: $code }),
             },
@@ -364,7 +364,7 @@ macro_rules! own {
 
 /// The list sorted or grouped.
 macro_rules! arranged {
-    ($code:literal, $what:literal, $sign:ident, $how:expr) => {
+    ($code:literal, $what:expr, $sign:ident, $how:expr) => {
         own!($code, $what, $sign, Does::List(Pick::Arrange($how)))
     };
 }
@@ -375,10 +375,16 @@ const DELETED: GroupBy = GroupBy::Column(ColumnId::Deleted);
 static TABLE: &[Row] = &[
     // FileSystem
     file!("AddItem", NewItem),
-    action!("CreateFolder", "New folder", FolderPlus, glint::NewFolder, takes_files),
+    action!(
+        "CreateFolder",
+        english!("New folder"),
+        FolderPlus,
+        glint::NewFolder,
+        takes_files
+    ),
     own!(
         "CreateFile",
-        "New text document",
+        english!("New text document"),
         FilePlus,
         Does::Menu(|now| { now.folder.as_ref().map(|_| MenuEvent::NewTextDocument) })
     ),
@@ -389,47 +395,59 @@ static TABLE: &[Row] = &[
     file!("CreateShortcut", Shortcut),
     file!("CreateShortcutFromDialog", NewShortcut),
     file!("CreateAlternateDataStream", Stream),
-    action!("CutItem", "Cut", Scissors, glint::Cut, some_to_cut),
-    action!("CopyItem", "Copy", Copy, glint::Copy, some),
-    action!("CopyItemPath", "Copy path", ClipboardCopy, glint::CopyPath, a_list),
+    action!("CutItem", english!("Cut"), Scissors, glint::Cut, some_to_cut),
+    action!("CopyItem", english!("Copy"), Copy, glint::Copy, some),
+    action!(
+        "CopyItemPath",
+        english!("Copy path"),
+        ClipboardCopy,
+        glint::CopyPath,
+        a_list
+    ),
     action!(
         "CopyItemPathWithQuotes",
-        "Copy the path with quotes",
+        english!("Copy the path with quotes"),
         ClipboardCopy,
         keys::CopyPathQuoted,
         a_list
     ),
-    action!("PasteItem", "Paste", ClipboardPaste, glint::Paste, takes_files),
+    action!(
+        "PasteItem",
+        english!("Paste"),
+        ClipboardPaste,
+        glint::Paste,
+        takes_files
+    ),
     action!(
         "PasteItemToSelection",
-        "Paste into the folder selected",
+        english!("Paste into the folder selected"),
         ClipboardPaste,
         keys::PasteIntoSelection,
         selection_takes_files
     ),
     own!(
         "PasteItemAsShortcut",
-        "Paste as link",
+        english!("Paste as link"),
         Link,
         Does::Menu(|now| {
             let folder = now.folder.clone()?;
             Some(MenuEvent::PasteAsLink { folder })
         })
     ),
-    action!("Rename", "Rename", PenLine, glint::Rename, some_to_rename),
+    action!("Rename", english!("Rename"), PenLine, glint::Rename, some_to_rename),
     own!(
         "ShareItem",
-        "Share…",
+        english!("Share…"),
         Share2,
         Does::Menu(|now| {
             let paths = texts(now.all(|entry| !entry.dir && on_disk(entry))?);
             Some(MenuEvent::Share { paths })
         })
     ),
-    action!("DeleteItem", "Delete", Trash, glint::Delete, some_to_delete),
+    action!("DeleteItem", english!("Delete"), Trash, glint::Delete, some_to_delete),
     action!(
         "DeleteItemPermanently",
-        "Delete permanently",
+        english!("Delete permanently"),
         Trash,
         glint::DeletePermanently,
         some_to_delete
@@ -437,19 +455,19 @@ static TABLE: &[Row] = &[
     file!("FlattenFolder", Flatten),
     own!(
         "EmptyRecycleBin",
-        "Empty the Recycle Bin",
+        english!("Empty the Recycle Bin"),
         Trash,
         Does::Menu(|now| { full_bin(now).then_some(MenuEvent::EmptyRecycleBin) })
     ),
     own!(
         "RestoreAllRecycleBin",
-        "Restore all items",
+        english!("Restore all items"),
         Undo2,
         Does::Do(full_bin, restore_all)
     ),
     own!(
         "RestoreRecycleBin",
-        "Restore",
+        english!("Restore"),
         Undo2,
         Does::Menu(|now| {
             let paths = now.all(is_recycled)?;
@@ -458,21 +476,21 @@ static TABLE: &[Row] = &[
     ),
     action!(
         "ConnectToServer",
-        "Connect to a server or cloud…",
+        english!("Connect to a server or cloud…"),
         PlugZap,
         keys::ConnectToServer,
         connects
     ),
     action!(
         "MapNetworkDrive",
-        "Map network drive…",
+        english!("Map network drive…"),
         HardDrive,
         keys::MapNetworkDrive,
         always
     ),
     action!(
         "LockFolders",
-        "Lock all folders with a password",
+        english!("Lock all folders with a password"),
         Lock,
         keys::LockFolders,
         locks
@@ -481,40 +499,46 @@ static TABLE: &[Row] = &[
     file!("ProtectFolder", Protect),
     file!("FolderRules", Rules),
     file!("WhoHoldsFile", WhoHolds),
-    action!("NewProfile", "New profile…", User, keys::NewProfile, has_profiles),
+    action!(
+        "NewProfile",
+        english!("New profile…"),
+        User,
+        keys::NewProfile,
+        has_profiles
+    ),
     action!(
         "ManageProfiles",
-        "Manage profiles…",
+        english!("Manage profiles…"),
         User,
         keys::ManageProfiles,
         has_profiles
     ),
     action!(
         "ManageExtensions",
-        "Extensions…",
+        english!("Extensions…"),
         Blocks,
         keys::ManageExtensions,
         has_extensions
     ),
     action!(
         "FormatDrive",
-        "Format the drive…",
+        english!("Format the drive…"),
         HardDrive,
         keys::FormatDrive,
         formats_drive
     ),
     action!(
         "OpenStorageSense",
-        "Clean up the drive",
+        english!("Clean up the drive"),
         BrushCleaning,
         keys::CleanUpDrive,
         cleans_drive
     ),
     // Open
-    action!("OpenItem", "Open", FolderOpen, glint::OpenItem, some),
+    action!("OpenItem", english!("Open"), FolderOpen, glint::OpenItem, some),
     own!(
         "OpenItemWithApplicationPicker",
-        "Open with…",
+        english!("Open with…"),
         AppWindow,
         Does::Menu(|now| {
             let path = now.one().filter(|one| !one.dir)?.path.clone();
@@ -523,7 +547,7 @@ static TABLE: &[Row] = &[
     ),
     own!(
         "OpenFileLocation",
-        "Open file location",
+        english!("Open file location"),
         FolderOpen,
         Does::Menu(|now| {
             let path = now
@@ -536,14 +560,14 @@ static TABLE: &[Row] = &[
     ),
     action!(
         "OpenInNewTab",
-        "Open in new tab",
+        english!("Open in new tab"),
         SquarePlus,
         glint::OpenInNewTab,
         |now, _| { now.chosen.iter().any(|entry| entry.dir) }
     ),
     own!(
         "OpenInNewWindow",
-        "Open in new window",
+        english!("Open in new window"),
         AppWindow,
         Does::Menu(|now| {
             Some(MenuEvent::OpenInNewWindow {
@@ -553,27 +577,33 @@ static TABLE: &[Row] = &[
     ),
     own!(
         "OpenInOtherPane",
-        "Open in the other pane",
+        english!("Open in the other pane"),
         PanelRight,
         Does::Do(|now| now.a_folder().is_some(), in_the_other_pane)
     ),
     own!(
         "OpenCurrentFolderInOtherPane",
-        "Open this folder in the other pane",
+        english!("Open this folder in the other pane"),
         PanelRight,
         Does::Do(|now| now.facts.folder.in_folder, this_in_the_other_pane)
     ),
-    action!("OpenProperties", "Properties", Info, glint::Properties, a_list),
+    action!(
+        "OpenProperties",
+        english!("Properties"),
+        Info,
+        glint::Properties,
+        a_list
+    ),
     action!(
         "OpenClassicProperties",
-        "Windows' properties",
+        english!("Windows' properties"),
         Info,
         keys::WindowsProperties,
         a_list
     ),
     action!(
         "OpenTerminal",
-        "Open in Terminal",
+        english!("Open in Terminal"),
         SquareTerminal,
         keys::OpenTerminal,
         in_a_folder
@@ -582,12 +612,18 @@ static TABLE: &[Row] = &[
     file!("OpenInIDE", OpenInEditor),
     file!("OpenRepoInIDE", OpenRepoInEditor),
     file!("EditInNotepad", Notepad),
-    action!("LaunchPreviewPopup", "Quick Look", Eye, glint::QuickLook, some),
+    action!(
+        "LaunchPreviewPopup",
+        english!("Quick Look"),
+        Eye,
+        glint::QuickLook,
+        some
+    ),
     // Content
-    action!("RefreshItems", "Refresh", RefreshCw, glint::Refresh, always),
+    action!("RefreshItems", english!("Refresh"), RefreshCw, glint::Refresh, always),
     own!(
         "CompressIntoArchive",
-        "Compress with options…",
+        english!("Compress with options…"),
         SlidersHorizontal,
         Does::Menu(|now| {
             let paths = texts(now.all(on_disk).filter(|_| now.folder.is_some())?);
@@ -596,13 +632,13 @@ static TABLE: &[Row] = &[
     ),
     own!(
         "CompressIntoZip",
-        "Compress to a zip file",
+        english!("Compress to a zip file"),
         FileArchive,
         Does::Menu(|now| compress(now, CompressFormat::Zip))
     ),
     own!(
         "CompressIntoSevenZip",
-        "Compress to a 7z file",
+        english!("Compress to a 7z file"),
         FileArchive,
         Does::Menu(|now| { compress(now, CompressFormat::SevenZ) })
     ),
@@ -620,19 +656,19 @@ static TABLE: &[Row] = &[
     file!("PlayAll", PlayAll),
     own!(
         "RotateLeft",
-        "Rotate left",
+        english!("Rotate left"),
         RotateCcwSquare,
         Does::Menu(|now| rotate(now, QuarterTurn::Counterclockwise))
     ),
     own!(
         "RotateRight",
-        "Rotate right",
+        english!("Rotate right"),
         RotateCwSquare,
         Does::Menu(|now| rotate(now, QuarterTurn::Clockwise))
     ),
     own!(
         "SetAsWallpaperBackground",
-        "Set as desktop background",
+        english!("Set as desktop background"),
         Wallpaper,
         Does::Menu(|now| {
             let path = now.one().filter(|one| can_wallpaper(one))?.path.clone();
@@ -643,7 +679,7 @@ static TABLE: &[Row] = &[
     file!("SetAsLockscreenBackground", LockScreen),
     own!(
         "SetAsAppBackground",
-        "Set as GFiles' wallpaper",
+        english!("Set as GFiles' wallpaper"),
         Images,
         Does::Menu(|now| {
             Some(MenuEvent::SetOwnWallpaper {
@@ -653,192 +689,273 @@ static TABLE: &[Row] = &[
     ),
     file!("InstallFont", InstallFont),
     file!("InstallInfDriver", InstallDriver),
+    file!("InstallPackage", InstallPackage),
+    file!("RepairPackage", RepairPackage),
+    file!("UninstallPackage", UninstallPackage),
     file!("InstallCertificate", InstallCertificate),
     own!(
         "RunAsAdmin",
-        "Run as administrator",
+        english!("Run as administrator"),
         ShieldCheck,
         Does::Do(is_program, run_as_admin)
     ),
     file!("RunAsAnotherUser", RunAsAnotherUser),
     file!("RunWithPowershell", RunWithPowerShell),
     // Selection
-    action!("SelectAll", "Select all", ListChecks, glint::SelectAll, a_list),
+    action!(
+        "SelectAll",
+        english!("Select all"),
+        ListChecks,
+        glint::SelectAll,
+        a_list
+    ),
     own!(
         "InvertSelection",
-        "Invert selection",
+        english!("Invert selection"),
         SquareDashedMousePointer,
         Does::List(Pick::Invert)
     ),
-    own!("ClearSelection", "Clear selection", X, Does::List(Pick::Clear)),
+    own!(
+        "ClearSelection",
+        english!("Clear selection"),
+        X,
+        Does::List(Pick::Clear)
+    ),
     // Display
-    action!("LayoutDetails", "Details", List, glint::ListView, a_list),
-    action!("LayoutList", "List", Columns2, glint::NamesView, a_list),
-    action!("LayoutCards", "Cards", LayoutList, glint::CardsView, a_list),
-    action!("LayoutGrid", "Grid", LayoutGrid, glint::GridView, a_list),
-    action!("LayoutPhotos", "Photos", Images, glint::PhotosView, a_list),
-    action!("LayoutColumns", "Columns", Columns3, glint::ColumnsView, a_list),
-    action!("LayoutTree", "Tree", ListTree, glint::TreeView, a_list),
-    action!("LayoutAdaptive", "Adaptive", Sparkles, LayoutAdaptive, a_list),
-    action!("LayoutIncreaseSize", "Larger items", ZoomIn, glint::GridLarger, a_list),
+    action!("LayoutDetails", english!("Details"), List, glint::ListView, a_list),
+    action!("LayoutList", english!("List"), Columns2, glint::NamesView, a_list),
+    action!("LayoutCards", english!("Cards"), LayoutList, glint::CardsView, a_list),
+    action!("LayoutGrid", english!("Grid"), LayoutGrid, glint::GridView, a_list),
+    action!("LayoutPhotos", english!("Photos"), Images, glint::PhotosView, a_list),
+    action!(
+        "LayoutColumns",
+        english!("Columns"),
+        Columns3,
+        glint::ColumnsView,
+        a_list
+    ),
+    action!("LayoutTree", english!("Tree"), ListTree, glint::TreeView, a_list),
+    action!("LayoutAdaptive", english!("Adaptive"), Sparkles, LayoutAdaptive, a_list),
+    action!(
+        "LayoutIncreaseSize",
+        english!("Larger items"),
+        ZoomIn,
+        glint::GridLarger,
+        a_list
+    ),
     action!(
         "LayoutDecreaseSize",
-        "Smaller items",
+        english!("Smaller items"),
         ZoomOut,
         glint::GridSmaller,
         a_list
     ),
     action!(
         "CustomizeColumns",
-        "Choose columns…",
+        english!("Choose columns…"),
         Columns3,
         glint::ChooseColumns,
         a_list
     ),
     action!(
         "AutoFitColumns",
-        "Fit all columns",
+        english!("Fit all columns"),
         Columns3,
         glint::FitColumns,
         |now, _| {
             now.facts.can_view() && matches!(now.facts.view, ViewMode::List | ViewMode::Tree) && !now.facts.shows.mapped
         }
     ),
-    arranged!("SortByName", "Sort by name", ArrowUpDown, Arrange::Sort(SortKey::Name)),
+    arranged!(
+        "SortByName",
+        english!("Sort by name"),
+        ArrowUpDown,
+        Arrange::Sort(SortKey::Name)
+    ),
     arranged!(
         "SortByDateModified",
-        "Sort by date modified",
+        english!("Sort by date modified"),
         ArrowUpDown,
         Arrange::Sort(SortKey::Modified)
     ),
     arranged!(
         "SortByDateCreated",
-        "Sort by date created",
+        english!("Sort by date created"),
         ArrowUpDown,
         Arrange::Sort(SortKey::Created)
     ),
-    arranged!("SortBySize", "Sort by size", ArrowUpDown, Arrange::Sort(SortKey::Size)),
-    arranged!("SortByType", "Sort by type", ArrowUpDown, Arrange::Sort(SortKey::Type)),
+    arranged!(
+        "SortBySize",
+        english!("Sort by size"),
+        ArrowUpDown,
+        Arrange::Sort(SortKey::Size)
+    ),
+    arranged!(
+        "SortByType",
+        english!("Sort by type"),
+        ArrowUpDown,
+        Arrange::Sort(SortKey::Type)
+    ),
     arranged!(
         "SortBySyncStatus",
-        "Sort by sync status",
+        english!("Sort by sync status"),
         ArrowUpDown,
         Arrange::Sort(SortKey::Sync)
     ),
-    arranged!("SortByTag", "Sort by label", ArrowUpDown, Arrange::Sort(SortKey::Label)),
-    arranged!("SortByPath", "Sort by path", ArrowUpDown, Arrange::Sort(SortKey::Path)),
+    arranged!(
+        "SortByTag",
+        english!("Sort by label"),
+        ArrowUpDown,
+        Arrange::Sort(SortKey::Label)
+    ),
+    arranged!(
+        "SortByPath",
+        english!("Sort by path"),
+        ArrowUpDown,
+        Arrange::Sort(SortKey::Path)
+    ),
     arranged!(
         "SortByOriginalFolder",
-        "Sort by original folder",
+        english!("Sort by original folder"),
         ArrowUpDown,
         Arrange::Sort(SortKey::Origin)
     ),
     // What the Recycle Bin has of an item as its date is that.
     arranged!(
         "SortByDateDeleted",
-        "Sort by date deleted",
+        english!("Sort by date deleted"),
         ArrowUpDown,
         Arrange::Sort(SortKey::Modified)
     ),
     arranged!(
         "SortAscending",
-        "Sort ascending",
+        english!("Sort ascending"),
         ArrowUp,
         Arrange::SortDescending(false)
     ),
     arranged!(
         "SortDescending",
-        "Sort descending",
+        english!("Sort descending"),
         ArrowDown,
         Arrange::SortDescending(true)
     ),
     arranged!(
         "ToggleSortDirection",
-        "Sort the other way round",
+        english!("Sort the other way round"),
         ArrowUpDown,
         Arrange::TurnSort
     ),
     arranged!(
         "SortFoldersFirst",
-        "Folders first",
+        english!("Folders first"),
         Folder,
         Arrange::Folders(Folders::First)
     ),
-    arranged!("SortFilesFirst", "Files first", File, Arrange::Folders(Folders::Last)),
+    arranged!(
+        "SortFilesFirst",
+        english!("Files first"),
+        File,
+        Arrange::Folders(Folders::Last)
+    ),
     arranged!(
         "SortFilesAndFoldersTogether",
-        "Files and folders together",
+        english!("Files and folders together"),
         Folders,
         Arrange::Folders(Folders::Mixed)
     ),
-    arranged!("GroupByNone", "Without groups", Layers, Arrange::Group(GroupBy::None)),
-    arranged!("GroupByName", "Group by name", Layers, Arrange::Group(GroupBy::Name)),
+    arranged!(
+        "GroupByNone",
+        english!("Without groups"),
+        Layers,
+        Arrange::Group(GroupBy::None)
+    ),
+    arranged!(
+        "GroupByName",
+        english!("Group by name"),
+        Layers,
+        Arrange::Group(GroupBy::Name)
+    ),
     arranged!(
         "GroupByDateModified",
-        "Group by date modified",
+        english!("Group by date modified"),
         Layers,
         Arrange::Group(GroupBy::Date)
     ),
     arranged!(
         "GroupByDateCreated",
-        "Group by date created",
+        english!("Group by date created"),
         Layers,
         Arrange::Group(GroupBy::Column(ColumnId::Created))
     ),
-    arranged!("GroupBySize", "Group by size", Layers, Arrange::Group(GroupBy::Size)),
-    arranged!("GroupByType", "Group by type", Layers, Arrange::Group(GroupBy::Type)),
+    arranged!(
+        "GroupBySize",
+        english!("Group by size"),
+        Layers,
+        Arrange::Group(GroupBy::Size)
+    ),
+    arranged!(
+        "GroupByType",
+        english!("Group by type"),
+        Layers,
+        Arrange::Group(GroupBy::Type)
+    ),
     arranged!(
         "GroupBySyncStatus",
-        "Group by sync status",
+        english!("Group by sync status"),
         Layers,
         Arrange::Group(GroupBy::Column(ColumnId::Sync))
     ),
-    arranged!("GroupByTag", "Group by label", Layers, Arrange::Group(GroupBy::Label)),
+    arranged!(
+        "GroupByTag",
+        english!("Group by label"),
+        Layers,
+        Arrange::Group(GroupBy::Label)
+    ),
     arranged!(
         "GroupByFolderPath",
-        "Group by folder path",
+        english!("Group by folder path"),
         Layers,
         Arrange::Group(GroupBy::Column(ColumnId::Path))
     ),
     arranged!(
         "GroupByOriginalFolder",
-        "Group by original folder",
+        english!("Group by original folder"),
         Layers,
         Arrange::Group(GroupBy::Column(ColumnId::Origin))
     ),
     arranged!(
         "GroupByDateDeleted",
-        "Group by date deleted",
+        english!("Group by date deleted"),
         Layers,
         Arrange::Group(DELETED)
     ),
     arranged!(
         "GroupAscending",
-        "Groups in ascending order",
+        english!("Groups in ascending order"),
         ArrowUp,
         Arrange::GroupsDescending(false)
     ),
     arranged!(
         "GroupDescending",
-        "Groups in descending order",
+        english!("Groups in descending order"),
         ArrowDown,
         Arrange::GroupsDescending(true)
     ),
     arranged!(
         "CollapseAllGroups",
-        "Collapse all groups",
+        english!("Collapse all groups"),
         ChevronsDownUp,
         Arrange::CloseGroups(true)
     ),
     arranged!(
         "ExpandAllGroups",
-        "Expand all groups",
+        english!("Expand all groups"),
         ChevronsUpDown,
         Arrange::CloseGroups(false)
     ),
     own!(
         "ToggleGroupDirection",
-        "Groups the other way round",
+        english!("Groups the other way round"),
         ArrowUpDown,
         Does::Do(
             |now| now.facts.can_view(),
@@ -855,256 +972,323 @@ static TABLE: &[Row] = &[
     ),
     arranged!(
         "GroupByYear",
-        "Group dates by year",
+        english!("Group dates by year"),
         Calendar,
         Arrange::Unit(DateUnit::Year)
     ),
     arranged!(
         "GroupByMonth",
-        "Group dates by month",
+        english!("Group dates by month"),
         Calendar,
         Arrange::Unit(DateUnit::Month)
     ),
     arranged!(
         "GroupByDay",
-        "Group dates by day",
+        english!("Group dates by day"),
         Calendar,
         Arrange::Unit(DateUnit::Day)
     ),
     own!(
         "GroupByDateDeletedYear",
-        "Group by date deleted, by year",
+        english!("Group by date deleted, by year"),
         Calendar,
         Does::Dates(DELETED, DateUnit::Year)
     ),
     own!(
         "GroupByDateDeletedMonth",
-        "Group by date deleted, by month",
+        english!("Group by date deleted, by month"),
         Calendar,
         Does::Dates(DELETED, DateUnit::Month)
     ),
     own!(
         "GroupByDateDeletedDay",
-        "Group by date deleted, by day",
+        english!("Group by date deleted, by day"),
         Calendar,
         Does::Dates(DELETED, DateUnit::Day)
     ),
     own!(
         "GroupByDateModifiedYear",
-        "Group by date modified, by year",
+        english!("Group by date modified, by year"),
         Calendar,
         Does::Dates(GroupBy::Date, DateUnit::Year)
     ),
     own!(
         "GroupByDateModifiedMonth",
-        "Group by date modified, by month",
+        english!("Group by date modified, by month"),
         Calendar,
         Does::Dates(GroupBy::Date, DateUnit::Month)
     ),
     own!(
         "GroupByDateModifiedDay",
-        "Group by date modified, by day",
+        english!("Group by date modified, by day"),
         Calendar,
         Does::Dates(GroupBy::Date, DateUnit::Day)
     ),
     arranged!(
         "ToggleGroupByDateUnit",
-        "Switch between groups by year, month and day",
+        english!("Switch between groups by year, month and day"),
         Calendar,
         Arrange::NextUnit
     ),
     // Navigation
-    action!("NavigateBack", "Back", ArrowLeft, glint::Back, always),
-    action!("NavigateForward", "Forward", ArrowRight, glint::Forward, always),
-    action!("NavigateUp", "Up", ArrowUp, glint::Up, always),
-    own!("NavigateHome", "Home", House, Does::Do(|_| true, go_home)),
-    action!("NewTab", "New tab", SquarePlus, glint::NewTab, always),
-    action!("NewWindow", "New window", AppWindow, glint::NewWindow, always),
+    action!("NavigateBack", english!("Back"), ArrowLeft, glint::Back, always),
+    action!(
+        "NavigateForward",
+        english!("Forward"),
+        ArrowRight,
+        glint::Forward,
+        always
+    ),
+    action!("NavigateUp", english!("Up"), ArrowUp, glint::Up, always),
+    own!("NavigateHome", english!("Home"), House, Does::Do(|_| true, go_home)),
+    action!("NewTab", english!("New tab"), SquarePlus, glint::NewTab, always),
+    action!("NewWindow", english!("New window"), AppWindow, glint::NewWindow, always),
     action!(
         "DuplicateSelectedTab",
-        "Duplicate the tab",
+        english!("Duplicate the tab"),
         CopyPlus,
         keys::DuplicateTab,
         always
     ),
-    action!("TogglePinTab", "Pin or unpin the tab", Pin, keys::TogglePinTab, always),
-    action!("RenameTab", "Rename the tab…", PenLine, keys::RenameTab, always),
-    action!("SearchTabs", "Search tabs…", Search, keys::SearchTabs, always),
-    action!("CloseSelectedTab", "Close the tab", X, glint::CloseTab, always),
+    action!(
+        "TogglePinTab",
+        english!("Pin or unpin the tab"),
+        Pin,
+        keys::TogglePinTab,
+        always
+    ),
+    action!(
+        "RenameTab",
+        english!("Rename the tab…"),
+        PenLine,
+        keys::RenameTab,
+        always
+    ),
+    action!("SearchTabs", english!("Search tabs…"), Search, keys::SearchTabs, always),
+    action!(
+        "CloseSelectedTab",
+        english!("Close the tab"),
+        X,
+        glint::CloseTab,
+        always
+    ),
     action!(
         "CloseOtherTabsSelected",
-        "Close the other tabs",
+        english!("Close the other tabs"),
         X,
         keys::CloseOtherTabs,
         always
     ),
     action!(
         "CloseTabsToTheLeftSelected",
-        "Close the tabs to the left",
+        english!("Close the tabs to the left"),
         ArrowLeftToLine,
         keys::CloseTabsLeft,
         |_, cx| tabs_beside(true, cx)
     ),
     action!(
         "CloseTabsToTheRightSelected",
-        "Close the tabs to the right",
+        english!("Close the tabs to the right"),
         ArrowRightToLine,
         keys::CloseTabsRight,
         |_, cx| tabs_beside(false, cx)
     ),
     action!(
         "CloseAllTabs",
-        "Close all tabs, and the window",
+        english!("Close all tabs, and the window"),
         X,
         keys::CloseAllTabs,
         always
     ),
     action!(
         "ReopenClosedTab",
-        "Reopen the last closed tab",
+        english!("Reopen the last closed tab"),
         RotateCcw,
         glint::ReopenClosedTab,
         always
     ),
-    action!("NextTab", "Next tab", ArrowRight, glint::NextTab, always),
-    action!("PreviousTab", "Previous tab", ArrowLeft, glint::PreviousTab, always),
-    action!("ToggleDualPane", "Two panes", Columns2, glint::DualPane, always),
+    action!("NextTab", english!("Next tab"), ArrowRight, glint::NextTab, always),
+    action!(
+        "PreviousTab",
+        english!("Previous tab"),
+        ArrowLeft,
+        glint::PreviousTab,
+        always
+    ),
+    action!(
+        "ToggleDualPane",
+        english!("Two panes"),
+        Columns2,
+        glint::DualPane,
+        always
+    ),
     action!(
         "SplitPaneVertically",
-        "Split the tab side by side",
+        english!("Split the tab side by side"),
         Columns2,
         keys::SplitVertically,
         always
     ),
     action!(
         "SplitPaneHorizontally",
-        "Split the tab one over the other",
+        english!("Split the tab one over the other"),
         Rows2,
         keys::SplitHorizontally,
         always
     ),
-    action!("CloseActivePane", "Close the pane", X, keys::ClosePane, two_panes),
+    action!(
+        "CloseActivePane",
+        english!("Close the pane"),
+        X,
+        keys::ClosePane,
+        two_panes
+    ),
     action!(
         "FocusOtherPane",
-        "The other pane",
+        english!("The other pane"),
         PanelRight,
         glint::OtherPane,
         two_panes
     ),
     // Global and Show
-    action!("Undo", "Undo", Undo2, glint::Undo, |_, cx| explorer::explorer(cx)
-        .read(cx)
-        .next_undo()
-        .is_some()),
-    action!("Redo", "Redo", Redo2, keys::Redo, |_, cx| explorer::explorer(cx)
-        .read(cx)
-        .next_redo()
-        .is_some()),
-    action!("Search", "Search", Search, glint::SearchHere, always),
-    action!("EditPath", "Type a path", PenLine, glint::FocusAddress, always),
+    action!("Undo", english!("Undo"), Undo2, glint::Undo, |_, cx| {
+        explorer::explorer(cx).read(cx).next_undo().is_some()
+    }),
+    action!("Redo", english!("Redo"), Redo2, keys::Redo, |_, cx| explorer::explorer(
+        cx
+    )
+    .read(cx)
+    .next_redo()
+    .is_some()),
+    action!("Search", english!("Search"), Search, glint::SearchHere, always),
+    action!(
+        "EditPath",
+        english!("Type a path"),
+        PenLine,
+        glint::FocusAddress,
+        always
+    ),
     action!(
         "OpenCommandPalette",
-        "Command palette",
+        english!("Command palette"),
         Command,
         glint::CommandPalette,
         always
     ),
-    action!("OpenSettings", "Settings", Settings, glint::OpenSettings, always),
+    action!(
+        "OpenSettings",
+        english!("Settings"),
+        Settings,
+        glint::OpenSettings,
+        always
+    ),
     file!("OpenSettingsFile", OpenSettingsFile),
     action!(
         "CustomizeToolbar",
-        "Customize toolbar…",
+        english!("Customize toolbar…"),
         SlidersHorizontal,
         keys::CustomizeToolbar,
         always
     ),
-    action!("OpenHelp", "Help", CircleQuestionMark, keys::OpenHelp, always),
+    action!("OpenHelp", english!("Help"), CircleQuestionMark, keys::OpenHelp, always),
     file!("OpenLogFile", OpenLog),
     file!("OpenLogFileLocation", OpenLogFolder),
     action!(
         "ToggleFullScreen",
-        "Full screen",
+        english!("Full screen"),
         Maximize2,
         keys::ToggleFullScreen,
         always
     ),
     action!(
         "ToggleCompactOverlay",
-        "Small window in front, or back to the big one",
+        english!("Small window in front, or back to the big one"),
         PictureInPicture2,
         keys::ToggleCompact,
         always
     ),
     action!(
         "EnterCompactOverlay",
-        "Small window in front",
+        english!("Small window in front"),
         PictureInPicture2,
         keys::EnterCompact,
         |_, _| !compact::is_on()
     ),
     action!(
         "ExitCompactOverlay",
-        "Back to the big window",
+        english!("Back to the big window"),
         Maximize2,
         keys::ExitCompact,
         |_, _| compact::is_on()
     ),
     action!(
         "ToggleSidebar",
-        "Show or hide the sidebar",
+        english!("Show or hide the sidebar"),
         PanelLeft,
         keys::ToggleSidebar,
         always
     ),
     action!(
         "ToggleToolbar",
-        "Show or hide the toolbar",
+        english!("Show or hide the toolbar"),
         PanelTop,
         keys::ToggleToolbar,
         always
     ),
-    action!("ToggleInfoPane", "Info pane", PanelRight, glint::TogglePreview, always),
-    action!("ToggleShelfPane", "Shelf", Inbox, glint::ToggleBasket, always),
+    action!(
+        "ToggleInfoPane",
+        english!("Info pane"),
+        PanelRight,
+        glint::TogglePreview,
+        always
+    ),
+    action!("ToggleShelfPane", english!("Shelf"), Inbox, glint::ToggleBasket, always),
     action!(
         "ToggleShowHiddenItems",
-        "Hidden items",
+        english!("Hidden items"),
         EyeOff,
         glint::ToggleHidden,
         always
     ),
     action!(
         "ToggleDotFilesSetting",
-        "Show or hide files that start with a dot",
+        english!("Show or hide files that start with a dot"),
         EyeOff,
         keys::ToggleDotFiles,
         always
     ),
     action!(
         "ToggleShowFileExtensions",
-        "Show or hide file extensions",
+        english!("Show or hide file extensions"),
         FileType,
         keys::ToggleExtensions,
         always
     ),
     action!(
         "ToggleFilterHeader",
-        "Show or hide the filter bar",
+        english!("Show or hide the filter bar"),
         ListFilter,
         keys::ToggleFilterBar,
         always
     ),
-    action!("SetLightTheme", "Light theme", Sun, keys::SetLightTheme, always),
-    action!("SetDarkTheme", "Dark theme", Moon, keys::SetDarkTheme, always),
+    action!(
+        "SetLightTheme",
+        english!("Light theme"),
+        Sun,
+        keys::SetLightTheme,
+        always
+    ),
+    action!("SetDarkTheme", english!("Dark theme"), Moon, keys::SetDarkTheme, always),
     action!(
         "SetDefaultTheme",
-        "Windows' theme",
+        english!("Windows' theme"),
         Monitor,
         keys::SetWindowsTheme,
         always
     ),
     action!(
         "ToggleAppTheme",
-        "Switch between light and dark",
+        english!("Switch between light and dark"),
         SunMoon,
         keys::SwitchTheme,
         always
@@ -1112,12 +1296,18 @@ static TABLE: &[Row] = &[
     // Sidebar, Start and Tags
     own!(
         "PinFolderToSidebar",
-        "Pin the folder to the sidebar, or unpin it",
+        english!("Pin the folder to the sidebar, or unpin it"),
         Pin,
         Does::Do(|now| pinnable(now).is_some(), toggle_pin)
     ),
     file!("PinToStart", PinToStart),
-    action!("RemoveTags", "Take the label off", Tag, glint::ClearLabel, some_to_mark),
+    action!(
+        "RemoveTags",
+        english!("Take the label off"),
+        Tag,
+        glint::ClearLabel,
+        some_to_mark
+    ),
     // Git
     file!("GitClone", GitClone),
     file!("GitInit", GitInit),
@@ -1128,80 +1318,102 @@ static TABLE: &[Row] = &[
     // Glint's, for which Files has no name.
     action!(
         "GitNewBranch",
-        "Git: Create branch…",
+        english!("Git: Create branch…"),
         GitBranch,
         keys::GitNewBranch,
         |_, cx| { file_actions::can(keys::GitNewBranch.name(), cx).unwrap_or(false) }
     ),
-    action!("EditTags", "Edit tags…", Tags, glint::EditTags, some_to_mark),
+    action!("EditTags", english!("Edit tags…"), Tags, glint::EditTags, some_to_mark),
     action!(
         "EditComment",
-        "Edit comment…",
+        english!("Edit comment…"),
         MessageSquare,
         glint::EditComment,
         some_to_mark
     ),
-    action!("AddToBasket", "Add to the Shelf", Inbox, glint::AddToBasket, some),
-    action!("GoToFolderAlias", "Go to a folder alias", Link, keys::TypeAlias, always),
+    action!(
+        "AddToBasket",
+        english!("Add to the Shelf"),
+        Inbox,
+        glint::AddToBasket,
+        some
+    ),
+    action!(
+        "GoToFolderAlias",
+        english!("Go to a folder alias"),
+        Link,
+        keys::TypeAlias,
+        always
+    ),
     action!(
         "CopyShelfHere",
-        "Shelf: copy everything here",
+        english!("Shelf: copy everything here"),
         ClipboardPaste,
         keys::CopyShelfHere,
         from_shelf
     ),
     action!(
         "MoveShelfHere",
-        "Shelf: move everything here",
+        english!("Shelf: move everything here"),
         FolderInput,
         keys::MoveShelfHere,
         from_shelf
     ),
-    action!("FlatView", "Flat view", Layers, glint::FlatView, |now, _| {
+    action!("FlatView", english!("Flat view"), Layers, glint::FlatView, |now, _| {
         now.facts.shows.flat || now.facts.folder.can_flat
     }),
-    action!("DiskUsage", "Disk usage", ChartPie, glint::DiskUsage, |now, _| now
-        .facts
-        .can_map()),
+    action!(
+        "DiskUsage",
+        english!("Disk usage"),
+        ChartPie,
+        glint::DiskUsage,
+        |now, _| now.facts.can_map()
+    ),
     action!(
         "TimeMachine",
-        "Time Machine",
+        english!("Time Machine"),
         RotateCcwClock,
         glint::ToggleTimeMachine,
         in_a_folder
     ),
     action!(
         "CompareFiles",
-        "Compare files",
+        english!("Compare files"),
         GitCompare,
         glint::CompareFiles,
         |now, _| now.facts.pair.is_some()
     ),
     action!(
         "ComparePanes",
-        "Compare the panes",
+        english!("Compare the panes"),
         GitCompare,
         glint::ComparePanes,
         two_to_compare
     ),
     action!(
         "SwapPanes",
-        "Swap the panes",
+        english!("Swap the panes"),
         ArrowLeftRight,
         glint::SwapPanes,
         two_panes
     ),
-    action!("CleanUp", "Clean up", BrushCleaning, glint::CleanUp, in_a_folder),
+    action!(
+        "CleanUp",
+        english!("Clean up"),
+        BrushCleaning,
+        glint::CleanUp,
+        in_a_folder
+    ),
     action!(
         "HopMode",
-        "Hop to something by its letters",
+        english!("Hop to something by its letters"),
         Keyboard,
         glint::HopMode,
         always
     ),
     action!(
         "ShowShortcuts",
-        "Keyboard shortcuts",
+        english!("Keyboard shortcuts"),
         Keyboard,
         glint::ShowShortcuts,
         always

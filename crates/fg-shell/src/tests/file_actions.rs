@@ -6,10 +6,11 @@ use super::pairs::act;
 use super::*;
 use crate::file_actions::extract::Dropped;
 use crate::file_actions::{Job, System, Uses, rows};
-use fg_actions::{Failure, Plan};
+use fg_actions::{Failure, Plan, Setup};
 use fg_views::sidebar::FilesSidebarEvent;
 use fg_views::sources::Marked;
 use glint_explorer::explorer::{ExtractTo, OPENED_UNASKED, UndoAction, UndoWhat};
+use glint_model::entries::attr;
 use glint_views::components::menus::Run;
 use glint_views::components::sidebar::tag_search;
 use glint_views::dialogs::held;
@@ -23,6 +24,12 @@ struct Fake {
     /// How the next job fails.
     fails: Mutex<Option<Failure>>,
     plan: Mutex<Plan>,
+    /// The codes of the packages that are installed.
+    installed: Mutex<Vec<String>>,
+    /// How often a package was read.
+    packages_read: Mutex<usize>,
+    /// The next read of a package fails so.
+    package_fails: Mutex<Option<io::Error>>,
 }
 
 impl System for Fake {
@@ -46,6 +53,18 @@ impl System for Fake {
 
     fn plan(&self, _: &Path) -> io::Result<Plan> {
         Ok(self.plan.lock().unwrap().clone())
+    }
+
+    fn product_code(&self, path: &Path) -> io::Result<Option<String>> {
+        *self.packages_read.lock().unwrap() += 1;
+        if let Some(why) = self.package_fails.lock().unwrap().take() {
+            return Err(why);
+        }
+        Ok(path.file_stem().and_then(|stem| Some(stem.to_str()?.to_owned())))
+    }
+
+    fn is_installed(&self, product: &str) -> bool {
+        self.installed.lock().unwrap().iter().any(|code| code == product)
     }
 
     fn free_folder(&self, folder: &Path, name: &str) -> PathBuf {
@@ -75,6 +94,9 @@ impl Rig {
             jobs: Mutex::default(),
             fails: Mutex::default(),
             plan: Mutex::default(),
+            installed: Mutex::default(),
+            packages_read: Mutex::default(),
+            package_fails: Mutex::default(),
         });
         let mut visual = open(cx, &disk, "C:\\x");
         visual.update(|_, cx| cx.set_global(Uses(fake.clone())));
@@ -116,6 +138,79 @@ impl Rig {
     fn there(&self, path: &str) -> bool {
         self.disk.exists(path)
     }
+}
+
+#[gpui_kit::test]
+fn a_package_can_be_repaired_and_uninstalled_once_it_is_installed(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["tool.msi", "other.msi"]);
+    let offered = |rig: &mut Rig| {
+        let labels = rig.visual.update(|_, cx| rows::labels(cx));
+        ["Install package", "Repair package", "Uninstall package"].map(|word| labels.iter().any(|label| label == word))
+    };
+    rig.select(&["tool.msi"]);
+    assert_eq!(offered(&mut rig), [true, false, false]);
+    // It is read once, and asked about each time.
+    assert_eq!(*rig.fake.packages_read.lock().unwrap(), 1);
+    rig.fake.installed.lock().unwrap().push("tool".into());
+    assert_eq!(offered(&mut rig), [true, true, true]);
+    rig.fake.installed.lock().unwrap().clear();
+    assert_eq!(offered(&mut rig), [true, false, false]);
+    assert_eq!(*rig.fake.packages_read.lock().unwrap(), 1);
+    rig.fake.installed.lock().unwrap().push("tool".into());
+    for (without, wanted) in [(true, false), (false, true)] {
+        rig.visual.update(|_, cx| {
+            choices::change(cx, |choices| {
+                choices.menu_left_out = without.then(|| "packages".into()).into_iter().collect();
+            });
+        });
+        assert_eq!(offered(&mut rig), [wanted; 3]);
+    }
+    rig.select(&["tool.msi", "other.msi"]);
+    assert_eq!(offered(&mut rig), [false; 3], "one at a time");
+
+    rig.select(&["other.msi"]);
+    let package = |what| Job::Package(what, "C:\\x\\other.msi".into());
+    for (words, what) in [
+        ("Install package", Setup::Install),
+        ("Repair package", Setup::Repair),
+        ("Uninstall package", Setup::Uninstall),
+    ] {
+        rig.choose(words);
+        assert_eq!(rig.jobs(), [package(what)], "{words}");
+    }
+}
+
+#[gpui_kit::test]
+fn a_package_that_couldnt_be_read_is_read_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["tool.msi"]);
+    rig.fake.installed.lock().unwrap().push("tool".into());
+    let has_repair = |rig: &mut Rig| {
+        let labels = rig.visual.update(|_, cx| rows::labels(cx));
+        labels.iter().any(|label| label == "Repair package")
+    };
+    *rig.fake.package_fails.lock().unwrap() = Some(io::ErrorKind::PermissionDenied.into());
+    rig.select(&["tool.msi"]);
+    assert!(!has_repair(&mut rig));
+    assert!(has_repair(&mut rig), "nothing is known of it from the time before");
+}
+
+/// Reading it would download it.
+#[gpui_kit::test]
+fn a_package_kept_online_only_isnt_read(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["tool.msi"]);
+    let entry = FileEntry {
+        attrs: attr::RECALL_ON_DATA_ACCESS,
+        ..file("C:\\x", "tool.msi", 9, 1)
+    };
+    rig.disk.folder("C:\\x", vec![entry]);
+    act(&mut rig.visual, |e, cx| e.reload_folder("C:\\x", cx));
+    rig.select(&["tool.msi"]);
+    let labels = rig.visual.update(|_, cx| rows::labels(cx));
+    assert!(labels.iter().any(|label| label == "Install package"), "{labels:?}");
+    assert_eq!(*rig.fake.packages_read.lock().unwrap(), 0);
 }
 
 #[gpui_kit::test]

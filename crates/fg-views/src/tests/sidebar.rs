@@ -804,6 +804,28 @@ fn a_drive_that_can_be_ejected_has_a_button_that_does_it_and_opens_nothing(cx: &
     assert_eq!(shown(&mut visual), Location::parse("C:\\Users"));
 }
 
+#[gpui_kit::test]
+fn a_locked_drive_says_so_until_it_is_unlocked(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let disk = disk();
+    let stick = |locked| {
+        vec![Drive {
+            locked,
+            ..drive("D:\\", "Stick", DriveKind::Removable)
+        }]
+    };
+    disk.set_drives(stick(true));
+    let mut visual = sidebar(cx, &disk, false, false);
+    let line = || row(Section::Drives, "D:\\");
+    let label = said(&mut visual, line());
+    assert!(label.ends_with(", Locked"), "{label}");
+    disk.set_drives(stick(false));
+    on_explorer(&mut visual, |e, cx| e.refresh_drives(cx).detach());
+    frame(&mut visual);
+    let label = said(&mut visual, line());
+    assert!(!label.contains("Locked"), "{label}");
+}
+
 /// The sidebar with these cloud folders, beside the bar over what is shown.
 fn with_clouds(
     cx: &mut TestAppContext,

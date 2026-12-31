@@ -777,6 +777,22 @@ fn a_folder_is_handed_over_as_it_was_read() {
 }
 
 #[test]
+fn a_folder_that_wont_list_says_why() {
+    let kind = |code: u32| ListError::of_io(r"E:\", &io::Error::from_raw_os_error(code.cast_signed())).kind;
+    // ERROR_PATH_NOT_FOUND, FVE_E_LOCKED_VOLUME, ERROR_NOT_READY
+    assert_eq!(kind(3), ListKind::Gone);
+    assert_eq!(kind(0x8031_0000), ListKind::DriveLocked);
+    assert_eq!(kind(21), ListKind::Other);
+}
+
+#[test]
+fn a_typed_folder_that_is_locked_or_closed_opens_and_says_why() {
+    let opens = |code: u32| paths::says_when_opened(&io::Error::from_raw_os_error(code.cast_signed()));
+    // ERROR_ACCESS_DENIED, FVE_E_LOCKED_VOLUME, ERROR_FILE_NOT_FOUND
+    assert_eq!([5, 0x8031_0000, 2].map(opens), [true, true, false]);
+}
+
+#[test]
 fn an_archive_that_couldnt_be_read_says_what_its_listing_calls_for() {
     use archive::Failure;
     let kind = |failure: Failure| ListError::of_archive(r"C:\a.7z", &failure).kind;
@@ -822,6 +838,7 @@ fn a_drive_whose_lookup_is_still_out_is_not_asked_again_and_is_told_of_once_it_a
             total: 1,
             free: 0,
             usb: false,
+            locked: false,
         };
         // Its free space says which question of Z's this is. Its answer waits until the test lets go.
         if letter == 'Z' {
@@ -912,6 +929,7 @@ fn a_list_waits_for_the_drives_that_another_one_is_asking() {
                 total: 0,
                 free: 0,
                 usb: false,
+                locked: false,
             }
         };
         let list = |letters: &'static [char]| {

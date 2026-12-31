@@ -30,6 +30,7 @@ fn drive(path: &str, label: &str, kind: DriveKind, fs: &str, total: u64, free: u
         total,
         free,
         usb: false,
+        locked: false,
     }
 }
 

@@ -56,11 +56,11 @@ struct Drawn {
 
 /// A [`Drawn`]: the word in the file, the page, the name, the field, and what says its value.
 macro_rules! drawn {
-    ($saved:literal, $page:ident, $label:literal, $($field:ident).+, $shows:expr) => {
+    ($saved:literal, $page:ident, $label:expr, $($field:ident).+, $shows:expr) => {
         Drawn {
             saved: $saved,
             page: SettingsPage::$page,
-            label: english!($label),
+            label: $label,
             shows: |settings| $shows(&settings.$($field).+),
             same: |one, other| one.$($field).+ == other.$($field).+,
             back: |settings, first| settings.$($field).+.clone_from(&first.$($field).+),
@@ -71,7 +71,7 @@ macro_rules! drawn {
 
 /// A [`Drawn`] for a list that someone puts together. How many there are is all that is said of it.
 macro_rules! arranged {
-    ($saved:literal, $page:ident, $label:literal, $($field:ident).+) => {
+    ($saved:literal, $page:ident, $label:expr, $($field:ident).+) => {
         Drawn {
             shows: |settings| many(settings.$($field).+.len()),
             arranged: true,
@@ -121,40 +121,52 @@ fn font(name: &String) -> SharedString {
 
 /// Glint's settings that a page draws. Paths and names of the person's own are never said, only that there are some.
 static DRAWN: &[Drawn] = &[
-    drawn!("theme", Appearance, "Theme", theme, |theme: &Theme| match theme {
-        Theme::System => t!("System"),
-        Theme::Light => t!("Light"),
-        Theme::Dark => t!("Dark"),
-    }),
+    drawn!(
+        "theme",
+        Appearance,
+        english!("Theme"),
+        theme,
+        |theme: &Theme| match theme {
+            Theme::System => t!("System"),
+            Theme::Light => t!("Light"),
+            Theme::Dark => t!("Dark"),
+        }
+    ),
     drawn!(
         "backdrop",
         Appearance,
-        "Backdrop",
+        english!("Backdrop"),
         backdrop,
         |backdrop: &Backdrop| match backdrop {
             Backdrop::Mica => t!("Mica"),
             Backdrop::Solid => t!("Solid"),
         }
     ),
-    drawn!("accent", Appearance, "Accent color", accent, |accent: &Accent| {
-        match accent {
-            Accent::Glint => t!("Glint"),
-            Accent::Windows => t!("Windows"),
+    drawn!(
+        "accent",
+        Appearance,
+        english!("Accent color"),
+        accent,
+        |accent: &Accent| {
+            match accent {
+                Accent::Glint => t!("Glint"),
+                Accent::Windows => t!("Windows"),
+            }
         }
-    }),
+    ),
     drawn!(
         "interfaceSize",
         Appearance,
-        "Interface size",
+        english!("Interface size"),
         interface_size,
         |size: &InterfaceSize| { percent(size.percent()) }
     ),
-    drawn!("haptics", Appearance, "Touchpad haptics", app.haptics, on),
-    drawn!("font", Appearance, "Font", font, font),
+    drawn!("haptics", Appearance, english!("Touchpad haptics"), app.haptics, on),
+    drawn!("font", Appearance, english!("Font"), font, font),
     drawn!(
         "fontSize",
         Appearance,
-        "Text size",
+        english!("Text size"),
         font_size,
         |size: &FontSize| match size {
             FontSize::Small => t!("Small"),
@@ -166,7 +178,7 @@ static DRAWN: &[Drawn] = &[
     drawn!(
         "textWeight",
         Appearance,
-        "Text weight",
+        english!("Text weight"),
         text_weight,
         |weight: &TextWeight| match weight {
             TextWeight::Regular => t!("Regular"),
@@ -174,90 +186,137 @@ static DRAWN: &[Drawn] = &[
             TextWeight::Bold => t!("Bold"),
         }
     ),
-    drawn!("codeFont", Appearance, "Font for code", code_font, font),
+    drawn!("codeFont", Appearance, english!("Font for code"), code_font, font),
     drawn!(
         "showLineNumbers",
         Appearance,
-        "Line numbers in preview",
+        english!("Line numbers in preview"),
         text_search.show_line_numbers,
         on
     ),
-    drawn!("wallpaper.on", Appearance, "Show a wallpaper", wallpaper.on, on),
-    arranged!("wallpaper.pictures", Appearance, "Pictures", wallpaper.pictures),
+    drawn!(
+        "wallpaper.on",
+        Appearance,
+        english!("Show a wallpaper"),
+        wallpaper.on,
+        on
+    ),
+    arranged!(
+        "wallpaper.pictures",
+        Appearance,
+        english!("Pictures"),
+        wallpaper.pictures
+    ),
     drawn!(
         "wallpaper.every",
         Appearance,
-        "Change the picture every",
+        english!("Change the picture every"),
         wallpaper.every,
         |every: &Every| { stays(*every) }
     ),
-    drawn!("wallpaper.shuffle", Appearance, "Shuffle", wallpaper.shuffle, on),
+    drawn!(
+        "wallpaper.shuffle",
+        Appearance,
+        english!("Shuffle"),
+        wallpaper.shuffle,
+        on
+    ),
     drawn!(
         "wallpaper.placing",
         Appearance,
-        "Picture fit",
+        english!("Picture fit"),
         wallpaper.placing,
         |placing: &Placing| { i18n::translate(placing.name()) }
     ),
     drawn!(
         "wallpaper.animate",
         Appearance,
-        "Play animations",
+        english!("Play animations"),
         wallpaper.animate,
         on
     ),
     drawn!(
         "wallpaper.opacity",
         Appearance,
-        "Opacity",
+        english!("Opacity"),
         wallpaper.look.opacity,
         share
     ),
-    drawn!("wallpaper.dim", Appearance, "Dim", wallpaper.look.dim, share),
+    drawn!("wallpaper.dim", Appearance, english!("Dim"), wallpaper.look.dim, share),
     drawn!(
         "wallpaper.readable",
         Appearance,
-        "Keep text readable",
+        english!("Keep text readable"),
         wallpaper.look.readable,
         on
     ),
-    drawn!("wallpaper.blur", Appearance, "Blur", wallpaper.look.blur, share),
-    drawn!("wallpaper.gray", Appearance, "Black and white", wallpaper.look.gray, on),
-    drawn!("wallpaper.tint", Appearance, "Accent tint", wallpaper.look.tint, share),
+    drawn!(
+        "wallpaper.blur",
+        Appearance,
+        english!("Blur"),
+        wallpaper.look.blur,
+        share
+    ),
+    drawn!(
+        "wallpaper.gray",
+        Appearance,
+        english!("Black and white"),
+        wallpaper.look.gray,
+        on
+    ),
+    drawn!(
+        "wallpaper.tint",
+        Appearance,
+        english!("Accent tint"),
+        wallpaper.look.tint,
+        share
+    ),
     drawn!(
         "wallpaper.vignette",
         Appearance,
-        "Faded edges",
+        english!("Faded edges"),
         wallpaper.look.vignette,
         share
     ),
-    drawn!("wallpaper.grain", Appearance, "Film grain", wallpaper.look.grain, share),
+    drawn!(
+        "wallpaper.grain",
+        Appearance,
+        english!("Film grain"),
+        wallpaper.look.grain,
+        share
+    ),
     drawn!(
         "wallpaper.texture",
         Appearance,
-        "Texture",
+        english!("Texture"),
         wallpaper.look.texture,
         |texture: &Texture| { i18n::translate(texture.name()) }
     ),
     drawn!(
         "wallpaper.textureStrength",
         Appearance,
-        "Texture strength",
+        english!("Texture strength"),
         wallpaper.look.texture_strength,
         share
     ),
-    drawn!("wallpaper.frost", Appearance, "Frosted panes", wallpaper.look.frost, on),
+    drawn!(
+        "wallpaper.frost",
+        Appearance,
+        english!("Frosted panes"),
+        wallpaper.look.frost,
+        on
+    ),
     drawn!(
         "wallpaper.cover",
         Appearance,
-        "Pane opacity",
+        english!("Pane opacity"),
         wallpaper.look.cover,
         share
     ),
     drawn!(
         "tileSize",
         Layout,
-        "Tile size in the grid",
+        english!("Tile size in the grid"),
         tile_size,
         |size: &TileSize| {
             let tile = TILE_SIZES.iter().find(|tile| tile.size == *size);
@@ -267,38 +326,44 @@ static DRAWN: &[Drawn] = &[
     drawn!(
         "folderPictures",
         Layout,
-        "Pictures on folders",
+        english!("Pictures on folders"),
         grid.folder_pictures,
         on
     ),
-    drawn!("tileNames", Layout, "Names in the grid", grid.names, on),
+    drawn!("tileNames", Layout, english!("Names in the grid"), grid.names, on),
     drawn!(
         "quickLookPlays",
         Layout,
-        "Play music and videos with Space",
+        english!("Play music and videos with Space"),
         quick_look.plays,
         on
     ),
-    arranged!("galleryFolders", Folders, "Gallery folders", gallery_folders),
+    arranged!("galleryFolders", Folders, english!("Gallery folders"), gallery_folders),
     drawn!(
         "copyQueue",
         Folders,
-        "Copy and move with Glint's queue",
+        english!("Copy and move with Glint's queue"),
         file_ops.copy_queue,
         on
     ),
-    drawn!("fastMoves", Folders, "Copy and move faster", transfers.fast, on),
+    drawn!(
+        "fastMoves",
+        Folders,
+        english!("Copy and move faster"),
+        transfers.fast,
+        on
+    ),
     drawn!(
         "verifyCopies",
         Folders,
-        "Check each copy the queue makes",
+        english!("Check each copy the queue makes"),
         file_ops.verify_copies,
         on
     ),
     drawn!(
         "copyLimit",
         Folders,
-        "Speed limit",
+        english!("Speed limit"),
         transfers.limit,
         |limit: &u32| match limit {
             0 => t!("No limit"),
@@ -308,61 +373,67 @@ static DRAWN: &[Drawn] = &[
     drawn!(
         "confirmDelete",
         Folders,
-        "Ask before moving to the Recycle Bin",
+        english!("Ask before moving to the Recycle Bin"),
         file_ops.confirm_delete,
         on
     ),
-    arranged!("quickRenames", Folders, "Quick renames", quick_renames),
-    arranged!("quickFolders", Folders, "Quick folders", quick_folders),
+    arranged!("quickRenames", Folders, english!("Quick renames"), quick_renames),
+    arranged!("quickFolders", Folders, english!("Quick folders"), quick_folders),
     drawn!(
         "cleanup.confirmBeforeRecycle",
         Folders,
-        "Ask before moving to the Recycle Bin",
+        english!("Ask before moving to the Recycle Bin"),
         cleanup.confirm_before_recycle,
         on
     ),
     drawn!(
         "cleanup.prefetch",
         Folders,
-        "Look at the other kinds ahead",
+        english!("Look at the other kinds ahead"),
         cleanup.prefetch,
         on
     ),
     drawn!(
         "cleanup.bigAtLeast",
         Folders,
-        "At least",
+        english!("At least"),
         cleanup.big_at_least,
         |size: &Option<u64>| { SharedString::from(format_size(size.unwrap_or(DEFAULT_SIZE))) }
     ),
-    arranged!("cleanup.keep", Folders, "Clean up", cleanup.keep),
+    arranged!("cleanup.keep", Folders, english!("Clean up"), cleanup.keep),
     drawn!(
         "saveSearchHistory",
         General,
-        "Save search history",
+        english!("Save search history"),
         text_search.save_search_history,
         on
     ),
     drawn!(
         "maxHistoryItems",
         General,
-        "Keep up to",
+        english!("Keep up to"),
         max_history_items,
         |most: &u32| { limit(&Some(u64::from(*most))) }
     ),
-    drawn!("findMaxResults", Search, "Result limit", find_max_results, limit),
-    drawn!("maxResults", Search, "Line limit", max_results, limit),
+    drawn!(
+        "findMaxResults",
+        Search,
+        english!("Result limit"),
+        find_max_results,
+        limit
+    ),
+    drawn!("maxResults", Search, english!("Line limit"), max_results, limit),
     drawn!(
         "findRespectIgnore",
         Search,
-        "Skip what .gitignore lists",
+        english!("Skip what .gitignore lists"),
         find_respect_ignore,
         on
     ),
     drawn!(
         "editorPath",
         Search,
-        "Open files with",
+        english!("Open files with"),
         editor_path,
         |path: &PathBuf| {
             if path.as_os_str().is_empty() {
@@ -372,36 +443,47 @@ static DRAWN: &[Drawn] = &[
             }
         }
     ),
-    arranged!("findExclusions", Search, "Skipped by name searches", find_exclusions),
-    arranged!("exclusions", Search, "Skipped by text searches", exclusions),
-    arranged!("customCommands", Actions, "Right-click menu", custom_commands),
-    arranged!("labels", Tags, "Labels", labels),
+    arranged!(
+        "findExclusions",
+        Search,
+        english!("Skipped by name searches"),
+        find_exclusions
+    ),
+    arranged!("exclusions", Search, english!("Skipped by text searches"), exclusions),
+    arranged!("customCommands", Actions, english!("Right-click menu"), custom_commands),
+    arranged!("labels", Tags, english!("Labels"), labels),
     drawn!(
         "keepInTray",
         Advanced,
-        "Keep running in the tray",
+        english!("Keep running in the tray"),
         startup.keep_in_tray,
         on
     ),
-    drawn!("hideTrayIcon", Advanced, "Hide the tray icon", tray.hide_icon, on),
+    drawn!(
+        "hideTrayIcon",
+        Advanced,
+        english!("Hide the tray icon"),
+        tray.hide_icon,
+        on
+    ),
     drawn!(
         "startWithWindows",
         Advanced,
-        "Start with Windows",
+        english!("Start with Windows"),
         startup.start_with_windows,
         on
     ),
     drawn!(
         "fileDialogs.on",
         Advanced,
-        "Use Glint in Open and Save dialogs",
+        english!("Use Glint in Open and Save dialogs"),
         file_dialogs.on,
         on
     ),
     arranged!(
         "fileDialogs.leftToWindows",
         Advanced,
-        "Programs that keep Windows' dialogs",
+        english!("Programs that keep Windows' dialogs"),
         file_dialogs.left_to_windows
     ),
 ];

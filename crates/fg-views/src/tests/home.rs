@@ -6,7 +6,7 @@ use crate::home::{HomeEvent, HomePage};
 use crate::sidebar::id_of;
 use crate::sources::Marked;
 use crate::testing::{Asked, FakeSources, choose, drive, frame, on_explorer, open};
-use glint_core::fsx::DriveKind;
+use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::explorer;
 use glint_explorer::explorer::fake::{FakeDisk, file};
 use glint_explorer::explorer::tags::{self, TagsChanged};
@@ -84,6 +84,21 @@ fn the_parts_come_in_files_order(cx: &mut TestAppContext) {
         !glint::has_id(&mut visual, part("network")),
         "no network drive, no part for them"
     );
+}
+
+#[gpui_kit::test]
+fn a_locked_drive_says_so_in_place_of_its_space(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let disk = disk();
+    disk.set_drives(vec![Drive {
+        total: 0,
+        free: 0,
+        locked: true,
+        ..drive("D:\\", "", DriveKind::Removable)
+    }]);
+    let mut visual = home(cx, &disk, false, false);
+    let tile = glint::by_id(&mut visual, tile("drive", "D:\\"));
+    assert_eq!(tile.description(), Some("Locked"));
 }
 
 #[gpui_kit::test]

@@ -50,6 +50,8 @@ pub struct Drive {
     pub free: u64,
     /// Whether it is a hard disk attached by USB, which Windows counts among the fixed ones.
     pub usb: bool,
+    /// Whether `BitLocker` keeps it locked: nothing is known of what is on it until it has its password.
+    pub locked: bool,
 }
 
 impl Drive {
@@ -71,6 +73,7 @@ impl Drive {
             total: 0,
             free: 0,
             usb: false,
+            locked: false,
         }
     }
 
@@ -84,6 +87,7 @@ impl Drive {
             total: 0,
             free: 0,
             usb: false,
+            locked: false,
         }
     }
 }
@@ -346,6 +350,7 @@ fn wsl_distros() -> Vec<Drive> {
                     total: 0,
                     free: 0,
                     usb: false,
+                    locked: false,
                 });
             }
         }
@@ -370,7 +375,9 @@ fn drive_info(letter: char, so_far: &dyn Fn(&Drive)) -> Drive {
         DriveType::Unknown | DriveType::NoRoot => DriveKind::Unknown,
     };
     so_far(&drive);
-    let names = volumes::volume_names(root).unwrap_or_default();
+    let names = volumes::volume_names(root);
+    drive.locked = names.as_ref().is_err_and(volumes::is_locked);
+    let names = names.unwrap_or_default();
     let space = volumes::space(root).unwrap_or_default();
     // A drive's names are shown, so they are text.
     drive.label = into_text(names.label);

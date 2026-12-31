@@ -55,7 +55,10 @@ impl FilesWindow {
             ExplorerEvent::PrefetchReady => cx.notify(),
             // The same folder read again: files in it have changed.
             ExplorerEvent::ListingChanged { same: true, .. } => cx.defer(crate::git::columns::refresh),
-            ExplorerEvent::ListingChanged { same: false, .. } => window.defer(cx, locked::look),
+            ExplorerEvent::ListingChanged { same: false, .. } => window.defer(cx, |window, cx| {
+                locked::look(window, cx);
+                crate::drives::look_at_locked(cx);
+            }),
             ExplorerEvent::MemoryChanged => Self::keep(model, cx),
             ExplorerEvent::Notice(notice) => said::show(notice, window, cx),
             // A previous version, a disk image, a file inside an archive: copied out, mounted or extracted, then opened.

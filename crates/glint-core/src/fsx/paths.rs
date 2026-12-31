@@ -73,12 +73,18 @@ pub async fn resolve_path(path: String) -> Result<Resolved, Error> {
                 // opens, and says so.
                 Some(entry) => Ok(Resolved { dir: entry.dir, path }),
                 // Its folder can't be looked into either: opened as a folder, which says why.
-                None if e.kind() == io::ErrorKind::PermissionDenied => Ok(Resolved { dir: true, path }),
+                None if says_when_opened(&e) => Ok(Resolved { dir: true, path }),
                 None => Err(Error::NotFound(path)),
             },
         }
     })
     .await?
+}
+
+/// Whether `error`, met on the way to a path, is one that opening the path as a folder says more about than that nothing is
+/// there: its folder is closed to this user, or `BitLocker` keeps its drive locked, which can be unlocked.
+pub(super) fn says_when_opened(error: &io::Error) -> bool {
+    error.kind() == io::ErrorKind::PermissionDenied || glint_win::volumes::is_locked(error)
 }
 
 /// Whether a copied path is worth offering: `path` as Glint opens it, or None when nothing is there.

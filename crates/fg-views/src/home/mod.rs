@@ -432,7 +432,7 @@ impl HomePage {
 
     fn drive_tile(&self, drive: &Drive, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let name: SharedString = drive_name(drive).into();
-        let glyph = place::Glyph::Drive(drive.kind);
+        let glyph = place::drive_glyph(drive);
         let location = Location::parse(&drive.path);
         let free = used(drive).map(|used| {
             let said = t!(
@@ -442,7 +442,9 @@ impl HomePage {
             );
             (used, said)
         });
-        let described = free.as_ref().map(|(_, said)| said.clone()).unwrap_or_default();
+        let locked = drive.locked.then(place::locked);
+        let described = free.as_ref().map(|(_, said)| said.clone()).or_else(|| locked.clone());
+        let described = described.unwrap_or_default();
         let lines = col()
             .flex_1()
             .min_w_0()
@@ -460,6 +462,13 @@ impl HomePage {
                     .gap(px(4.))
                     .child(Self::fullness(&drive.path, used, p))
                     .child(div().text_size(SMALL).truncate().child(said))
+            }))
+            .children(locked.map(|said| {
+                div()
+                    .text_size(SMALL)
+                    .text_color(p.text_secondary)
+                    .truncate()
+                    .child(said)
             }));
         self.tile(format!("drive/{}", location.fold_key()), name, location, p, cx)
             .aria_description(described)

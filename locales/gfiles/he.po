@@ -201,6 +201,343 @@ msgstr "רק הפרופיל הראשון יכול לפעול עם הפעלת Win
 msgid "Only an installed {app} can start with Windows."
 msgstr "רק {app} מותקן יכול לפעול עם הפעלת Windows."
 
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Copy the path with quotes"
+msgstr "העתקת הנתיב עם מירכאות"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Paste into the folder selected"
+msgstr "הדבקה לתיקייה שנבחרה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Connect to a server or cloud…"
+msgstr "התחברות לשרת או לענן…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Map network drive…"
+msgstr "מיפוי כונן רשת…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Lock all folders with a password"
+msgstr "נעילת כל התיקיות עם סיסמה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/profiles.rs
+msgid "New profile…"
+msgstr "פרופיל חדש…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/profiles.rs
+msgid "Manage profiles…"
+msgstr "ניהול פרופילים…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Extensions…"
+msgstr "הרחבות…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/drives.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/drive.rs
+msgid "Format the drive…"
+msgstr "אתחל את הכונן…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/drives.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/drive.rs
+msgid "Clean up the drive"
+msgstr "נקה את הכונן"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Open this folder in the other pane"
+msgstr "פתח תיקייה זו בחלונית השנייה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Windows' properties"
+msgstr "מאפיינים של Windows"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress with options…"
+msgstr "דחס עם אפשרויות…"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress to a zip file"
+msgstr "דחס לקובץ zip"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress to a 7z file"
+msgstr "דחס לקובץ 7z"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Set as GFiles' wallpaper"
+msgstr "הגדר כרקע של GFiles"
+
+#: crates/fg-shell/src/commands.rs crates/fg-views/src/sort_menu.rs
+msgid "Clear selection"
+msgstr "נקה בחירה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-views/src/layout_menu.rs
+msgid "Adaptive"
+msgstr "אדפטיבית"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Larger items"
+msgstr "פריטים גדולים יותר"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by name"
+msgstr "מיין לפי שם"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date modified"
+msgstr "מיין לפי תאריך שינוי"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date created"
+msgstr "מיין לפי תאריך יצירה"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by size"
+msgstr "מיין לפי גודל"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by type"
+msgstr "מיין לפי סוג"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by sync status"
+msgstr "מיין לפי מצב סנכרון"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by label"
+msgstr "מיין לפי תווית"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by path"
+msgstr "מיין לפי נתיב"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by original folder"
+msgstr "מיין לפי מיקום מקורי"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date deleted"
+msgstr "מיין לפי תאריך מחיקה"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Without groups"
+msgstr "ללא קבוצות"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by name"
+msgstr "קבץ לפי שם"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified"
+msgstr "קבץ לפי תאריך שינוי"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date created"
+msgstr "קבץ לפי תאריך יצירה"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by size"
+msgstr "קבץ לפי גודל"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by type"
+msgstr "קבץ לפי סוג"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by sync status"
+msgstr "קבץ לפי מצב סנכרון"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by label"
+msgstr "קבץ לפי תווית"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by folder path"
+msgstr "קבץ לפי נתיב התיקייה"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by original folder"
+msgstr "קבץ לפי מיקום מקורי"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted"
+msgstr "קבץ לפי תאריך מחיקה"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by year"
+msgstr "קבץ לפי תאריך מחיקה, לפי שנה"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by month"
+msgstr "קבץ לפי תאריך מחיקה, לפי חודש"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by day"
+msgstr "קבץ לפי תאריך מחיקה, לפי יום"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by year"
+msgstr "קבץ לפי תאריך שינוי, לפי שנה"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by month"
+msgstr "קבץ לפי תאריך שינוי, לפי חודש"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by day"
+msgstr "קבץ לפי תאריך שינוי, לפי יום"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Duplicate the tab"
+msgstr "שכפול הכרטיסייה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Pin or unpin the tab"
+msgstr "הצמדת הכרטיסייה או ביטול הצמדתה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Rename the tab…"
+msgstr "שינוי שם הכרטיסייה…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Search tabs…"
+msgstr "חיפוש כרטיסיות…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the left"
+msgstr "סגירת הכרטיסיות שמשמאל"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the right"
+msgstr "סגירת הכרטיסיות שמימין"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close all tabs, and the window"
+msgstr "סגירת כל הכרטיסיות והחלון"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Split the tab side by side"
+msgstr "פיצול הכרטיסייה זה לצד זה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Split the tab one over the other"
+msgstr "פיצול הכרטיסייה זה מעל זה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the pane"
+msgstr "סגירת החלונית"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/settings/commands.rs
+msgid "Customize toolbar…"
+msgstr "התאמה אישית של סרגל הכלים…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Help"
+msgstr "עזרה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Full screen"
+msgstr "מסך מלא"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Small window in front, or back to the big one"
+msgstr "חלון קטן מלפנים, או חזרה לחלון הגדול"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Small window in front"
+msgstr "חלון קטן בחזית"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Back to the big window"
+msgstr "חזרה לחלון הגדול"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/nav_toolbar.rs
+msgid "Show or hide the sidebar"
+msgstr "הצגה או הסתרה של סרגל הצד"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide the toolbar"
+msgstr "הצגה או הסתרה של סרגל הכלים"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/command_bar.rs
+msgid "Info pane"
+msgstr "חלונית מידע"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/from_files/words.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
+#: crates/fg-views/src/shelf.rs
+msgid "Shelf"
+msgstr "מדף"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide files that start with a dot"
+msgstr "הצגה או הסתרה של קבצים שמתחילים בנקודה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide file extensions"
+msgstr "הצגה או הסתרה של סיומות קבצים"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide the filter bar"
+msgstr "הצגה או הסתרה של סרגל הסינון"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Light theme"
+msgstr "ערכת נושא בהירה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Dark theme"
+msgstr "ערכת נושא כהה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Windows' theme"
+msgstr "ערכת הנושא של Windows"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Switch between light and dark"
+msgstr "מעבר בין בהיר לכהה"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Pin the folder to the sidebar, or unpin it"
+msgstr "הצמד את התיקייה לסרגל הצד או בטל את ההצמדה"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Take the label off"
+msgstr "הסר את התווית"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Create branch…"
+msgstr "Git: צור ענף…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/shelf.rs
+msgid "Add to the Shelf"
+msgstr "הוספה למדף"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Go to a folder alias"
+msgstr "מעבר לכינוי של תיקייה"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Shelf: copy everything here"
+msgstr "מדף: העתקת הכול לכאן"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Shelf: move everything here"
+msgstr "מדף: העברת הכול לכאן"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Hop to something by its letters"
+msgstr "קפוץ לפריט לפי האותיות שלו"
+
 #: crates/fg-shell/src/compare.rs
 msgid "Or one in each pane, side by side (Ctrl+Shift+S)."
 msgstr "או אחד בכל חלונית, זה לצד זה (Ctrl+Shift+S)."
@@ -545,7 +882,7 @@ msgstr ""
 "קבצים שהשתנו כאן ועדיין אינם בשרת: {files}. התחבר תחילה בלי לשנות דבר, כדי "
 "ששום דבר לא יאבד."
 
-#: crates/fg-shell/src/database.rs
+#: crates/fg-shell/src/database.rs crates/fg-shell/src/file_actions/mod.rs
 msgid "Edit database"
 msgstr "עריכת מסד הנתונים"
 
@@ -573,19 +910,13 @@ msgstr "הוצאה מהקבוצה"
 msgid "Group in the sidebar"
 msgstr "קבוצה בסרגל הצד"
 
-#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/properties/drive.rs
-msgid "Format the drive…"
-msgstr "אתחל את הכונן…"
-
-#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/properties/drive.rs
-msgid "Clean up the drive"
-msgstr "נקה את הכונן"
-
 #: crates/fg-shell/src/drives.rs
 msgid "Eject"
 msgstr "הוצא"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Unlock…"
+msgstr "בטל נעילה…"
 
 #: crates/fg-shell/src/events.rs
 #: crates/fg-views/src/properties/security/advanced.rs
@@ -944,6 +1275,199 @@ msgstr "כל ארכיון מקבל שם תיקייה משלו."
 msgid "Open the folder afterwards"
 msgstr "פתח את התיקייה לאחר מכן"
 
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "New item…"
+msgstr "פריט חדש…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "New shortcut…"
+msgstr "קיצור דרך חדש…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "New folders from a list…"
+msgstr "תיקיות חדשות מרשימה…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New SQLite database"
+msgstr "מסד נתונים חדש של SQLite"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Duplicate"
+msgstr "שכפול"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "New folder with a password…"
+msgstr "תיקייה חדשה עם סיסמה…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Protect with a password…"
+msgstr "הגנה עם סיסמה…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Rules…"
+msgstr "כללים…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create shortcut"
+msgstr "צור קיצור דרך"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create folder with selection"
+msgstr "צור תיקייה עם הבחירה"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Create alternate data stream…"
+msgstr "צור זרם נתונים חלופי…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Flatten folder…"
+msgstr "שטח תיקייה…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Extract files…"
+msgstr "חילוץ קבצים…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Extract here (smart)"
+msgstr "חילוץ לכאן (חכם)"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Extract to a folder of its own"
+msgstr "חלץ לתיקייה נפרדת"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Convert…"
+msgstr "המר…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Combine PDFs…"
+msgstr "שלב קובצי PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Pages of the PDF…"
+msgstr "עמודי ה-PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Make PDFs smaller…"
+msgstr "הקטן קובצי PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set a password for the PDF…"
+msgstr "הגדר סיסמה ל-PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Remove the password of the PDF…"
+msgstr "הסר את הסיסמה של ה-PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Pin to Start"
+msgstr "הצמד לתפריט התחל"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "מי פתח אותו?"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install certificate"
+msgstr "התקן אישור"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install font"
+msgstr "התקן גופן"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install driver"
+msgstr "התקן מנהל התקן"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install package"
+msgstr "התקן חבילה"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Repair package"
+msgstr "תקן חבילה"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "הסר חבילה"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Run as another user"
+msgstr "הפעל כמשתמש אחר"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Run with PowerShell"
+msgstr "הפעל באמצעות PowerShell"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open in Terminal as administrator"
+msgstr "פתיחה במסוף כמנהל"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Play all"
+msgstr "נגן הכול"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set as lock screen picture"
+msgstr "הגדר כתמונת מסך הנעילה"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set as desktop slideshow"
+msgstr "הגדר כמצגת שולחן העבודה"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Edit in Notepad"
+msgstr "ערוך בפנקס רשימות"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Fetch"
+msgstr "Git: אחזר"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Pull"
+msgstr "Git: משוך"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Push"
+msgstr "Git: דחוף"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Sync"
+msgstr "Git: סנכרן"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Initialize repository"
+msgstr "Git: אתחל מאגר"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Clone repository…"
+msgstr "Git: שכפל מאגר…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Open the folder in the code editor"
+msgstr "פתח את התיקייה בעורך הקוד"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Open the repository in the code editor"
+msgstr "פתח את המאגר בעורך הקוד"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open the log"
+msgstr "פתיחת קובץ היומן"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open the log's folder"
+msgstr "פתיחת התיקייה של קובץ היומן"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Edit the settings file"
+msgstr "עריכת קובץ ההגדרות"
+
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "{app} writes this file while it runs. Close {app} before you save a change."
@@ -987,11 +1511,6 @@ msgid "{n} shortcuts"
 msgstr "{n} קיצורי דרך"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-#: crates/fg-views/src/settings/general.rs
-msgid "Create shortcut"
-msgstr "צור קיצור דרך"
-
-#: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "Windows can't make a shortcut here: {reason} Put it on the desktop instead?"
 msgstr ""
@@ -1001,11 +1520,6 @@ msgstr ""
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Put on the desktop"
 msgstr "שים על שולחן העבודה"
-
-#: crates/fg-shell/src/file_actions/mod.rs
-#: crates/fg-views/src/settings/general.rs
-msgid "Create folder with selection"
-msgstr "צור תיקייה עם הבחירה"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 #: crates/fg-views/src/settings/general.rs
@@ -1049,10 +1563,6 @@ msgstr "שטח"
 #: crates/fg-shell/src/file_actions/new_database.rs
 msgid "New database"
 msgstr "מסד נתונים חדש"
-
-#: crates/fg-shell/src/file_actions/new_database.rs
-msgid "New SQLite database"
-msgstr "מסד נתונים חדש של SQLite"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "2026\\January"
@@ -1720,11 +2230,6 @@ msgstr "לחצן פעולות כרטיסייה"
 msgid "Folder aliases"
 msgstr "כינויי תיקיות"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/nav_toolbar.rs crates/fg-views/src/shelf.rs
-msgid "Shelf"
-msgstr "מדף"
-
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Button for the Shelf"
 msgstr "לחצן למדף"
@@ -1747,10 +2252,6 @@ msgstr "החלונית השנייה"
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Size of the rows"
 msgstr "גודל השורות"
-
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/command_bar.rs
-msgid "Info pane"
-msgstr "חלונית מידע"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
@@ -2535,212 +3036,16 @@ msgid "Restore every option to its default"
 msgstr "שחזר את כל האפשרויות לברירת המחדל"
 
 #: crates/fg-shell/src/keys.rs
-msgid "Pin or unpin the tab"
-msgstr "הצמדת הכרטיסייה או ביטול הצמדתה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Rename the tab…"
-msgstr "שינוי שם הכרטיסייה…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Go to a folder alias"
-msgstr "מעבר לכינוי של תיקייה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Shelf: copy everything here"
-msgstr "מדף: העתקת הכול לכאן"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Shelf: move everything here"
-msgstr "מדף: העברת הכול לכאן"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
-msgid "Connect to a server or cloud…"
-msgstr "התחברות לשרת או לענן…"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
-msgid "Map network drive…"
-msgstr "מיפוי כונן רשת…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "New folder with a password…"
-msgstr "תיקייה חדשה עם סיסמה…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Protect with a password…"
-msgstr "הגנה עם סיסמה…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Rules…"
-msgstr "כללים…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Who has it open?"
-msgstr "מי פתח אותו?"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Lock all folders with a password"
-msgstr "נעילת כל התיקיות עם סיסמה"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
-msgid "New profile…"
-msgstr "פרופיל חדש…"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
-msgid "Manage profiles…"
-msgstr "ניהול פרופילים…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extensions…"
-msgstr "הרחבות…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide files that start with a dot"
-msgstr "הצגה או הסתרה של קבצים שמתחילים בנקודה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide file extensions"
-msgstr "הצגה או הסתרה של סיומות קבצים"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Light theme"
-msgstr "ערכת נושא בהירה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Dark theme"
-msgstr "ערכת נושא כהה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Windows' theme"
-msgstr "ערכת הנושא של Windows"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/commands.rs
-msgid "Customize toolbar…"
-msgstr "התאמה אישית של סרגל הכלים…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the tabs to the left"
-msgstr "סגירת הכרטיסיות שמשמאל"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the tabs to the right"
-msgstr "סגירת הכרטיסיות שמימין"
-
-#: crates/fg-shell/src/keys.rs
 msgid "The layout that suits what is in the folder"
 msgstr "הפריסה שמתאימה לתוכן התיקייה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Larger items"
-msgstr "פריטים גדולים יותר"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Items in the usual size"
 msgstr "פריטים בגודל הרגיל"
 
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
-msgid "Show or hide the sidebar"
-msgstr "הצגה או הסתרה של סרגל הצד"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide the toolbar"
-msgstr "הצגה או הסתרה של סרגל הכלים"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Split the tab side by side"
-msgstr "פיצול הכרטיסייה זה לצד זה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Split the tab one over the other"
-msgstr "פיצול הכרטיסייה זה מעל זה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the pane"
-msgstr "סגירת החלונית"
-
-#: crates/fg-shell/src/keys.rs
-msgid "New item…"
-msgstr "פריט חדש…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open in Terminal as administrator"
-msgstr "פתיחה במסוף כמנהל"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open the log"
-msgstr "פתיחת קובץ היומן"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open the log's folder"
-msgstr "פתיחת התיקייה של קובץ היומן"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Edit the settings file"
-msgstr "עריכת קובץ ההגדרות"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Paste into the folder selected"
-msgstr "הדבקה לתיקייה שנבחרה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Copy the path with quotes"
-msgstr "העתקת הנתיב עם מירכאות"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/general.rs
-msgid "Duplicate"
-msgstr "שכפול"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extract files…"
-msgstr "חילוץ קבצים…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extract here (smart)"
-msgstr "חילוץ לכאן (חכם)"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/window.rs
-msgid "Windows' properties"
-msgstr "מאפיינים של Windows"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Duplicate the tab"
-msgstr "שכפול הכרטיסייה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Search tabs…"
-msgstr "חיפוש כרטיסיות…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close all tabs, and the window"
-msgstr "סגירת כל הכרטיסיות והחלון"
-
 #: crates/fg-shell/src/keys.rs
 msgid "Open the folder in Terminal"
 msgstr "פתיחת התיקייה במסוף"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/shelf.rs
-msgid "Add to the Shelf"
-msgstr "הוספה למדף"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Full screen"
-msgstr "מסך מלא"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Small window in front, or back to the big one"
-msgstr "חלון קטן מלפנים, או חזרה לחלון הגדול"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Switch between light and dark"
-msgstr "מעבר בין בהיר לכהה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Help"
-msgstr "עזרה"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide the filter bar"
-msgstr "הצגה או הסתרה של סרגל הסינון"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "Folders with a password are opened in the first window of GFiles."
@@ -5421,10 +5726,6 @@ msgid "Its keys"
 msgstr "המקשים שלו"
 
 #: crates/fg-views/src/layout_menu.rs
-msgid "Adaptive"
-msgstr "אדפטיבית"
-
-#: crates/fg-views/src/layout_menu.rs
 msgid "Adaptive isn't available while all folders share one layout"
 msgstr "הפריסה האדפטיבית אינה זמינה כשכל התיקיות חולקות פריסה אחת"
 
@@ -5516,6 +5817,11 @@ msgstr "לא ניתן להצמיד את \"{name}\""
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't unpin “{name}”"
 msgstr "לא ניתן לבטל את ההצמדה של \"{name}\""
+
+#. said of a drive that needs its password before it opens.
+#: crates/fg-views/src/place.rs
+msgid "Locked"
+msgstr "נעול"
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"
@@ -6794,12 +7100,12 @@ msgid "For example: {date}"
 msgstr "לדוגמה: {date}"
 
 #: crates/fg-views/src/settings/general.rs
-msgid "Pin to Start"
-msgstr "הצמד לתפריט התחל"
-
-#: crates/fg-views/src/settings/general.rs
 msgid "Protect with a password"
 msgstr "הגן עם סיסמה"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Install, repair and uninstall packages"
+msgstr "התקנה, תיקון והסרה של חבילות"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Customize the context menu"
@@ -7128,10 +7434,6 @@ msgstr "הוספה אל “{name}”"
 msgid "Resize the sidebar"
 msgstr "שינוי רוחב סרגל הצד"
 
-#: crates/fg-views/src/sort_menu.rs
-msgid "Clear selection"
-msgstr "נקה בחירה"
-
 #: crates/fg-views/src/sources.rs
 msgid "OneDrive isn't installed any more."
 msgstr "OneDrive כבר אינו מותקן."
@@ -7350,3 +7652,9 @@ msgstr "כל השאר"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "תמיד"
+
+#~ msgid "Repair"
+#~ msgstr "תקן"
+
+#~ msgid "Uninstall"
+#~ msgstr "הסר התקנה"

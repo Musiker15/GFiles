@@ -100,6 +100,7 @@ fn drive(path: &str, kind: DriveKind, total: u64, free: u64) -> Drive {
         total,
         free,
         usb: false,
+        locked: false,
     }
 }
 

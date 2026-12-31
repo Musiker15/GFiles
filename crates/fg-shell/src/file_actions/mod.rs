@@ -8,6 +8,7 @@ mod new_folders;
 mod new_item;
 mod new_shortcut;
 mod new_stream;
+mod packages;
 pub(crate) mod pdf;
 pub(crate) mod rows;
 pub(crate) mod rules;
@@ -19,7 +20,7 @@ use crate::keys;
 use crate::locked;
 use crate::window::FilesWindow;
 use extract::Where;
-use fg_actions::{Failure, Plan};
+use fg_actions::{Failure, Plan, Setup};
 use glint_core::shift::{Folder, Shift};
 use glint_explorer::explorer::{self, NavOptions, OPENED_UNASKED, Tab, UndoAction, UndoWhat};
 use glint_kit::kit::prelude::*;
@@ -38,7 +39,7 @@ pub(crate) use system::Job;
 pub(crate) use system::{System, Uses};
 
 macro_rules! file_actions {
-    ($($which:ident, $action:ident, $words:literal, $icon:ident;)*) => {
+    ($($which:ident, $action:ident, $words:expr, $icon:ident;)*) => {
         /// One of the actions.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
         pub(crate) enum FileAction {
@@ -58,7 +59,7 @@ macro_rules! file_actions {
             /// What it is called, in English.
             pub(crate) const fn words(self) -> &'static str {
                 match self {
-                    $(Self::$which => english!($words),)*
+                    $(Self::$which => $words,)*
                 }
             }
 
@@ -71,7 +72,7 @@ macro_rules! file_actions {
 
         /// Its commands, as the palette offers them.
         pub(crate) static OFFERED: &[glint_kit::actions::Offered] = &[
-            $((|| Box::new(keys::$action), english!($words)),)*
+            $((|| Box::new(keys::$action), $words),)*
         ];
 
         /// Answers the commands of all of them on the window's root.
@@ -82,53 +83,56 @@ macro_rules! file_actions {
 }
 
 file_actions! {
-    NewItem, NewItem, "New item…", FilePlus;
-    NewShortcut, NewShortcut, "New shortcut…", Link;
-    NewFolders, NewFolders, "New folders from a list…", ListTree;
-    NewDatabase, NewDatabase, "New SQLite database", Database;
-    Duplicate, DuplicateItems, "Duplicate", CopyPlus;
-    NewLocked, NewLockedFolder, "New folder with a password…", FolderLock;
-    Protect, ProtectFolder, "Protect with a password…", FolderLock;
-    Rules, FolderRules, "Rules…", ListChecks;
-    Shortcut, CreateShortcut, "Create shortcut", Link;
-    FolderWithSelection, FolderWithSelection, "Create folder with selection", FolderPlus;
-    Stream, CreateStream, "Create alternate data stream…", Layers;
-    Flatten, FlattenFolder, "Flatten folder…", FolderInput;
-    ExtractFiles, ExtractFiles, "Extract files…", FolderArchive;
-    ExtractHere, ExtractHere, "Extract here", ArchiveRestore;
-    ExtractSmart, ExtractSmart, "Extract here (smart)", ArchiveRestore;
-    ExtractToFolder, ExtractToFolder, "Extract to a folder of its own", ArchiveRestore;
-    Convert, ConvertFiles, "Convert…", Repeat;
-    PdfCombine, CombinePdfs, "Combine PDFs…", Combine;
-    PdfPages, EditPdfPages, "Pages of the PDF…", LayoutGrid;
-    PdfSmaller, ShrinkPdfs, "Make PDFs smaller…", Shrink;
-    PdfLock, LockPdf, "Set a password for the PDF…", Lock;
-    PdfUnlock, UnlockPdf, "Remove the password of the PDF…", LockOpen;
-    Database, EditDatabase, "Edit database", Database;
-    PinToStart, PinToStart, "Pin to Start", Pin;
-    WhoHolds, WhoHolds, "Who has it open?", Lock;
-    InstallCertificate, InstallCertificate, "Install certificate", ShieldCheck;
-    InstallFont, InstallFont, "Install font", Type;
-    InstallDriver, InstallDriver, "Install driver", HardDrive;
-    RunAsAnotherUser, RunAsAnotherUser, "Run as another user", UserRound;
-    RunWithPowerShell, RunWithPowerShell, "Run with PowerShell", SquareTerminal;
-    TerminalAsAdmin, TerminalAsAdmin, "Open in Terminal as administrator", SquareTerminal;
-    PlayAll, PlayAll, "Play all", Play;
-    LockScreen, SetLockScreen, "Set as lock screen picture", Lock;
-    Slideshow, SetSlideshow, "Set as desktop slideshow", Images;
-    Notepad, EditInNotepad, "Edit in Notepad", NotebookPen;
-    GitFetch, GitFetch, "Git: Fetch", RefreshCw;
-    GitPull, GitPull, "Git: Pull", ArrowDown;
-    GitPush, GitPush, "Git: Push", ArrowUp;
-    GitSync, GitSync, "Git: Sync", ArrowUpDown;
-    GitNewBranch, GitNewBranch, "Git: Create branch…", GitBranch;
-    GitInit, GitInit, "Git: Initialize repository", FolderGit2;
-    GitClone, GitClone, "Git: Clone repository…", Download;
-    OpenInEditor, OpenInEditor, "Open the folder in the code editor", Code;
-    OpenRepoInEditor, OpenRepoInEditor, "Open the repository in the code editor", Code;
-    OpenLog, OpenLog, "Open the log", FileText;
-    OpenLogFolder, OpenLogFolder, "Open the log's folder", FolderOpen;
-    OpenSettingsFile, OpenSettingsFile, "Edit the settings file", FileCog;
+    NewItem, NewItem, english!("New item…"), FilePlus;
+    NewShortcut, NewShortcut, english!("New shortcut…"), Link;
+    NewFolders, NewFolders, english!("New folders from a list…"), ListTree;
+    NewDatabase, NewDatabase, english!("New SQLite database"), Database;
+    Duplicate, DuplicateItems, english!("Duplicate"), CopyPlus;
+    NewLocked, NewLockedFolder, english!("New folder with a password…"), FolderLock;
+    Protect, ProtectFolder, english!("Protect with a password…"), FolderLock;
+    Rules, FolderRules, english!("Rules…"), ListChecks;
+    Shortcut, CreateShortcut, english!("Create shortcut"), Link;
+    FolderWithSelection, FolderWithSelection, english!("Create folder with selection"), FolderPlus;
+    Stream, CreateStream, english!("Create alternate data stream…"), Layers;
+    Flatten, FlattenFolder, english!("Flatten folder…"), FolderInput;
+    ExtractFiles, ExtractFiles, english!("Extract files…"), FolderArchive;
+    ExtractHere, ExtractHere, english!("Extract here"), ArchiveRestore;
+    ExtractSmart, ExtractSmart, english!("Extract here (smart)"), ArchiveRestore;
+    ExtractToFolder, ExtractToFolder, english!("Extract to a folder of its own"), ArchiveRestore;
+    Convert, ConvertFiles, english!("Convert…"), Repeat;
+    PdfCombine, CombinePdfs, english!("Combine PDFs…"), Combine;
+    PdfPages, EditPdfPages, english!("Pages of the PDF…"), LayoutGrid;
+    PdfSmaller, ShrinkPdfs, english!("Make PDFs smaller…"), Shrink;
+    PdfLock, LockPdf, english!("Set a password for the PDF…"), Lock;
+    PdfUnlock, UnlockPdf, english!("Remove the password of the PDF…"), LockOpen;
+    Database, EditDatabase, english!("Edit database"), Database;
+    PinToStart, PinToStart, english!("Pin to Start"), Pin;
+    WhoHolds, WhoHolds, english!("Who has it open?"), Lock;
+    InstallCertificate, InstallCertificate, english!("Install certificate"), ShieldCheck;
+    InstallFont, InstallFont, english!("Install font"), Type;
+    InstallDriver, InstallDriver, english!("Install driver"), HardDrive;
+    InstallPackage, InstallPackage, english!("Install package"), Package;
+    RepairPackage, RepairPackage, english!("Repair package"), Wrench;
+    UninstallPackage, UninstallPackage, english!("Uninstall package"), CircleX;
+    RunAsAnotherUser, RunAsAnotherUser, english!("Run as another user"), UserRound;
+    RunWithPowerShell, RunWithPowerShell, english!("Run with PowerShell"), SquareTerminal;
+    TerminalAsAdmin, TerminalAsAdmin, english!("Open in Terminal as administrator"), SquareTerminal;
+    PlayAll, PlayAll, english!("Play all"), Play;
+    LockScreen, SetLockScreen, english!("Set as lock screen picture"), Lock;
+    Slideshow, SetSlideshow, english!("Set as desktop slideshow"), Images;
+    Notepad, EditInNotepad, english!("Edit in Notepad"), NotebookPen;
+    GitFetch, GitFetch, english!("Git: Fetch"), RefreshCw;
+    GitPull, GitPull, english!("Git: Pull"), ArrowDown;
+    GitPush, GitPush, english!("Git: Push"), ArrowUp;
+    GitSync, GitSync, english!("Git: Sync"), ArrowUpDown;
+    GitNewBranch, GitNewBranch, english!("Git: Create branch…"), GitBranch;
+    GitInit, GitInit, english!("Git: Initialize repository"), FolderGit2;
+    GitClone, GitClone, english!("Git: Clone repository…"), Download;
+    OpenInEditor, OpenInEditor, english!("Open the folder in the code editor"), Code;
+    OpenRepoInEditor, OpenRepoInEditor, english!("Open the repository in the code editor"), Code;
+    OpenLog, OpenLog, english!("Open the log"), FileText;
+    OpenLogFolder, OpenLogFolder, english!("Open the log's folder"), FolderOpen;
+    OpenSettingsFile, OpenSettingsFile, english!("Edit the settings file"), FileCog;
 }
 
 /// Whether `tab` shows a folder that tools and programs can work in: none in an archive or on a phone, no results, and one
@@ -242,6 +246,9 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
         FileAction::InstallFont => Job::Fonts(paths),
         FileAction::RunAsAnotherUser => verb("runasuser"),
         FileAction::InstallDriver => Job::Driver(first),
+        FileAction::InstallPackage => Job::Package(Setup::Install, first),
+        FileAction::RepairPackage => Job::Package(Setup::Repair, first),
+        FileAction::UninstallPackage => Job::Package(Setup::Uninstall, first),
         FileAction::RunWithPowerShell => Job::PowerShell(first),
         FileAction::TerminalAsAdmin => Job::TerminalAsAdmin(folder(cx).unwrap_or_default()),
         FileAction::LockScreen => Job::LockScreen(first),

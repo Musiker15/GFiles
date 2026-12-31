@@ -8,9 +8,13 @@ use glint_model::location::Location;
 use glint_model::mosaic::{Side, Spot};
 use glint_model::store::{AppState, Session};
 use gpui_kit::{Entity, TestAppContext};
+use std::cell::RefCell;
+use std::rc::Rc;
 
 struct Harness {
     explorer: Entity<Explorer>,
+    disk: FakeDisk,
+    events: Rc<RefCell<Vec<ExplorerEvent>>>,
 }
 
 impl ExplorerRig for Harness {
@@ -21,11 +25,11 @@ impl ExplorerRig for Harness {
 
 /// Tabs on `C:\a`, `C:\b` and so on, the first of them shown.
 fn harness(cx: &mut TestAppContext, tabs: usize) -> Harness {
-    let (explorer, disk, _) = explorer_on_disk(cx);
+    let (explorer, disk, events) = explorer_on_disk(cx);
     for letter in 'a'..='f' {
         disk.folder(&format!("C:\\{letter}"), vec![]);
     }
-    let h = Harness { explorer };
+    let h = Harness { explorer, disk, events };
     assert!(h.task(cx, |e, cx| {
         e.navigate_task(Location::parse("C:\\a"), NavOptions::default(), cx)
     }));
@@ -198,6 +202,7 @@ fn a_tab_with_two_folders_is_pinned_as_a_whole(cx: &mut TestAppContext) {
 /// Starts with `session` as the last one, with or without the setting that brings all tabs back.
 fn started(cx: &mut TestAppContext, session: Session, all: bool, open: &[&str]) -> Harness {
     let h = harness(cx, 1);
+    h.disk.fail_listing("E:\\music", ListKind::DriveLocked, "It is locked.");
     cx.update(|cx| crate::state::update(cx, |s| s.startup.restore_tabs = all));
     let targets = open.iter().map(|path| LaunchTarget {
         path: Location::parse(path),
@@ -246,6 +251,37 @@ fn pinned_tabs_come_back_at_every_start(cx: &mut TestAppContext) {
     let mut plain = session;
     plain.panes[0].pinned = 0;
     assert_eq!(started(cx, plain, false, &["C:\\e"]).listed(cx), "[e]");
+}
+
+/// Nobody asked for last time's tabs just now, so nobody is asked for a password at every start.
+#[gpui_kit::test]
+fn a_tab_on_a_locked_drive_keeps_its_place_for_the_next_start(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx, 2);
+    let mut session = h.read(cx, Explorer::session_now);
+    let locked = Location::parse("E:\\music");
+    session.panes[0].paths[0] = locked.clone();
+    let h = started(cx, session.clone(), true, &[]);
+    assert_ne!(
+        h.read(cx, |e| e.current_location().clone()),
+        locked,
+        "another place is shown"
+    );
+    let asks = |h: &Harness| {
+        let events = h.events.borrow();
+        let asks = |event: &&ExplorerEvent| matches!(event, ExplorerEvent::Notice(Notice::DriveLocked { .. }));
+        events.iter().filter(asks).count()
+    };
+    assert_eq!(asks(&h), 0);
+    let kept = |h: &Harness, cx: &TestAppContext| h.read(cx, |e| e.memory().session().cloned()).expect("a session");
+    assert_eq!(kept(&h, cx).panes[0].paths, session.panes[0].paths);
+    // A folder that this start was told to open is asked for.
+    assert_eq!(asks(&started(cx, session, false, &["E:\\music"])), 1);
+    // Once someone goes on in it, that is what is kept.
+    h.task(cx, |e, cx| {
+        e.navigate_task(Location::parse("C:\\c"), NavOptions::default(), cx)
+    });
+    assert_eq!(kept(&h, cx).panes[0].paths[0], Location::parse("C:\\c"));
 }
 
 /// Numbers that a damaged file has don't bring it down.

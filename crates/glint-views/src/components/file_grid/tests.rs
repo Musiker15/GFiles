@@ -1910,6 +1910,7 @@ mod scrubbing {
             total: 100,
             free: 50,
             usb: false,
+            locked: false,
         }]);
         cx.update(|cx| {
             testing::init(cx);
