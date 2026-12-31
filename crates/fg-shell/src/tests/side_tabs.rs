@@ -291,3 +291,46 @@ fn a_tab_let_go_on_the_plus_goes_to_the_end(cx: &mut TestAppContext) {
     drag(&mut visual, tabs[1], plus);
     assert_eq!(bar(&mut visual).last(), Some(&tabs[1]));
 }
+
+/// The edge follows the pointer, which it can't while the tabs before it give way to it.
+#[gpui_kit::test]
+fn the_sidebar_takes_no_room_from_the_tabs_while_its_edge_is_dragged(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, _) = with_tabs(cx, 1, false);
+    visual.update(|_, cx| tab_column::set_width(cx, px(220.)));
+    visual.simulate_resize(size(px(900.), px(700.)));
+    frame(&mut visual);
+    let edge = testing::bounds_of(&mut visual, "fg-side-handle").center();
+    visual.simulate_mouse_down(edge, MouseButton::Left, Modifiers::default());
+    for step in 0..12u8 {
+        let at = point(px(610. + f32::from(step % 2)), edge.y);
+        visual.simulate_mouse_move(at, MouseButton::Left, Modifiers::default());
+        frame(&mut visual);
+    }
+    visual.simulate_mouse_up(point(px(610.), edge.y), MouseButton::Left, Modifiers::default());
+    frame(&mut visual);
+    assert_eq!(testing::bounds_of(&mut visual, "fg-tab-column").size.width, px(220.));
+    let width = visual.update(|_, cx| fg_views::sidebar::width(cx));
+    assert_eq!(width, px(380.));
+}
+
+#[gpui_kit::test]
+fn the_tabs_have_the_room_of_a_hidden_sidebar(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, _) = with_tabs(cx, 1, false);
+    visual.update(|_, cx| tab_column::set_width(cx, px(400.)));
+    visual.simulate_resize(size(px(800.), px(700.)));
+    frame(&mut visual);
+    let width = |visual: &mut VisualTestContext| testing::bounds_of(visual, "fg-tab-column").size.width;
+    assert_eq!(width(&mut visual), px(245.));
+    // A key moves the edge from where it is drawn.
+    let edge = testing::bounds_of(&mut visual, "fg-tabs-handle").center();
+    testing::press_at(&mut visual, edge, 1);
+    press(&mut visual, "left");
+    assert!(width(&mut visual) < px(245.));
+    visual.update(|_, cx| tab_column::set_width(cx, px(400.)));
+    press(&mut visual, "ctrl-b");
+    assert_eq!(width(&mut visual), px(400.));
+    press(&mut visual, "ctrl-b");
+    assert_eq!(width(&mut visual), px(245.));
+}

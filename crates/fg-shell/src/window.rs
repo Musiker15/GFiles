@@ -188,6 +188,7 @@ impl FilesWindow {
         ];
         let filter = Self::bars(&mut subscriptions, window, cx);
         let sidebar_shown = look::of_start(cx).sidebar_open;
+        sidebar::set_shown(cx, sidebar_shown);
         look::belongs_to(cx.weak_entity(), cx);
         closing::watch_queue(cx, &queue);
         pairs::make_room(pairs::has_room(window, cx), cx);

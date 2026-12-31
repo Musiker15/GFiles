@@ -17,6 +17,7 @@ use crate::place::{self, Glyph};
 use crate::settings;
 use crate::sources::{CloudFolder, LibraryPlace, Marked, PcSources, Sources, Turns};
 use crate::split::{seam, step};
+use crate::tab_column;
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::DriveKind;
 use glint_explorer::core_bridge::{self, CoreEvent};
@@ -121,21 +122,58 @@ pub enum FilesSidebarEvent {
     Opened,
 }
 
-/// How wide the sidebar is, in every window of the app.
-pub struct Width(Pixels);
+/// How wide the sidebar is, in every window of the app, and whether it is hidden.
+#[derive(Clone, Copy)]
+pub struct Width {
+    own: Pixels,
+    is_hidden: bool,
+}
 
 impl Global for Width {}
 
-/// How wide the sidebar is.
+impl Default for Width {
+    fn default() -> Self {
+        Width {
+            own: WIDTH,
+            is_hidden: false,
+        }
+    }
+}
+
+fn state(cx: &App) -> Width {
+    cx.try_global().copied().unwrap_or_default()
+}
+
+/// How wide the sidebar is, or was before it was hidden.
 #[must_use]
 pub fn width(cx: &App) -> Pixels {
-    cx.try_global::<Width>().map_or(WIDTH, |width| width.0)
+    state(cx).own
+}
+
+/// How much of its window it takes.
+pub(crate) fn taken(cx: &App) -> Pixels {
+    let Width { own, is_hidden } = state(cx);
+    if is_hidden { px(0.) } else { own }
+}
+
+/// Says whether it is shown.
+pub fn set_shown(cx: &mut App, shown: bool) {
+    let is_hidden = !shown;
+    cx.set_global(Width { is_hidden, ..state(cx) });
 }
 
 /// Makes the sidebar this wide, within Files' bounds.
 pub fn set_width(cx: &mut App, width: Pixels) {
-    cx.set_global(Width(width.clamp(NARROWEST, WIDEST)));
+    let own = width.clamp(NARROWEST, WIDEST);
+    cx.set_global(Width { own, ..state(cx) });
     cx.refresh_windows();
+}
+
+/// As [`set_width`], by hand: no wider than leaves the tabs beside it their width. They would give way under the edge that is
+/// dragged, which goes along with them.
+fn resize(width: Pixels, window: &Window, cx: &mut App) {
+    let most = tab_column::room_beside(window, cx).unwrap_or(WIDEST);
+    set_width(cx, width.min(most));
 }
 
 /// The drag of the sidebar's edge.
@@ -1609,11 +1647,11 @@ impl FilesSidebar {
                         set_width(cx, WIDTH);
                     }
                 })
-                .on_key_down(|event: &KeyDownEvent, _, cx| {
+                .on_key_down(|event: &KeyDownEvent, window, cx| {
                     let by = step(&event.keystroke.key, Axis::Horizontal);
                     if let Some(by) = by.filter(|_| !event.keystroke.modifiers.modified()) {
                         cx.stop_propagation();
-                        set_width(cx, width(cx) + by);
+                        resize(width(cx) + by, window, cx);
                     }
                 }),
         );
@@ -1773,14 +1811,14 @@ impl Render for FilesSidebar {
                     side.pl(px(8.)).pr(px(2.))
                 }
             })
-            .on_drag_move(|event: &DragMoveEvent<ResizeDrag>, _, cx| {
+            .on_drag_move(|event: &DragMoveEvent<ResizeDrag>, window, cx| {
                 let to = event.event.position.x;
                 let width = if i18n::is_rtl() {
                     event.bounds.right() - to
                 } else {
                     to - event.bounds.left()
                 };
-                set_width(cx, width);
+                resize(width, window, cx);
             })
             .child(
                 col()
