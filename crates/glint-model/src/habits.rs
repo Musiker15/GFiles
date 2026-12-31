@@ -163,6 +163,10 @@ pub struct Habits {
     pub mark_names: bool,
     /// Where a folder's layout goes by what is in it, pictures and videos are shown side by side, not as a grid.
     pub adaptive_photos: bool,
+    /// A second click on the name of the item that is selected renames it, once it can't be a double click.
+    pub slow_click_renames: bool,
+    /// Ctrl+Tab goes to the tab that was used last, and further back while Ctrl is held.
+    pub tabs_by_use: bool,
     /// Every layout is offered, the names and the cards too. The app says so, not the person: it is no [`Switch`].
     pub all_layouts: bool,
     /// Every column is offered, those for properties of Windows too, in any order. The app says so, as above.
@@ -197,6 +201,8 @@ const GLINT: Habits = Habits {
     select_left_folder: true,
     mark_names: false,
     adaptive_photos: false,
+    slow_click_renames: false,
+    tabs_by_use: false,
     all_layouts: false,
     all_columns: false,
     first_layout: FirstLayout::AsLeft,
@@ -208,7 +214,7 @@ const GLINT: Habits = Habits {
 pub type Switch = (&'static str, fn(&mut Habits) -> &mut bool);
 
 /// Every switch.
-pub const SWITCHES: [Switch; 14] = [
+pub const SWITCHES: [Switch; 16] = [
     ("dot_files", |habits| &mut habits.dot_files),
     ("system_files", |habits| &mut habits.system_files),
     ("extensions", |habits| &mut habits.extensions),
@@ -223,6 +229,8 @@ pub const SWITCHES: [Switch; 14] = [
     ("select_left_folder", |habits| &mut habits.select_left_folder),
     ("mark_names", |habits| &mut habits.mark_names),
     ("adaptive_photos", |habits| &mut habits.adaptive_photos),
+    ("slow_click_renames", |habits| &mut habits.slow_click_renames),
+    ("tabs_by_use", |habits| &mut habits.tabs_by_use),
 ];
 
 /// Where the two bits of the dates begin, those of the sizes, and the three of the first layout.
@@ -256,6 +264,8 @@ impl Habits {
             | bit(self.all_layouts, 17)
             | bit(self.all_columns, 21)
             | bit(self.adaptive_photos, 22)
+            | bit(self.slow_click_renames, 23)
+            | bit(self.tabs_by_use, 24)
             | ((self.dates as u32) << DATES)
             | ((self.sizes as u32) << SIZES)
             | ((self.first_layout as u32) << FIRST)
@@ -282,6 +292,8 @@ impl Habits {
             all_layouts: on(bits, 17),
             all_columns: on(bits, 21),
             adaptive_photos: on(bits, 22),
+            slow_click_renames: on(bits, 23),
+            tabs_by_use: on(bits, 24),
             first_layout: match (bits >> FIRST) & 7 {
                 1 => FirstLayout::Adaptive,
                 2 => FirstLayout::Details,

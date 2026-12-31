@@ -110,6 +110,8 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         shelf_button: true,
         tab_actions: false,
         status_center: false,
+        new_tab: choices::NewTab::Picked,
+        new_tab_folder: "D:\\Work".into(),
         two_panes: true,
         panes_over: true,
         pdf_tools: true,

@@ -10,6 +10,7 @@ use crate::art::Print;
 use crate::components::check_box::check_box;
 use crate::components::file_list::diff;
 use crate::components::file_list::gone::Painted;
+use crate::components::file_list::name_click::NameClick;
 use crate::components::file_list::{HeadPart, group_header};
 use crate::components::held_files::spring_bar;
 use crate::components::menus::tooltip_under;
@@ -32,7 +33,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::ops::Range;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -127,6 +128,8 @@ pub(super) struct Frame {
     /// The scrub overlay of the video tile the pointer is on, and that tile's path.
     pub scrub: Option<(PathBuf, Entity<crate::components::preview::player::Scrub>)>,
     pub on_down: Handler<(usize, MouseDownEvent)>,
+    /// A second click on a name, which renames the item.
+    pub name_click: Entity<NameClick>,
     /// The button went down on a tile's check box.
     pub on_box: Handler<usize>,
     pub on_right_up: Handler<(usize, MouseUpEvent)>,
@@ -554,8 +557,10 @@ fn tile(frame: &Rc<Frame>, i: usize, entry: &FileEntry, cx: &App) -> AnyElement 
     let wash = seen.as_ref().and_then(|seen| pill_wash(seen, cx));
     let shown = shown_name(&name, entry.dir, frame.habits.extensions);
     let label = match plate {
-        Plate::None => name_label(i, shown, renaming, wash, t),
-        Plate::Shown | Plate::Pointed => name_plate(i, shown, renaming, wash, plate, t),
+        Plate::None => name_label(i, shown, renaming, wash, clicks_on(frame, &paint, entry), t),
+        Plate::Shown | Plate::Pointed => {
+            name_plate(i, shown, renaming, wash, (plate, clicks_on(frame, &paint, entry)), t)
+        }
     };
     let renaming = renaming.is_some();
 
@@ -868,13 +873,30 @@ impl Plate {
     }
 }
 
+/// What hears a second click on a name, and the item it renames.
+pub(super) type Clicks<'a> = Option<(&'a Entity<NameClick>, &'a Path)>;
+
+/// The name of `entry` listens for a second click where it is all that is selected, in the pane the keyboard is in.
+pub(super) fn clicks_on<'a>(frame: &'a Frame, paint: &Paint, entry: &'a FileEntry) -> Clicks<'a> {
+    let only_one = paint.selected && paint.shown_focus && frame.selection.len() == 1;
+    only_one.then_some((&frame.name_click, entry.path.as_path()))
+}
+
+/// `name`, listening to the `clicks` on it.
+pub(super) fn with_clicks<E: InteractiveElement>(name: E, clicks: Clicks) -> E {
+    match clicks {
+        Some((click, path)) => NameClick::on(click, path, name),
+        None => name,
+    }
+}
+
 /// The name on a plate over the foot of its tile, on one line, or the box that renames it.
 fn name_plate(
     i: usize,
     name: &str,
     renaming: Option<&super::rename::RenameView>,
     wash: Option<Hsla>,
-    plate: Plate,
+    (plate, clicks): (Plate, Clicks),
     t: &theme::Tokens,
 ) -> AnyElement {
     let foot = div().absolute().bottom(space(1.)).left(space(1.)).right(space(1.));
@@ -903,7 +925,7 @@ fn name_plate(
                 .rounded(theme::size::RADIUS_SM)
                 .bg(t.popover.opacity(0.92))
                 .text_color(t.popover_foreground)
-                .child(name),
+                .child(with_clicks(name, clicks)),
         )
         .when(plate == Plate::Pointed, |foot| {
             foot.opacity(0.).group_hover(TILE_GROUP, |style| style.opacity(1.))
@@ -917,6 +939,7 @@ fn name_label(
     name: &str,
     renaming: Option<&super::rename::RenameView>,
     wash: Option<Hsla>,
+    clicks: Clicks,
     t: &theme::Tokens,
 ) -> AnyElement {
     match renaming {
@@ -929,7 +952,7 @@ fn name_label(
                 .flex()
                 .justify_center()
                 .child(
-                    two_lines(isolate(name.to_string()))
+                    with_clicks(two_lines(isolate(name.to_string())), clicks)
                         .id(("file-grid-pill", i))
                         .test_support()
                         .min_w_0()
@@ -939,7 +962,7 @@ fn name_label(
                         .bg(wash),
                 )
                 .into_any_element(),
-            None => two_lines(isolate(name.to_string()))
+            None => with_clicks(two_lines(isolate(name.to_string())), clicks)
                 .mt(space(1.5))
                 .w_full()
                 .into_any_element(),

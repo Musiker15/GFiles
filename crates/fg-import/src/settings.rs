@@ -97,6 +97,10 @@ pub struct Choices {
     pub tab_actions: bool,
     /// Whether the button for running operations is there all the time.
     pub status_center: bool,
+    /// What a new tab opens.
+    pub new_tab: NewTab,
+    /// The folder that [`NewTab::Picked`] is, empty until one is picked.
+    pub new_tab_folder: String,
     /// Whether a new tab has two panes.
     pub two_panes: bool,
     /// Whether the second pane comes under the first instead of beside it.
@@ -117,6 +121,39 @@ pub struct Choices {
     pub own_index_kept: bool,
 }
 
+/// What a new tab opens that is opened for no folder.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum NewTab {
+    /// The home page, as in Files.
+    #[default]
+    HomePage,
+    /// The folder of the tab in front.
+    Here,
+    /// The folder that was picked for it, or the home page while there is none.
+    Picked,
+}
+
+impl NewTab {
+    /// Each of them, in the order Settings has them.
+    pub const ALL: [Self; 3] = [Self::HomePage, Self::Here, Self::Picked];
+
+    /// The word it is kept by.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::HomePage => "home-page",
+            Self::Here => "here",
+            Self::Picked => "picked",
+        }
+    }
+
+    /// The one kept by the word `key`.
+    #[must_use]
+    pub fn of(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|one| one.key() == key)
+    }
+}
+
 /// How lists behave in Files, but with dates and sizes written as before anyone has chosen, and with the names of the
 /// tags after an item's own.
 #[must_use]
@@ -128,6 +165,7 @@ pub fn habits_of_files() -> Habits {
         check_boxes: true,
         // Two tags can have one color.
         mark_names: true,
+        slow_click_renames: true,
         all_layouts: true,
         all_columns: true,
         first_layout: FirstLayout::Adaptive,
@@ -165,6 +203,8 @@ impl Default for Choices {
             shelf_button: false,
             tab_actions: true,
             status_center: true,
+            new_tab: NewTab::default(),
+            new_tab_folder: String::new(),
             two_panes: false,
             panes_over: false,
             pdf_tools: false,

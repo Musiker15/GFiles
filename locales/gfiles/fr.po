@@ -1665,6 +1665,16 @@ msgstr ""
 "Afficher les images et les vidéos en photos dans la disposition adaptative"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Rename with a second click on the name"
+msgstr "Renommer en cliquant une seconde fois sur le nom"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Ctrl+Tab goes to the tab used last"
+msgstr "Ctrl+Tab passe au dernier onglet utilisé"
+
+#: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Backdrop material"
 msgstr "Matériau de l'arrière-plan"
@@ -6733,6 +6743,10 @@ msgid "When a file is renamed in the list or among the tiles"
 msgstr "Quand un fichier est renommé dans la liste ou parmi les vignettes"
 
 #: crates/fg-views/src/settings/folders.rs
+msgid "A slow one, on the name of the item that is selected"
+msgstr "Un clic lent, sur le nom de l'élément sélectionné"
+
+#: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"
 msgstr "Ils distinguent les étiquettes de même couleur"
 
@@ -6794,6 +6808,32 @@ msgid "At a start with no other tabs to open"
 msgstr "Au démarrage, quand aucun autre onglet n'est à ouvrir"
 
 #: crates/fg-views/src/settings/general.rs
+msgid "New tabs open"
+msgstr "Les nouveaux onglets ouvrent"
+
+#. a new tab opens the folder that is open already.
+#: crates/fg-views/src/settings/general.rs
+msgid "The same folder"
+msgstr "Le même dossier"
+
+#. a new tab opens a folder that you pick.
+#: crates/fg-views/src/settings/general.rs
+msgid "Another folder"
+msgstr "Un autre dossier"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "With Ctrl+T, and with the + beside the tabs"
+msgstr "Avec Ctrl+T et avec le + à côté des onglets"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "None yet, so they open the home page"
+msgstr "Aucun pour l'instant, ils ouvrent donc la page d'accueil"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Folder for new tabs"
+msgstr "Dossier des nouveaux onglets"
+
+#: crates/fg-views/src/settings/general.rs
 msgid "In a window with room for them"
 msgstr "Dans une fenêtre assez grande pour les accueillir"
 
@@ -6848,6 +6888,10 @@ msgstr "Ses sections"
 #: crates/fg-views/src/settings/general.rs
 msgid "Otherwise it opens in the background"
 msgstr "Sinon, il s'ouvre en arrière-plan"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Hold Ctrl and press Tab again to go further back"
+msgstr "Maintenez Ctrl et appuyez de nouveau sur Tab pour remonter plus loin"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""

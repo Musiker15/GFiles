@@ -8710,10 +8710,6 @@ msgstr "重命名此文件夹中的项目…"
 msgid "Check files in this folder"
 msgstr "检查此文件夹中的文件"
 
-#: crates/glint-views/src/components/menus/item/more.rs
-msgid "Show more options"
-msgstr "显示更多选项"
-
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/preview/pane/several.rs
 #: crates/glint-views/src/components/status_bar/pieces.rs
@@ -8928,6 +8924,10 @@ msgstr "导入标记…"
 #: crates/glint-views/src/components/menus/item.rs
 msgid "Read-only: inside an archive"
 msgstr "只读：在压缩包内"
+
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Show more options"
+msgstr "显示更多选项"
 
 #: crates/glint-views/src/components/menus/item.rs
 msgid "Read-only: Windows keeps this folder closed"

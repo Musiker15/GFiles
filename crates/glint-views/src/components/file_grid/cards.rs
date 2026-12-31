@@ -150,7 +150,7 @@ fn name(frame: &Frame, look: &Look, i: usize, entry: &FileEntry) -> AnyElement {
             .into_any_element();
     }
     let shown = shown_name(&entry.name, entry.dir, frame.habits.extensions);
-    div()
+    tile::with_clicks(div(), tile::clicks_on(frame, &Paint::of(frame, entry), entry))
         .id(("file-grid-name", i))
         .test_support()
         .w_full()

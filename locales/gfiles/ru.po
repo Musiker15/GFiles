@@ -1670,6 +1670,16 @@ msgid "Show pictures and videos as photos in the adaptive layout"
 msgstr "Показывать изображения и видео фотографиями в адаптивном виде"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Rename with a second click on the name"
+msgstr "Переименовывать вторым щелчком по имени"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Ctrl+Tab goes to the tab used last"
+msgstr "Ctrl+Tab переходит к последней использованной вкладке"
+
+#: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Backdrop material"
 msgstr "Материал фона"
@@ -6715,6 +6725,10 @@ msgid "When a file is renamed in the list or among the tiles"
 msgstr "При переименовании файла в списке или среди плиток"
 
 #: crates/fg-views/src/settings/folders.rs
+msgid "A slow one, on the name of the item that is selected"
+msgstr "Медленным, по имени выбранного элемента"
+
+#: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"
 msgstr "Они помогают различать метки одного цвета"
 
@@ -6775,6 +6789,32 @@ msgid "At a start with no other tabs to open"
 msgstr "При запуске, если нет других вкладок"
 
 #: crates/fg-views/src/settings/general.rs
+msgid "New tabs open"
+msgstr "Новые вкладки открывают"
+
+#. a new tab opens the folder that is open already.
+#: crates/fg-views/src/settings/general.rs
+msgid "The same folder"
+msgstr "Ту же папку"
+
+#. a new tab opens a folder that you pick.
+#: crates/fg-views/src/settings/general.rs
+msgid "Another folder"
+msgstr "Другую папку"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "With Ctrl+T, and with the + beside the tabs"
+msgstr "По Ctrl+T и кнопкой + рядом с вкладками"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "None yet, so they open the home page"
+msgstr "Пока не выбрана, поэтому открывается главная страница"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Folder for new tabs"
+msgstr "Папка для новых вкладок"
+
+#: crates/fg-views/src/settings/general.rs
 msgid "In a window with room for them"
 msgstr "В окне, где для них есть место"
 
@@ -6829,6 +6869,10 @@ msgstr "Какие на ней разделы"
 #: crates/fg-views/src/settings/general.rs
 msgid "Otherwise it opens in the background"
 msgstr "Иначе она открывается в фоне"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Hold Ctrl and press Tab again to go further back"
+msgstr "Удерживайте Ctrl и снова нажмите Tab, чтобы вернуться дальше"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""

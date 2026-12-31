@@ -190,8 +190,8 @@ fn this_pcs_menu_has_no_head(cx: &mut TestAppContext) {
     let mut rig = rig(cx, "C:\\x");
     rig.ui.open_folder(glint_model::paths::THIS_PC, at(100., 10.));
     let nodes = rig.ui.nodes();
-    assert_eq!(nodes.len(), 1, "{:?}", labels(&nodes));
-    assert!(matches!(&nodes[0], Node::Item(e) if e.label == "Refresh"));
+    assert_eq!(labels(&nodes), ["Open", "Open in new tab", "-", "Refresh"]);
+    assert!(!nodes.iter().any(|node| matches!(node, Node::Head(_))));
 }
 
 #[gpui_kit::test]
@@ -1045,7 +1045,9 @@ fn the_open_folders_menu_waits_for_its_size_and_says_it_in_its_head(cx: &mut Tes
     let mut rig = rig(cx, "C:\\x");
     let menus = rig.ui.menus.clone();
     rig.ui.visual.update(|window, cx| {
-        menus.update(cx, |m, cx| m.open_background_menu(0, Some(at(100., 10.)), window, cx));
+        menus.update(cx, |m, cx| {
+            m.open_background_menu(0, Some(at(100., 10.)), false, window, cx);
+        });
     });
     rig.ui.frame();
     assert!(
@@ -1084,7 +1086,9 @@ fn what_comes_in_after_the_folders_menu_is_open_goes_into_its_head(cx: &mut Test
     let mut rig = rig(cx, "C:\\x");
     let menus = rig.ui.menus.clone();
     rig.ui.visual.update(|window, cx| {
-        menus.update(cx, |m, cx| m.open_background_menu(0, Some(at(100., 10.)), window, cx));
+        menus.update(cx, |m, cx| {
+            m.open_background_menu(0, Some(at(100., 10.)), false, window, cx);
+        });
     });
     rig.ui
         .visual
@@ -1249,7 +1253,9 @@ fn go_to(rig: &mut Rig, path: &str) {
 fn right_click_background(rig: &mut Rig) {
     let menus = rig.ui.menus.clone();
     rig.ui.visual.update(|window, cx| {
-        menus.update(cx, |m, cx| m.open_background_menu(0, Some(at(100., 10.)), window, cx));
+        menus.update(cx, |m, cx| {
+            m.open_background_menu(0, Some(at(100., 10.)), false, window, cx);
+        });
     });
     rig.ui.frame();
 }
@@ -1360,7 +1366,14 @@ fn an_app_adds_entries_to_a_places_menu_before_its_properties(cx: &mut TestAppCo
             let what = run.picked::<&'static str>().expect("the row's own");
             CHOSEN.lock().unwrap().push((*what).to_string());
         };
-        also_for_places(cx, PlaceRows { rows, chose });
+        also_for_places(
+            cx,
+            PlaceRows {
+                rows,
+                chose,
+                covers: |_| false,
+            },
+        );
     });
     for (place, there) in [("C:\\x\\docs", false), ("D:\\", true)] {
         let host = ui.menus.clone();

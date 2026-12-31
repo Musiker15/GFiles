@@ -8693,10 +8693,6 @@ msgstr ""
 msgid "Check files in this folder"
 msgstr ""
 
-#: crates/glint-views/src/components/menus/item/more.rs
-msgid "Show more options"
-msgstr ""
-
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/preview/pane/several.rs
 #: crates/glint-views/src/components/status_bar/pieces.rs
@@ -8910,6 +8906,10 @@ msgstr ""
 
 #: crates/glint-views/src/components/menus/item.rs
 msgid "Read-only: inside an archive"
+msgstr ""
+
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Show more options"
 msgstr ""
 
 #: crates/glint-views/src/components/menus/item.rs

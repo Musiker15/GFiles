@@ -101,6 +101,7 @@ mod actions_types;
 mod archive;
 mod archive_types;
 mod basket;
+mod by_use;
 mod change_archive;
 mod choose;
 mod clipboard;

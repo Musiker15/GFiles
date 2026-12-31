@@ -2,6 +2,7 @@
 //! real window, real clicks and keys.
 
 use super::*;
+use crate::components::cursor::menu_under;
 use crate::explorer::fake::{FakeDisk, file, folder, hidden, path_with_unit};
 use crate::explorer::{Drive, DriveKind};
 use crate::testing::{self, Board};
@@ -244,6 +245,28 @@ impl Rig {
         self.settle();
     }
 
+    /// The menus of folders that `key` asks for as Tab goes through the bar, each folder with where its menu is to be.
+    fn menus_by(&mut self, key: &str) -> Vec<(Location, Point<Pixels>)> {
+        let bar = self.bar.read_with(&self.visual, |bar, _| bar.focus.clone());
+        self.visual.update(|window, cx| window.focus(&bar, cx));
+        let mut asked = Vec::new();
+        // From Back to the copy button. The search box after it would open, and leave the path less room.
+        for _ in 0..12 {
+            self.press("tab");
+            self.events.borrow_mut().clear();
+            self.press(key);
+            asked.extend(self.events().into_iter().filter_map(|event| match event {
+                AddressBarEvent::FolderMenu { folder, at } => Some((folder, at)),
+                _ => None,
+            }));
+            // Back has a menu of its own.
+            if !self.roles(Role::Menu).is_empty() {
+                self.press("escape");
+            }
+        }
+        asked
+    }
+
     /// [`Rig::press`], saying whether the bar left the key for the window.
     fn passes_on(&mut self, key: &str) -> bool {
         let passed = passes_on(&mut self.visual, key);
@@ -389,6 +412,58 @@ fn a_click_on_a_crumb_goes_there_and_the_places_have_no_chevron(cx: &mut TestApp
     rig.go("shell:RecycleBinFolder");
     assert_eq!(rig.role("Recycle Bin"), Some(Role::Button));
     assert!(!rig.has("Subfolders of Recycle Bin"));
+}
+
+/// A right click on a part of the path asks for the menu of that folder, where the pointer is, and goes nowhere. The keys
+/// for a menu ask for it under the part that has the keyboard.
+#[gpui_kit::test]
+fn every_part_of_the_path_has_its_folders_menu(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for rtl in [false, true] {
+        let mut rig = rig(cx, rtl, 900., "C:\\Users\\me\\Documents");
+        let parts: [(ElementId, &str); 5] = [
+            ("address-this-pc".into(), ""),
+            (("address-crumb", 0usize).into(), "C:\\"),
+            (("address-crumb", 1usize).into(), "C:\\Users"),
+            (("address-crumb", 2usize).into(), "C:\\Users\\me"),
+            (("address-crumb", 3usize).into(), "C:\\Users\\me\\Documents"),
+        ];
+        let mut under = Vec::new();
+        for (id, folder) in parts {
+            let shown = testing::by_id(&mut rig.visual, id.clone()).bounds();
+            let at = shown.center();
+            rig.events.borrow_mut().clear();
+            rig.visual.update(|window, cx| {
+                window.pointer_down(at, MouseButton::Right, cx);
+                window.pointer_up(at, MouseButton::Right, cx);
+            });
+            rig.settle();
+            let folder = Location::parse(folder);
+            let asked = |at| {
+                vec![AddressBarEvent::FolderMenu {
+                    folder: folder.clone(),
+                    at,
+                }]
+            };
+            assert_eq!(rig.events(), asked(at), "rtl {rtl}: {id:?}");
+            assert_eq!(rig.path(), "C:\\Users\\me\\Documents", "it stays where it is");
+            under.push((folder, menu_under(shown)));
+        }
+        for key in ["menu", "shift-f10"] {
+            let asked = rig.menus_by(key);
+            let folders = |menus: &[(Location, Point<Pixels>)]| -> Vec<Location> {
+                menus.iter().map(|(folder, _)| folder.clone()).collect()
+            };
+            assert_eq!(folders(&asked), folders(&under), "rtl {rtl}: {key}");
+            for ((folder, at), (_, below)) in asked.iter().zip(&under) {
+                let off = *at - *below;
+                assert!(
+                    off.x.abs() < px(24.) && off.y.abs() < px(1.),
+                    "rtl {rtl}: {key} on {folder:?} at {at:?}, which ends at {below:?}"
+                );
+            }
+        }
+    }
 }
 
 #[gpui_kit::test]

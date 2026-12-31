@@ -1627,6 +1627,16 @@ msgid "Show pictures and videos as photos in the adaptive layout"
 msgstr "Mostrar imágenes y videos como fotos en el diseño adaptable"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Rename with a second click on the name"
+msgstr "Cambiar el nombre con un segundo clic en él"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Ctrl+Tab goes to the tab used last"
+msgstr "Ctrl+Tab va a la pestaña usada por última vez"
+
+#: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Backdrop material"
 msgstr "Material de fondo"
@@ -6589,6 +6599,10 @@ msgid "When a file is renamed in the list or among the tiles"
 msgstr "Al cambiar el nombre de un archivo en la lista o en los mosaicos"
 
 #: crates/fg-views/src/settings/folders.rs
+msgid "A slow one, on the name of the item that is selected"
+msgstr "Un clic lento en el nombre del elemento seleccionado"
+
+#: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"
 msgstr "Distinguen los rótulos del mismo color"
 
@@ -6649,6 +6663,32 @@ msgid "At a start with no other tabs to open"
 msgstr "Al iniciar sin otras pestañas que abrir"
 
 #: crates/fg-views/src/settings/general.rs
+msgid "New tabs open"
+msgstr "Las pestañas nuevas abren"
+
+#. a new tab opens the folder that is open already.
+#: crates/fg-views/src/settings/general.rs
+msgid "The same folder"
+msgstr "La misma carpeta"
+
+#. a new tab opens a folder that you pick.
+#: crates/fg-views/src/settings/general.rs
+msgid "Another folder"
+msgstr "Otra carpeta"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "With Ctrl+T, and with the + beside the tabs"
+msgstr "Con Ctrl+T y con el + junto a las pestañas"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "None yet, so they open the home page"
+msgstr "Ninguna todavía, así que abren la página de inicio"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Folder for new tabs"
+msgstr "Carpeta para las pestañas nuevas"
+
+#: crates/fg-views/src/settings/general.rs
 msgid "In a window with room for them"
 msgstr "En una ventana con espacio para ellos"
 
@@ -6703,6 +6743,11 @@ msgstr "Las secciones que tiene"
 #: crates/fg-views/src/settings/general.rs
 msgid "Otherwise it opens in the background"
 msgstr "De lo contrario, se abre en segundo plano"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Hold Ctrl and press Tab again to go further back"
+msgstr ""
+"Mantenga presionada la tecla Ctrl y vuelva a pulsar Tab para retroceder más"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""

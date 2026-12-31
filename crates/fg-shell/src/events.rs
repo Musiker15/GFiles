@@ -238,6 +238,9 @@ impl FilesWindow {
             NavToolbarEvent::Address(AddressBarEvent::RerunFind { .. }) => {
                 explorer(cx, |e, cx| e.rerun_find(cx).detach());
             }
+            NavToolbarEvent::Address(AddressBarEvent::FolderMenu { folder, at }) => {
+                self.place_menu(folder, *at, window, cx);
+            }
         }
     }
 
@@ -326,10 +329,10 @@ impl FilesWindow {
             FileGridEvent::ContextMenu { path, position, shift } => {
                 self.item_menu(pane, Some(path), Some(*position), *shift, window, cx);
             }
-            FileGridEvent::BackgroundContextMenu { position } => {
+            FileGridEvent::BackgroundContextMenu { position, shift } => {
                 // The menu is the folder's: nothing stays selected, as in the list and in Files.
                 explorer(cx, |e, cx| e.select_only(None, cx));
-                self.background_menu(pane, *position, window, cx);
+                self.background_menu(pane, *position, *shift, window, cx);
             }
             FileGridEvent::DragStart { paths, from_archive } => {
                 self.drag_from_grid(pane, paths, *from_archive, window, cx);

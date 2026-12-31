@@ -12,6 +12,16 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   or change a whole table is asked about first. **Structure** shows and changes the tables themselves, their columns and
   indexes. Rows come in from CSV, Excel and OpenDocument, and go out as CSV, JSON or SQL. **New → SQLite database** makes an
   empty one, and a database can be checked and made smaller.
+- **Rename with a second click on the name**, a slow one, as in File Explorer. The item has to be the only one selected, and a
+  double click still opens it. **Settings → Files and folders** switches this off.
+- **A right click on a part of the path** opens the menu of that folder.
+- **Show more options for the empty space in a folder** and for the folders in the sidebar opens Windows' own menu, with what
+  other programs add there. `Shift`+right click on empty space goes straight to it. What you make with its **New** can be named
+  at once, and `Ctrl+Z` takes it back.
+- **You choose what a new tab opens**: the home page as before, the folder you are in, or one you pick
+  (**Settings → General → New tabs open**).
+- **`Ctrl+Tab` can go to the tab you used last.** Hold `Ctrl` and press `Tab` again to go further back. It is off until you
+  switch it on in **Settings → General**.
 - **The search in files reads text files and documents together.** With **Also look inside → Documents** switched on it left out
   text files, and nothing said so. With `ext:` in the box it reads only what can hold such files. A word that is in very
   many lines of text files leaves room in the list for what is in the documents.

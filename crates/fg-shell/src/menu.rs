@@ -398,9 +398,16 @@ impl FilesWindow {
     }
 
     /// The menu of the folder pane `pane` shows.
-    pub(crate) fn background_menu(&self, pane: usize, at: Point<Pixels>, window: &mut Window, cx: &mut App) {
+    pub(crate) fn background_menu(
+        &self,
+        pane: usize,
+        at: Point<Pixels>,
+        shift: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         self.menus.update(cx, |menus, cx| {
-            menus.open_background_menu(pane, Some(at), window, cx);
+            menus.open_background_menu(pane, Some(at), shift, window, cx);
         });
     }
 

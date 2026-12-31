@@ -88,6 +88,23 @@ pub(crate) struct Parts {
     pub(crate) queue: Entity<CopyQueue>,
 }
 
+/// The window came to the front, or another one did.
+fn activation_changed(window: &mut Window, cx: &mut Context<FilesWindow>) {
+    if window.is_window_active() {
+        // Windows' switches for animations and scrollbars are read again.
+        theme::motion::sync_with_windows(cx);
+        theme::sync_scrollbars_with_windows(cx);
+        fg_theme::follow_windows(cx);
+        crate::profiles::in_front(cx);
+        // Files below a folder shown may have changed, which nothing tells.
+        cx.defer(git::columns::refresh);
+    } else {
+        // Where Ctrl is let go now isn't heard here.
+        explorer::explorer(cx).update(cx, |e, _| e.end_tab_cycle());
+    }
+    glint_updater::window_active(window, cx);
+}
+
 impl FilesWindow {
     /// The window's views and their wiring ([`crate::init`] must have run).
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -128,18 +145,7 @@ impl FilesWindow {
                 window.set_background_appearance(theme::window_background(cx));
                 cx.notify();
             }),
-            // Back in front: Windows' switches for animations and scrollbars are read again.
-            cx.observe_window_activation(window, |_, window, cx| {
-                if window.is_window_active() {
-                    theme::motion::sync_with_windows(cx);
-                    theme::sync_scrollbars_with_windows(cx);
-                    fg_theme::follow_windows(cx);
-                    crate::profiles::in_front(cx);
-                    // Files below a folder shown may have changed, which nothing tells.
-                    cx.defer(git::columns::refresh);
-                }
-                glint_updater::window_active(window, cx);
-            }),
+            cx.observe_window_activation(window, |_, window, cx| activation_changed(window, cx)),
             // What had the keyboard is gone: the files have it, or no key would do anything.
             cx.on_focus_lost(window, |this, window, cx| {
                 if !window.has_active_dialog(cx) {

@@ -1,7 +1,7 @@
 //! What opens at the start, and what the home page and the sidebar show.
 
 use super::rows::{self, Row};
-use crate::choices::{self, Choices, choices};
+use crate::choices::{self, Choices, NewTab, choices};
 use crate::place;
 use crate::{home, sidebar};
 use glint_explorer::core_bridge;
@@ -213,6 +213,51 @@ fn start_folder(cx: &App) -> Row {
     .fixed(!choices(cx).start_pages.is_empty())
 }
 
+/// What a new tab opens, and the folder picked for it.
+fn new_tab_opens(cx: &App) -> Row {
+    let now = choices(cx);
+    let row = rows::choice(
+        "new-tab-opens",
+        t!("New tabs open"),
+        &now.new_tab,
+        vec![
+            (NewTab::HomePage, t!("Home page")),
+            // For translators: a new tab opens the folder that is open already.
+            (NewTab::Here, t!("The same folder")),
+            // For translators: a new tab opens a folder that you pick.
+            (NewTab::Picked, t!("Another folder")),
+        ],
+        |new_tab, cx| choices::change(cx, |choices| choices.new_tab = new_tab),
+    )
+    .hint(t!("With Ctrl+T, and with the + beside the tabs"))
+    .sign(IconName::SquarePlus);
+    if now.new_tab != NewTab::Picked {
+        return row;
+    }
+    let folder = SharedString::from(now.new_tab_folder.clone());
+    let hint = if folder.is_empty() {
+        t!("None yet, so they open the home page")
+    } else {
+        folder
+    };
+    let pick = rows::button(
+        "new-tab-folder",
+        t!("Folder for new tabs"),
+        (t!("Browse…"), IconName::FolderOpen),
+        |window, cx| {
+            let picked = pick_folder(t!("Folder for new tabs"), window, cx);
+            cx.spawn(async move |cx| {
+                if let Some(folder) = picked.await {
+                    let folder = Location::from_path(folder).text().into_owned();
+                    cx.update(|cx| choices::change(cx, |choices| choices.new_tab_folder = folder));
+                }
+            })
+            .detach();
+        },
+    );
+    row.over(vec![pick.hint(hint)])
+}
+
 /// Whether a new tab has two panes, and where the second one is.
 fn new_tabs(cx: &App) -> Row {
     let now = choices(cx);
@@ -367,6 +412,7 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         language(cx),
         start(cx),
         start_folder(cx),
+        new_tab_opens(cx),
         new_tabs(cx),
         rows::expander("widgets", t!("Widgets"), widgets)
             .hint(t!("What the home page shows"))
@@ -384,6 +430,14 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         )
         .hint(t!("Otherwise it opens in the background"))
         .sign(IconName::SquarePlus),
+        rows::habit(
+            "tabs-by-use",
+            t!("Ctrl+Tab goes to the tab used last"),
+            |h| &mut h.tabs_by_use,
+            cx,
+        )
+        .hint(t!("Hold Ctrl and press Tab again to go further back"))
+        .sign(IconName::ArrowLeftRight),
         dates(cx),
     ]
 }

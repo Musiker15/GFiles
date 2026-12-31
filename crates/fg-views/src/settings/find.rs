@@ -130,6 +130,15 @@ const WORDS: &[(&str, &str)] = &[
         "in-terminal",
         "use gfiles in the terminal command line cli powershell cmd console path environment script",
     ),
+    (
+        "new-tab-opens",
+        "new tabs open page folder location default home this pc same custom path plus ctrl t",
+    ),
+    (
+        "tabs-by-use",
+        "ctrl+tab goes to the tab used last switch recently order cycle mru",
+    ),
+    ("slow-click", "rename with a second click on the name slow f2 single"),
     ("two-panes", "two panes in new tabs dual pane split second always"),
     ("panes-over", "second pane beside under horizontal vertical arrangement"),
     (

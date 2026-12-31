@@ -9329,10 +9329,6 @@ msgstr "Zmień nazwy elementów w tym folderze…"
 msgid "Check files in this folder"
 msgstr "Sprawdź pliki w tym folderze"
 
-#: crates/glint-views/src/components/menus/item/more.rs
-msgid "Show more options"
-msgstr "Pokaż więcej opcji"
-
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/preview/pane/several.rs
 #: crates/glint-views/src/components/status_bar/pieces.rs
@@ -9571,6 +9567,10 @@ msgstr "Importuj oznaczenia…"
 #: crates/glint-views/src/components/menus/item.rs
 msgid "Read-only: inside an archive"
 msgstr "Tylko do odczytu: wewnątrz archiwum"
+
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Show more options"
+msgstr "Pokaż więcej opcji"
 
 #: crates/glint-views/src/components/menus/item.rs
 msgid "Read-only: Windows keeps this folder closed"

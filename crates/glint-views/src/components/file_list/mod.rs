@@ -19,6 +19,7 @@ mod incoming;
 mod keys;
 mod layout;
 pub(crate) mod lego;
+pub(crate) mod name_click;
 pub(crate) mod pointer;
 mod press;
 mod rename;
@@ -67,6 +68,7 @@ use glint_model::paths::RelativeTo;
 use glint_model::props::PropId;
 use glint_model::store::Column;
 use incoming::DropAt;
+use name_click::NameClick;
 use pointer::{Marquee, layout_rows};
 use rename::RenameBox;
 use std::cell::Cell;
@@ -578,6 +580,8 @@ pub struct FileList {
     rename: Option<RenameBox>,
     typeahead: TypeAhead,
     press: Option<Press>,
+    /// A second click on a name, which renames the item.
+    name_click: Entity<NameClick>,
     /// Pixels scrolled when last saved to the explorer.
     saved_top: f32,
     /// The scroll was just restored: the focused row is not scrolled to (`restoring`).
@@ -646,11 +650,17 @@ impl FileList {
         let viewer = cx.entity_id();
         let facts = row_facts::shared(cx);
         let subscriptions = Self::subscribe(&explorer, &thumbs, &facts, &focus, viewer, window, cx);
+        let scroll = UniformListScrollHandle::new();
+        let name_click = {
+            let (scroll, focus) = (scroll.clone(), focus.clone());
+            let scrolled = move || scroll.0.borrow().base_handle.offset();
+            cx.new(|_| NameClick::new(explorer.clone(), pane, focus, scrolled))
+        };
         let mut list = Self {
             pane,
             explorer,
             focus,
-            scroll: UniformListScrollHandle::new(),
+            scroll,
             shown: Shown::default(),
             dirty: true,
             frame: Rc::new(Frame::blank(cx)),
@@ -665,6 +675,7 @@ impl FileList {
             rename: None,
             typeahead: TypeAhead::default(),
             press: None,
+            name_click,
             saved_top: 0.,
             restoring: false,
             read_ahead: ReadAhead::default(),
@@ -1718,11 +1729,11 @@ impl FileList {
             .on_key_down(cx.listener(Self::on_key_down))
             .on_mouse_up(
                 MouseButton::Left,
-                cx.listener(|this, _: &MouseUpEvent, _, cx| this.release(cx)),
+                cx.listener(|this, _: &MouseUpEvent, window, cx| this.release(window, cx)),
             )
             .on_mouse_up_out(
                 MouseButton::Left,
-                cx.listener(|this, _: &MouseUpEvent, _, cx| this.release(cx)),
+                cx.listener(|this, _: &MouseUpEvent, window, cx| this.release(window, cx)),
             )
             .child(header)
             .child(area)

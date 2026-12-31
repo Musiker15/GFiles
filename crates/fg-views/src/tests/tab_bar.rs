@@ -447,6 +447,42 @@ fn a_tab_that_would_lose_something_stays(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_new_tab_opens_what_settings_say(cx: &mut TestAppContext) {
+    use crate::choices::{NewTab, change};
+    let _guard = glint::lock();
+    let (mut visual, _bar) = open(cx, &disk(), "C:\\x", false, TabBar::new);
+    let opened = |visual: &mut VisualTestContext, new_tab: NewTab, folder: &str| {
+        visual.update(|window, cx| {
+            change(cx, |choices| {
+                choices.new_tab = new_tab;
+                choices.new_tab_folder = folder.to_string();
+            });
+            window.click("fg-new-tab", cx);
+        });
+        frame(visual);
+        visual.update(|_, cx| {
+            let e = explorer::explorer(cx).read(cx);
+            e.current_location().text().into_owned()
+        })
+    };
+    assert_eq!(opened(&mut visual, NewTab::Here, ""), "C:\\x");
+    assert_eq!(opened(&mut visual, NewTab::HomePage, "C:\\x"), "");
+    assert_eq!(opened(&mut visual, NewTab::Picked, "C:\\x"), "C:\\x");
+    assert_eq!(opened(&mut visual, NewTab::Picked, ""), "", "none was picked");
+    assert_eq!(
+        opened(&mut visual, NewTab::Picked, "C:\\gone\\deeper"),
+        "",
+        "it isn't there any more"
+    );
+    assert_eq!(
+        opened(&mut visual, NewTab::Picked, "C:\\x\\gone"),
+        "",
+        "nor does the folder it was in open"
+    );
+    visual.update(|_, cx| change(cx, |choices| *choices = crate::choices::Choices::default()));
+}
+
+#[gpui_kit::test]
 fn a_new_tab_has_two_panes_where_that_is_wanted(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, _bar) = open(cx, &disk(), "C:\\x", false, TabBar::new);
@@ -469,6 +505,38 @@ fn a_new_tab_has_two_panes_where_that_is_wanted(cx: &mut TestAppContext) {
     frame(&mut visual);
     assert_eq!(panes(&mut visual).0.len(), 1);
     visual.update(|_, cx| crate::choices::change(cx, |choices| choices.two_panes = false));
+}
+
+/// Both panes show what new tabs open, and both the home page where that is gone.
+#[gpui_kit::test]
+fn both_panes_of_a_new_tab_open_what_was_chosen(cx: &mut TestAppContext) {
+    use crate::choices::{NewTab, change};
+    let _guard = glint::lock();
+    let (mut visual, _bar) = open(cx, &disk(), "C:\\x", false, TabBar::new);
+    on_explorer(&mut visual, |e, _| e.set_most_panes(6));
+    for (opens, picked, shown) in [
+        (NewTab::Here, "", "C:\\x"),
+        (NewTab::Picked, "C:\\x", "C:\\x"),
+        (NewTab::Picked, "C:\\x\\gone", ""),
+    ] {
+        on_explorer(&mut visual, |e, cx| e.select_tab(1, cx));
+        visual.update(|window, cx| {
+            change(cx, |choices| {
+                choices.two_panes = true;
+                choices.new_tab = opens;
+                choices.new_tab_folder = picked.to_string();
+            });
+            window.click("fg-new-tab", cx);
+        });
+        frame(&mut visual);
+        let folders = visual.update(|_, cx| {
+            let e = explorer::explorer(cx).read(cx);
+            let panes = e.mosaic().panes().into_iter().filter_map(|pane| e.pane_tab(pane));
+            panes.map(|tab| tab.location.text().into_owned()).collect::<Vec<_>>()
+        });
+        assert_eq!(folders, [shown, shown], "{picked}");
+    }
+    visual.update(|_, cx| change(cx, |choices| *choices = crate::choices::Choices::default()));
 }
 
 fn pin(visual: &mut VisualTestContext, id: u32) {

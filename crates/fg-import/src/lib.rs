@@ -32,7 +32,7 @@ pub use found::{find, packages, read};
 pub use keys::{ALSO, Takes, types_with_alt_gr};
 pub use layouts::FolderLayout;
 pub use marks::{Marked, Planned, plan, to_export};
-pub use settings::{Change, Choices, Group, Mapped, Set, WindowLook, Without, habits_of_files, map};
+pub use settings::{Change, Choices, Group, Mapped, NewTab, Set, WindowLook, Without, habits_of_files, map};
 pub use toolbar::{
     ALWAYS, MOST, OCCASIONS, OTHERWISE, Stands, ToolItem, Toolbar, first_toolbar, read_toolbar, write_toolbar,
 };

@@ -3,6 +3,7 @@
 use super::fake::*;
 use super::*;
 use crate::testing;
+use glint_model::habits::{Habits, set_habits};
 use glint_model::location::Location;
 use glint_model::mosaic::{Side, Spot};
 use glint_model::store::{AppState, Session};
@@ -373,4 +374,31 @@ fn the_pinned_tabs_of_a_second_list_come_back_too(cx: &mut TestAppContext) {
     assert_eq!(both.name_of(cx, 'd').as_deref(), Some("Rest"));
     session.panes[0].pinned = 0;
     assert_eq!(started(cx, session, false, &["C:\\e"]).listed(cx), "D[e]");
+}
+
+/// The tab that a session put in front was in front, although nobody went to it.
+#[gpui_kit::test]
+fn ctrl_tab_by_use_goes_back_to_the_tab_that_was_in_front_at_the_start(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx, 4);
+    h.pin(cx, 'b', true);
+    let last = h.tab(cx, 'd');
+    h.run(cx, |e, cx| e.activate_tab(last, cx));
+    let session = h.read(cx, Explorer::session_now);
+    for all in [true, false] {
+        // Without the tabs of last time only the pinned one comes back, and a folder that was handed over is in front.
+        let open: &[&str] = if all { &[] } else { &["C:\\d"] };
+        let h = started(cx, session.clone(), all, open);
+        set_habits(Habits {
+            tabs_by_use: true,
+            ..Habits::default()
+        });
+        let before = h.listed(cx);
+        assert!(before.ends_with("[d]"), "{before}");
+        let first = h.tab(cx, 'b');
+        h.run(cx, |e, cx| e.activate_tab(first, cx));
+        h.run(cx, |e, cx| e.cycle_tab(1, cx));
+        h.run(cx, |e, _| e.end_tab_cycle());
+        assert_eq!(h.listed(cx), before);
+    }
 }

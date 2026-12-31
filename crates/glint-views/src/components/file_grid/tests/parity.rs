@@ -128,6 +128,59 @@ fn drop_into(env: &mut Env, tile: Option<usize>) -> Option<PathBuf> {
         .map(|(dest, _)| dest)
 }
 
+/// With no tile to have the menu of, the menu key opens the folder's, inside the grid and where a line starts.
+#[gpui_kit::test]
+fn in_an_empty_folder_the_menu_key_asks_for_the_folders_menu(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = env(cx, &disk(0), plain());
+    env.go("C:\\empty");
+    let asked = Rc::new(RefCell::new(Vec::new()));
+    let sink = asked.clone();
+    let grid = env.grid.clone();
+    env.visual.update(|window, cx| {
+        cx.subscribe(&grid, move |_, event: &FileGridEvent, _| {
+            sink.borrow_mut().push(event.clone());
+        })
+        .detach();
+        let keyboard = grid.read(cx).focus_handle().clone();
+        keyboard.focus(window, cx);
+    });
+    for rtl in [false, true] {
+        testing::set_rtl(rtl);
+        env.frame();
+        env.press("shift-f10");
+        let body = env.grid.read_with(&env.visual, |grid, _| grid.body.get());
+        let last = asked.borrow_mut().pop();
+        let Some(FileGridEvent::BackgroundContextMenu { position, shift: false }) = last else {
+            panic!("{last:?}");
+        };
+        assert!(body.contains(&position), "{position:?} in {body:?}");
+        let from_start = if rtl {
+            body.right() - position.x
+        } else {
+            position.x - body.left()
+        };
+        assert!(from_start < px(40.), "{position:?} in {body:?}");
+    }
+    testing::set_rtl(false);
+    env.frame();
+    // A right-click there says whether Shift was held: Windows' own menu is for that.
+    let there = env.grid.read_with(&env.visual, |grid, _| grid.body.get()).center();
+    for held in [false, true] {
+        let modifiers = Modifiers {
+            shift: held,
+            ..Modifiers::default()
+        };
+        env.visual.simulate_mouse_down(there, MouseButton::Right, modifiers);
+        env.visual.simulate_mouse_up(there, MouseButton::Right, modifiers);
+        let last = asked.borrow_mut().pop();
+        assert!(
+            matches!(last, Some(FileGridEvent::BackgroundContextMenu { shift, .. }) if shift == held),
+            "{last:?}"
+        );
+    }
+}
+
 #[gpui_kit::test]
 fn nothing_is_dropped_into_the_gallery_or_recent(cx: &mut TestAppContext) {
     let _guard = testing::lock();

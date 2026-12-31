@@ -8,14 +8,17 @@
 
 use super::data::MenuData;
 use super::event::MenuEvent;
-use super::item::{archive_is_fixed, closed_note, keeper_note, not_in_archive, open_in_menu, read_only_note};
+use super::item::{
+    archive_is_fixed, closed_note, keeper_note, not_in_archive, open_in_menu, read_only_note, windows_menu_row,
+};
 use super::kinds::on_a_drive;
 use super::spec::{Command, Entry, Node, Run, Task, separator, visible_items, when};
 use super::{NoCleanup, custom, quick, why_not_clean_up};
 use crate::components::arrange::Arranged;
-use crate::explorer::{NoAccess, TabId};
+use crate::explorer::{NoAccess, Tab, TabId};
 use crate::kit::prelude::*;
 use crate::{i18n, notices, t};
+use glint_core::shellmenu::Subject;
 use glint_model::custom::Menu;
 use glint_model::entries::{InArchive, Sort, SortKey};
 use glint_model::grid::{TILE_SIZES, TileSize};
@@ -206,6 +209,13 @@ impl<'a> Facts<'a> {
         !self.in_archive && !self.is_shut() && !self.place.is_on_device() && self.keeper.is_none()
     }
 
+    /// What Windows' own menu is for here: the empty space in the folder that is open, and any other as an item. None where
+    /// Windows can't read it, and in a place that is no folder on a disk.
+    fn windows_menu(&self) -> Option<Subject> {
+        let of = if self.current { Subject::space } else { Subject::place };
+        (self.place.is_folder_path() && self.reads()).then(|| of(self.folder_path()))
+    }
+
     /// Whether the folder open in the pane is in an archive that can be changed.
     fn changeable(&self) -> bool {
         self.archive.as_ref().is_some_and(InArchive::changeable)
@@ -253,17 +263,31 @@ fn why_find() -> SharedString {
     t!("Not while a search's results are shown")
 }
 
+/// What Windows' own menu is for on the empty space of the folder that `tab` shows, where [`folder_menu`] has a row for it.
+pub(super) fn space_shown(tab: &Tab) -> Option<Subject> {
+    let view = FolderView {
+        archive: tab.archive().cloned(),
+        no_access: tab.no_access().copied(),
+        ..FolderView::default()
+    };
+    let (folder, ctx) = (tab.location.text(), FolderCtx::default());
+    Facts::new(&tab.location, &folder, true, &ctx, Some(&view)).windows_menu()
+}
+
 /// The menu of `folder`. `current` is the folder open in a pane (right-click on empty space) rather than a
 /// place or a tile.
 #[must_use]
 pub fn folder_menu(place: &Location, current: bool, c: &FolderCtx) -> Vec<Node> {
     let view = c.view.as_ref().filter(|_| current);
     if place.is_this_pc() {
-        return vec![
-            Entry::task(t!("Refresh"), IconName::RotateCw, Task::RefreshDrives)
-                .hint_of(Command::Refresh)
-                .node(),
+        let refresh = Entry::task(t!("Refresh"), IconName::RotateCw, Task::RefreshDrives);
+        let rows = vec![
+            when(!current, || Node::Item(open_entry(place))),
+            when(!current, || Node::Item(open_in_new_tab_entry(place))),
+            when(!current, separator),
+            Some(refresh.hint_of(Command::Refresh).node()),
         ];
+        return visible_items(rows.into_iter().flatten().collect());
     }
     // The Recycle Bin: its items go back, or for good.
     // The rows name the folder by its text.
@@ -706,8 +730,8 @@ impl Facts<'_> {
         )));
     }
 
-    /// The end of the menu: Properties, which Windows has none of for a server, and the notes on why things are greyed
-    /// out.
+    /// The end of the menu: Properties, which Windows has none of for a server, Windows' own menu, and the notes on why
+    /// things are greyed out.
     fn end_rows(&self, m: &mut Vec<Option<Node>>) {
         let Facts {
             current,
@@ -717,7 +741,10 @@ impl Facts<'_> {
             ..
         } = *self;
         let is_server = matches!(keeper, Some(Keeper::Server(_)));
-        m.push(when(!is_server, || {
+        // Nor of a folder in an archive that isn't open, whose own file isn't known here.
+        let is_inside = archive.is_none()
+            && matches!(self.place, Location::Archive { inside, .. } if !inside.trim_matches(['\\', '/']).is_empty());
+        m.push(when(!is_server && !is_inside, || {
             if let Some(archive) = archive {
                 Entry::task(
                     t!("Archive properties"),
@@ -739,6 +766,7 @@ impl Facts<'_> {
             }
             .node()
         }));
+        m.push(self.windows_menu().map(windows_menu_row));
         let from_index = view.is_some_and(|v| v.from_index);
         let fixed = archive.is_some() && !self.changeable();
         if fixed || from_index || keeper.is_some() {

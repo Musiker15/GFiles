@@ -155,6 +155,9 @@ impl Workspace {
             AddressBarEvent::LeaveFind => Self::explorer(cx, |e, cx| e.leave_find(None, cx)),
             AddressBarEvent::ClearFind => Self::explorer(cx, Explorer::clear_find),
             AddressBarEvent::RerunFind { .. } => Self::explorer(cx, |e, cx| e.rerun_find(cx).detach()),
+            AddressBarEvent::FolderMenu { folder, at } => self
+                .menus
+                .update(cx, |menus, cx| menus.open_folder_menu(folder, *at, window, cx)),
         }
     }
 
@@ -243,8 +246,8 @@ impl Workspace {
             FileGridEvent::ContextMenu { path, position, shift } => self.menus.update(cx, |menus, cx| {
                 menus.open_list_menu(pane, Some(path), Some(*position), *shift, window, cx);
             }),
-            FileGridEvent::BackgroundContextMenu { position } => self.menus.update(cx, |menus, cx| {
-                menus.open_background_menu(pane, Some(*position), window, cx);
+            FileGridEvent::BackgroundContextMenu { position, shift } => self.menus.update(cx, |menus, cx| {
+                menus.open_background_menu(pane, Some(*position), *shift, window, cx);
             }),
             FileGridEvent::DragStart { paths, from_archive } => {
                 let Some(grid) = self.views(pane).map(|views| views.grid.clone()) else {

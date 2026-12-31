@@ -5,6 +5,14 @@ use crate::actions::Rename;
 use crate::explorer::Choosing;
 use glint_kit::testing::passes_on;
 use glint_model::file_dialog::FileKind;
+use glint_model::habits::{Habits, set_habits};
+
+fn second_click_renames() {
+    set_habits(Habits {
+        slow_click_renames: true,
+        ..Habits::default()
+    });
+}
 
 impl Env {
     /// The window is the active one, as a person's is: focus events (the box losing the keyboard to another tile)
@@ -45,6 +53,24 @@ impl Env {
     fn grid_has_the_keyboard(&mut self) -> bool {
         let grid = self.grid.clone();
         self.visual.update(|window, cx| grid.read(cx).focus.is_focused(window))
+    }
+
+    /// A single click at `at`, with nothing done after it until it can't be a double click.
+    fn click_and_wait(&mut self, at: Point<Pixels>) {
+        testing::press_at(&mut self.visual, at, 1);
+        self.frame();
+        let time = glint_win::input::double_click_time() + Duration::from_millis(50);
+        self.visual.background_executor.advance_clock(time);
+        self.visual.run_until_parked();
+        self.frame();
+    }
+
+    fn bounds_of(&mut self, id: impl Into<ElementId>) -> Bounds<Pixels> {
+        let id = id.into();
+        self.visual.update(|window, cx| {
+            window.render_frame(cx);
+            window.find(id).bounds()
+        })
     }
 
     fn has_box(&mut self) -> bool {
@@ -493,5 +519,80 @@ fn renaming_brings_an_item_out_of_sight_back(cx: &mut TestAppContext) {
         assert!(boxed.is_contained_within(&body), "{view:?}: {boxed:?} in {body:?}");
         env.press("escape");
         assert!(!env.has_box());
+    }
+}
+
+#[gpui_kit::test]
+fn a_second_click_on_a_tiles_name_renames_it_and_one_on_its_picture_doesnt(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = env(cx, &disk(0), plain());
+    second_click_renames();
+    env.activate();
+    let picture = env.bounds_of(("file-grid-picture", 2usize));
+    // The first line of the name, under the picture.
+    let name = point(picture.center().x, picture.bottom() + px(14.));
+    env.click_and_wait(name);
+    assert_eq!((env.selected(), env.renaming()), (vec!["b.txt".to_string()], None));
+    env.click_and_wait(picture.center());
+    assert_eq!(env.renaming(), None);
+    env.click_and_wait(name);
+    assert_eq!(env.renaming().as_deref(), Some("b.txt"));
+    assert!(env.has_box());
+}
+
+/// Where one click opens an item, the second one is no other.
+#[gpui_kit::test]
+fn a_click_that_opens_the_tile_renames_nothing(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = env(cx, &disk(0), plain());
+    second_click_renames();
+    env.activate();
+    let picture = env.bounds_of(("file-grid-picture", 2_usize));
+    let name = point(picture.center().x, picture.bottom() + px(14.));
+    env.click_and_wait(name);
+    set_habits(Habits {
+        slow_click_renames: true,
+        click_opens_files: true,
+        ..Habits::default()
+    });
+    env.click_and_wait(name);
+    assert_eq!((env.selected(), env.renaming()), (vec!["b.txt".to_string()], None));
+}
+
+#[gpui_kit::test]
+fn a_second_click_on_the_name_over_a_picture_renames_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = env(cx, &disk(0), plain());
+    second_click_renames();
+    env.activate();
+    env.visual
+        .update(|_, cx| state::update(cx, |settings| settings.grid.names = false));
+    let plate = env.bounds_of(("file-grid-plate", 0usize)).center();
+    env.click_and_wait(plate);
+    assert_eq!((env.selected(), env.renaming()), (vec!["docs".to_string()], None));
+    env.click_and_wait(plate);
+    assert_eq!(env.renaming().as_deref(), Some("docs"));
+}
+
+#[gpui_kit::test]
+fn a_second_click_renames_among_names_and_cards_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = env(cx, &disk(0), plain());
+    second_click_renames();
+    env.activate();
+    for view in [ViewMode::Names, ViewMode::Cards] {
+        env.explorer.update(&mut env.visual, |e, cx| e.set_view(view, None, cx));
+        env.visual.run_until_parked();
+        env.frame();
+        let shown = env.bounds_of(("file-grid-name", 1usize));
+        let name = point(shown.left() + px(4.), shown.top() + px(8.));
+        env.click_and_wait(name);
+        assert_eq!((env.selected().len(), env.renaming()), (1, None), "{view:?}");
+        env.click_and_wait(name);
+        assert_eq!(env.renaming().map(|name| vec![name]), Some(env.selected()), "{view:?}");
+        env.press("escape");
+        env.click(2);
+        env.visual.executor().advance_clock(Duration::from_secs(5));
+        env.frame();
     }
 }
