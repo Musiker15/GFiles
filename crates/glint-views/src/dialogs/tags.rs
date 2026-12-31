@@ -281,6 +281,28 @@ pub fn set_marks(window: &mut Window, cx: &mut App, paths: Vec<String>, change: 
     change_marks(window, cx, paths, change, Told::ByNotice, |_, _, _| {});
 }
 
+/// [`set_marks`] without a window to tell of it, as the last one closes. The app waits for it before it ends.
+pub(crate) fn keep_marks(paths: Vec<String>, change: Change, cx: &mut App) {
+    if marking::is_refused(&paths, cx) {
+        return;
+    }
+    let call = core_bridge::call(hub(cx).read(cx).backend().set_marks(paths, change.clone()));
+    let mut kept = Some(cx.background_spawn(async move {
+        if failure_words(matches!(change, Change::Tags { .. }), &call.await).is_some() {
+            glint_core::crash::note(format_args!("a comment typed wasn't saved as its window closed"));
+        }
+    }));
+    cx.on_app_quit(move |_| {
+        let kept = kept.take();
+        async move {
+            if let Some(kept) = kept {
+                kept.await;
+            }
+        }
+    })
+    .detach();
+}
+
 /// [`set_marks`], with what tells of it. It also tells `done` whether every item took the change, before anyone reads the
 /// marks again for it.
 pub fn change_marks(

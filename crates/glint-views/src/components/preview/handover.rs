@@ -1,4 +1,4 @@
-//! One item's preview after another in one place: the pane's, or Quick Look's.
+//! One item's preview after another in one place: the pane's, Quick Look's, or that of a window of its own.
 //!
 //! The old preview stays up until the next one is all there (its picture decoded, its text read, its details in), at
 //! most [`HOLD`], so that going through a list never shows the empty frame of a preview still being read.
@@ -155,6 +155,14 @@ impl Handover {
                 this.update(cx, Self::hand_over).ok();
             }));
         }
+    }
+
+    /// Shows `entry` read anew, whatever is on screen: its file was gone, and what showed it may have let go of it.
+    pub(super) fn show_anew(&mut self, entry: &FileEntry, window: &mut Window, cx: &mut Context<Self>) {
+        self.incoming = None;
+        self.hold.hold(None);
+        self.shown = Preview::new(entry, self.place, window, cx);
+        cx.notify();
     }
 
     /// The next preview takes the place of the one on screen, which is let go of with all it held.

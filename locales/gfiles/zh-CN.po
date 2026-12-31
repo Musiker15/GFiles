@@ -3304,6 +3304,14 @@ msgstr "无法读取驱动器"
 msgid "Couldn't delete the kept index"
 msgstr "无法删除保留的索引"
 
+#: crates/fg-shell/src/previews.rs
+msgid "Close one of them first."
+msgstr "请先关闭其中一个。"
+
+#: crates/fg-shell/src/previews.rs
+msgid "There are twelve preview windows already"
+msgstr "已有十二个预览窗口"
+
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "A profile needs a name."
 msgstr "配置文件需要名称。"
@@ -5601,6 +5609,16 @@ msgstr "无法取消固定“{name}”"
 #: crates/fg-views/src/place.rs
 msgid "Locked"
 msgstr "已锁定"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid "Keep it in front of all windows"
+msgstr "保持在所有窗口前面"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid ""
+"The file isn't there any more, or its drive can't be reached. This is how it "
+"was."
+msgstr "文件已不存在，或无法访问其驱动器。这是它之前的样子。"
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"

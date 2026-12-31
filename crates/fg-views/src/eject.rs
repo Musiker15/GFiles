@@ -1,6 +1,7 @@
 //! Ejecting a drive, from the sidebar, the home page and a drive's menu: a stick, a card, a disc or a USB hard disk. It
 //! says how that went.
 
+use crate::preview_window;
 use crate::sidebar::id_of;
 use fg_theme::FilesPalette;
 use glint_core::fsx::Drive;
@@ -39,9 +40,13 @@ pub fn eject(drive: &Drive, window: &mut Window, cx: &mut App) {
     }
     let name = drive_name(drive);
     let explorer = explorer::explorer(cx);
-    let ejecting = explorer.update(cx, |e, cx| e.eject(&root, cx));
     window
         .spawn(cx, async move |cx| {
+            // A video that is open would keep the drive. They are gone after the first of the two.
+            cx.update(|_, cx| preview_window::leave(&root, cx)).ok();
+            let Ok(ejecting) = cx.update(|_, cx| explorer.update(cx, |e, cx| e.eject(&root, cx))) else {
+                return;
+            };
             let ejected = ejecting.await;
             cx.update(|_, cx| {
                 cx.default_global::<Ejecting>().0.remove(&root);

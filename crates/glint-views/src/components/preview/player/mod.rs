@@ -254,7 +254,7 @@ impl PlayerView {
     #[must_use]
     pub(super) fn at(mut self, place: Place, cx: &App) -> Self {
         self.room.is_at(place);
-        self.plays_at_once = place == Place::QuickLook && crate::state::settings(cx).quick_look.plays;
+        self.plays_at_once = place != Place::Pane && crate::state::settings(cx).quick_look.plays;
         self.play_at_once();
         self
     }

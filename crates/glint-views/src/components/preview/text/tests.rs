@@ -24,13 +24,18 @@ fn preview(cx: &mut TestAppContext, path: &str, read: TextRead) -> (Entity<TextP
 /// [`preview`] for an entry as its listing has it.
 fn preview_of(cx: &mut TestAppContext, entry: FileEntry, read: TextRead) -> (Entity<TextPreview>, VisualTestContext) {
     cx.update(testing::init);
-    preview_start(cx, entry, Start::of(read, Extent::START))
+    preview_start(cx, entry, Start::of(read, Extent::START), Place::Pane)
 }
 
 /// Opens a previewer for what was read of `entry`, in a window of its own.
-fn preview_start(cx: &mut TestAppContext, entry: FileEntry, start: Start) -> (Entity<TextPreview>, VisualTestContext) {
+fn preview_start(
+    cx: &mut TestAppContext,
+    entry: FileEntry,
+    start: Start,
+    place: Place,
+) -> (Entity<TextPreview>, VisualTestContext) {
     let (visual, view) = testing::open_window(cx, move |window, cx| {
-        cx.new(|cx| TextPreview::new(&entry, start, window, cx))
+        cx.new(|cx| TextPreview::new(&entry, start, place, window, cx))
     });
     (view, visual)
 }

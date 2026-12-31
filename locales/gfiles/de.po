@@ -3482,6 +3482,14 @@ msgstr "Die Laufwerke konnten nicht eingelesen werden"
 msgid "Couldn't delete the kept index"
 msgstr "Der aufgehobene Index konnte nicht gelöscht werden"
 
+#: crates/fg-shell/src/previews.rs
+msgid "Close one of them first."
+msgstr "Schließen Sie zuerst eines davon."
+
+#: crates/fg-shell/src/previews.rs
+msgid "There are twelve preview windows already"
+msgstr "Es sind schon zwölf Vorschaufenster offen"
+
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "A profile needs a name."
 msgstr "Ein Profil braucht einen Namen."
@@ -5933,6 +5941,18 @@ msgstr "„{name}“ konnte nicht gelöst werden"
 #: crates/fg-views/src/place.rs
 msgid "Locked"
 msgstr "Gesperrt"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid "Keep it in front of all windows"
+msgstr "Vor allen Fenstern halten"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid ""
+"The file isn't there any more, or its drive can't be reached. This is how it "
+"was."
+msgstr ""
+"Die Datei ist nicht mehr da, oder ihr Laufwerk ist nicht erreichbar. So sah "
+"sie aus."
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"

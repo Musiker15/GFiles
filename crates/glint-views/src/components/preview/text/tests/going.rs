@@ -146,11 +146,32 @@ fn a_line_past_all_that_is_ever_shown_goes_to_the_end_alone(cx: &mut TestAppCont
     testing::set_rtl(false);
     cx.update(testing::init);
     let start = Start::of(first(&lines(900), 5000), Extent::MOST);
-    let (view, mut visual) = preview_start(cx, entry_of("C:\\logs\\huge.log"), start);
+    let (view, mut visual) = preview_start(cx, entry_of("C:\\logs\\huge.log"), start, Place::Pane);
     let count = view.read_with(&visual, |v, _| v.start.count);
     view.update_in(&mut visual, |v, window, cx| v.go_to(800, window, cx));
     assert!(in_view(&mut visual, &view).end >= count);
     assert_eq!(selected(&visual, &view), "");
+}
+
+/// The pane shows it, which a window of the same file would keep it from.
+#[gpui_kit::test]
+fn a_window_of_its_own_leaves_the_line_found_to_the_pane(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.update(testing::init);
+    let path = "C:\\src\\main.rs";
+    let mut show = |place| {
+        let start = Start::of(first(&lines(500), TEXT_BYTES), Extent::START);
+        preview_start(cx, entry_of(path), start, place)
+    };
+    let (apart, mut visual) = show(Place::Window);
+    visual.update(|_, cx| spot(cx, path, 30));
+    visual.run_until_parked();
+    let (_, seen) = show(Place::Window);
+    drop(seen);
+    let (pane, visual_of_pane) = show(Place::Pane);
+    visual.run_until_parked();
+    assert_eq!(selected(&visual, &apart), "");
+    assert_eq!(selected(&visual_of_pane, &pane), "line 30");
 }
 
 #[gpui_kit::test]

@@ -27,7 +27,7 @@ use self::adding::{Add, AddTag, NextSuggested, PreviousSuggested};
 use self::comment::{Comment, Sending};
 use super::on_core::{self, TaskError};
 use crate::components::row_facts;
-use crate::dialogs::tags::{Told, change_marks, set_marks, shared_tags};
+use crate::dialogs::tags::{Told, change_marks, keep_marks, set_marks, shared_tags};
 use crate::explorer::tags::{self, TagsChanged};
 use crate::keep::Keep;
 use crate::kit::prelude::*;
@@ -262,13 +262,16 @@ impl MarksBlock {
             let Some((_, change)) = block.comment.send(Sending::Last, cx) else {
                 return;
             };
-            let paths = block.paths.clone();
-            if window_handle
-                .update(cx, |_, window, cx| set_marks(window, cx, paths, change))
-                .is_err()
-            {
-                glint_core::crash::note(format_args!("a comment typed wasn't saved: its window was gone"));
+            // Its window may be what was closed: another one tells of it then.
+            let windows = std::iter::once(window_handle).chain(cx.windows());
+            for window in windows.collect::<Vec<_>>() {
+                let (paths, change) = (block.paths.clone(), change.clone());
+                let told = window.update(cx, |_, window, cx| set_marks(window, cx, paths, change));
+                if told.is_ok() {
+                    return;
+                }
             }
+            keep_marks(block.paths.clone(), change, cx);
         })
         .detach();
         block
@@ -278,6 +281,11 @@ impl MarksBlock {
     #[must_use]
     pub fn is_ready(&self) -> bool {
         !matches!(self.known, Known::NotYet)
+    }
+
+    /// The item is at `path` now. What is typed for it is saved there.
+    pub(super) fn moved(&mut self, path: String) {
+        self.paths = vec![path];
     }
 
     /// Makes the block about `paths` instead. Its boxes stay: a comment typed in one is saved on the items it was

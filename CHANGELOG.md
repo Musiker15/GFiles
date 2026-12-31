@@ -63,6 +63,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   Windows' window for the password, and once the drive is unlocked GFiles goes to it. GFiles never sees the password.
 - **Tabs at the side**: **Settings → Appearance → Tabs** puts them below each other in a column at the side, with room for long
   names. They do all they do at the top. The column is as wide as you drag it, and shows only the icons when it is very narrow.
+- **Previews in windows of their own**: a button in Quick Look, and a row in the menu of the preview pane. The window stays with
+  its file while you go on in the list. It shows what is written to the file, follows it when it is moved or renamed, and says
+  so when it is gone. Several can be open side by side, and a pin keeps one in front of all other windows.
 - **Commands that were in English in every language** are translated again: **Install font**, **Convert…**, the Git commands,
   sorting and grouping in the palette, and about sixty more.
 

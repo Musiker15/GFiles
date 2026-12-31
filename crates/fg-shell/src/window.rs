@@ -6,7 +6,7 @@ use crate::compact;
 use crate::git::{self, Hub};
 use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
-use crate::{actions, background, database, look, pairs, properties, status_line};
+use crate::{actions, background, database, look, pairs, previews, properties, status_line};
 use fg_theme::{FilesPalette, palette};
 use fg_views::aliases;
 use fg_views::choices::{self, choices};
@@ -561,4 +561,5 @@ fn hang_queue(queue: &Entity<CopyQueue>, tabs: &Entity<TabBar>, window: &Window,
 fn close_beside(cx: &mut App) {
     properties::close_all(cx);
     database::close_all(cx);
+    previews::close_all(cx);
 }

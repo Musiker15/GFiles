@@ -5,6 +5,7 @@ use super::{close, failed, held, name_of};
 use crate::actions::explorer;
 use fg_actions::free_name;
 use fg_locked::{Error, Moved, Only, Tree};
+use fg_views::preview_window;
 use glint_core::archive::StageProgress;
 use glint_core::host::previews;
 use glint_explorer::explorer::Doing;
@@ -158,6 +159,7 @@ fn replace(
         e.forget_names_in(&old, cx);
         e.leave_place(&old, cx);
     });
+    preview_window::leave(&into_text(&old), cx);
     let doing = t!("Deleting “{name}”", name = name_of(&old));
     let deleting = run(
         &doing,

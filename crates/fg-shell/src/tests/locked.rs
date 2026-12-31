@@ -7,6 +7,7 @@ use crate::locked::{self, LACKS_WINFSP, new, password};
 use fg_locked::{HEADER, Tree};
 use fg_views::locked::{Ask, open as open_ones};
 use glint_core::host::previews::{self, Freed};
+use glint_explorer::core_bridge::entry_at;
 use glint_model::groups::GroupBy;
 use glint_model::paths::into_text;
 use std::fs;
@@ -228,10 +229,16 @@ fn locking_asks_while_a_program_has_a_file_open(cx: &mut TestAppContext) {
     rig.unlock();
     let (safe, place) = (rig.root.join("Safe"), rig.root.join("open").join("Safe"));
     fs::write(place.join("open.txt"), "x").expect("a file");
+    // What GFiles itself has open isn't asked about.
+    let entry = entry_at(&place.join("open.txt")).expect("the file");
+    rig.visual
+        .update(|window, cx| crate::previews::open(&entry, window, cx));
     let ask = Ask::Lock(safe);
     rig.visual.update(|window, cx| locked::asked(&ask, window, cx));
     rig.until_there("confirm-ok");
     assert!(rig.is_open() && place.exists());
+    let previews = rig.visual.update(|_, cx| crate::previews::shown(cx));
+    assert!(previews.is_empty(), "{previews:?}");
     testing::click(&mut rig.visual, "confirm-cancel");
     assert!(rig.is_open());
 

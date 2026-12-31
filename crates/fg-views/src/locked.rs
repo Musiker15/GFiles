@@ -2,7 +2,7 @@
 
 use glint_kit::kit::prelude::*;
 use glint_model::location::Location;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// An open one.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -36,6 +36,20 @@ impl Global for Locked {}
 #[must_use]
 pub fn open(cx: &App) -> &[Open] {
     cx.try_global::<Locked>().map_or(&[], |all| &all.0)
+}
+
+/// Whether the file at `path` is in one that is open.
+pub(crate) fn is_in_one(path: &Path, cx: &App) -> bool {
+    open(cx).iter().any(|open| {
+        let place = open.place.to_path_buf();
+        let mut parts = path.components();
+        !place.as_os_str().is_empty()
+            && place.components().all(|part| {
+                parts
+                    .next()
+                    .is_some_and(|of| of.as_os_str().eq_ignore_ascii_case(part.as_os_str()))
+            })
+    })
 }
 
 /// Shows these.

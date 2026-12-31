@@ -504,9 +504,16 @@ fn a_usb_hard_disk_is_ejected_from_its_menu(cx: &mut TestAppContext) {
     place_menu(&mut visual, "Q:\\");
     assert!(!testing::has(&mut visual, "Eject"), "one in the PC");
     press(&mut visual, "escape");
+    // A video that plays would keep the drive.
+    for folder in ["U:\\films", "C:\\x"] {
+        visual.update(|window, cx| crate::previews::open(&file(folder, "a.mp4", 1, 0), window, cx));
+    }
     place_menu(&mut visual, "U:\\");
     choose(&mut visual, "Eject");
+    visual.run_until_parked();
     assert_eq!(disk.ejected(), ["U:\\"]);
+    let previews = visual.update(|_, cx| crate::previews::shown(cx));
+    assert_eq!(previews, [PathBuf::from("C:\\x\\a.mp4")]);
 }
 
 #[gpui_kit::test]

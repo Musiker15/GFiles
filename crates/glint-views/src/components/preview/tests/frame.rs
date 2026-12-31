@@ -2,7 +2,7 @@
 //! "…" menu, and the details under it.
 
 use super::*;
-use crate::components::preview::{quick_look, show_for};
+use crate::components::preview::{Place, quick_look, show_for};
 use crate::explorer::{FileOp, MoveItem, Taken};
 use glint_core::doctext::Reading;
 use glint_model::file_types::DataFormat;
@@ -47,6 +47,24 @@ fn markdown_is_rendered_and_can_be_shown_as_written_or_as_bytes(cx: &mut TestApp
     assert_eq!(env.body(), Some(Body::Folder), "a folder has no bytes");
     let view = env.visual.update(|_, cx| chosen(cx));
     view.update(&mut env.visual, |c, _| c.view = View::File);
+}
+
+/// Nothing can be read any more, whatever view is chosen elsewhere.
+#[gpui_kit::test]
+fn a_file_that_is_gone_stays_as_it_was_shown(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = setup(cx);
+    let entry = file(&env.folder, "readme.md", 10, 1);
+    let view = env
+        .visual
+        .update(|window, cx| cx.new(|cx| EntryView::new(entry, Place::Window, window, cx)));
+    env.show_as(View::Source);
+    let body = |env: &Env| view.read_with(&env.visual, |view, _| view.body());
+    assert_eq!(body(&env), Body::Text);
+    view.update(&mut env.visual, |view, _| view.keep());
+    env.show_as(View::Hex);
+    assert_eq!(body(&env), Body::Text);
+    env.show_as(View::File);
 }
 
 /// At the foot of the sidebar there is little room. The file has it: one view, its details on a line, and no marks,

@@ -67,16 +67,20 @@ pub struct TextPreview {
     convert: Keep<Task<()>>,
     _settings: Subscription,
     /// A search's line pressed in the list is shown here when it is this file's (`preview::Spot`).
-    _spot: Subscription,
+    _spot: Option<Subscription>,
 }
 
 impl EventEmitter<NoText> for TextPreview {}
 
 impl TextPreview {
-    /// The text of `entry`'s file, whose start has been read.
-    pub fn new(entry: &FileEntry, start: Start, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    /// The text of `entry`'s file, whose start has been read, at `place`, which says how much room there is for its tools.
+    pub fn new(entry: &FileEntry, start: Start, place: Place, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let settings = cx.observe_global_in::<state::UiState>(window, Self::apply_settings);
-        let spot = cx.observe_global_in::<super::Spot>(window, Self::show_spot);
+        // It is shown beside the list. A window of its own would take it from there.
+        let shows_spots = place != Place::Window;
+        let spot = shows_spots.then(|| cx.observe_global_in::<super::Spot>(window, Self::show_spot));
+        let mut room = Room::new(cx);
+        room.is_at(place);
         let numbers = state::settings(cx).text_search.show_line_numbers;
         let language = Language::of(entry);
         let editor = cx.new(|cx| {
@@ -102,7 +106,7 @@ impl TextPreview {
             encoding: None,
             language,
             editor,
-            room: Room::new(cx),
+            room,
             wrap: false,
             search: None,
             marks,
@@ -116,15 +120,10 @@ impl TextPreview {
             _spot: spot,
         };
         // A search's line was pressed for this file while it was being read.
-        this.show_spot(window, cx);
+        if shows_spots {
+            this.show_spot(window, cx);
+        }
         this
-    }
-
-    /// The text drawn at `place`, which says how much room there is for its tools.
-    #[must_use]
-    pub(super) fn at(mut self, place: Place) -> Self {
-        self.room.is_at(place);
-        self
     }
 
     /// Whether long lines wrap (off at first).

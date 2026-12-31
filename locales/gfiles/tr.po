@@ -3455,6 +3455,14 @@ msgstr "Sürücüler okunamadı"
 msgid "Couldn't delete the kept index"
 msgstr "Saklanan dizin silinemedi"
 
+#: crates/fg-shell/src/previews.rs
+msgid "Close one of them first."
+msgstr "Önce birini kapatın."
+
+#: crates/fg-shell/src/previews.rs
+msgid "There are twelve preview windows already"
+msgstr "Zaten on iki önizleme penceresi var"
+
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "A profile needs a name."
 msgstr "Bir profilin adı olmalı."
@@ -5874,6 +5882,17 @@ msgstr "“{name}” sabitlemesi kaldırılamadı"
 #: crates/fg-views/src/place.rs
 msgid "Locked"
 msgstr "Kilitli"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid "Keep it in front of all windows"
+msgstr "Tüm pencerelerin önünde tut"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid ""
+"The file isn't there any more, or its drive can't be reached. This is how it "
+"was."
+msgstr ""
+"Dosya artık orada değil veya sürücüsüne ulaşılamıyor. Böyle görünüyordu."
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"

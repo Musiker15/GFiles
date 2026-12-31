@@ -3460,6 +3460,14 @@ msgstr "לא ניתן לקרוא את הכוננים"
 msgid "Couldn't delete the kept index"
 msgstr "לא ניתן למחוק את האינדקס השמור"
 
+#: crates/fg-shell/src/previews.rs
+msgid "Close one of them first."
+msgstr "סגור קודם אחד מהם."
+
+#: crates/fg-shell/src/previews.rs
+msgid "There are twelve preview windows already"
+msgstr "כבר יש שנים עשר חלונות תצוגה מקדימה"
+
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "A profile needs a name."
 msgstr "לפרופיל דרוש שם."
@@ -5826,6 +5834,16 @@ msgstr "לא ניתן לבטל את ההצמדה של \"{name}\""
 #: crates/fg-views/src/place.rs
 msgid "Locked"
 msgstr "נעול"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid "Keep it in front of all windows"
+msgstr "השאר לפני כל החלונות"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid ""
+"The file isn't there any more, or its drive can't be reached. This is how it "
+"was."
+msgstr "הקובץ כבר לא שם, או שאין גישה לכונן שלו. כך הוא נראה."
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"

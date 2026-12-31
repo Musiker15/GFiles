@@ -3,6 +3,7 @@
 
 use crate::parts::{group, note, warning_line};
 use fg_views::check_box::check_box;
+use fg_views::preview_window;
 use glint_core::fsx::Drive;
 use glint_explorer::explorer::{self, drive_name};
 use glint_kit::kit::prelude::*;
@@ -45,9 +46,13 @@ pub(crate) fn disconnect(drive: &Drive, window: &mut Window, cx: &mut App) {
         return;
     }
     let explorer = explorer::explorer(cx);
-    let taking = explorer.update(cx, |e, cx| e.unmap_drive(&root, cx));
     window
         .spawn(cx, async move |cx| {
+            // As with a drive that is ejected: what plays there would keep it.
+            cx.update(|_, cx| preview_window::leave(&root, cx)).ok();
+            let Ok(taking) = cx.update(|_, cx| explorer.update(cx, |e, cx| e.unmap_drive(&root, cx))) else {
+                return;
+            };
             let taken = taking.await;
             cx.update(|window, cx| {
                 cx.default_global::<Leaving>().0.remove(&root);

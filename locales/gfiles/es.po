@@ -3469,6 +3469,14 @@ msgstr "No se pudieron leer las unidades"
 msgid "Couldn't delete the kept index"
 msgstr "No se pudo eliminar el índice guardado"
 
+#: crates/fg-shell/src/previews.rs
+msgid "Close one of them first."
+msgstr "Cierre primero una de ellas."
+
+#: crates/fg-shell/src/previews.rs
+msgid "There are twelve preview windows already"
+msgstr "Ya hay doce ventanas de vista previa"
+
 #: crates/fg-shell/src/profiles/dialog.rs
 msgid "A profile needs a name."
 msgstr "Un perfil necesita un nombre."
@@ -5900,6 +5908,16 @@ msgstr "No se pudo desanclar “{name}”"
 #: crates/fg-views/src/place.rs
 msgid "Locked"
 msgstr "Bloqueada"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid "Keep it in front of all windows"
+msgstr "Mantener delante de todas las ventanas"
+
+#: crates/fg-views/src/preview_window/mod.rs
+msgid ""
+"The file isn't there any more, or its drive can't be reached. This is how it "
+"was."
+msgstr "El archivo ya no está o no se puede acceder a su unidad. Así era."
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"

@@ -309,7 +309,7 @@ impl TextProbe {
             Ok(Found::Empty) => Probed::Empty,
             Ok(Found::Nothing) => Probed::Nothing,
             Ok(Found::Text(start)) => {
-                let view = cx.new(|cx| TextPreview::new(entry, start, window, cx).at(self.at));
+                let view = cx.new(|cx| TextPreview::new(entry, start, self.at, window, cx));
                 self.shows(view, window, cx)
             }
             Ok(Found::Database) => {

@@ -3,11 +3,12 @@
 use super::edits::{Edited, Edits};
 use super::jobs::{Asks, Jobs};
 use super::rows::Rows;
-use super::save::{Saving, is_in_locked_folder};
+use super::save::Saving;
 use super::sql::{SqlEvent, SqlView};
 use super::structure::StructureView;
 use super::transfer::with_formats;
 use super::{Host, why};
+use crate::locked;
 use fg_database::{Catalog, Refused, Session, Table, TableKind};
 use fg_theme::{FilesPalette, palette};
 use glint_kit::kit::prelude::*;
@@ -147,7 +148,7 @@ impl DatabaseWindow {
         focus.focus(window, cx);
         let mut this = Self {
             is_remote: host.is_remote(&path),
-            is_private: is_in_locked_folder(&path, cx),
+            is_private: locked::is_in_one(&path, cx),
             path,
             host,
             state: State::Opening,

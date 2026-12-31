@@ -64,7 +64,7 @@ fn the_line_says_to_open_a_file_that_is_not_shown_whole(cx: &mut TestAppContext)
     let cut = Start::of(first(&lines(900), 5000), Extent::MOST);
     let long = Start::of(read_of(&"x".repeat(100_000)), Extent::START);
     for start in [cut, long] {
-        let (_view, mut visual) = preview_start(cx, entry_of("C:\\t\\a.txt"), start);
+        let (_view, mut visual) = preview_start(cx, entry_of("C:\\t\\a.txt"), start, Place::Pane);
         assert_eq!(
             said(&mut visual, "text-rest").as_deref(),
             Some("Open it to see the rest")

@@ -1,6 +1,7 @@
 //! Windows' own previewers: what the host is asked, and what is shown when it has none.
 
 use super::*;
+use crate::components::preview::apart::Apart;
 use crate::components::preview::shell::PATIENCE;
 use crate::components::preview::{Cover, MIN_WIDTH, Place};
 use crate::explorer::fake::{file_at, path_with_unit};
@@ -355,6 +356,80 @@ impl Render for Boxed {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         col().w(px(self.width)).h(px(480.)).child(self.host.clone())
     }
+}
+
+fn use_it(visual: &mut VisualTestContext) {
+    visual.update(|window, _| window.activate_window());
+    draw(visual);
+}
+
+fn draw(visual: &mut VisualTestContext) {
+    visual.run_until_parked();
+    visual.update(TestWindowExt::render_frame);
+    visual.run_until_parked();
+}
+
+/// Windows shows one preview at a time. A window of its own takes it from the pane, and each has it back once it is used.
+#[gpui_kit::test]
+fn the_window_that_is_used_has_windows_previewer(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.update(testing::init);
+    let fake = Rc::new(Fake::default());
+    cx.update(|cx| sources::init_with(cx, fake.sources()));
+    let mut boxed = |name: &str, place| {
+        let entry = file("C:\\x", name, 4096, 3);
+        let (mut visual, _) = testing::open_window(cx, |_, cx| {
+            cx.new(|cx| Boxed {
+                host: cx.new(|cx| ShellHost::new(&entry, place, None, cx)),
+                width: 448.,
+            })
+        });
+        use_it(&mut visual);
+        visual
+    };
+    let mut pane = boxed("a.doc", Place::Pane);
+    assert_eq!(fake.count("show"), 1);
+    let mut window = boxed("b.doc", Place::Window);
+    assert_eq!(fake.count("show"), 2);
+    // They don't take it from each other by being drawn.
+    for _ in 0..3 {
+        draw(&mut pane);
+        draw(&mut window);
+    }
+    assert_eq!(fake.count("show"), 2, "{:?}", fake.logged());
+    use_it(&mut pane);
+    draw(&mut window);
+    assert_eq!(fake.count("show"), 3);
+    use_it(&mut window);
+    draw(&mut pane);
+    assert_eq!(fake.count("show"), 4);
+    window.update(|window, _| window.remove_window());
+    cx.run_until_parked();
+    draw(&mut pane);
+    assert_eq!(fake.count("show"), 5, "without a window it is the pane's again");
+}
+
+/// The program that writes a document is in front then, and no window of the app is in use.
+#[gpui_kit::test]
+fn a_document_written_by_its_program_has_windows_previewer_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let fake = setup(cx).fake;
+    let entry = file("C:\\x", "b.doc", 4096, 3);
+    let (mut visual, apart) = testing::open_window(cx, |window, cx| cx.new(|cx| Apart::new(&entry, window, cx)));
+    use_it(&mut visual);
+    assert_eq!(fake.count("show"), 1);
+    let (mut other, _) = testing::open_window(cx, |_, cx| cx.new(|_| Empty));
+    other.update(|window, _| window.activate_window());
+    draw(&mut visual);
+    let written = file("C:\\x", "b.doc", 4099, 9);
+    visual.update(|window, cx| apart.update(cx, |apart, cx| apart.show(&written, window, cx)));
+    draw(&mut visual);
+    assert_eq!(fake.count("show"), 2, "{:?}", fake.logged());
+    // It was let go of for a delete, and that was taken back.
+    fake.say(Event::Released);
+    visual.update(|window, cx| apart.update(cx, |apart, cx| apart.show_anew(&written, window, cx)));
+    draw(&mut visual);
+    assert_eq!(fake.count("show"), 3, "{:?}", fake.logged());
 }
 
 /// Excel's previewer is Excel, which takes a while to start (#75). The window draws what it asks for itself, and nothing
