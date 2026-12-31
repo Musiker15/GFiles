@@ -403,7 +403,21 @@ fn entry_of(
 /// When a header's checksum or size is wrong, a name or extended header is too big, the tar ends too early or can't be
 /// read, or it has more than `max_entries` entries.
 pub(super) fn walk<R: Read>(reader: &mut R, max_entries: usize, skip_by: Skip<'_, R>) -> Result<Vec<Entry>, Failure> {
+    walk_all(reader, max_entries, skip_by).map(|(entries, _)| entries)
+}
+
+/// [`walk`], with the paths of what isn't an entry: devices and FIFOs.
+///
+/// # Errors
+///
+/// Those of [`walk`].
+pub(super) fn walk_all<R: Read>(
+    reader: &mut R,
+    max_entries: usize,
+    skip_by: Skip<'_, R>,
+) -> Result<(Vec<Entry>, Vec<String>), Failure> {
     let mut entries = Vec::new();
+    let mut devices = Vec::new();
     let mut at = 0u64;
     let mut pending = Pending::default();
     let mut block = [0u8; 512];
@@ -429,14 +443,20 @@ pub(super) fn walk<R: Read>(reader: &mut R, max_entries: usize, skip_by: Skip<'_
         let whole = padded(stored)?;
         skip(reader, whole, skip_by)?;
         at = moved(at, whole)?;
-        let Listed::Entry(entry) = entry else { continue };
+        let entry = match entry {
+            Listed::Entry(entry) => entry,
+            Listed::Not(device) => {
+                devices.extend(device.filter(|_| devices.len() < max_entries));
+                continue;
+            }
+        };
         if entries.len() >= max_entries {
             return Err(Failure::TooManyEntries(entries.len() + 1));
         }
         entries.push(entry);
     }
     resolve_links(&mut entries);
-    Ok(entries)
+    Ok((entries, devices))
 }
 
 /// What becomes of an entry of a tar that is copied.

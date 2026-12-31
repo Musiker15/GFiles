@@ -271,7 +271,9 @@ async fn recycle_extracted(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, path:
     };
     let files = looking.await;
     let shown = this.update(cx, |this, _| {
-        let inside = |tab: &Tab| tab.archive().is_some_and(|archive| same_item(&archive.outer, &path));
+        // Any of its volumes may be the one that was opened.
+        let of_it = |outer: &Path| files.iter().flatten().any(|file| same_item(outer, file));
+        let inside = |tab: &Tab| tab.archive().is_some_and(|archive| of_it(&archive.outer));
         this.tabs.values().any(inside)
     });
     let gone = match files {

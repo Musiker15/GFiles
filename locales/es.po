@@ -2890,6 +2890,23 @@ msgid "Glint can't read it: it's split across several tar volumes."
 msgstr "Glint no puede leerlo: está dividido en varios volúmenes tar."
 
 #: crates/glint-core/src/archive/mod.rs
+msgid "It's a device or a pipe, which Windows has no file for."
+msgstr ""
+"Es un dispositivo o una canalización, para los que Windows no tiene archivos."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid ""
+"Something else in the archive has the same name in Windows, and only one of "
+"them can be there."
+msgstr ""
+"Otro elemento del archivo comprimido tiene el mismo nombre en Windows y solo "
+"uno de ellos puede estar ahí."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "Its name isn't one a file can have in Windows."
+msgstr "Un archivo no puede llamarse así en Windows."
+
+#: crates/glint-core/src/archive/mod.rs
 msgid ""
 "Glint can't read it: it goes on in the next volume (“{volume}”), which isn't "
 "there."
@@ -16081,8 +16098,12 @@ msgid "Windows doesn't say who has it open: {reason}"
 msgstr "Windows no dice quién lo tiene abierto: {reason}"
 
 #: crates/glint-views/src/dialogs/held.rs
-msgid "No program has it open."
-msgstr "Ningún programa lo tiene abierto."
+msgid ""
+"Windows names no program that has it open. It doesn't name a terminal that "
+"works in a folder, nor programs on other PCs."
+msgstr ""
+"Windows no indica ningún programa que lo tenga abierto. No indica un "
+"terminal que trabaja en una carpeta ni programas en otros PC."
 
 #: crates/glint-views/src/dialogs/held.rs
 msgid "“{name}” is open in {apps}."
@@ -16127,6 +16148,10 @@ msgstr "Cerrar {program}…"
 #: crates/glint-views/src/dialogs/held.rs
 msgid "Can't be closed from here"
 msgstr "No se puede cerrar desde aquí"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Closing one of them may be enough."
+msgstr "Puede que baste con cerrar uno de ellos."
 
 #: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -18696,6 +18721,9 @@ msgstr "Se quitó “{name}” de Recientes"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "Quitado de Recientes: {what}"
+
+#~ msgid "No program has it open."
+#~ msgstr "Ningún programa lo tiene abierto."
 
 #~ msgid "Glint can add files only to a zip or a 7z archive"
 #~ msgstr "Glint solo puede agregar archivos a un archivo comprimido zip o 7z"

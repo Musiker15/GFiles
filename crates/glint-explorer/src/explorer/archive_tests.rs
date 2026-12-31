@@ -704,6 +704,11 @@ fn an_archive_stays_when_something_in_it_was_left_out_or_no_bin_takes_it(cx: &mu
     h.task(cx, |e, cx| e.extract_here(Path::new(ARCHIVE), cx));
     assert!(h.disk.exists(ARCHIVE), "not everything came out");
     assert!(!stays(&h), "what was left out is said");
+    h.disk.leave_out("c.txt");
+    h.task(cx, |e, cx| {
+        e.extract_to(Path::new(ARCHIVE), ExtractTo::Smart("C:\\b".into()), false, cx)
+    });
+    assert!(h.disk.exists(ARCHIVE), "the other way round neither");
 
     h.disk.no_bin_for_archives(true);
     h.task(cx, |e, cx| e.extract_here(Path::new(ARCHIVE), cx));
@@ -711,7 +716,19 @@ fn an_archive_stays_when_something_in_it_was_left_out_or_no_bin_takes_it(cx: &mu
     h.disk.no_bin_for_archives(false);
     h.events.borrow_mut().clear();
 
-    // A tab shows what is in it.
+    // A tab shows what is in it, opened by another of its volumes.
+    let volume = "C:\\a\\vol.zip";
+    h.disk.archive_folder(volume, volume, vec![file(volume, "b.txt", 5, 1)]);
+    h.disk.archive_files(ARCHIVE, &[ARCHIVE, volume]);
+    assert!(h.go(cx, volume));
+    h.task(cx, |e, cx| {
+        e.extract_to(Path::new(ARCHIVE), ExtractTo::Into("C:\\b".into()), false, cx)
+    });
+    assert!(h.disk.exists(ARCHIVE) && stays(&h));
+    h.disk.archive_files(ARCHIVE, &[ARCHIVE]);
+    h.events.borrow_mut().clear();
+
+    // Or by this one.
     assert!(h.go(cx, ARCHIVE));
     h.task(cx, |e, cx| {
         e.extract_to(Path::new(ARCHIVE), ExtractTo::Into("C:\\b".into()), false, cx)

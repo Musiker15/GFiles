@@ -87,6 +87,11 @@ fn opened(
         }
     };
     let tree = Tree::build(&items);
+    let lost = tree.lost.iter().filter_map(|(item, why)| {
+        let item = items.get(usize::try_from(*item).ok()?)?;
+        Some((item.path.clone(), Failure::Unreadable(why.clone())))
+    });
+    let left_out = lost.chain(source.left_out()).collect();
     let opened = Arc::new(Opened {
         path: path.to_string(),
         outer: outer.to_string(),
@@ -96,6 +101,7 @@ fn opened(
         format,
         source,
         tree,
+        left_out,
         read_ms: ms_since(started),
         blocks: std::sync::OnceLock::new(),
     });

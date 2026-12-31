@@ -49,7 +49,7 @@ pub struct Held {
 pub enum Going {
     /// They are deleted, which a program that runs is in the way of as well.
     Deleted,
-    /// They get another name or place.
+    /// They get another name, or another place on their drive. To another drive they are copied, and deleted after.
     Moved,
 }
 
@@ -100,11 +100,17 @@ fn blocked(path: &Path, going: Going, until: Instant) -> Vec<PathBuf> {
         return if stays(&file) { vec![file] } else { Vec::new() };
     }
     let files = collect_candidate_files(&[path.to_path_buf()]);
-    files
-        .into_iter()
+    let kept: Vec<PathBuf> = files
+        .iter()
         .take_while(|_| Instant::now() < until)
-        .filter(stays)
-        .collect()
+        .filter(|file| stays(file))
+        .cloned()
+        .collect();
+    // A folder keeps its name and place as long as anything in it is open, however that is shared.
+    if kept.is_empty() && going == Going::Moved && holders(&files).is_ok_and(|by| !by.is_empty()) {
+        return files;
+    }
+    kept
 }
 
 /// Whether a program has the file at `path` open and doesn't let it be deleted or renamed.
@@ -282,7 +288,44 @@ mod tests {
         let paths = [program];
         assert_eq!(in_the_way(&paths, Going::Moved), None, "Windows renames it");
         let held = in_the_way(&paths, Going::Deleted).expect("it runs");
-        assert_eq!(held.by.iter().map(|holder| holder.id).collect::<Vec<_>>(), [id]);
+        // A virus scanner may have a look at it too.
+        assert!(held.by.iter().any(|holder| holder.id == id), "{:?}", held.by);
+    }
+
+    #[test]
+    fn what_windows_needs_is_named_and_not_closed() {
+        let (_dir, folder) = scratch("held-kinds");
+        let file = folder.join("a.txt");
+        fs::write(&file, b"x").expect("a file");
+        let holding = Holding::start(&file, 1);
+        let ours = holders(&[file]).expect("Windows says").remove(0);
+        let of = |id: u32, started: u64, kind: &str| {
+            Holder::of(LockingProcess {
+                pid: id,
+                started,
+                name: "It".into(),
+                kind: kind.into(),
+            })
+            .closes
+        };
+        assert!(of(ours.id, ours.started, "app") && of(ours.id, ours.started, "console"));
+        for kind in ["service", "explorer", "critical"] {
+            assert!(!of(ours.id, ours.started, kind), "{kind}");
+        }
+        assert!(!of(ours.id, ours.started + 1, "app"), "another one had its number");
+        drop(holding);
+        // A part of Windows without a window works for others.
+        let log = folder.join("log.txt");
+        let host = Command::new("cmd.exe")
+            .args(["/D", "/K"])
+            .stdin(Stdio::piped())
+            .stdout(fs::File::create(&log).expect("a file"))
+            .spawn()
+            .expect("it starts");
+        let _ends = Holding(host);
+        let host = holders(&[log]).expect("Windows says").remove(0);
+        assert!(!of(host.id, host.started, "app"));
+        assert!(of(host.id, host.started, "console"), "a terminal is somebody's");
     }
 
     #[test]
@@ -291,5 +334,23 @@ mod tests {
         assert!(is_of_windows(&windows.join("SYSTEM32\\dllhost.exe")));
         assert!(!is_of_windows(&windows.with_file_name("Windows Tools").join("a.exe")));
         assert!(!is_of_windows(Path::new("D:\\Apps\\a.exe")));
+    }
+
+    #[test]
+    fn a_folder_with_an_open_file_in_it_is_kept_from_moving() {
+        let (_dir, folder) = scratch("held-in-folder");
+        let inner = folder.join("c");
+        fs::create_dir_all(&inner).expect("a folder");
+        let file = inner.join("a.txt");
+        fs::write(&file, b"x").expect("a file");
+        let _reads = Holding::start(&file, 7);
+        assert!(fs::rename(&inner, folder.join("d")).is_err(), "Windows refuses");
+        let held = in_the_way(std::slice::from_ref(&inner), Going::Moved).expect("so it is asked");
+        assert_eq!(held.items, std::slice::from_ref(&inner));
+        assert_eq!(
+            in_the_way(&[inner], Going::Deleted),
+            None,
+            "the file lets itself be deleted"
+        );
     }
 }

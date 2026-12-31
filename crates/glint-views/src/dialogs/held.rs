@@ -19,6 +19,9 @@ use std::time::Duration;
 /// How often a program that was asked to close is looked at, and how many looks it has before it can be ended.
 const LOOK: Duration = Duration::from_millis(100);
 const LOOKS: usize = 100;
+/// How long the button that ends a program does nothing once it is there: a double click on the button before it, or a
+/// click on Cancel that comes as the buttons change, must not end anything.
+const CALM: Duration = Duration::from_millis(700);
 
 /// A program that runs.
 pub trait Running {
@@ -107,8 +110,8 @@ enum Step {
     Unknown(String),
     /// The programs are listed.
     List,
-    /// Whether to close this one.
-    Ask(Holder),
+    /// Whether to close this one. Without `windows` nothing can be asked to close, and it can only be ended.
+    Ask { holder: Holder, windows: bool },
     /// It was asked to close, and may be ended after a while.
     Waiting {
         holder: Holder,
@@ -125,7 +128,11 @@ pub struct Held {
     by: Vec<Holder>,
     why: For,
     step: Step,
+    /// Whether the button that ends a program does so by now.
+    armed: bool,
     programs: Programs,
+    /// Which one it is among the window's dialogs.
+    dialog: Option<usize>,
 }
 
 /// Asks what to do about items that a program has open.
@@ -150,7 +157,7 @@ pub fn who(path: PathBuf, window: &mut Window, cx: &mut App) {
 
 fn open(paths: Vec<PathBuf>, by: Vec<Holder>, why: For, step: Step, window: &mut Window, cx: &mut App) -> Entity<Held> {
     let title = match &why {
-        For::Knowing => t!("Who has “{name}” open?", name = name_of(paths.first())),
+        For::Knowing => t!("Who has “{name}” open?", name = isolate(name_of(paths.first()))),
         For::Task { .. } | For::Again { .. } => t!("A program has it open"),
     };
     let programs = Programs::now(cx);
@@ -159,9 +166,13 @@ fn open(paths: Vec<PathBuf>, by: Vec<Holder>, why: For, step: Step, window: &mut
         by,
         why,
         step,
+        armed: false,
         programs,
+        dialog: None,
     });
     dialogs::show(window, cx, title, px(460.), view.clone());
+    let dialog = window.top_dialog(cx);
+    view.update(cx, |this, _| this.dialog = dialog);
     view
 }
 
@@ -199,10 +210,12 @@ impl Held {
             // It has ended meanwhile.
             return self.freed(window, cx);
         };
-        let late = !program.has_windows();
-        if !late {
-            program.ask_to_close();
-        }
+        program.ask_to_close();
+        self.wait(holder, program, window, cx);
+    }
+
+    /// Waits until `program` has ended, and lets it be ended when that takes long.
+    fn wait(&mut self, holder: Holder, program: Rc<dyn Running>, window: &mut Window, cx: &mut Context<Self>) {
         let watched = program.clone();
         let looking = cx.spawn_in(window, async move |this, cx| {
             let mut looks = 0;
@@ -214,7 +227,7 @@ impl Held {
                         if let Step::Waiting { late, .. } = &mut this.step {
                             *late = true;
                         }
-                        cx.notify();
+                        this.calm(cx);
                     });
                     if told.is_err() {
                         return;
@@ -226,10 +239,32 @@ impl Held {
         self.step = Step::Waiting {
             holder,
             program,
-            late,
+            late: false,
             _looking: looking,
         };
         cx.notify();
+    }
+
+    /// Holds the button that ends a program for a moment.
+    fn calm(&mut self, cx: &mut Context<Self>) {
+        self.armed = false;
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(CALM).await;
+            this.update(cx, |this, cx| {
+                this.armed = true;
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Closes this dialog, whatever lies over it by now.
+    fn leave(&self, window: &mut Window, cx: &mut App) {
+        if let Some(dialog) = self.dialog {
+            window.close_dialog_with(dialog, cx);
+        }
     }
 
     /// A program has ended: goes on with what waits for that.
@@ -237,25 +272,33 @@ impl Held {
         match &self.why {
             For::Task { ask } => {
                 ask.answer.say(OnHeld::Again);
-                window.close_dialog(cx);
+                self.leave(window, cx);
             }
             For::Again { then } => {
                 let then = then.clone();
-                window.close_dialog(cx);
+                self.leave(window, cx);
                 window.defer(cx, move |window, cx| then(window, cx));
             }
             For::Knowing => self.look(window, cx),
         }
     }
 
-    /// Ends the program that didn't close.
+    /// Ends the program that didn't close, or can't be asked to.
     fn end(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Step::Waiting { holder, program, .. } = &self.step else {
-            return;
+        let (holder, program) = match &self.step {
+            Step::Waiting { holder, program, .. } => (holder.clone(), Some(program.clone())),
+            Step::Ask { holder, windows: false } => (holder.clone(), (self.programs.open)(holder)),
+            _ => return,
+        };
+        let Some(program) = program else {
+            // It has ended meanwhile.
+            return self.freed(window, cx);
         };
         if let Err(why) = program.end() {
-            let title = t!("{program} couldn't be ended", program = holder.name);
+            let title = t!("{program} couldn't be ended", program = isolate(holder.name));
             window.push_notification(Notification::error(why).title(title), cx);
+        } else if matches!(self.step, Step::Ask { .. }) {
+            self.wait(holder, program, window, cx);
         }
     }
 
@@ -271,12 +314,13 @@ impl Held {
         if let For::Task { ask } = &self.why {
             ask.answer.say(OnHeld::Skip);
         }
-        window.close_dialog(cx);
+        self.leave(window, cx);
     }
 
     fn ask_about(&mut self, holder: Holder, cx: &mut Context<Self>) {
-        self.step = Step::Ask(holder);
-        cx.notify();
+        let windows = (self.programs.open)(&holder).is_none_or(|program| program.has_windows());
+        self.step = Step::Ask { holder, windows };
+        self.calm(cx);
     }
 
     /// What the dialog says now.
@@ -284,12 +328,23 @@ impl Held {
         match &self.step {
             Step::Looking => t!("Asking Windows…"),
             Step::Unknown(why) => t!("Windows doesn't say who has it open: {reason}", reason = why),
-            Step::List if self.by.is_empty() => t!("No program has it open."),
+            Step::List if self.by.is_empty() => t!(
+                "Windows names no program that has it open. It doesn't name a terminal that works in a folder, nor \
+                 programs on other PCs."
+            ),
             Step::List => {
-                let apps: Vec<String> = self.by.iter().map(|holder| holder.name.clone()).collect();
+                let apps: Vec<String> = self
+                    .by
+                    .iter()
+                    .map(|holder| isolate(&*holder.name).to_string())
+                    .collect();
                 let apps = i18n::list(&apps);
                 match self.paths.as_slice() {
-                    [one] => t!("“{name}” is open in {apps}.", name = name_of(Some(one)), apps = apps),
+                    [one] => t!(
+                        "“{name}” is open in {apps}.",
+                        name = isolate(name_of(Some(one))),
+                        apps = apps
+                    ),
                     many => t!(
                         "{items} can't go because they are open in {apps}.",
                         items = plural(many.len(), "item"),
@@ -297,23 +352,23 @@ impl Held {
                     ),
                 }
             }
-            Step::Ask(holder) => t!(
+            Step::Ask { holder, windows: true } => t!(
                 "{program} is asked to close, as with the X on its window. If something in it isn't saved, it asks you \
                  about that.",
-                program = holder.name
+                program = isolate(&*holder.name)
             ),
             Step::Waiting {
                 holder, late: false, ..
-            } => t!("Waiting for {program} to close…", program = holder.name),
+            } => t!("Waiting for {program} to close…", program = isolate(&*holder.name)),
             Step::Waiting { holder, program, .. } if program.has_windows() => t!(
                 "{program} is still running. It may be asking you something in its window. If you end it by force, \
                  everything in it that isn't saved is lost.",
-                program = holder.name
+                program = isolate(&*holder.name)
             ),
-            Step::Waiting { holder, .. } => t!(
+            Step::Waiting { holder, .. } | Step::Ask { holder, .. } => t!(
                 "{program} has no window that could be closed. If you end it by force, everything in it that isn't \
                  saved is lost.",
-                program = holder.name
+                program = isolate(&*holder.name)
             ),
         }
     }
@@ -328,7 +383,7 @@ impl Held {
                 let holder = holder.clone();
                 Button::new(("held-close", at))
                     .label(t!("Close program…"))
-                    .aria_label(t!("Close {program}…", program = holder.name))
+                    .aria_label(t!("Close {program}…", program = isolate(&*holder.name)))
                     .on_click(cx.listener(move |this, _, _, cx| this.ask_about(holder.clone(), cx)))
                     .into_any_element()
             } else {
@@ -343,7 +398,15 @@ impl Held {
                 .child(div().flex_1().min_w_0().truncate().child(isolate(holder.name.clone())))
                 .child(end)
         });
-        Some(col().gap(px(6.)).children(lines.collect::<Vec<_>>()))
+        let lines: Vec<_> = lines.collect();
+        // Windows doesn't say which of them keeps the items, and closing one that doesn't would be for nothing.
+        let which = (lines.len() > 1 && !matches!(self.why, For::Knowing)).then(|| {
+            div()
+                .text_size(theme::size::XS)
+                .text_color(t.muted_foreground)
+                .child(t!("Closing one of them may be enough."))
+        });
+        Some(col().gap(px(6.)).children(lines).children(which))
     }
 
     /// The buttons at the end, the main one last.
@@ -371,8 +434,8 @@ impl Held {
                 buttons.push(if knowing { again() } else { again().primary() });
                 buttons
             }
-            Step::Ask(holder) => {
-                let label = t!("Close {program}", program = holder.name);
+            Step::Ask { holder, windows: true } => {
+                let label = t!("Close {program}", program = isolate(&*holder.name));
                 let holder = holder.clone();
                 let close = Button::new("held-close-now").primary().label(label);
                 vec![
@@ -380,11 +443,12 @@ impl Held {
                     close.on_click(cx.listener(move |this, _, window, cx| this.close(holder.clone(), window, cx))),
                 ]
             }
-            Step::Waiting { .. } => vec![
+            Step::Waiting { .. } | Step::Ask { .. } => vec![
                 cancel,
                 Button::new("held-end")
                     .danger()
                     .label(t!("End by force"))
+                    .disabled(!self.armed)
                     .on_click(cx.listener(|this, _, window, cx| this.end(window, cx))),
             ],
         }
@@ -396,21 +460,20 @@ impl Render for Held {
         let t = theme::tokens(cx).clone();
         match &self.step {
             Step::List | Step::Unknown(_) => dialogs::main_action(cx, true, Self::again),
-            Step::Ask(holder) => {
+            Step::Ask { holder, windows: true } => {
                 let holder = holder.clone();
                 dialogs::main_action(cx, true, move |this: &mut Self, window, cx| {
                     this.close(holder.clone(), window, cx);
                 });
             }
             // Ending a program takes a click of its own.
-            Step::Looking | Step::Waiting { .. } => dialogs::no_main(cx),
+            Step::Looking | Step::Waiting { .. } | Step::Ask { .. } => dialogs::no_main(cx),
         }
         let waits = matches!(self.step, Step::Looking | Step::Waiting { late: false, .. });
         let says = self.says();
         col()
             .id("held")
             .role(Role::Group)
-            .aria_label(says.clone())
             .test_support()
             .gap(px(12.))
             .text_size(theme::size::SM)
@@ -419,7 +482,17 @@ impl Render for Held {
                 row_start()
                     .gap(px(8.))
                     .children(waits.then(|| Spinner::new().xsmall()))
-                    .child(div().flex_1().min_w_0().child(says)),
+                    .child(
+                        div()
+                            .id("held-says")
+                            // Read out when it changes: the buttons change with it.
+                            .role(Role::Status)
+                            .aria_label(says.clone())
+                            .test_support()
+                            .flex_1()
+                            .min_w_0()
+                            .child(says),
+                    ),
             )
             .children(self.list(&t, cx))
             .child(dialogs::last_line(self.buttons(cx)))

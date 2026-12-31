@@ -2866,6 +2866,22 @@ msgid "Glint can't read it: it's split across several tar volumes."
 msgstr "Glint bunu okuyamıyor: birkaç tar bölümüne bölünmüş."
 
 #: crates/glint-core/src/archive/mod.rs
+msgid "It's a device or a pipe, which Windows has no file for."
+msgstr "Bu bir aygıt ya da kanal; Windows'ta bunun için bir dosya yok."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid ""
+"Something else in the archive has the same name in Windows, and only one of "
+"them can be there."
+msgstr ""
+"Arşivdeki başka bir öğenin adı Windows'ta aynı ve orada yalnızca biri "
+"bulunabilir."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "Its name isn't one a file can have in Windows."
+msgstr "Windows'ta bir dosyanın adı böyle olamaz."
+
+#: crates/glint-core/src/archive/mod.rs
 msgid ""
 "Glint can't read it: it goes on in the next volume (“{volume}”), which isn't "
 "there."
@@ -15980,8 +15996,12 @@ msgid "Windows doesn't say who has it open: {reason}"
 msgstr "Windows bunu kimin açık tuttuğunu söylemiyor: {reason}"
 
 #: crates/glint-views/src/dialogs/held.rs
-msgid "No program has it open."
-msgstr "Hiçbir program açık tutmuyor."
+msgid ""
+"Windows names no program that has it open. It doesn't name a terminal that "
+"works in a folder, nor programs on other PCs."
+msgstr ""
+"Windows bunu açık tutan bir program bildirmiyor. Bir klasörde çalışan "
+"terminali ve başka bilgisayarlardaki programları bildirmez."
 
 #: crates/glint-views/src/dialogs/held.rs
 msgid "“{name}” is open in {apps}."
@@ -16026,6 +16046,10 @@ msgstr "{program} programını kapat…"
 #: crates/glint-views/src/dialogs/held.rs
 msgid "Can't be closed from here"
 msgstr "Buradan kapatılamaz"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Closing one of them may be enough."
+msgstr "Birini kapatmak yeterli olabilir."
 
 #: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -18590,6 +18614,9 @@ msgstr "“{name}” son öğelerden çıkarıldı"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "{what} son öğelerden çıkarıldı"
+
+#~ msgid "No program has it open."
+#~ msgstr "Hiçbir program açık tutmuyor."
 
 #~ msgid "Glint can add files only to a zip or a 7z archive"
 #~ msgstr "Glint yalnızca bir zip veya 7z arşivine dosya ekleyebilir"

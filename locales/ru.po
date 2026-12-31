@@ -2949,6 +2949,22 @@ msgid "Glint can't read it: it's split across several tar volumes."
 msgstr "Glint не может его прочесть: он разбит на несколько томов tar."
 
 #: crates/glint-core/src/archive/mod.rs
+msgid "It's a device or a pipe, which Windows has no file for."
+msgstr "Это устройство или канал, для которых в Windows нет файла."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid ""
+"Something else in the archive has the same name in Windows, and only one of "
+"them can be there."
+msgstr ""
+"Что-то ещё в архиве имеет в Windows то же имя, и там может быть только одно "
+"из них."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "Its name isn't one a file can have in Windows."
+msgstr "В Windows файл не может так называться."
+
+#: crates/glint-core/src/archive/mod.rs
 msgid ""
 "Glint can't read it: it goes on in the next volume (“{volume}”), which isn't "
 "there."
@@ -16765,8 +16781,12 @@ msgid "Windows doesn't say who has it open: {reason}"
 msgstr "Windows не сообщает, кем это открыто: {reason}"
 
 #: crates/glint-views/src/dialogs/held.rs
-msgid "No program has it open."
-msgstr "Ни одна программа это не открыла."
+msgid ""
+"Windows names no program that has it open. It doesn't name a terminal that "
+"works in a folder, nor programs on other PCs."
+msgstr ""
+"Windows не называет программу, в которой это открыто. Терминал, работающий в "
+"папке, и программы на других ПК не указываются."
 
 #: crates/glint-views/src/dialogs/held.rs
 msgid "“{name}” is open in {apps}."
@@ -16811,6 +16831,10 @@ msgstr "Закрыть {program}…"
 #: crates/glint-views/src/dialogs/held.rs
 msgid "Can't be closed from here"
 msgstr "Отсюда закрыть нельзя"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Closing one of them may be enough."
+msgstr "Возможно, достаточно закрыть одну из них."
 
 #: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -20172,6 +20196,9 @@ msgstr "Убрано из недавних: «{name}»"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "Убрано из недавних: {what}"
+
+#~ msgid "No program has it open."
+#~ msgstr "Ни одна программа это не открыла."
 
 #~ msgid "Glint can add files only to a zip or a 7z archive"
 #~ msgstr "Glint может добавлять файлы только в архивы zip или 7z"

@@ -111,6 +111,12 @@ pub trait WindowExt: Sized {
     /// Closes the last active Dialog.
     fn close_dialog(&mut self, cx: &mut App);
 
+    /// GFiles: The dialog on top, to close it by later.
+    fn top_dialog(&mut self, cx: &mut App) -> Option<usize>;
+
+    /// GFiles: Closes the dialog that [`Self::top_dialog`] gave, wherever it lies now.
+    fn close_dialog_with(&mut self, id: usize, cx: &mut App);
+
     /// Closes all active Dialogs.
     fn close_all_dialogs(&mut self, cx: &mut App);
 
@@ -204,6 +210,18 @@ impl WindowExt for Window {
     fn close_dialog(&mut self, cx: &mut App) {
         WindowState::update(self, cx, |root, window, cx| {
             root.close_dialog(window, cx);
+        })
+    }
+
+    #[inline]
+    fn top_dialog(&mut self, cx: &mut App) -> Option<usize> {
+        WindowState::read(self, cx).top_dialog()
+    }
+
+    #[inline]
+    fn close_dialog_with(&mut self, id: usize, cx: &mut App) {
+        WindowState::update(self, cx, |root, window, cx| {
+            root.close_dialog_with(id, window, cx);
         })
     }
 

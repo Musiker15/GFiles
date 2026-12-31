@@ -2890,6 +2890,20 @@ msgid "Glint can't read it: it's split across several tar volumes."
 msgstr "Glint לא יכול לקרוא אותו: הוא מפוצל על פני מספר כרכי tar."
 
 #: crates/glint-core/src/archive/mod.rs
+msgid "It's a device or a pipe, which Windows has no file for."
+msgstr "זה התקן או צינור, שאין להם קובץ ב-Windows."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid ""
+"Something else in the archive has the same name in Windows, and only one of "
+"them can be there."
+msgstr "לפריט אחר בארכיון יש אותו שם ב-Windows, ורק אחד מהם יכול להיות שם."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "Its name isn't one a file can have in Windows."
+msgstr "קובץ לא יכול לשאת שם כזה ב-Windows."
+
+#: crates/glint-core/src/archive/mod.rs
 msgid ""
 "Glint can't read it: it goes on in the next volume (“{volume}”), which isn't "
 "there."
@@ -16133,8 +16147,12 @@ msgid "Windows doesn't say who has it open: {reason}"
 msgstr "Windows לא מוסר מי פתח אותו: {reason}"
 
 #: crates/glint-views/src/dialogs/held.rs
-msgid "No program has it open."
-msgstr "שום תוכנה לא פתחה אותו."
+msgid ""
+"Windows names no program that has it open. It doesn't name a terminal that "
+"works in a folder, nor programs on other PCs."
+msgstr ""
+"Windows לא מציין תוכנית שבה זה פתוח. הוא לא מציין מסוף שעובד בתוך תיקייה, "
+"וגם לא תוכניות במחשבים אחרים."
 
 #: crates/glint-views/src/dialogs/held.rs
 msgid "“{name}” is open in {apps}."
@@ -16179,6 +16197,10 @@ msgstr "סגירת {program}…"
 #: crates/glint-views/src/dialogs/held.rs
 msgid "Can't be closed from here"
 msgstr "אי אפשר לסגור מכאן"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Closing one of them may be enough."
+msgstr "ייתכן שמספיק לסגור אחת מהן."
 
 #: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -19142,6 +19164,9 @@ msgstr "הוסר \"{name}\" מ\"אחרונים\""
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "הוסרו מ\"אחרונים\": {what}"
+
+#~ msgid "No program has it open."
+#~ msgstr "שום תוכנה לא פתחה אותו."
 
 #~ msgid "Glint can add files only to a zip or a 7z archive"
 #~ msgstr "Glint יכול להוסיף קבצים רק לארכיון zip או 7z"

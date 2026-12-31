@@ -1,7 +1,9 @@
 //! The files that one archive is made of, for what is done with it as a whole.
 
+use super::open::spot;
 use super::parts::part_files;
 use crate::recycle::is_taken;
+use glint_model::archives::split_name;
 use glint_model::paths::into_text;
 use std::fs::OpenOptions;
 use std::os::windows::fs::OpenOptionsExt;
@@ -43,7 +45,7 @@ pub fn one_each(paths: Vec<PathBuf>) -> Vec<PathBuf> {
 /// is no bin or too little room in it, and when a program has one of them open or the user may not delete it.
 #[must_use]
 pub fn for_the_bin(path: &Path) -> Option<Vec<PathBuf>> {
-    let files = files_of(path);
+    let files = files_read(path)?;
     let size = files
         .iter()
         .map(|file| Some(file.metadata().ok()?.len()))
@@ -53,6 +55,40 @@ pub fn for_the_bin(path: &Path) -> Option<Vec<PathBuf>> {
         .iter()
         .all(|file| is_taken(file, size) && may_go(file))
         .then_some(files)
+}
+
+/// [`files_of`] the archive at `path`, without volumes that only have a name like its own: a RAR says itself which is its
+/// last. `None` when it can't be read any more.
+pub(super) fn files_read(path: &Path) -> Option<Vec<PathBuf>> {
+    let mut files = files_of(path);
+    let names_volume = |file: &PathBuf| {
+        file.file_name()
+            .and_then(|name| name.to_str())
+            .and_then(place)
+            .is_some()
+    };
+    if files.len() > 1 && files.iter().all(names_volume) {
+        let spot = spot(path.to_str()?)?.ok()?;
+        files.truncate(spot.archive.source.volumes());
+    }
+    Some(files)
+}
+
+/// Whether the file at `path` is by its name a later part of the archive that begins with the one at `first`, or another
+/// volume of the same set.
+#[must_use]
+pub fn goes_with(path: &Path, first: &Path) -> bool {
+    let name = |path: &Path| path.file_name().and_then(|name| name.to_str()).map(str::to_lowercase);
+    let (Some(own), Some(other)) = (name(path), name(first)) else {
+        return false;
+    };
+    let split = split_name(&other).is_some_and(|archive| {
+        own.strip_prefix(archive)
+            .and_then(|rest| rest.strip_prefix('.'))
+            .is_some_and(|part| part.len() >= 3 && part.bytes().all(|byte| byte.is_ascii_digit()))
+    });
+    let set = |name: &str| place(name).map(|(set, numbering, _)| (set, numbering));
+    path.parent() == first.parent() && (split || set(&own).is_some_and(|own| set(&other) == Some(own)))
 }
 
 /// Whether Windows lets the file at `path` be deleted now.
@@ -200,6 +236,23 @@ mod tests {
         let dir = with("whole-each", &["b.zip", "set.part1.rar", "set.part2.rar"]);
         let chosen = ["set.part2.rar", "b.zip", "set.part1.rar"].map(|name| dir.join(name));
         assert_eq!(names(&one_each(chosen.to_vec())), ["set.part2.rar", "b.zip"]);
+    }
+
+    #[test]
+    fn the_files_of_one_archive_are_told_by_their_names() {
+        let goes = |one: &str, first: &str| goes_with(Path::new(one), Path::new(first));
+        assert!(goes("C:\\a\\S.7z.002", "C:\\a\\s.7z.001") && goes("C:\\a\\s.zip.1000", "C:\\a\\s.zip.001"));
+        assert!(goes("C:\\a\\set.r00", "C:\\a\\set.rar") && goes("C:\\a\\b.part2.rar", "C:\\a\\b.part1.rar"));
+        for (one, first) in [
+            ("C:\\b\\s.7z.002", "C:\\a\\s.7z.001"),
+            ("C:\\a\\t.7z.002", "C:\\a\\s.7z.001"),
+            ("C:\\a\\s.7z.txt", "C:\\a\\s.7z.001"),
+            ("C:\\a\\s.7z.002", "C:\\a\\s.7z.003"),
+            ("C:\\a\\b.part2.rar", "C:\\a\\b.rar"),
+            ("C:\\a\\a.zip", "C:\\a\\b.zip"),
+        ] {
+            assert!(!goes(one, first), "{one} {first}");
+        }
     }
 
     #[test]

@@ -3011,6 +3011,22 @@ msgid "Glint can't read it: it's split across several tar volumes."
 msgstr "لا يستطيع Glint قراءته: إنه مقسّم على عدة أجزاء tar."
 
 #: crates/glint-core/src/archive/mod.rs
+msgid "It's a device or a pipe, which Windows has no file for."
+msgstr "هذا جهاز أو أنبوب، ولا يوجد له ملف في Windows."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid ""
+"Something else in the archive has the same name in Windows, and only one of "
+"them can be there."
+msgstr ""
+"يوجد عنصر آخر في الأرشيف له الاسم نفسه في Windows، ولا يمكن أن يوجد هناك إلا "
+"أحدهما."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "Its name isn't one a file can have in Windows."
+msgstr "لا يمكن أن يحمل ملف هذا الاسم في Windows."
+
+#: crates/glint-core/src/archive/mod.rs
 msgid ""
 "Glint can't read it: it goes on in the next volume (“{volume}”), which isn't "
 "there."
@@ -17309,8 +17325,12 @@ msgid "Windows doesn't say who has it open: {reason}"
 msgstr "لا يذكر Windows من يفتحه: {reason}"
 
 #: crates/glint-views/src/dialogs/held.rs
-msgid "No program has it open."
-msgstr "لا يفتحه أي برنامج."
+msgid ""
+"Windows names no program that has it open. It doesn't name a terminal that "
+"works in a folder, nor programs on other PCs."
+msgstr ""
+"لا يذكر Windows أي برنامج يفتحه. فهو لا يذكر محطة طرفية تعمل داخل مجلد، ولا "
+"البرامج على أجهزة كمبيوتر أخرى."
 
 #: crates/glint-views/src/dialogs/held.rs
 msgid "“{name}” is open in {apps}."
@@ -17355,6 +17375,10 @@ msgstr "إغلاق {program}…"
 #: crates/glint-views/src/dialogs/held.rs
 msgid "Can't be closed from here"
 msgstr "لا يمكن إغلاقه من هنا"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Closing one of them may be enough."
+msgstr "قد يكفي إغلاق أحدها."
 
 #: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -21428,6 +21452,9 @@ msgstr "تمت إزالة «{name}» من الأخيرة"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "تمت إزالة {what} من الأخيرة"
+
+#~ msgid "No program has it open."
+#~ msgstr "لا يفتحه أي برنامج."
 
 #~ msgid "Glint can add files only to a zip or a 7z archive"
 #~ msgstr "لا يستطيع Glint إضافة الملفات إلا إلى أرشيف zip أو 7z"

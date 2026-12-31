@@ -1739,3 +1739,34 @@ fn one_name_can_be_made_without_the_dialog() {
     }
     assert!(lacks_details("{taken:yyyy} {name}", Some(&song)) && lacks_details("{track}", Some(&song)));
 }
+
+/// The notice's button, pressed twice, renames the items twice. For names that swap, that is back.
+#[gpui_kit::test]
+fn what_a_program_stopped_is_renamed_once(cx: &mut TestAppContext) {
+    use crate::dialogs::held::Programs;
+    use std::rc::Rc;
+    let _guard = testing::lock();
+    let mut visual = window(cx);
+    let fake = Fake::default();
+    *fake.fail.lock().unwrap() = Some("C:\\a\\a.txt".into());
+    let programs = Programs {
+        holders: Rc::new(|_| Box::pin(async { Ok(Vec::new()) })),
+        open: Rc::new(|_| None),
+    };
+    visual.update(|window, cx| {
+        cx.set_global(programs);
+        let items = vec![item("C:\\a", "a.txt")];
+        rename_as_with(window, cx, items, HashSet::new(), fake.source(), "b".into(), 0);
+    });
+    settle(&mut visual, "the failure", |cx| has_id(cx, "rename-held"));
+    *fake.fail.lock().unwrap() = None;
+    click(&mut visual, "rename-held");
+    settle(&mut visual, "the first dialog", |cx| has_id(cx, "held-again"));
+    click(&mut visual, "held-again");
+    settle(&mut visual, "the second try", |_| fake.batches().len() == 2);
+    testing::settle_notifications(&mut visual);
+    assert!(
+        !has_id(&mut visual, "rename-held"),
+        "the notice offers to rename them again"
+    );
+}

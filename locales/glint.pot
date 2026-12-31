@@ -2810,6 +2810,20 @@ msgid "Glint can't read it: it's split across several tar volumes."
 msgstr ""
 
 #: crates/glint-core/src/archive/mod.rs
+msgid "It's a device or a pipe, which Windows has no file for."
+msgstr ""
+
+#: crates/glint-core/src/archive/mod.rs
+msgid ""
+"Something else in the archive has the same name in Windows, and only one of "
+"them can be there."
+msgstr ""
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "Its name isn't one a file can have in Windows."
+msgstr ""
+
+#: crates/glint-core/src/archive/mod.rs
 msgid ""
 "Glint can't read it: it goes on in the next volume (“{volume}”), which isn't "
 "there."
@@ -15293,7 +15307,9 @@ msgid "Windows doesn't say who has it open: {reason}"
 msgstr ""
 
 #: crates/glint-views/src/dialogs/held.rs
-msgid "No program has it open."
+msgid ""
+"Windows names no program that has it open. It doesn't name a terminal that "
+"works in a folder, nor programs on other PCs."
 msgstr ""
 
 #: crates/glint-views/src/dialogs/held.rs
@@ -15332,6 +15348,10 @@ msgstr ""
 
 #: crates/glint-views/src/dialogs/held.rs
 msgid "Can't be closed from here"
+msgstr ""
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Closing one of them may be enough."
 msgstr ""
 
 #: crates/glint-views/src/dialogs/held.rs

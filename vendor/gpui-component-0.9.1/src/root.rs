@@ -461,6 +461,40 @@ impl WindowState {
         cx.notify();
     }
 
+    /// GFiles: The dialog that has the keyboard, to close it by later ([`Self::close_dialog_with`]).
+    pub fn top_dialog(&self) -> Option<usize> {
+        self.active_dialogs
+            .iter()
+            .rev()
+            .find(|dialog| !dialog.closing)
+            .map(|dialog| dialog.id)
+    }
+
+    /// GFiles: Closes the dialog `id`, also when another one lies over it, which stays. Nothing when it is closed.
+    pub fn close_dialog_with(
+        &mut self,
+        id: usize,
+        window: &mut Window,
+        cx: &mut Context<'_, WindowState>,
+    ) {
+        if self.top_dialog() == Some(id) {
+            return self.close_dialog(window, cx);
+        }
+        let Some(ix) = self
+            .active_dialogs
+            .iter()
+            .position(|dialog| dialog.id == id && !dialog.closing)
+        else {
+            return;
+        };
+        let below = self.active_dialogs.remove(ix);
+        // The one over it gives the keyboard back to where this one would have.
+        if let Some(over) = self.active_dialogs.get_mut(ix) {
+            over.previous_focused_handle = below.previous_focused_handle;
+        }
+        cx.notify();
+    }
+
     pub(crate) fn defer_close_dialog(
         &mut self,
         window: &mut Window,

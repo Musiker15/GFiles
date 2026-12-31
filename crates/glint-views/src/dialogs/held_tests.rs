@@ -98,7 +98,7 @@ fn drawn(visual: &mut VisualTestContext) {
 }
 
 fn says(visual: &mut VisualTestContext) -> String {
-    by_id(visual, "held").label().unwrap_or_default().to_owned()
+    by_id(visual, "held-says").label().unwrap_or_default().to_owned()
 }
 
 /// Lets `looks` looks at the program pass.
@@ -164,9 +164,13 @@ fn one_without_a_window_isnt_waited_for_and_one_windows_keeps_is_said(cx: &mut T
     let (mut visual, hidden) = with(cx, hidden, Vec::new());
     let heard = ask_about(&mut visual, &["C:\\a\\a.docx"], false);
     click(&mut visual, ("held-close", 0_usize));
-    click(&mut visual, "held-close-now");
+    assert!(
+        says(&mut visual).starts_with("Word has no window"),
+        "with what is lost, before anything is done"
+    );
+    assert!(!has_id(&mut visual, "held-close-now"));
+    pass(&mut visual, 8);
     assert_eq!(hidden.asked.get(), 0);
-    assert!(says(&mut visual).starts_with("Word has no window"));
     let before = notices(&mut visual);
     click(&mut visual, "held-end");
     pass(&mut visual, 1);
@@ -221,7 +225,7 @@ fn who_has_a_file_open_is_looked_up_again_after_one_closed(cx: &mut TestAppConte
     click(&mut visual, "held-close-now");
     pass(&mut visual, 1);
     assert_eq!(word.asked.get(), 1);
-    assert_eq!(says(&mut visual), "No program has it open.");
+    assert!(says(&mut visual).starts_with("Windows names no program"));
     assert_eq!(by_id(&mut visual, "held-cancel").label(), Some("Close"));
 }
 
@@ -246,4 +250,54 @@ fn what_a_program_stopped_is_done_again_once_it_closed(cx: &mut TestAppContext) 
     pass(&mut visual, 1);
     assert_eq!(*done.borrow(), 1);
     assert!(!has_id(&mut visual, "held"));
+}
+
+/// Another task asks something while a program is waited for.
+#[gpui_kit::test]
+fn a_program_that_ends_closes_its_own_dialog_only(cx: &mut TestAppContext) {
+    let _guard = lock();
+    let (mut visual, word) = with(cx, program(), Vec::new());
+    let first = ask_about(&mut visual, &["C:\\a\\a.docx"], false);
+    click(&mut visual, ("held-close", 0_usize));
+    click(&mut visual, "held-close-now");
+    let second = ask_about(&mut visual, &["C:\\a\\b.docx"], false);
+    word.ended.set(true);
+    pass(&mut visual, 20);
+    assert_eq!(first.try_recv(), Ok(OnHeld::Again));
+    assert_eq!(
+        second.try_recv(),
+        Err(async_channel::TryRecvError::Empty),
+        "the second question is still on screen"
+    );
+}
+
+/// The button that ends a program comes to where others were, and a click meant for those does nothing.
+#[gpui_kit::test]
+fn a_program_is_ended_only_a_moment_after_the_warning(cx: &mut TestAppContext) {
+    let _guard = lock();
+    let hidden = Fake {
+        windows: false,
+        ..program()
+    };
+    let (mut visual, hidden) = with(cx, hidden, Vec::new());
+    let heard = ask_about(&mut visual, &["C:\\a\\a.docx"], false);
+    click(&mut visual, ("held-close", 0_usize));
+    click(&mut visual, "held-end");
+    pass(&mut visual, 6);
+    click(&mut visual, "held-end");
+    assert!(!hidden.ended.get());
+    pass(&mut visual, 1);
+    click(&mut visual, "held-end");
+    assert!(hidden.ended.get());
+    pass(&mut visual, 1);
+    assert_eq!(heard.try_recv(), Ok(OnHeld::Again));
+
+    // One with a window, as the button comes after a while.
+    let (mut visual, word) = with(cx, program(), Vec::new());
+    let _heard = ask_about(&mut visual, &["C:\\a\\a.docx"], false);
+    click(&mut visual, ("held-close", 0_usize));
+    click(&mut visual, "held-close-now");
+    pass(&mut visual, LOOKS);
+    click(&mut visual, "held-end");
+    assert!(!word.ended.get());
 }

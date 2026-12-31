@@ -59,6 +59,8 @@ pub(super) enum Say {
     },
     NotOpened(Trouble),
     Header(Header),
+    /// While listing: how many volumes were read.
+    Volumes(usize),
     /// An entry's data follows: its place in the ask's headers.
     Begin(usize),
     /// That entry is done, well or not. While listing: the file of the last header can't be skipped.
@@ -87,6 +89,8 @@ pub(super) enum Trouble {
     NoVolume(String),
     /// It takes more memory than there is.
     NoMemory,
+    /// It hasn't the mark that it ends with: more may have been in it.
+    NoEnd,
     /// It has more headers than are read: how many are.
     TooMany(usize),
     /// Windows can't read the archive: its error.

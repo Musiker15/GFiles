@@ -417,6 +417,28 @@ impl Source {
         }
     }
 
+    /// What the archive has, or may have, besides its items: where, "" for no place in particular, and why it isn't one.
+    pub(super) fn left_out(&self) -> Vec<(String, Failure)> {
+        let device = |path: &String| (path.clone(), Failure::Unreadable(Unreadable::Device));
+        match self {
+            Source::Stream(s) => s.devices().iter().map(device).collect(),
+            Source::Rar(r) => r
+                .ends_early()
+                .map(|why| (String::new(), why.clone()))
+                .into_iter()
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// How many volumes of a RAR it was read from. One for any other archive.
+    pub(super) fn volumes(&self) -> usize {
+        match self {
+            Source::Rar(r) => r.volumes(),
+            _ => 1,
+        }
+    }
+
     /// Why `item` can't be extracted at all, if it can't: encrypted (with no password), an unknown
     /// method, or (zip) an archive whose entries overlap.
     pub(super) fn problem(&self, item: ItemIndex) -> Option<Failure> {

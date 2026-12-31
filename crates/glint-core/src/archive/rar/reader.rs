@@ -87,6 +87,7 @@ fn list(archive: &Asked, out: &mut dyn Write) -> io::Result<Say> {
     let mut counted = Counted::default();
     // The last header read: it waits for the parts of its file in later volumes, the last of which knows its size.
     let mut last: Option<Header> = None;
+    let mut ends = true;
     loop {
         let volume = match volumes.next(counted.goes_on) {
             Ok(Some(volume)) => volume,
@@ -100,8 +101,11 @@ fn list(archive: &Asked, out: &mut dyn Write) -> io::Result<Say> {
                 say(out, &Say::End(Some(why)))?;
                 break;
             }
-            // Without its other volumes, a set's files so far are still whole.
-            Ok(None) | Err(Trouble::NoVolume(_)) => break,
+            Ok(None) => {
+                damage = damage.or((!ends).then_some(Trouble::NoEnd));
+                break;
+            }
+            // Without its other volumes, a set's files so far are still whole. The list isn't.
             Err(why) => {
                 damage = Some(why);
                 break;
@@ -112,6 +116,7 @@ fn list(archive: &Asked, out: &mut dyn Write) -> io::Result<Say> {
             say(out, &Say::Opened { solid })?;
         }
         damage = damage.or(volume.damage);
+        ends = has_end(&volume.archive);
         for part in volume.archive.member_refs() {
             let (_, begins) = counted.count(part);
             let member = part.to_owned();
@@ -131,6 +136,7 @@ fn list(archive: &Asked, out: &mut dyn Write) -> io::Result<Say> {
     if let Some(header) = last {
         say(out, &Say::Header(header))?;
     }
+    say(out, &Say::Volumes(volumes.read))?;
     Ok(Say::Done(damage))
 }
 
@@ -697,6 +703,19 @@ fn readable(path: &Path) -> PathBuf {
 /// Whether an entry needs the ones before it. The files' own headers say so too, when the archive's doesn't.
 fn is_solid(archive: &Archive) -> bool {
     archive.is_solid() || archive.member_refs().any(ArchiveMemberRef::is_solid)
+}
+
+/// Whether `archive` has the block that a RAR ends with, or is from before there was one. RAR 3 and 4 leave it out when
+/// told to (`-en`).
+fn has_end(archive: &Archive) -> bool {
+    if let Some(archive) = archive.as_rar50() {
+        archive.blocks.iter().any(|block| matches!(block, rar50::Block::End(_)))
+    } else if let Some(archive) = archive.as_rar15_40() {
+        let is_end = |block: &rar15_40::Block| matches!(block, rar15_40::Block::End(_));
+        archive.files().all(|file| file.unp_ver < 29) || archive.blocks.iter().any(is_end)
+    } else {
+        true
+    }
 }
 
 /// What an error means. `ended` is why the archive's volumes ended early, if they did, which names the missing one.

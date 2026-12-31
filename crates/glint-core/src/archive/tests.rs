@@ -2862,3 +2862,70 @@ fn only_a_path_named_like_it_could_be_in_an_archive_asks_the_disk() {
     assert!(named_inside("D:/backups/old.tar.gz/etc/hosts"));
     assert!(maybe_inside(r"C:\Downloads\release.zip\docs\a.png"));
 }
+
+/// What isn't extracted has to be said, or the archive goes to the Recycle Bin all the same.
+#[test]
+fn names_that_differ_only_in_case_all_come_out_or_are_said() {
+    let dir = scratch("left-out-case");
+    let tar = dir.join("a.tar");
+    let files: [(&str, &[u8]); 3] = [("src/README", b"one"), ("src/readme", b"another"), ("src/c.txt", b"c")];
+    fs::write(&tar, write_tar(&files)).unwrap();
+    let made = extract_beside(&text(&tar), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    let out = fs::read_dir(Path::new(&made.folder).join("src")).unwrap().count();
+    assert!(
+        out == files.len() || !made.skipped.is_empty(),
+        "{out} of {} files came out, and nothing is said of the others",
+        files.len()
+    );
+}
+
+#[test]
+fn a_file_with_the_name_of_a_folder_comes_out_or_is_said() {
+    let dir = scratch("left-out-folder");
+    let tar = dir.join("a.tar");
+    fs::write(&tar, write_tar(&[("Build", b"a script"), ("build/a.txt", b"a")])).unwrap();
+    let made = extract_beside(&text(&tar), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    let is_script = |file: PathBuf| fs::read(file).is_ok_and(|data| data == b"a script");
+    let out = fs::read_dir(&made.folder)
+        .unwrap()
+        .flatten()
+        .any(|entry| is_script(entry.path()));
+    assert!(
+        out || !made.skipped.is_empty(),
+        "the script is gone, and nothing is said of it"
+    );
+}
+
+#[test]
+fn a_volume_of_another_set_isnt_the_archives() {
+    let dir = scratch("left-out-stray");
+    let names = [1, 2, 3, 4].map(|n| dir.join(format!("set.part{n}.rar")));
+    fs::write(&names[0], include_bytes!("fixtures/rar4-volumes.part1.rar")).unwrap();
+    fs::write(&names[1], include_bytes!("fixtures/rar4-volumes.part2.rar")).unwrap();
+    fs::write(&names[2], include_bytes!("fixtures/rar4-volumes.part3.rar")).unwrap();
+    // The set ends with the third, as its headers say. This one was never read.
+    fs::write(&names[3], b"from a larger set of this name").unwrap();
+    let made = extract_beside(&text(&names[0]), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    assert_eq!(made.skipped, []);
+    let files = whole::files_read(&names[0]).expect("it is read");
+    assert_eq!(files, names[..3], "what goes to the Recycle Bin");
+}
+
+/// A tar can have what Windows has no file for, and a newer version of a file it had already.
+#[test]
+fn a_device_is_said_and_an_older_version_isnt() {
+    let dir = scratch("left-out-device");
+    let tar = dir.join("a.tar");
+    fs::write(&tar, write_tar(&[("a.txt", b"old"), ("./", b""), ("a.txt", b"new")])).unwrap();
+    let whole = extract_beside(&text(&tar), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    assert_eq!(whole.skipped, []);
+    let pipe = tar::testing::header("run/pipe", b'6', 0, "");
+    let mut bytes = tar::testing::tar_of(&[(&pipe, b"")]);
+    bytes.truncate(512);
+    bytes.extend(write_tar(&[("a.txt", b"a")]));
+    let other = dir.join("b.tar");
+    fs::write(&other, bytes).unwrap();
+    let made = extract_beside(&text(&other), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    let said: Vec<&str> = made.skipped.iter().map(|skipped| skipped.path.as_str()).collect();
+    assert_eq!(said, [format!("{}\\run\\pipe", text(&other))]);
+}

@@ -2939,6 +2939,23 @@ msgstr ""
 "Glint ne peut pas la lire : elle est répartie sur plusieurs volumes tar."
 
 #: crates/glint-core/src/archive/mod.rs
+msgid "It's a device or a pipe, which Windows has no file for."
+msgstr ""
+"C'est un périphérique ou un tube, pour lesquels Windows n'a pas de fichier."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid ""
+"Something else in the archive has the same name in Windows, and only one of "
+"them can be there."
+msgstr ""
+"Un autre élément de l'archive porte le même nom sous Windows, et un seul des "
+"deux peut s'y trouver."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "Its name isn't one a file can have in Windows."
+msgstr "Un fichier ne peut pas porter ce nom sous Windows."
+
+#: crates/glint-core/src/archive/mod.rs
 msgid ""
 "Glint can't read it: it goes on in the next volume (“{volume}”), which isn't "
 "there."
@@ -16636,8 +16653,12 @@ msgid "Windows doesn't say who has it open: {reason}"
 msgstr "Windows ne dit pas qui l'a ouvert : {reason}"
 
 #: crates/glint-views/src/dialogs/held.rs
-msgid "No program has it open."
-msgstr "Aucun programme ne l'a ouvert."
+msgid ""
+"Windows names no program that has it open. It doesn't name a terminal that "
+"works in a folder, nor programs on other PCs."
+msgstr ""
+"Windows n'indique aucun programme qui l'a ouvert. Il n'indique ni un "
+"terminal qui travaille dans un dossier, ni les programmes d'autres PC."
 
 #: crates/glint-views/src/dialogs/held.rs
 msgid "“{name}” is open in {apps}."
@@ -16683,6 +16704,10 @@ msgstr "Fermer {program}…"
 #: crates/glint-views/src/dialogs/held.rs
 msgid "Can't be closed from here"
 msgstr "Ne peut pas être fermé d'ici"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Closing one of them may be enough."
+msgstr "Il suffit peut-être d'en fermer un."
 
 #: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -19699,3 +19724,6 @@ msgstr "« {name} » retiré des récents"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "Retiré des récents : {what}"
+
+#~ msgid "No program has it open."
+#~ msgstr "Aucun programme ne l'a ouvert."

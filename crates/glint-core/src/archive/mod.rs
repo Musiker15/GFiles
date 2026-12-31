@@ -63,7 +63,7 @@ mod unlock;
 mod unpack;
 mod whole;
 pub use unlock::{archive_unlock, archive_wants_password};
-pub use whole::{files_of, for_the_bin, one_each};
+pub use whole::{files_of, for_the_bin, goes_with, one_each};
 
 use crate::host::async_runtime::JoinError;
 use crate::{fsx, said};
@@ -282,6 +282,12 @@ pub enum Unreadable {
     SparseTarFile,
     /// A tar entry split across several tar volumes.
     SplitTar,
+    /// A device or a pipe in a tar, which Windows has no file for.
+    Device,
+    /// An entry with the name of another one, as Windows compares them ("a.txt" and "A.TXT"), which came out in its place.
+    NameTaken,
+    /// An entry with a name that Windows can't have a file of.
+    NoName,
     /// A RAR entry that goes on in the next volume, which isn't there: the volume's name.
     NextVolumeMissing(String),
     /// A RAR entry that begins in the volume before, which isn't there.
@@ -363,6 +369,14 @@ impl fmt::Display for Unreadable {
                 english!("Glint can't read it: it's split across several tar volumes."),
                 &[],
             ),
+            Unreadable::Device => said(english!("It's a device or a pipe, which Windows has no file for."), &[]),
+            Unreadable::NameTaken => said(
+                english!(
+                    "Something else in the archive has the same name in Windows, and only one of them can be there."
+                ),
+                &[],
+            ),
+            Unreadable::NoName => said(english!("Its name isn't one a file can have in Windows."), &[]),
             Unreadable::NextVolumeMissing(volume) => said(
                 english!("Glint can't read it: it goes on in the next volume (“{volume}”), which isn't there."),
                 &[("volume", volume)],
@@ -590,6 +604,8 @@ pub struct Opened {
     format: Format,
     source: Source,
     tree: Tree,
+    /// What it has, or may have, that isn't in the tree: where, "" for no place in particular, and why.
+    left_out: Vec<(String, Failure)>,
     /// How long reading its list of entries took.
     read_ms: f64,
     /// The file nodes of each solid block, in tree order, made the first time one is read together:
