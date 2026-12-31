@@ -11,7 +11,7 @@ use super::nav::{Walk, Walking, navigate_in};
 use super::saved_sets::open_list;
 use super::sets::TabSet;
 use super::source::Effect;
-use super::tab::Tab;
+use super::tab::{Otherwise, Tab};
 use super::types::{ExplorerEvent, LaunchTarget, NavOptions, Pane, TabId, ViewMode};
 use glint_model::location::{Location, Place};
 use glint_model::paths::into_text;
@@ -185,12 +185,12 @@ impl Explorer {
         let kind = self.kind_of(id);
         self.update_tab(id, |t| t.kind = kind);
         self.show_as_kept(id, None, cx);
-        let (location, or_home_page) = self
+        let (location, otherwise) = self
             .tabs
             .get(&id)
-            .map(|tab| (tab.location.clone(), tab.or_home_page))
+            .map(|tab| (tab.location.clone(), tab.otherwise))
             .unwrap_or_default();
-        let home = (!or_home_page).then(|| self.home_folder());
+        let home = (otherwise == Otherwise::Nearest).then(|| self.home_folder());
         let first = (!location.is_this_pc()).then(|| self.begin_walk(id, location.clone(), silently(id), cx));
         cx.spawn(async move |this, cx| open_tab_walk(&this, cx, id, location, home, first).await)
     }

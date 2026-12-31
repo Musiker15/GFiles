@@ -6,7 +6,7 @@
 
 use super::model::{ClosedFolder, ClosedTab, DualView, Explorer, Was};
 use super::sets::TabSet;
-use super::tab::Tab;
+use super::tab::{Otherwise, Tab};
 use super::types::{ExplorerEvent, LaunchTarget, NavOptions, Pane, TabId, ViewMode};
 use glint_model::habits::habits;
 use glint_model::location::Location;
@@ -120,23 +120,23 @@ impl Explorer {
 
     /// Ctrl+T: a new tab on the open folder (or `location`), shown at once.
     pub fn new_tab(&mut self, location: Option<Location>, cx: &mut Context<Self>) {
-        self.new_tab_on(location, false, cx);
+        self.new_tab_on(location, Otherwise::Nearest, cx);
     }
 
     /// A new tab on `location`, which somebody chose for all of them, shown at once. Where that is gone the home page
     /// opens, as nobody asked for the folders around it.
     pub fn new_tab_or_home_page(&mut self, location: Location, cx: &mut Context<Self>) {
-        self.new_tab_on(Some(location), true, cx);
+        self.new_tab_on(Some(location), Otherwise::HomePage, cx);
     }
 
-    pub(super) fn new_tab_on(&mut self, location: Option<Location>, or_home_page: bool, cx: &mut Context<Self>) {
+    pub(super) fn new_tab_on(&mut self, location: Option<Location>, otherwise: Otherwise, cx: &mut Context<Self>) {
         if self.keeps_to_one_tab(location.clone(), cx) {
             return;
         }
         let location = location.unwrap_or_else(|| self.current_location().clone());
         let shown = self.active_tab_id();
         let id = self.add_tab(location, self.active_pane, None, None, None);
-        self.update_tab(id, |tab| tab.or_home_page = or_home_page);
+        self.update_tab(id, |tab| tab.otherwise = otherwise);
         self.open_like(id, shown, cx);
         self.activate_tab(id, cx);
     }
