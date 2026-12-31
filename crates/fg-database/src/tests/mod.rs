@@ -1,10 +1,12 @@
 //! Databases made for the test, by the `SQLite` of this Windows.
 
+mod alter;
 mod catalog;
 mod change;
 mod rows;
 mod session;
 mod sql;
+mod transfer;
 mod write;
 
 use crate::*;

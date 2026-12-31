@@ -9,28 +9,38 @@
 
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
+mod alter;
 mod catalog;
 mod cell;
 mod change;
+mod definition;
+mod export;
 mod filter;
+mod import;
 mod open;
 mod rows;
 mod script;
 mod session;
 mod sql;
+mod structure;
 mod text;
 mod write;
 
+pub use alter::{Alter, NewColumn, NotAltered};
 pub use catalog::{Catalog, Column, Kind as TableKind, Table};
 pub use cell::{Cell, Content, SHORT};
 pub use change::{Change, Changes, Key, RowChange, RowId, Set, TableChanges, is_same};
+pub use definition::{Anew, default_of, shown_default};
+pub use export::{Format, NotExported};
 pub use filter::{Condition, Test};
 pub use glint_win::sqlite::{Kind, Refused, Value};
+pub use import::{Field, Import, NotImported, Preview, preview};
 pub use open::Open;
 pub use rows::{Asked, Keys, PAGE, PAGE_WITHOUT_KEYS, Page, Which};
 pub use script::{Danger, at_cursor, dangers, is_in_text, names_in, statements};
 pub use session::{Answer, Session, Stopper};
 pub use sql::{MOST_ROWS, NotRun, Outcome, Rows};
+pub use structure::{Index, Link, Structure, Trigger};
 pub use text::{Line, cells_of, pasted, pretty, tabbed, text_of, typed};
 pub use write::{Conflict, How, NotWritten};
 

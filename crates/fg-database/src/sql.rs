@@ -272,7 +272,7 @@ impl Open {
     /// # Errors
     ///
     /// Those of `work`, and when the transaction can't be begun or ended.
-    fn in_one<R>(&self, work: impl FnOnce() -> Result<R, NotRun>) -> Result<R, NotRun> {
+    pub(crate) fn in_one<R, E: From<Refused>>(&self, work: impl FnOnce() -> Result<R, E>) -> Result<R, E> {
         self.begin()?;
         let done = work().and_then(|done| {
             self.go_on()?;
@@ -291,7 +291,7 @@ impl Open {
     /// # Errors
     ///
     /// When that can't be set.
-    fn set_writable(&self, is_writable: bool) -> Result<(), Refused> {
+    pub(crate) fn set_writable(&self, is_writable: bool) -> Result<(), Refused> {
         // What is written there can't do this itself.
         self.connection.stay_within(false)?;
         let state = if is_writable { "OFF" } else { "ON" };

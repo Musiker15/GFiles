@@ -1,11 +1,12 @@
 //! What someone has written in SQL, as far as it has to be known before it is run: where a statement ends, and what it is about to
 //! do.
 
+use std::collections::HashSet;
 use std::ops::Range;
 
 /// A word or a sign of a statement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Token<'a> {
+pub(crate) enum Token<'a> {
     /// A name or a keyword that isn't in quotes.
     Word(&'a str),
     /// The end of a statement.
@@ -17,13 +18,13 @@ enum Token<'a> {
 }
 
 /// The words and signs of a text, each with where it is. Blanks and comments are left out.
-struct Tokens<'a> {
+pub(crate) struct Tokens<'a> {
     text: &'a str,
     at: usize,
 }
 
 impl<'a> Tokens<'a> {
-    const fn of(text: &'a str) -> Self {
+    pub(crate) const fn of(text: &'a str) -> Self {
         Self { text, at: 0 }
     }
 
@@ -113,7 +114,7 @@ impl<'a> Iterator for Tokens<'a> {
 }
 
 /// Whether the word `token` is the keyword `key`, in any case.
-fn is_key(token: Token<'_>, key: &str) -> bool {
+pub(crate) fn is_key(token: Token<'_>, key: &str) -> bool {
     matches!(token, Token::Word(word) if word.eq_ignore_ascii_case(key))
 }
 
@@ -391,6 +392,17 @@ pub fn names_in(sql: &str) -> Vec<String> {
         _ => None,
     };
     Tokens::of(sql).filter_map(of).collect()
+}
+
+/// `name`, or the first of `name 2`, `name 3` and so on that isn't among the `taken` ones, in any case. It is one of them then.
+pub(crate) fn unique(name: &str, taken: &mut HashSet<String>) -> String {
+    let mut unique = name.to_owned();
+    let mut number = 2;
+    while !taken.insert(unique.to_lowercase()) {
+        unique = format!("{name} {number}");
+        number += 1;
+    }
+    unique
 }
 
 #[cfg(test)]
