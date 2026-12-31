@@ -668,8 +668,8 @@ fn who_has_an_item_open_is_a_command(cx: &mut TestAppContext) {
     rig.select(&["a.txt"]);
     rig.choose("Who has it open?");
     rig.settle();
-    let said = testing::by_id(&mut rig.visual, "held").label().map(str::to_owned);
-    assert_eq!(said.as_deref(), Some("No program has it open."));
+    let said = testing::by_id(&mut rig.visual, "held-says").label().map(str::to_owned);
+    assert!(said.is_some_and(|said| said.starts_with("Windows names no program")));
 }
 
 /// Every password is right.

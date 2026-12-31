@@ -37,6 +37,13 @@ impl ByUse {
         self.used.insert(0, tab);
     }
 
+    /// `front` was in front until now. One that a session or a workspace put there is heard of only here.
+    pub(super) fn left(&mut self, front: TabId) {
+        if self.walk.is_none() {
+            self.came_to(front);
+        }
+    }
+
     /// `new` stands for what `old` stood for until now.
     pub(super) fn hand_on(&mut self, old: TabId, new: TabId) {
         self.used.retain(|&used| used != new);

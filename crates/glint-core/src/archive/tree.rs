@@ -2,6 +2,7 @@
 //! a search or folder sizes need, without going back to the archive. Names are made safe for
 //! Windows here, once, so the path shown is exactly where an entry would be extracted to.
 
+use super::Unreadable;
 use crate::fsx::natural_key;
 use glint_model::paths::MAX_NAME_UNITS;
 use std::collections::HashMap;
@@ -65,6 +66,8 @@ pub(crate) struct Tree {
     pub nodes: Vec<Node>,
     /// (folder, lowercase name) → node.
     index: HashMap<(u32, Box<str>), u32>,
+    /// The entries that aren't in it, by their place in the archive, and why.
+    pub lost: Vec<(u32, Unreadable)>,
 }
 
 /// Names Windows keeps for devices: a file can't be called that, with or without an extension.
@@ -132,14 +135,22 @@ fn fold(name: &str) -> Box<str> {
 }
 
 impl Tree {
+    /// [`Self::build_with`], where the same path again is newer.
+    #[cfg(test)]
+    pub(crate) fn build(items: &[Item]) -> Tree {
+        Self::build_with(items, true)
+    }
+
     /// Builds the tree from the archive's entries, in the archive's order. Folders are made for every
     /// path that implies them. When names clash (ignoring case, as Windows does), a later file
     /// replaces an earlier one, as extracting them in order would, and a folder wins over a file.
+    ///
+    /// The same path again `is_newer`, as adding a file to a tar once more makes it. Otherwise the earlier one is lost.
     #[expect(
         clippy::indexing_slicing,
         reason = "a node number is one the tree gave out, and its nodes are never removed"
     )]
-    pub(crate) fn build(items: &[Item]) -> Tree {
+    pub(crate) fn build_with(items: &[Item], is_newer: bool) -> Tree {
         let mut tree = Tree {
             nodes: vec![Node {
                 name: "".into(),
@@ -152,6 +163,7 @@ impl Tree {
                 children: Vec::new(),
             }],
             index: HashMap::with_capacity(items.len() + items.len() / 8),
+            lost: Vec::new(),
         };
         // The folder each folder path (as the archive writes it) leads to, and the last one: archives
         // usually list a folder's entries together, so most entries find theirs without a lookup.
@@ -179,6 +191,10 @@ impl Tree {
                 // A name that names nothing ("a/.."): the path without it, as `clean_path` reads it.
                 let parts = clean_path(&item.path);
                 let Some((last, folders)) = parts.split_last() else {
+                    // The archive's top itself is often listed as "./".
+                    if !item.dir {
+                        tree.lost.push((number(i), Unreadable::NoName));
+                    }
                     continue;
                 };
                 let mut parent = ROOT;
@@ -210,10 +226,19 @@ impl Tree {
                 attrs,
                 children: Vec::new(),
             };
-            let Tree { nodes, index } = &mut tree;
+            let Tree { nodes, index, lost } = &mut tree;
             match index.entry((parent, fold(last))) {
-                Entry::Occupied(existing) if nodes[*existing.get() as usize].dir => {}
-                Entry::Occupied(existing) => nodes[*existing.get() as usize] = file,
+                Entry::Occupied(existing) if nodes[*existing.get() as usize].dir => {
+                    lost.push((number(i), Unreadable::NameTaken));
+                }
+                Entry::Occupied(existing) => {
+                    let earlier = std::mem::replace(&mut nodes[*existing.get() as usize], file).item;
+                    // Names that aren't valid text read the same here, but aren't.
+                    let is_same = |earlier: &Item| earlier.path == item.path && !item.path.contains('\u{FFFD}');
+                    if !(is_newer && items.get(earlier as usize).is_some_and(is_same)) {
+                        lost.push((earlier, Unreadable::NameTaken));
+                    }
+                }
                 Entry::Vacant(place) => {
                     let node = number(nodes.len());
                     nodes.push(file);
@@ -236,6 +261,7 @@ impl Tree {
         if let Some(&node) = self.index.get(&(parent, fold(name))) {
             let n = &mut self.nodes[node as usize];
             if !n.dir {
+                self.lost.push((n.item, Unreadable::NameTaken));
                 *n = Node {
                     name: n.name.clone(),
                     parent,

@@ -714,6 +714,9 @@ pub(super) fn remember(applied: &Applied, cx: &mut App) -> Option<UndoId> {
     }))
 }
 
+/// Identifies the notice that offers to close a program.
+struct HeldToast;
+
 /// Says why the items weren't renamed. Where a program has one of them open it can be closed from there, and `again` then
 /// renames them.
 pub(super) fn refused(
@@ -737,16 +740,26 @@ pub(super) fn refused(
             } else {
                 OFFER_FOR
             };
-            note.action(move |_, _, _| {
-                let (path, again) = (path.clone(), again.clone());
-                Button::new("rename-held")
-                    .label(t!("Close program…"))
-                    .on_click(move |_, window, cx| {
-                        let again = again.clone();
-                        held::close_then(path.clone(), move |window, cx| again(window, cx), window, cx);
-                    })
-            })
-            .hide_after(stays)
+            note.id::<HeldToast>()
+                .action(move |_, _, _| {
+                    let (path, again) = (path.clone(), again.clone());
+                    Button::new("rename-held")
+                        .label(t!("Close program…"))
+                        .on_click(move |_, window, cx| {
+                            let again = again.clone();
+                            held::close_then(
+                                path.clone(),
+                                move |window, cx| {
+                                    // Used up: pressed again, it would rename what has its new name by now.
+                                    window.remove_notification::<HeldToast>(cx);
+                                    again(window, cx);
+                                },
+                                window,
+                                cx,
+                            );
+                        })
+                })
+                .hide_after(stays)
         }
         None => note,
     };

@@ -331,7 +331,7 @@ msgid "Open {what}"
 msgstr "Открыть {what}"
 
 #: crates/fg-shell/src/events.rs crates/fg-shell/src/rules/dialog.rs
-#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/forms.rs crates/fg-views/src/pin_groups.rs
 #: crates/fg-views/src/properties/general.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -363,7 +363,8 @@ msgstr "Удалить «{name}»"
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/from_files.rs
 #: crates/fg-shell/src/git/status.rs crates/fg-views/src/database/jobs.rs
 #: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
-#: crates/fg-views/src/properties/window.rs crates/fg-views/src/quick_keys.rs
+#: crates/fg-views/src/pin_groups.rs crates/fg-views/src/properties/window.rs
+#: crates/fg-views/src/quick_keys.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
@@ -624,6 +625,7 @@ msgid "Files and folders"
 msgstr "Файлы и папки"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/settings/instant.rs
 #: crates/glint-views/src/components/settings/overview.rs
 msgid "On"
@@ -631,7 +633,7 @@ msgstr "Вкл."
 
 #. said of OneDrive beside its name, when it isn't running.
 #: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/quick_keys.rs
-#: crates/fg-views/src/sidebar/mod.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/sidebar/mod.rs
 #: crates/glint-views/src/components/settings/general.rs
 #: crates/glint-views/src/components/settings/overview.rs
 msgid "Off"
@@ -747,29 +749,34 @@ msgstr "Оставаться в области уведомлений"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/fg-views/src/settings/general.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "System"
 msgstr "Системная"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 #: crates/glint-views/src/components/preview/picture.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Light"
 msgstr "Светлая"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 #: crates/glint-views/src/components/preview/picture.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Dark"
 msgstr "Тёмная"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Mica"
 msgstr "Mica"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 msgid "Solid"
 msgstr "Сплошной"
@@ -814,6 +821,7 @@ msgstr "День"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/properties/compatibility.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/fg-views/src/settings/dev_tools.rs
 #: crates/glint-views/src/components/settings/general.rs
 msgid "None"
@@ -1075,7 +1083,8 @@ msgid "Reset all settings to their defaults? Your search history is kept."
 msgstr ""
 "Сбросить все настройки к значениям по умолчанию? История поиска сохранится."
 
-#: crates/fg-shell/src/kept.rs crates/glint-ui/src/about.rs
+#: crates/fg-shell/src/kept.rs crates/fg-views/src/settings/changed.rs
+#: crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/settings/text.rs
 #: crates/glint-views/src/components/settings/wallpaper.rs
 #: crates/glint-views/src/components/sidebar/edit.rs
@@ -1635,7 +1644,8 @@ msgstr "Закрыть всё равно"
 msgid "More"
 msgstr "Ещё"
 
-#: crates/fg-views/src/command_bar.rs crates/fg-views/src/settings/commands.rs
+#: crates/fg-views/src/command_bar.rs crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/commands.rs
 #: crates/fg-views/src/settings/find.rs
 #: crates/glint-views/src/components/command_bar/mod.rs
 #: crates/glint-views/src/components/palette/mod.rs
@@ -1736,6 +1746,7 @@ msgstr "{n} строки"
 #: crates/fg-views/src/database/rows.rs
 #: crates/fg-views/src/database/sql/result.rs
 #: crates/fg-views/src/database/structure.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
 #: crates/glint-views/src/components/preview/previewer.rs
 #: crates/glint-views/src/components/preview/text.rs
@@ -2039,6 +2050,93 @@ msgstr "Быстрый поиск"
 msgid "Win+E opens Glint"
 msgstr "Win+E открывает Glint"
 
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/disk_usage/words.rs
+#: crates/glint-views/src/components/preview/player/draw.rs
+#: crates/glint-views/src/components/preview/toolbar.rs
+#: crates/glint-views/src/components/settings/appearance.rs
+#: crates/glint-views/src/components/settings/level.rs
+#: crates/glint-views/src/components/this_pc/mod.rs
+#: crates/glint-views/src/components/this_pc/tiles.rs
+#: crates/glint-views/src/dialogs/compare_files/pictures.rs
+msgid "{n}%"
+msgstr "{n}%"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-explorer/src/platform/tray.rs crates/glint-ui/src/about.rs
+#: crates/glint-views/src/components/settings/appearance.rs
+#: crates/glint-views/src/components/settings/pages.rs
+#: crates/glint-views/src/dialogs/marks_export.rs
+msgid "Glint"
+msgstr "Glint"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/appearance.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "Windows"
+msgstr "Windows"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+#: crates/glint-views/src/dialogs/compress.rs
+msgid "Small"
+msgstr "Маленький"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Medium"
+msgstr "Средний"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Large"
+msgstr "Большой"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Extra large"
+msgstr "Очень большой"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Regular"
+msgstr "Обычный"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Semibold"
+msgstr "Полужирный"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/text.rs
+msgid "Bold"
+msgstr "Жирный"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/files.rs
+msgid "No limit"
+msgstr "Без ограничения"
+
+#: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/files.rs
+msgid "{n} MB/s"
+msgstr "{n} МБ/с"
+
+#. a copy button's tooltip for a moment after it was pressed.
+#: crates/fg-views/src/settings/changed.rs crates/glint-views/src/clipboard.rs
+#: crates/glint-views/src/components/preview/pdf/copy.rs
+#: crates/glint-views/src/components/quick_search/mod.rs
+msgid "Copied"
+msgstr "Скопировано"
+
 #: crates/fg-views/src/settings/commands.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/menus/item/submenus.rs
@@ -2209,31 +2307,6 @@ msgstr "По убыванию"
 msgid "Nothing"
 msgstr "Ничего"
 
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-#: crates/glint-views/src/dialogs/compress.rs
-msgid "Small"
-msgstr "Маленький"
-
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Medium"
-msgstr "Средний"
-
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Large"
-msgstr "Большой"
-
-#: crates/fg-views/src/settings/layout.rs crates/glint-model/src/grid.rs
-#: crates/glint-views/src/components/settings/files.rs
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Extra large"
-msgstr "Очень большой"
-
 #: crates/fg-views/src/settings/layout.rs
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -2286,6 +2359,13 @@ msgstr "Переименовать на боковой панели…"
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Unpin group"
 msgstr "Открепить группу"
+
+#. the group goes, and its folders stay pinned.
+#: crates/fg-views/src/sidebar/menu.rs
+#: crates/glint-views/src/components/address_bar/panes.rs
+#: crates/glint-views/src/components/tab_strip/mod.rs
+msgid "Ungroup"
+msgstr "Разгруппировать"
 
 #: crates/fg-views/src/sidebar/menu.rs
 #: crates/glint-views/src/components/sidebar/draw.rs
@@ -2947,6 +3027,22 @@ msgstr "Glint не может его прочесть: это разреженн
 #: crates/glint-core/src/archive/mod.rs
 msgid "Glint can't read it: it's split across several tar volumes."
 msgstr "Glint не может его прочесть: он разбит на несколько томов tar."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "It's a device or a pipe, which Windows has no file for."
+msgstr "Это устройство или канал, для которых в Windows нет файла."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid ""
+"Something else in the archive has the same name in Windows, and only one of "
+"them can be there."
+msgstr ""
+"Что-то ещё в архиве имеет в Windows то же имя, и там может быть только одно "
+"из них."
+
+#: crates/glint-core/src/archive/mod.rs
+msgid "Its name isn't one a file can have in Windows."
+msgstr "В Windows файл не может так называться."
 
 #: crates/glint-core/src/archive/mod.rs
 msgid ""
@@ -4753,13 +4849,6 @@ msgstr "Выйти из Glint"
 msgid "Glint (portable)"
 msgstr "Glint (портативный)"
 
-#: crates/glint-explorer/src/platform/tray.rs crates/glint-ui/src/about.rs
-#: crates/glint-views/src/components/settings/appearance.rs
-#: crates/glint-views/src/components/settings/pages.rs
-#: crates/glint-views/src/dialogs/marks_export.rs
-msgid "Glint"
-msgstr "Glint"
-
 #: crates/glint-kit/src/actions.rs
 #: crates/glint-views/src/components/menus/item/more.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -6244,13 +6333,6 @@ msgctxt "few"
 msgid "{n} paths"
 msgstr "{n} пути"
 
-#. a copy button's tooltip for a moment after it was pressed.
-#: crates/glint-views/src/clipboard.rs
-#: crates/glint-views/src/components/preview/pdf/copy.rs
-#: crates/glint-views/src/components/quick_search/mod.rs
-msgid "Copied"
-msgstr "Скопировано"
-
 #: crates/glint-views/src/components/address_bar/field.rs
 msgid "Path suggestions"
 msgstr "Варианты пути"
@@ -6499,11 +6581,6 @@ msgstr "Развернуть эту панель"
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Pin group"
 msgstr "Закрепить группу"
-
-#: crates/glint-views/src/components/address_bar/panes.rs
-#: crates/glint-views/src/components/tab_strip/mod.rs
-msgid "Ungroup"
-msgstr "Разгруппировать"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/glint-views/src/components/address_bar/panes.rs
@@ -8037,17 +8114,6 @@ msgstr ""
 #: crates/glint-views/src/components/disk_usage/words.rs
 msgid "0%"
 msgstr "0%"
-
-#: crates/glint-views/src/components/disk_usage/words.rs
-#: crates/glint-views/src/components/preview/player/draw.rs
-#: crates/glint-views/src/components/preview/toolbar.rs
-#: crates/glint-views/src/components/settings/appearance.rs
-#: crates/glint-views/src/components/settings/level.rs
-#: crates/glint-views/src/components/this_pc/mod.rs
-#: crates/glint-views/src/components/this_pc/tiles.rs
-#: crates/glint-views/src/dialogs/compare_files/pictures.rs
-msgid "{n}%"
-msgstr "{n}%"
 
 #: crates/glint-views/src/components/disk_usage/words.rs
 msgid "<0.1%"
@@ -12019,11 +12085,6 @@ msgid "Glint's pink, or the color chosen in Windows"
 msgstr "Розовый Glint или цвет, выбранный в Windows"
 
 #: crates/glint-views/src/components/settings/appearance.rs
-#: crates/glint-views/src/components/settings/pages.rs
-msgid "Windows"
-msgstr "Windows"
-
-#: crates/glint-views/src/components/settings/appearance.rs
 msgid "Mica needs Windows 11: the window stays solid here"
 msgstr "Для Mica нужна Windows 11: здесь окно остаётся сплошным"
 
@@ -12560,14 +12621,6 @@ msgstr ""
 #: crates/glint-views/src/components/settings/files.rs
 msgid "Copying and moving"
 msgstr "Копирование и перемещение"
-
-#: crates/glint-views/src/components/settings/files.rs
-msgid "No limit"
-msgstr "Без ограничения"
-
-#: crates/glint-views/src/components/settings/files.rs
-msgid "{n} MB/s"
-msgstr "{n} МБ/с"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -13644,18 +13697,6 @@ msgstr "Съешь же ещё этих мягких французских бу
 #: crates/glint-views/src/components/settings/text.rs
 msgid "Heavier letters are easier to read on a large screen, or from afar"
 msgstr "Более жирные буквы легче читать на большом экране или издалека"
-
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Regular"
-msgstr "Обычный"
-
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Semibold"
-msgstr "Полужирный"
-
-#: crates/glint-views/src/components/settings/text.rs
-msgid "Bold"
-msgstr "Жирный"
 
 #: crates/glint-views/src/components/settings/tools.rs
 msgid "{stage} · {done} of {total}"
@@ -16765,8 +16806,12 @@ msgid "Windows doesn't say who has it open: {reason}"
 msgstr "Windows не сообщает, кем это открыто: {reason}"
 
 #: crates/glint-views/src/dialogs/held.rs
-msgid "No program has it open."
-msgstr "Ни одна программа это не открыла."
+msgid ""
+"Windows names no program that has it open. It doesn't name a terminal that "
+"works in a folder, nor programs on other PCs."
+msgstr ""
+"Windows не называет программу, в которой это открыто. Терминал, работающий в "
+"папке, и программы на других ПК не указываются."
 
 #: crates/glint-views/src/dialogs/held.rs
 msgid "“{name}” is open in {apps}."
@@ -16811,6 +16856,10 @@ msgstr "Закрыть {program}…"
 #: crates/glint-views/src/dialogs/held.rs
 msgid "Can't be closed from here"
 msgstr "Отсюда закрыть нельзя"
+
+#: crates/glint-views/src/dialogs/held.rs
+msgid "Closing one of them may be enough."
+msgstr "Возможно, достаточно закрыть одну из них."
 
 #: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
@@ -20172,6 +20221,9 @@ msgstr "Убрано из недавних: «{name}»"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "Убрано из недавних: {what}"
+
+#~ msgid "No program has it open."
+#~ msgstr "Ни одна программа это не открыла."
 
 #~ msgid "Glint can add files only to a zip or a 7z archive"
 #~ msgstr "Glint может добавлять файлы только в архивы zip или 7z"

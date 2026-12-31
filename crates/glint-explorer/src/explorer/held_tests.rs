@@ -125,3 +125,36 @@ fn a_move_and_a_rename_ask_as_well_and_a_copy_doesnt(cx: &mut TestAppContext) {
     assert_eq!(renamed, Ok(PathBuf::from("C:\\a\\two.txt")));
     assert_eq!(h.disk.looked_at().last().map(|(_, going)| *going), Some(Going::Moved));
 }
+
+/// To another drive a move copies and deletes, which a program that runs is in the way of as well.
+#[gpui_kit::test]
+fn a_move_to_another_drive_deletes_what_it_leaves(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, A));
+    let going = |to: &str| {
+        let sources = vec![PathBuf::from(ONE), PathBuf::from(PIC)];
+        held::leaving(&FileOp::Move {
+            sources,
+            dest: to.into(),
+        })
+        .map(|(_, going)| going)
+    };
+    assert_eq!(going("c:\\b"), Some(Going::Moved));
+    assert_eq!(going("D:\\b"), Some(Going::Deleted));
+    assert_eq!(going("\\\\nas\\b"), Some(Going::Deleted));
+}
+
+#[gpui_kit::test]
+fn a_new_name_in_the_list_asks_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, A));
+    h.disk.open_in(ONE, "Word");
+    h.run(cx, |e, cx| e.begin_rename(Some(Path::new(ONE)), cx));
+    let renaming = h.run(cx, |e, cx| e.commit_rename("two.txt", cx));
+    cx.run_until_parked();
+    drop(asked(&h).expect("a question about the new name"));
+    cx.foreground_executor().block_test(renaming);
+    assert!(h.disk.exists(ONE), "nobody closed it");
+}

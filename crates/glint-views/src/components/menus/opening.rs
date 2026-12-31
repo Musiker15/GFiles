@@ -486,7 +486,9 @@ impl MenuHost {
         let mut ctx = self.folder_ctx(folder, cx);
         ctx.seat = seat;
         // A right click on "This PC" in the path is there on This PC too.
-        let is_shown = folder.is_this_pc() && try_explorer(cx).is_some_and(|e| e.read(cx).current_location() == folder);
+        let is_shown = folder.is_this_pc()
+            && try_explorer(cx).is_some_and(|e| e.read(cx).current_location() == folder)
+            && !super::of_the_app::covered(cx);
         let nodes = super::of_the_app::with_own(folder_menu(folder, is_shown, &ctx), folder, cx);
         let nodes = Self::fitted(nodes, false, cx);
         // The title names the folder by its text.

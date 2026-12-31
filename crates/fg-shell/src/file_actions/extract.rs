@@ -46,17 +46,36 @@ pub(crate) struct Dropped {
     pub(crate) own: bool,
 }
 
-/// The rows for `paths` that were dropped on `folder`, when all of them are archives.
-pub(super) fn dropped(paths: &[PathBuf], folder: &Path, _: &App) -> Vec<Node> {
-    let on_disk = |path: &Path| !is_device_path(&into_text(path)) && path.is_absolute();
-    let named = |path: &PathBuf| {
+/// The archives that `paths` are by their names, each once: one in several files comes with all of them. `None` when
+/// something else is among them.
+fn archives_of(paths: &[PathBuf]) -> Option<Vec<PathBuf>> {
+    let named = |path: &&PathBuf| {
         let name = into_text(path.file_name().unwrap_or_default());
         let ext = name.rsplit_once('.').map_or("", |(_, ext)| ext);
         is_browsed_ext(ext) || split_name(&name).is_some()
     };
-    let fits = !paths.is_empty()
-        && on_disk(folder)
-        && paths.iter().all(|path| on_disk(path) && named(path))
+    let mut archives: Vec<PathBuf> = Vec::new();
+    for path in paths.iter().filter(named) {
+        if !archives.iter().any(|first| archive::goes_with(path, first)) {
+            archives.push(path.clone());
+        }
+    }
+    let known = |path: &PathBuf| {
+        archives
+            .iter()
+            .any(|first| path == first || archive::goes_with(path, first))
+    };
+    (!archives.is_empty() && paths.iter().all(known)).then_some(archives)
+}
+
+/// The rows for `paths` that were dropped on `folder`, when all of them are archives.
+pub(super) fn dropped(paths: &[PathBuf], folder: &Path, _: &App) -> Vec<Node> {
+    let on_disk = |path: &Path| !is_device_path(&into_text(path)) && path.is_absolute();
+    let Some(archives) = archives_of(paths) else {
+        return Vec::new();
+    };
+    let fits = on_disk(folder)
+        && paths.iter().all(|path| on_disk(path))
         // Nor is what is in an archive, or a folder that is only called like one.
         && folder.is_dir()
         && paths.iter().all(|path| path.is_file());
@@ -65,13 +84,13 @@ pub(super) fn dropped(paths: &[PathBuf], folder: &Path, _: &App) -> Vec<Node> {
     }
     let row = |label, icon, own| {
         let run = Dropped {
-            archives: paths.to_vec(),
+            archives: archives.clone(),
             folder: folder.to_path_buf(),
             own,
         };
         Entry::pick(label, icon, run).node()
     };
-    let own = match paths {
+    let own = match archives.as_slice() {
         [one] => t!("Extract to “{name}”", name = isolate(folder_name(one))),
         _ => t!("Extract each to a folder of its own"),
     };
@@ -387,5 +406,22 @@ mod tests {
             assert_eq!(rows(others, there), [""; 0], "{others:?}");
         }
         assert_eq!(rows(&["a.zip"], &there.join("b.tar.gz")), [""; 0], "into an archive");
+    }
+
+    #[test]
+    fn an_archive_in_several_files_is_dropped_as_one() {
+        let of = |names: &[&str]| {
+            let paths: Vec<PathBuf> = names.iter().map(|name| Path::new("C:\\a").join(name)).collect();
+            let name = |path: &PathBuf| into_text(path.file_name().unwrap_or_default());
+            Some(archives_of(&paths)?.iter().map(name).collect::<Vec<_>>())
+        };
+        let one = |name: &str| Some(vec![name.to_owned()]);
+        assert_eq!(of(&["s.7z.002", "s.7z.001", "s.7z.003"]), one("s.7z.001"));
+        assert_eq!(of(&["old.r00", "old.rar", "old.r01"]), one("old.rar"));
+        assert_eq!(of(&["b.part2.rar", "b.part1.rar"]), one("b.part2.rar"));
+        assert_eq!(of(&["a.zip", "b.zip"]).map(|found| found.len()), Some(2));
+        assert_eq!(of(&["s.7z.002"]), None, "its first file isn't there");
+        assert_eq!(of(&["a.zip", "a.txt"]), None);
+        assert_eq!(of(&[]), None);
     }
 }

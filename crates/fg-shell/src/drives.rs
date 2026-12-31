@@ -3,7 +3,7 @@
 
 use crate::keys;
 use fg_views::choices::choices;
-use fg_views::{connections, pin_groups};
+use fg_views::{connections, pin_groups, settings};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::{self, ClipboardMode, Explorer};
 use glint_explorer::persistence;
@@ -39,7 +39,17 @@ enum Wish {
 /// Puts them into the menus of drives.
 pub(crate) fn init(cx: &mut App) {
     cx.set_global(Formats(crate::properties::format_window));
-    menus::also_for_places(cx, PlaceRows { rows, chose });
+    menus::also_for_places(
+        cx,
+        PlaceRows {
+            rows,
+            chose,
+            covers: |cx| {
+                let explorer = explorer::explorer(cx).read(cx);
+                explorer.active_tab().is_some_and(|tab| settings::shows(tab, cx))
+            },
+        },
+    );
 }
 
 /// Whether the command called `name` can do something with the drive shown. None for a command that isn't one of these.

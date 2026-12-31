@@ -435,6 +435,16 @@ impl NavState {
     }
 }
 
+/// What a tab opens when the folder it was made for is gone.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum Otherwise {
+    /// The nearest folder above it that is there, else the profile.
+    #[default]
+    Nearest,
+    /// The home page.
+    HomePage,
+}
+
 /// One tab: a folder (or This PC, or search results) with its own history, selection and search.
 pub struct Tab {
     /// The tab's identity, never reused in one explorer.
@@ -473,6 +483,8 @@ pub struct Tab {
     pub(super) usual: Usual,
     /// The size its grid's tiles were zoomed to. `None` follows Settings ([`Tab::tile_size`]).
     pub tiles: Option<TileSize>,
+    /// What opens in place of its first folder when that is gone.
+    pub(super) otherwise: Otherwise,
     /// The sort in force here: the folder's own, else its kind's, else Settings' (resolved, not stored).
     pub sort: Sort,
     /// What it goes by where that finds two items alike.
@@ -581,6 +593,7 @@ impl Tab {
             view,
             usual: Usual::of(view),
             tiles: None,
+            otherwise: Otherwise::Nearest,
             sort: Sort {
                 key: SortKey::Name,
                 desc: false,

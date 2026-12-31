@@ -1061,7 +1061,8 @@ fn tabs(visual: &mut VisualTestContext) -> Vec<String> {
     visual.update(|_, cx| {
         let explorer = explorer(cx).read(cx);
         let tabs = explorer.panes()[explorer.active_pane()].tabs.iter();
-        tabs.filter_map(|id| Some(explorer.tab(*id)?.location.text().into_owned())).collect()
+        tabs.filter_map(|id| Some(explorer.tab(*id)?.location.text().into_owned()))
+            .collect()
     })
 }
 

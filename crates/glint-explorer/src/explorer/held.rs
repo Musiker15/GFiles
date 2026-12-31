@@ -8,13 +8,16 @@ use super::ops_types::{Ask, FileOp, HeldAnswer, HeldAsk, OnHeld};
 use super::types::ExplorerEvent;
 use glint_core::held::Going;
 use gpui_kit::{AsyncApp, WeakEntity};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// The items that leave their place with `op`, and how.
-fn leaving(op: &FileOp) -> Option<(Vec<PathBuf>, Going)> {
+pub(super) fn leaving(op: &FileOp) -> Option<(Vec<PathBuf>, Going)> {
     match op {
         FileOp::Delete { paths, .. } => Some((paths.clone(), Going::Deleted)),
-        FileOp::Move { sources, .. } => Some((sources.clone(), Going::Moved)),
+        FileOp::Move { sources, dest } => {
+            let stay = sources.iter().all(|source| same_drive(source, dest));
+            Some((sources.clone(), if stay { Going::Moved } else { Going::Deleted }))
+        }
         FileOp::Rename { path, .. } => Some((vec![path.clone()], Going::Moved)),
         // What comes back or is deleted from the Recycle Bin no program has open, and copying leaves everything there.
         FileOp::Copy { .. }
@@ -23,6 +26,15 @@ fn leaving(op: &FileOp) -> Option<(Vec<PathBuf>, Going)> {
         | FileOp::Restore { .. }
         | FileOp::Purge { .. } => None,
     }
+}
+
+/// Whether both paths begin with the same drive.
+fn same_drive(one: &Path, other: &Path) -> bool {
+    let drive = |path: &Path| match path.components().next() {
+        Some(Component::Prefix(prefix)) => Some(prefix.as_os_str().to_ascii_lowercase()),
+        _ => None,
+    };
+    drive(one) == drive(other)
 }
 
 /// Takes `items` out of `op`.

@@ -529,6 +529,18 @@ msgstr "ייבוא שורות"
 msgid "Tables and texts"
 msgstr "טבלאות וטקסטים"
 
+#: crates/fg-shell/src/drives.rs
+msgid "New group…"
+msgstr "קבוצה חדשה…"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Take out of the group"
+msgstr "הוצאה מהקבוצה"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Group in the sidebar"
+msgstr "קבוצה בסרגל הצד"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -1070,7 +1082,7 @@ msgstr "שמות התיקיות"
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 #: crates/fg-shell/src/file_actions/new_stream.rs
 #: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
-#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/forms.rs crates/fg-views/src/pin_groups.rs
 msgid "Create"
 msgstr "צור"
 
@@ -1653,7 +1665,8 @@ msgstr "צבעי החלון"
 msgid "Background image"
 msgstr "תמונת רקע"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 msgid "Toolbar"
 msgstr "סרגל כלים"
 
@@ -1670,6 +1683,7 @@ msgid "Tab actions button"
 msgstr "לחצן פעולות כרטיסייה"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Folder aliases"
 msgstr "כינויי תיקיות"
@@ -1856,7 +1870,8 @@ msgid "{n} buttons"
 msgstr "{n} לחצנים"
 
 #: crates/fg-shell/src/from_files/words.rs
-#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
+#: crates/fg-views/src/settings/appearance.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 msgid "Usual"
 msgstr "רגיל"
 
@@ -1865,6 +1880,7 @@ msgid "No picture"
 msgstr "ללא תמונה"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 msgid "{app}'s own"
 msgstr "של {app}"
 
@@ -1966,7 +1982,8 @@ msgstr "הודעה שהאפליקציה ממשיכה לפעול"
 msgid "How archives are created"
 msgstr "אופן יצירת ארכיונים"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/sidebar/menu.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/sidebar/menu.rs
 msgid "Sections of the sidebar"
 msgstr "המקטעים בסרגל הצד"
 
@@ -5427,6 +5444,27 @@ msgstr "ניווט"
 msgid "Nothing is being copied, moved or deleted"
 msgstr "שום דבר אינו מועתק, מועבר או נמחק"
 
+#: crates/fg-views/src/pin_groups.rs
+msgid "New group"
+msgstr "קבוצה חדשה"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Rename group"
+msgstr "שינוי שם הקבוצה"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Name of the group"
+msgstr "שם הקבוצה"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Another group has this name."
+msgstr "קבוצה אחרת כבר נקראת כך."
+
+#: crates/fg-views/src/pin_groups.rs
+msgid ""
+"Groups are only here. File Explorer shows the same folders as a plain list."
+msgstr "הקבוצות קיימות רק כאן. סייר הקבצים מציג את אותן תיקיות כרשימה פשוטה."
+
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't pin the folder"
 msgstr "לא ניתן להצמיד את התיקייה"
@@ -6313,8 +6351,30 @@ msgid "Not everything could be saved"
 msgstr "לא ניתן היה לשמור הכול"
 
 #: crates/fg-views/src/quick_keys.rs
+msgid "Keys for quick search"
+msgstr "מקשים לחיפוש מהיר"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Keys for Open and Save dialogs"
+msgstr "מקשים לתיבות הדו-שיח פתיחה ושמירה"
+
+#: crates/fg-views/src/quick_keys.rs
 msgid "Other keys…"
 msgstr "מקשים אחרים…"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Bring Open and Save dialogs to my folder"
+msgstr "להעביר את תיבות הדו-שיח פתיחה ושמירה לתיקייה שלי"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid ""
+"Pressed in such a dialog of another program, these keys take it to the "
+"folder last in front in GFiles. The file name you typed stays. Not in "
+"programs that run as administrator"
+msgstr ""
+"בלחיצה בתיבת דו-שיח כזו של תוכנית אחרת, המקשים האלה מעבירים אותה לתיקייה "
+"שהייתה אחרונה בחזית ב-GFiles. שם הקובץ שהוקלד נשאר. לא בתוכניות שפועלות "
+"כמנהל מערכת"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid "Another program has {shortcut}. Choose other keys."
@@ -6325,10 +6385,6 @@ msgid ""
 "These keys open a small window over any program that finds files on every "
 "drive"
 msgstr "מקשים אלה פותחים מעל כל תוכנית חלון קטן שמוצא קבצים בכל הכוננים"
-
-#: crates/fg-views/src/quick_keys.rs
-msgid "Keys for quick search"
-msgstr "מקשים לחיפוש מהיר"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid ""
@@ -6345,6 +6401,18 @@ msgstr "תוכניות אחרות זקוקות למקשים אלה ויאבדו 
 #: crates/fg-views/src/quick_keys.rs
 msgid "Press the keys now, all at once."
 msgstr "הקש עכשיו על המקשים, כולם יחד."
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "Open folders on the desktop I am on"
+msgstr "לפתוח תיקיות בשולחן העבודה שבו אני נמצא"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid ""
+"With several virtual desktops, a folder that another program or Win+E opens "
+"comes to a window on the one in front, or gets a new one there"
+msgstr ""
+"כשיש כמה שולחנות עבודה וירטואליים, תיקייה שתוכנית אחרת או Win+E פותחים מגיעה "
+"לחלון בשולחן העבודה הנוכחי, או מקבלת שם חלון חדש"
 
 #: crates/fg-views/src/settings/advanced.rs
 msgid "Use “gfiles” in the terminal"
@@ -6425,6 +6493,48 @@ msgstr "הצג את לחצן המדף"
 msgid "The Shelf keeps files of any folder at hand, at the end of the window"
 msgstr "המדף שומר קבצים מכל תיקייה בהישג יד, בקצה החלון"
 
+#: crates/fg-views/src/settings/changed.rs
+msgid "A program of your own"
+msgstr "תוכנית משלך"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Changed"
+msgstr "השתנה"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid ""
+"Set “{setting}” back to how it came? What you put together there is gone "
+"then."
+msgstr "להחזיר את “{setting}” למצב המקורי? מה שהורכב שם יאבד."
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "one of my own"
+msgstr "משלי"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "{setting}: {now} (originally {before})"
+msgstr "{setting}: {now} (במקור {before})"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Every setting is as it came"
+msgstr "כל ההגדרות במצבן המקורי"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Copy as text"
+msgstr "העתקה כטקסט"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid ""
+"What isn't as it came, with the way to it and the way back. The text for a "
+"report has no paths and no names of yours in it."
+msgstr ""
+"מה שאינו במצבו המקורי, עם הדרך אליו והדרך חזרה. הטקסט לדיווח אינו כולל "
+"נתיבים או שמות שלך."
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "{now}, originally {before}"
+msgstr "{now}, במקור {before}"
+
 #: crates/fg-views/src/settings/commands.rs
 msgid "Without a key"
 msgstr "ללא מקש"
@@ -6471,6 +6581,10 @@ msgstr "הצג את Git במאגרים"
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "The button is at the end of the status bar"
 msgstr "הלחצן נמצא בקצה שורת המצב"
+
+#: crates/fg-views/src/settings/find.rs crates/fg-views/src/settings/mod.rs
+msgid "Changed settings"
+msgstr "הגדרות שהשתנו"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "As in Windows (1 KB is 1024 bytes)"
@@ -6926,6 +7040,14 @@ msgstr "הסתר את {section}"
 msgid "Usual order of the sections"
 msgstr "הסדר הרגיל של המקטעים"
 
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Open all in tabs"
+msgstr "פתיחת הכול בכרטיסיות"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Rename group…"
+msgstr "שינוי שם הקבוצה…"
+
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "{query} in {place}"
 msgstr "{query} בתוך {place}"
@@ -6965,6 +7087,10 @@ msgstr "כונני ענן"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "WSL"
 msgstr "WSL"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Add to “{name}”"
+msgstr "הוספה אל “{name}”"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Resize the sidebar"

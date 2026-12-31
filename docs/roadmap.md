@@ -162,8 +162,8 @@ New in lists, tabs and windows:
 - New tabs open a folder you choose. ✅
 - A slow second click on a name renames it. This can be switched off. ✅
 - Ctrl+Tab goes through the tabs in the order you last used them, as a setting. ✅
-- Windows open on the virtual desktop you are on.
-- Pinned folders in groups.
+- Windows open on the virtual desktop you are on. ✅
+- Pinned folders in groups. ✅
 
 New for files:
 
@@ -175,8 +175,8 @@ New for files:
 
 And two more:
 
-- Ctrl+G in Windows' own Open and Save dialogs goes to the folder that is open in GFiles.
-- A list of all the settings you have changed.
+- Ctrl+G in Windows' own Open and Save dialogs goes to the folder that is open in GFiles. ✅
+- A list of all the settings you have changed. ✅
 
 Showing the copies and deletes of other programs in GFiles depends on
 [how many want it](https://github.com/Musiker15/GFiles/issues/96).

@@ -30,6 +30,14 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   close it, as the X on its window does, so it can ask about unsaved work first. If it still runs after ten seconds you can end
   it by force, after a warning. Then what you wanted goes on. **Who has it open?** in the right-click menu tells you at any
   time. Services, parts of Windows and File Explorer are only named.
+- **A folder opens on the virtual desktop you are on.** If a GFiles window is there it gets a tab, otherwise a new window
+  opens. GFiles used to take you to the desktop its window was on. **Settings → Advanced** switches this off.
+- **`Ctrl+G` in the Open and Save dialogs of other programs** goes to the folder that was last in front in GFiles. A file name
+  you typed stays. You can pick other keys or none in **Settings → Advanced**.
+- **Pinned folders can stand in groups** in the sidebar. A group has a name, folds away and opens all its folders in tabs.
+  File Explorer goes on showing the same pins as a plain list.
+- **Changed settings**, the last page of the settings, lists what isn't as GFiles came. Each entry has the way to its setting
+  and one back to how it was. For a bug report you can copy the list as text, without your paths and names.
 - **The search in files reads text files and documents together.** With **Also look inside → Documents** switched on it left out
   text files, and nothing said so. With `ext:` in the box it reads only what can hold such files. A word that is in very
   many lines of text files leaves room in the list for what is in the documents.
