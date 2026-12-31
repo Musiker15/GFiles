@@ -88,9 +88,9 @@ impl Saving {
 }
 
 impl Opened {
-    /// Whether SQL runs that may write to the database.
+    /// Whether SQL runs. Even what only reads can keep others from writing.
     fn runs_sql(&self, cx: &App) -> bool {
-        self.sql.as_ref().is_some_and(|sql| sql.read(cx).is_writing())
+        self.sql.as_ref().is_some_and(|sql| sql.read(cx).is_working())
     }
 }
 

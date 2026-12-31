@@ -191,10 +191,14 @@ pub(crate) enum Verb {
     Rollback,
     /// Writes, and can't be run in a transaction.
     Alone,
+    /// Sets how the database keeps what isn't done yet, which can't be done in a transaction either.
+    Journal,
+    /// A setting that is written to the database, or something else that a `PRAGMA` writes.
+    Keeps,
     /// Sets something for this connection, or asks for it.
     Setting,
-    /// Sets how the database keeps what isn't done yet. It is written to it, and can't be in a transaction.
-    Journal,
+    /// The same, but it can't be set in a transaction.
+    Before,
     /// Has foreign keys looked after, or not any more. That can't be set in a transaction, and is set before the statement is run.
     Links(bool),
     /// Says how it would be done, and does nothing.
@@ -214,37 +218,98 @@ const KEPT_SETTINGS: [&str; 7] = [
 ];
 
 /// Those that write without one.
-const DOES: [&str; 3] = ["incremental_vacuum", "optimize", "wal_checkpoint"];
+const DOES: [&str; 2] = ["incremental_vacuum", "optimize"];
 
-/// What a `PRAGMA` does, with `tokens` from its name on.
-fn setting<'a>(sql: &str, mut tokens: impl Iterator<Item = (Token<'a>, Range<usize>)>) -> Verb {
+/// Those that last as long as the connection does, and say what they are if they are asked without a value.
+const LASTING: [&str; 22] = [
+    "automatic_index",
+    "busy_timeout",
+    "cache_size",
+    "cache_spill",
+    "cell_size_check",
+    "checkpoint_fullfsync",
+    "count_changes",
+    "full_column_names",
+    "fullfsync",
+    "ignore_check_constraints",
+    "journal_size_limit",
+    "legacy_alter_table",
+    "max_page_count",
+    "mmap_size",
+    "read_uncommitted",
+    "recursive_triggers",
+    "reverse_unordered_selects",
+    "secure_delete",
+    "short_column_names",
+    "synchronous",
+    "temp_store",
+    "wal_autocheckpoint",
+];
+
+/// What a `PRAGMA` is about.
+struct Pragma<'a> {
+    name: &'a str,
+    value: Option<&'a str>,
+}
+
+impl Pragma<'_> {
+    fn is(&self, name: &str) -> bool {
+        self.name.eq_ignore_ascii_case(name)
+    }
+
+    fn verb(&self) -> Verb {
+        let is_one_of = |names: &[&str]| names.iter().any(|name| self.is(name));
+        match self.value {
+            Some(value) if self.is("foreign_keys") => {
+                let is_on = ["on", "yes", "true"].iter().any(|on| value.eq_ignore_ascii_case(on));
+                Verb::Links(is_on || value.parse::<i64>().is_ok_and(|number| number != 0))
+            }
+            Some(_) if self.is("journal_mode") => Verb::Journal,
+            _ if self.is("wal_checkpoint") => Verb::Alone,
+            Some(_) if is_one_of(&KEPT_SETTINGS) => Verb::Keeps,
+            _ if is_one_of(&DOES) => Verb::Keeps,
+            Some(_) if is_one_of(&["synchronous", "temp_store"]) => Verb::Before,
+            _ => Verb::Setting,
+        }
+    }
+}
+
+/// The `PRAGMA` that the one statement `sql` is, or that it asks to be explained, which `SQLite` runs all the same.
+fn pragma_of(sql: &str) -> Option<Pragma<'_>> {
+    let mut tokens = Tokens::of(sql).peekable();
+    if tokens.next_if(|(token, _)| is_key(*token, "EXPLAIN")).is_some()
+        && tokens.next_if(|(token, _)| is_key(*token, "QUERY")).is_some()
+    {
+        tokens.next();
+    }
+    tokens.next_if(|(token, _)| is_key(*token, "PRAGMA"))?;
     let text = |at: Range<usize>| sql.get(at).unwrap_or_default().trim_matches(['\'', '"', '`', '[', ']']);
-    let mut name = "";
-    let mut value = None;
+    let mut pragma = Pragma { name: "", value: None };
     while let Some((token, at)) = tokens.next() {
         match (token, text(at.clone())) {
             // What came before it was the name of the database.
-            (_, ".") => name = "",
+            (_, ".") => pragma.name = "",
             (_, "=") | (Token::Open, _) => {
-                value = tokens.next().map(|(_, at)| text(at));
+                pragma.value = tokens.next().map(|(_, at)| text(at));
                 break;
             }
             (Token::End, _) => break,
-            (_, text) if name.is_empty() => name = text,
+            (_, text) if pragma.name.is_empty() => pragma.name = text,
             _ => {}
         }
     }
-    let is = |other: &&str| name.eq_ignore_ascii_case(other);
-    match value {
-        Some(value) if is(&"foreign_keys") => {
-            let is_on = ["on", "yes", "true"].iter().any(|on| value.eq_ignore_ascii_case(on));
-            Verb::Links(is_on || value.parse::<i64>().is_ok_and(|number| number != 0))
-        }
-        Some(_) if is(&"journal_mode") => Verb::Journal,
-        Some(_) if KEPT_SETTINGS.iter().any(&is) => Verb::Alone,
-        _ if DOES.iter().any(is) => Verb::Alone,
-        _ => Verb::Setting,
-    }
+    Some(pragma)
+}
+
+/// The setting that the statement `sql` gives another value for as long as the connection lasts.
+pub(crate) fn lasting(sql: &str) -> Option<&'static str> {
+    let pragma = pragma_of(sql).filter(|pragma| pragma.value.is_some())?;
+    LASTING.into_iter().find(|name| pragma.is(name))
+}
+
+/// Whether there is a place in `sql` for a value that is given beside it: `?`, `:name`, `@name` or `$name`.
+pub(crate) fn has_place(sql: &str) -> bool {
+    Tokens::of(sql).any(|(_, at)| sql.get(at).is_some_and(|text| text.starts_with(['?', ':', '@', '$'])))
 }
 
 /// What the one statement `sql` does, and whether that is to all rows, since it has no condition.
@@ -254,13 +319,15 @@ pub(crate) fn verb_of(sql: &str) -> (Verb, bool) {
     let Some((Token::Word(first), _)) = tokens.next() else {
         return (Verb::Other, false);
     };
+    if let Some(pragma) = pragma_of(sql) {
+        return (pragma.verb(), false);
+    }
     let first = first.to_ascii_uppercase();
     let main = match first.as_str() {
         "BEGIN" | "COMMIT" | "END" => return (Verb::Transaction, false),
         "ROLLBACK" => return (Verb::Rollback, false),
         "VACUUM" => return (Verb::Alone, false),
         "EXPLAIN" => return (Verb::Explain, false),
-        "PRAGMA" => return (setting(sql, tokens), false),
         "DROP" => return (Verb::Drop, false),
         // Its `DROP` comes after the name of the table, which may be called like that too.
         "ALTER" => {
@@ -493,9 +560,14 @@ mod tests {
             ("EXPLAIN DELETE FROM t", (Verb::Explain, false)),
             ("PRAGMA journal_mode", (Verb::Setting, false)),
             ("PRAGMA main.journal_mode(wal)", (Verb::Journal, false)),
-            ("PRAGMA \"user_version\" = 5;", (Verb::Alone, false)),
+            ("PRAGMA synchronous = off", (Verb::Before, false)),
+            (
+                "EXPLAIN QUERY PLAN PRAGMA foreign_keys = 0",
+                (Verb::Links(false), false),
+            ),
+            ("PRAGMA \"user_version\" = 5;", (Verb::Keeps, false)),
             ("PRAGMA table_info(t)", (Verb::Setting, false)),
-            ("PRAGMA optimize", (Verb::Alone, false)),
+            ("PRAGMA optimize", (Verb::Keeps, false)),
             ("PRAGMA foreign_keys", (Verb::Setting, false)),
             ("PRAGMA foreign_keys = 'Off'", (Verb::Links(false), false)),
             ("PRAGMA main.foreign_keys(1)", (Verb::Links(true), false)),

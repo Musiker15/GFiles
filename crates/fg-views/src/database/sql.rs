@@ -62,8 +62,6 @@ struct Said {
 enum Now {
     Nothing,
     Working {
-        /// Whether it may write to the database.
-        writes: bool,
         /// What ends it. There is nothing to end while the database is opened.
         stopper: Option<Stopper>,
         _task: Task<()>,
@@ -165,13 +163,8 @@ impl SqlView {
         self.editor.update(cx, |editor, cx| editor.focus(window, cx));
     }
 
-    const fn is_working(&self) -> bool {
+    pub(super) const fn is_working(&self) -> bool {
         matches!(self.now, Now::Working { .. })
-    }
-
-    /// Whether something runs that may write to the database.
-    pub(super) const fn is_writing(&self) -> bool {
-        matches!(self.now, Now::Working { writes: true, .. })
     }
 
     /// Runs nothing, as the changes in the tables are being written just now.
@@ -248,7 +241,6 @@ impl SqlView {
             .ok();
         });
         self.now = Now::Working {
-            writes: false,
             stopper: None,
             _task: task,
         };
@@ -333,7 +325,6 @@ impl SqlView {
             .ok();
         });
         self.now = Now::Working {
-            writes,
             stopper: Some(stopper),
             _task: task,
         };
@@ -371,7 +362,7 @@ impl SqlView {
             }
         });
         let changed = ran.changed.map(|count| match (count, &given) {
-            (0, Some(_)) => t!("Nothing was changed."),
+            // A table may have been made, for one.
             (0, None) => t!("Done"),
             _ if ran.besides > 0 => t!(
                 "Rows changed: {n}, and {more} more by triggers or foreign keys",
@@ -434,6 +425,16 @@ impl SqlView {
             NotRun::Links(at) => {
                 self.show_statement(at, window, cx);
                 t!("Foreign keys can only be switched on or off at the beginning or at the end. Nothing was changed.")
+            }
+            NotRun::Alone(at) => {
+                self.show_statement(at, window, cx);
+                t!("This can only be run by itself, not together with other statements. Nothing was changed.")
+            }
+            NotRun::InUse(at) => {
+                self.show_statement(at, window, cx);
+                t!(
+                    "This can only be changed while nothing else has the database open, and this window has it open itself. Nothing was changed."
+                )
             }
             NotRun::Place(at) => {
                 self.show_statement(at, window, cx);

@@ -4780,10 +4780,6 @@ msgid "The first {n} rows are shown. There are more."
 msgstr "Les {n} premières lignes sont affichées. Il y en a d'autres."
 
 #: crates/fg-views/src/database/sql.rs
-msgid "Nothing was changed."
-msgstr "Rien n'a été modifié."
-
-#: crates/fg-views/src/database/sql.rs
 msgid "Rows changed: {n}, and {more} more by triggers or foreign keys"
 msgstr ""
 "Lignes modifiées : {n}, et {more} de plus par des déclencheurs ou des clés "
@@ -4820,6 +4816,22 @@ msgid ""
 msgstr ""
 "Les clés étrangères ne peuvent être activées ou désactivées qu'au début ou à "
 "la fin. Rien n'a été modifié."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be run by itself, not together with other statements. Nothing "
+"was changed."
+msgstr ""
+"Ceci ne peut être exécuté que seul, pas avec d’autres instructions. Rien n’a "
+"été modifié."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be changed while nothing else has the database open, and this "
+"window has it open itself. Nothing was changed."
+msgstr ""
+"Ceci ne peut être modifié que si rien d’autre n’a ouvert la base de données, "
+"et cette fenêtre l’a elle-même ouverte. Rien n’a été modifié."
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""

@@ -108,25 +108,40 @@ impl Open {
         Ok(())
     }
 
-    /// Begins a transaction that writes. `SQLite` itself can't be stopped while it waits for the lock of another program.
+    /// Does `work` again and again as long as another program has the database locked, but not for longer than for anything else.
+    /// `SQLite` itself can't be stopped while it waits for that.
+    ///
+    /// # Errors
+    ///
+    /// Those of `work`, and when it was stopped.
+    pub(crate) fn patiently<R, E: From<Refused>>(
+        &self,
+        is_locked: impl Fn(&E) -> bool,
+        mut work: impl FnMut() -> Result<R, E>,
+    ) -> Result<R, E> {
+        let since = Instant::now();
+        self.connection.wait_for_locks(WAIT_AT_ONCE);
+        let done = loop {
+            if let Err(stopped) = self.go_on() {
+                break Err(stopped.into());
+            }
+            match work() {
+                Err(refused) if is_locked(&refused) && since.elapsed() < WAIT => {}
+                done => break done,
+            }
+        };
+        self.connection.wait_for_locks(WAIT);
+        done
+    }
+
+    /// Runs `BEGIN IMMEDIATE` or `COMMIT`, which wait for other programs.
     ///
     /// # Errors
     ///
     /// When another program doesn't let go of its lock, or it was stopped.
-    pub(crate) fn begin(&self) -> Result<(), Refused> {
-        let since = Instant::now();
-        self.connection.wait_for_locks(WAIT_AT_ONCE);
-        let begun = loop {
-            if let Err(stopped) = self.go_on() {
-                break Err(stopped);
-            }
-            match self.connection.run("BEGIN IMMEDIATE", &[]) {
-                Err(refused) if refused.kind == Kind::Locked && since.elapsed() < WAIT => {}
-                begun => break begun,
-            }
-        };
-        self.connection.wait_for_locks(WAIT);
-        begun
+    pub(crate) fn run_patiently(&self, sql: &str) -> Result<(), Refused> {
+        let is_locked = |refused: &Refused| refused.kind == Kind::Locked;
+        self.patiently(is_locked, || self.connection.run(sql, &[]))
     }
 
     /// Where it is.

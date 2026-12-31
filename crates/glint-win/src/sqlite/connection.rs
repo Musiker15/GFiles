@@ -499,13 +499,6 @@ impl Statement<'_> {
         unsafe { (self.functions().stmt_readonly)(self.stmt) != 0 }
     }
 
-    /// How many places it has for values that are given beside it.
-    #[must_use]
-    pub fn places(&self) -> usize {
-        // SAFETY: a live statement.
-        usize::try_from(unsafe { (self.functions().bind_parameter_count)(self.stmt) }).unwrap_or(0)
-    }
-
     /// The names of its columns. There are none if it gives no rows.
     #[must_use]
     pub fn columns(&self) -> Vec<String> {

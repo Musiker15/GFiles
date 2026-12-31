@@ -4730,10 +4730,6 @@ msgid "The first {n} rows are shown. There are more."
 msgstr "Pokazano pierwsze wiersze: {n}. Jest ich więcej."
 
 #: crates/fg-views/src/database/sql.rs
-msgid "Nothing was changed."
-msgstr "Nic nie zmieniono."
-
-#: crates/fg-views/src/database/sql.rs
 msgid "Rows changed: {n}, and {more} more by triggers or foreign keys"
 msgstr ""
 "Zmienione wiersze: {n}, a przez wyzwalacze lub klucze obce jeszcze {more}"
@@ -4769,6 +4765,22 @@ msgid ""
 msgstr ""
 "Klucze obce można włączyć lub wyłączyć tylko na początku albo na końcu. Nic "
 "nie zmieniono."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be run by itself, not together with other statements. Nothing "
+"was changed."
+msgstr ""
+"To można uruchomić tylko osobno, nie razem z innymi instrukcjami. Nic nie "
+"zostało zmienione."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"This can only be changed while nothing else has the database open, and this "
+"window has it open itself. Nothing was changed."
+msgstr ""
+"To można zmienić tylko wtedy, gdy nic innego nie ma otwartej bazy danych, a "
+"to okno samo ma ją otwartą. Nic nie zostało zmienione."
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""
