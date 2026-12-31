@@ -9,7 +9,8 @@ use super::read::ItemIndex;
 use super::tree::{ROOT, Tree};
 use super::unpack::{Job, extract_jobs, work_of};
 use super::{
-    Error, Failure, Format, StageProgress, add, compress, extract, guarded, is_inside, is_read_only, parts, state,
+    Error, Failure, Format, Opened, StageProgress, add, compress, extract, guarded, is_inside, is_read_only, parts,
+    state,
 };
 use crate::host::async_runtime::spawn_blocking;
 use crate::host::ipc::Channel;
@@ -315,7 +316,7 @@ pub(crate) fn extract_beside(
     let tops: Vec<String> = tops.into_iter().map(|(top, _)| top).collect();
     let folder = fsx::create_numbered(parent, folder_name, fsx::NewItem::Folder)?;
     match guarded(|| stage_into(Path::new(&folder), &tops, None, cancel, on_progress)) {
-        Ok(staged) if !staged.paths.is_empty() => Ok(Staged { folder, ..staged }),
+        Ok(staged) if !staged.paths.is_empty() => Ok(with_left_out(Staged { folder, ..staged }, &spot.archive, path)),
         // Nothing in it: a file that failed made `stage_into` fail with why.
         other => {
             fsx::tidy(std::fs::remove_dir_all(&folder));
@@ -331,6 +332,8 @@ pub enum ExtractTo {
     Into(PathBuf),
     /// One item at the archive's top goes right into this folder, several into a new one in it, named after the archive.
     Smart(PathBuf),
+    /// Into a new folder in this one, named after the archive, whatever is in it.
+    Own(PathBuf),
 }
 
 /// The whole archive on disk extracted where `to` says, with the limits, checks and progress of every extraction.
@@ -372,10 +375,15 @@ fn extract_to(
         .iter()
         .map(|&child| format!("{path}\\{}", tree.node(child).name))
         .collect();
-    let (ExtractTo::Into(folder) | ExtractTo::Smart(folder)) = to;
+    let (ExtractTo::Into(folder) | ExtractTo::Smart(folder) | ExtractTo::Own(folder)) = to;
     let made = make_folders(folder)?;
     let done = guarded(|| {
-        Ok(if matches!(to, ExtractTo::Smart(_)) && tops.len() > 1 {
+        let own = match to {
+            ExtractTo::Into(_) => false,
+            ExtractTo::Smart(_) => tops.len() > 1,
+            ExtractTo::Own(_) => true,
+        };
+        Ok(if own {
             in_one_folder(folder, name, &tops, cancel, on_progress)
         } else {
             beside_the_rest(folder, name, &tops, cancel, on_progress)
@@ -388,7 +396,22 @@ fn extract_to(
             fsx::tidy(std::fs::remove_dir(empty));
         }
     }
-    done
+    done.map(|staged| with_left_out(staged, &spot.archive, path))
+}
+
+/// `staged`, all of the archive at `path`, with what never was among the items that were extracted: whoever takes the
+/// archive for unpacked has to know of it.
+fn with_left_out(mut staged: Staged, archive: &Opened, path: &str) -> Staged {
+    let left_out = archive.left_out.iter().map(|(inside, why)| Skipped {
+        path: if inside.is_empty() {
+            path.to_owned()
+        } else {
+            format!("{path}\\{}", inside.replace('/', "\\"))
+        },
+        reason: why.to_string(),
+    });
+    staged.skipped.extend(left_out);
+    staged
 }
 
 /// Makes `folder` and those above it, and says which weren't there, the innermost first.
@@ -675,14 +698,23 @@ fn stage_into(
         .fold(0u64, |total, j| total.saturating_add(j.archive.tree.node(j.node).size));
     extract::check_space(folder, bytes)?;
     extract_jobs(folder, &jobs, work_of(&jobs), cancel, progress, &mut missed)?;
-    // An item asked for whose files all failed isn't there to copy.
-    staged.retain(|p| Path::new(p).exists());
+    // An item asked for whose files all failed isn't there to copy. Nor is one that something else took away, as a virus
+    // scanner does.
+    let mut gone = Vec::new();
+    let mut asked = paths.iter();
+    staged.retain(|p| {
+        let there = Path::new(p).exists();
+        gone.extend(asked.next().filter(|_| !there));
+        there
+    });
     // Nothing to copy when every file failed (empty folders alone are worth copying).
     if !missed.is_empty() && (missed.len() >= files || staged.is_empty()) {
         return Err(missed.swap_remove(0).1);
     }
+    gone.retain(|top| !missed.iter().any(|(path, _)| path.starts_with(top.as_str())));
     let skipped = missed
         .into_iter()
+        .chain(gone.into_iter().map(|top| (top.clone(), Failure::NotFound)))
         .map(|(path, failure)| Skipped {
             path,
             reason: failure.to_string(),

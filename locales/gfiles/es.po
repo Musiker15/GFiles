@@ -574,6 +574,18 @@ msgstr "Importar filas"
 msgid "Tables and texts"
 msgstr "Tablas y textos"
 
+#: crates/fg-shell/src/drives.rs
+msgid "New group…"
+msgstr "Grupo nuevo…"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Take out of the group"
+msgstr "Sacar del grupo"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Group in the sidebar"
+msgstr "Grupo en la barra lateral"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -906,6 +918,16 @@ msgid "Couldn't convert {files}"
 msgstr "No se pudo convertir {files}"
 
 #: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract to “{name}”"
+msgstr "Extraer en “{name}”"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract each to a folder of its own"
+msgstr "Extraer cada uno en su propia carpeta"
+
+#: crates/fg-shell/src/file_actions/extract.rs
 msgid "Extract “{name}”"
 msgstr "Extraer “{name}”"
 
@@ -1095,7 +1117,7 @@ msgstr "Nombres de las carpetas"
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 #: crates/fg-shell/src/file_actions/new_stream.rs
 #: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
-#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/forms.rs crates/fg-views/src/pin_groups.rs
 msgid "Create"
 msgstr "Crear"
 
@@ -1543,14 +1565,6 @@ msgstr "Establecer contraseña…"
 msgid "Remove password…"
 msgstr "Quitar contraseña…"
 
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract to “{name}”"
-msgstr "Extraer en “{name}”"
-
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract each to a folder of its own"
-msgstr "Extraer cada uno en su propia carpeta"
-
 #: crates/fg-shell/src/from_files/reader.rs
 msgid "This file isn't an export of Files' settings."
 msgstr "Este archivo no es una exportación de la configuración de Files."
@@ -1667,6 +1681,12 @@ msgid "Ctrl+Tab goes to the tab used last"
 msgstr "Ctrl+Tab va a la pestaña usada por última vez"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Move an archive to the Recycle Bin after extracting it"
+msgstr ""
+"Mover un archivo comprimido a la Papelera de reciclaje después de extraerlo"
+
+#: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Backdrop material"
 msgstr "Material de fondo"
@@ -1680,7 +1700,8 @@ msgstr "Colores de la ventana"
 msgid "Background image"
 msgstr "Imagen de fondo"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 msgid "Toolbar"
 msgstr "Barra de herramientas"
 
@@ -1697,6 +1718,7 @@ msgid "Tab actions button"
 msgstr "Botón de acciones de pestaña"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Folder aliases"
 msgstr "Alias de carpetas"
@@ -1871,7 +1893,8 @@ msgid "{n} buttons"
 msgstr "{n} botones"
 
 #: crates/fg-shell/src/from_files/words.rs
-#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
+#: crates/fg-views/src/settings/appearance.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 msgid "Usual"
 msgstr "Habitual"
 
@@ -1880,6 +1903,7 @@ msgid "No picture"
 msgstr "Sin imagen"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 msgid "{app}'s own"
 msgstr "Propio de {app}"
 
@@ -1981,7 +2005,8 @@ msgstr "Aviso de que la aplicación sigue ejecutándose"
 msgid "How archives are created"
 msgstr "Cómo se crean los archivos comprimidos"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/sidebar/menu.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/sidebar/menu.rs
 msgid "Sections of the sidebar"
 msgstr "Secciones de la barra lateral"
 
@@ -2541,6 +2566,10 @@ msgstr "Proteger con contraseña…"
 #: crates/fg-shell/src/keys.rs
 msgid "Rules…"
 msgstr "Reglas…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "¿Quién lo tiene abierto?"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
@@ -5515,6 +5544,29 @@ msgstr "Navegación"
 msgid "Nothing is being copied, moved or deleted"
 msgstr "No se está copiando, moviendo ni eliminando nada"
 
+#: crates/fg-views/src/pin_groups.rs
+msgid "New group"
+msgstr "Grupo nuevo"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Rename group"
+msgstr "Cambiar nombre del grupo"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Name of the group"
+msgstr "Nombre del grupo"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Another group has this name."
+msgstr "Otro grupo ya tiene este nombre."
+
+#: crates/fg-views/src/pin_groups.rs
+msgid ""
+"Groups are only here. File Explorer shows the same folders as a plain list."
+msgstr ""
+"Los grupos solo existen aquí. El Explorador de archivos muestra las mismas "
+"carpetas como una lista simple."
+
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't pin the folder"
 msgstr "No se pudo anclar la carpeta"
@@ -6395,8 +6447,31 @@ msgid "Not everything could be saved"
 msgstr "No se pudo guardar todo"
 
 #: crates/fg-views/src/quick_keys.rs
+msgid "Keys for quick search"
+msgstr "Teclas para la búsqueda rápida"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Keys for Open and Save dialogs"
+msgstr "Teclas para los cuadros de diálogo Abrir y Guardar"
+
+#: crates/fg-views/src/quick_keys.rs
 msgid "Other keys…"
 msgstr "Otras teclas…"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Bring Open and Save dialogs to my folder"
+msgstr "Llevar los cuadros de diálogo Abrir y Guardar a mi carpeta"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid ""
+"Pressed in such a dialog of another program, these keys take it to the "
+"folder last in front in GFiles. The file name you typed stays. Not in "
+"programs that run as administrator"
+msgstr ""
+"Al pulsarlas en un cuadro de diálogo de otro programa, estas teclas lo "
+"llevan a la última carpeta que estuvo delante en GFiles. El nombre de "
+"archivo escrito se conserva. No en programas que se ejecutan como "
+"administrador"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid "Another program has {shortcut}. Choose other keys."
@@ -6409,10 +6484,6 @@ msgid ""
 msgstr ""
 "Estas teclas abren, sobre cualquier programa, una ventana pequeña que "
 "encuentra archivos en todas las unidades"
-
-#: crates/fg-views/src/quick_keys.rs
-msgid "Keys for quick search"
-msgstr "Teclas para la búsqueda rápida"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid ""
@@ -6429,6 +6500,18 @@ msgstr "Otros programas necesitan estas teclas y las perderían."
 #: crates/fg-views/src/quick_keys.rs
 msgid "Press the keys now, all at once."
 msgstr "Presiona ahora las teclas, todas a la vez."
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "Open folders on the desktop I am on"
+msgstr "Abrir carpetas en el escritorio en el que estoy"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid ""
+"With several virtual desktops, a folder that another program or Win+E opens "
+"comes to a window on the one in front, or gets a new one there"
+msgstr ""
+"Con varios escritorios virtuales, una carpeta que abre otro programa o Win+E "
+"va a una ventana del escritorio actual o recibe allí una nueva"
 
 #: crates/fg-views/src/settings/advanced.rs
 msgid "Use “gfiles” in the terminal"
@@ -6514,6 +6597,50 @@ msgstr ""
 "El Estante mantiene a mano archivos de cualquier carpeta, en el borde de la "
 "ventana"
 
+#: crates/fg-views/src/settings/changed.rs
+msgid "A program of your own"
+msgstr "Un programa propio"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Changed"
+msgstr "Cambiado"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid ""
+"Set “{setting}” back to how it came? What you put together there is gone "
+"then."
+msgstr ""
+"¿Restablecer «{setting}» a su estado original? Lo que haya organizado ahí se "
+"perderá."
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "one of my own"
+msgstr "uno propio"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "{setting}: {now} (originally {before})"
+msgstr "{setting}: {now} (originalmente {before})"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Every setting is as it came"
+msgstr "Todos los ajustes están como al principio"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Copy as text"
+msgstr "Copiar como texto"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid ""
+"What isn't as it came, with the way to it and the way back. The text for a "
+"report has no paths and no names of yours in it."
+msgstr ""
+"Lo que ya no está como al principio, con el camino hasta ello y la vuelta "
+"atrás. El texto para un informe no contiene rutas ni nombres suyos."
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "{now}, originally {before}"
+msgstr "{now}, originalmente {before}"
+
 #: crates/fg-views/src/settings/commands.rs
 msgid "Without a key"
 msgstr "Sin tecla"
@@ -6561,6 +6688,10 @@ msgstr "Mostrar Git en repositorios"
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "The button is at the end of the status bar"
 msgstr "El botón está al final de la barra de estado"
+
+#: crates/fg-views/src/settings/find.rs crates/fg-views/src/settings/mod.rs
+msgid "Changed settings"
+msgstr "Ajustes cambiados"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "As in Windows (1 KB is 1024 bytes)"
@@ -6631,6 +6762,10 @@ msgstr "Al cambiar el nombre de un archivo en la lista o en los mosaicos"
 #: crates/fg-views/src/settings/folders.rs
 msgid "A slow one, on the name of the item that is selected"
 msgstr "Un clic lento en el nombre del elemento seleccionado"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Only when everything came out of it. Ctrl+Z brings it back"
+msgstr "Solo si se extrajo todo. Ctrl+Z lo recupera"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"
@@ -7028,6 +7163,14 @@ msgstr "Ocultar {section}"
 msgid "Usual order of the sections"
 msgstr "Orden habitual de las secciones"
 
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Open all in tabs"
+msgstr "Abrir todo en pestañas"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Rename group…"
+msgstr "Cambiar nombre del grupo…"
+
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "{query} in {place}"
 msgstr "{query} en {place}"
@@ -7067,6 +7210,10 @@ msgstr "Unidades en la nube"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "WSL"
 msgstr "WSL"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Add to “{name}”"
+msgstr "Añadir a «{name}»"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Resize the sidebar"

@@ -569,6 +569,18 @@ msgstr "Satırları içe aktar"
 msgid "Tables and texts"
 msgstr "Tablolar ve metinler"
 
+#: crates/fg-shell/src/drives.rs
+msgid "New group…"
+msgstr "Yeni grup…"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Take out of the group"
+msgstr "Gruptan çıkar"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Group in the sidebar"
+msgstr "Kenar çubuğundaki grup"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -896,6 +908,16 @@ msgid "Couldn't convert {files}"
 msgstr "Dönüştürülemedi: {files}"
 
 #: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract to “{name}”"
+msgstr "“{name}” klasörüne çıkar"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract each to a folder of its own"
+msgstr "Her birini kendi klasörüne çıkar"
+
+#: crates/fg-shell/src/file_actions/extract.rs
 msgid "Extract “{name}”"
 msgstr "Çıkar: “{name}”"
 
@@ -1084,7 +1106,7 @@ msgstr "Klasörlerin adları"
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 #: crates/fg-shell/src/file_actions/new_stream.rs
 #: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
-#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/forms.rs crates/fg-views/src/pin_groups.rs
 msgid "Create"
 msgstr "Oluştur"
 
@@ -1532,14 +1554,6 @@ msgstr "Parola belirle…"
 msgid "Remove password…"
 msgstr "Parolayı kaldır…"
 
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract to “{name}”"
-msgstr "“{name}” klasörüne çıkar"
-
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract each to a folder of its own"
-msgstr "Her birini kendi klasörüne çıkar"
-
 #: crates/fg-shell/src/from_files/reader.rs
 msgid "This file isn't an export of Files' settings."
 msgstr "Bu dosya, Files ayarlarının dışa aktarımı değil."
@@ -1656,6 +1670,11 @@ msgid "Ctrl+Tab goes to the tab used last"
 msgstr "Ctrl+Tab en son kullanılan sekmeye geçer"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Move an archive to the Recycle Bin after extracting it"
+msgstr "Bir arşivi ayıkladıktan sonra Geri Dönüşüm Kutusu'na taşı"
+
+#: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Backdrop material"
 msgstr "Arka plan malzemesi"
@@ -1669,7 +1688,8 @@ msgstr "Pencerenin renkleri"
 msgid "Background image"
 msgstr "Arka plan resmi"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 msgid "Toolbar"
 msgstr "Araç çubuğu"
 
@@ -1686,6 +1706,7 @@ msgid "Tab actions button"
 msgstr "Sekme eylemleri düğmesi"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Folder aliases"
 msgstr "Klasör takma adları"
@@ -1860,7 +1881,8 @@ msgid "{n} buttons"
 msgstr "{n} düğme"
 
 #: crates/fg-shell/src/from_files/words.rs
-#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
+#: crates/fg-views/src/settings/appearance.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 msgid "Usual"
 msgstr "Normal"
 
@@ -1869,6 +1891,7 @@ msgid "No picture"
 msgstr "Resim yok"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 msgid "{app}'s own"
 msgstr "{app} yazı tipi"
 
@@ -1970,7 +1993,8 @@ msgstr "Uygulamanın çalışmaya devam ettiği bildirimi"
 msgid "How archives are created"
 msgstr "Arşivlerin nasıl oluşturulduğu"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/sidebar/menu.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/sidebar/menu.rs
 msgid "Sections of the sidebar"
 msgstr "Kenar çubuğunun bölümleri"
 
@@ -2531,6 +2555,10 @@ msgstr "Parolayla koru…"
 #: crates/fg-shell/src/keys.rs
 msgid "Rules…"
 msgstr "Kurallar…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "Kim açık tutuyor?"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
@@ -5489,6 +5517,29 @@ msgstr "Gezinme"
 msgid "Nothing is being copied, moved or deleted"
 msgstr "Kopyalanan, taşınan veya silinen bir şey yok"
 
+#: crates/fg-views/src/pin_groups.rs
+msgid "New group"
+msgstr "Yeni grup"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Rename group"
+msgstr "Grubu yeniden adlandır"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Name of the group"
+msgstr "Grubun adı"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Another group has this name."
+msgstr "Başka bir grubun adı zaten bu."
+
+#: crates/fg-views/src/pin_groups.rs
+msgid ""
+"Groups are only here. File Explorer shows the same folders as a plain list."
+msgstr ""
+"Gruplar yalnızca burada vardır. Dosya Gezgini aynı klasörleri düz bir liste "
+"olarak gösterir."
+
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't pin the folder"
 msgstr "Klasör sabitlenemedi"
@@ -6362,13 +6413,37 @@ msgid "Not everything could be saved"
 msgstr "Her şey kaydedilemedi"
 
 #: crates/fg-views/src/quick_keys.rs
+msgid "Keys for quick search"
+msgstr "Hızlı arama tuşları"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Keys for Open and Save dialogs"
+msgstr "Aç ve Kaydet iletişim kutuları için tuşlar"
+
+#: crates/fg-views/src/quick_keys.rs
 msgid "Other keys…"
 msgstr "Diğer tuşlar…"
 
 #: crates/fg-views/src/quick_keys.rs
+msgid "Bring Open and Save dialogs to my folder"
+msgstr "Aç ve Kaydet iletişim kutularını klasörüme getir"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid ""
+"Pressed in such a dialog of another program, these keys take it to the "
+"folder last in front in GFiles. The file name you typed stays. Not in "
+"programs that run as administrator"
+msgstr ""
+"Başka bir programın böyle bir iletişim kutusunda basıldığında bu tuşlar onu "
+"GFiles'ta en son önde olan klasöre götürür. Yazdığınız dosya adı kalır. "
+"Yönetici olarak çalışan programlarda geçerli değildir"
+
+#: crates/fg-views/src/quick_keys.rs
 msgid "Another program has {shortcut}. Choose other keys."
 msgstr ""
-"{shortcut} başka bir program tarafından kullanılıyor. Başka tuşlar seçin."
+"Başka bir program {shortcut} tuşlarını kullanıyor. Başka tuşlar "
+"seçin.{shortcut} başka bir program tarafından kullanılıyor. Başka tuşlar "
+"seçin."
 
 #: crates/fg-views/src/quick_keys.rs
 msgid ""
@@ -6377,10 +6452,6 @@ msgid ""
 msgstr ""
 "Bu tuşlar, herhangi bir programın üzerinde her sürücüdeki dosyaları bulan "
 "küçük bir pencere açar"
-
-#: crates/fg-views/src/quick_keys.rs
-msgid "Keys for quick search"
-msgstr "Hızlı arama tuşları"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid ""
@@ -6397,6 +6468,19 @@ msgstr "Bu tuşlar diğer programlara gerekli; onlar kullanamaz hale gelir."
 #: crates/fg-views/src/quick_keys.rs
 msgid "Press the keys now, all at once."
 msgstr "Şimdi tuşların hepsine aynı anda basın."
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "Open folders on the desktop I am on"
+msgstr "Klasörleri bulunduğum masaüstünde aç"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid ""
+"With several virtual desktops, a folder that another program or Win+E opens "
+"comes to a window on the one in front, or gets a new one there"
+msgstr ""
+"Birden çok sanal masaüstünde, başka bir programın veya Win+E'nin açtığı "
+"klasör öndeki masaüstündeki bir pencereye gelir ya da orada yeni bir pencere "
+"alır"
 
 #: crates/fg-views/src/settings/advanced.rs
 msgid "Use “gfiles” in the terminal"
@@ -6482,6 +6566,49 @@ msgstr ""
 "Raf, herhangi bir klasörün dosyalarını pencerenin kenarında elinizin altında "
 "tutar"
 
+#: crates/fg-views/src/settings/changed.rs
+msgid "A program of your own"
+msgstr "Kendi programınız"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Changed"
+msgstr "Değiştirildi"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid ""
+"Set “{setting}” back to how it came? What you put together there is gone "
+"then."
+msgstr ""
+"“{setting}” ilk haline döndürülsün mü? Orada düzenledikleriniz kaybolur."
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "one of my own"
+msgstr "kendi seçimim"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "{setting}: {now} (originally {before})"
+msgstr "{setting}: {now} (başlangıçta {before})"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Every setting is as it came"
+msgstr "Tüm ayarlar ilk halinde"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Copy as text"
+msgstr "Metin olarak kopyala"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid ""
+"What isn't as it came, with the way to it and the way back. The text for a "
+"report has no paths and no names of yours in it."
+msgstr ""
+"İlk halinde olmayanlar; oraya gitme ve geri alma yoluyla birlikte. Rapor "
+"metninde yollar ve size ait adlar yer almaz."
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "{now}, originally {before}"
+msgstr "{now}, başlangıçta {before}"
+
 #: crates/fg-views/src/settings/commands.rs
 msgid "Without a key"
 msgstr "Tuşsuz"
@@ -6528,6 +6655,10 @@ msgstr "Depolarda Git'i göster"
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "The button is at the end of the status bar"
 msgstr "Düğme, durum çubuğunun sonunda"
+
+#: crates/fg-views/src/settings/find.rs crates/fg-views/src/settings/mod.rs
+msgid "Changed settings"
+msgstr "Değiştirilen ayarlar"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "As in Windows (1 KB is 1024 bytes)"
@@ -6597,6 +6728,10 @@ msgstr "Bir dosya listede veya döşemelerde yeniden adlandırıldığında"
 #: crates/fg-views/src/settings/folders.rs
 msgid "A slow one, on the name of the item that is selected"
 msgstr "Yavaş bir tıklama, seçili öğenin adına"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Only when everything came out of it. Ctrl+Z brings it back"
+msgstr "Yalnızca içindeki her şey çıkarıldıysa. Ctrl+Z geri getirir"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"
@@ -6992,6 +7127,14 @@ msgstr "Gizle: {section}"
 msgid "Usual order of the sections"
 msgstr "Bölümlerin olağan sırası"
 
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Open all in tabs"
+msgstr "Tümünü sekmelerde aç"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Rename group…"
+msgstr "Grubu yeniden adlandır…"
+
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "{query} in {place}"
 msgstr "{place} içinde {query}"
@@ -7031,6 +7174,10 @@ msgstr "Bulut sürücüleri"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "WSL"
 msgstr "WSL"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Add to “{name}”"
+msgstr "“{name}” grubuna ekle"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Resize the sidebar"

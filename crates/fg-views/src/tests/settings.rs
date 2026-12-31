@@ -146,6 +146,7 @@ fn folder_cases() -> Vec<Case> {
         habit!("extensions", extensions, "true", "false"),
         habit!("warn-extension", warn_extension, "true", "false"),
         habit!("slow-click", slow_click_renames, "true", "false"),
+        habit!("recycle-extracted", recycle_extracted, "false", "true"),
         habit!("mark-names", mark_names, "true", "false"),
         (
             "sizes",
@@ -484,6 +485,13 @@ fn cases(page: SettingsPage) -> Vec<Case> {
             turns!("info-pane", preview.show_preview_pane, "true", "false"),
             turns!("windows-previewers", preview.windows_previewers, "true", "false"),
         ],
+        SettingsPage::Advanced => vec![(
+            "same-desktop",
+            Do::Turn,
+            |cx| choices(cx).same_desktop.to_string(),
+            "true",
+            "false",
+        )],
         SettingsPage::Folders => folder_cases(),
         SettingsPage::Search => search_cases(),
         _ => Vec::new(),
@@ -521,7 +529,7 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
         let cases = cases(page);
         let mut rows = visual.update(|_, cx| page.own(cx));
         // Those with a menu are tried on their own, the aliases in `tests::aliases`.
-        let menu = |key: &str| key.starts_with("alias-") || ["themes", "quick-search"].contains(&key);
+        let menu = |key: &str| key.starts_with("alias-") || ["themes", "quick-search", "dialog-keys"].contains(&key);
         rows.retain(|(key, _)| !folds.contains(&key.as_str()) && !menu(key));
         let mut rows: Vec<String> = rows.into_iter().map(|(key, _)| key).collect();
         let mut tested: Vec<String> = cases.iter().map(|case| case.0.to_string()).collect();
@@ -999,7 +1007,7 @@ fn the_keys_of_quick_search_are_pressed(cx: &mut TestAppContext) {
     choose(&mut visual, "quick-search", 0);
     visual.update(|_, cx| assert_eq!(key(cx), None, "off"));
     choose(&mut visual, "quick-search", 1);
-    visual.update(crate::quick_keys::open);
+    visual.update(|window, cx| crate::quick_keys::open(crate::quick_keys::For::QuickSearch, window, cx));
     frame(&mut visual);
     let press = |visual: &mut VisualTestContext, keys: &str| {
         visual.update(|window, cx| window.press(keys, cx));
@@ -1031,4 +1039,144 @@ fn a_sort_chosen_there_is_the_only_one(cx: &mut TestAppContext) {
     let settings = visual.update(|_, cx| state::settings(cx).clone());
     assert_ne!(settings.sort.key, glint_model::entries::SortKey::Name);
     assert!(settings.then.is_empty());
+}
+
+#[gpui_kit::test]
+fn the_keys_for_dialogs_are_offered_pressed_and_turned_off(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    let key = |visual: &mut VisualTestContext| visual.update(|_, cx| choices(cx).dialog_keys.clone());
+    show(&mut visual, &view, SettingsPage::Advanced);
+    assert_eq!(key(&mut visual).as_deref(), Some("Ctrl+G"));
+    choose(&mut visual, "dialog-keys", 2);
+    assert_eq!(key(&mut visual).as_deref(), Some("Ctrl+Alt+G"));
+    choose(&mut visual, "dialog-keys", 0);
+    assert_eq!(key(&mut visual), None);
+    visual.update(|window, cx| crate::quick_keys::open(crate::quick_keys::For::Dialogs, window, cx));
+    frame(&mut visual);
+    for (keys, then) in [("ctrl-v", None), ("ctrl-shift-j", Some("Ctrl+Shift+J"))] {
+        visual.update(|window, cx| window.press(keys, cx));
+        frame(&mut visual);
+        assert_eq!(key(&mut visual).as_deref(), then, "{keys}");
+    }
+    visual.update(|_, cx| {
+        let quick = state::settings(cx).quick_shortcut.clone();
+        assert_eq!(quick, Settings::default().quick_shortcut, "those are others");
+    });
+}
+
+/// The names on the page of what is changed, with what each says.
+fn listed(visual: &mut VisualTestContext) -> Vec<String> {
+    (0_usize..)
+        .map(|at| ("fg-settings-changed", at))
+        .take_while(|id| glint::has_id(visual, *id))
+        .collect::<Vec<_>>()
+        .into_iter()
+        .map(|id| glint::by_id(visual, id).label().unwrap_or_default().to_string())
+        .collect()
+}
+
+#[gpui_kit::test]
+fn what_is_changed_is_listed_goes_back_and_leads_to_its_row(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    visual.update(|_, cx| {
+        state::update(cx, |settings| settings.backdrop = Settings::default().backdrop);
+        crate::layout_menu::set_row_size(cx, fg_import::WindowLook::default().row_size);
+    });
+    let before = visual.update(|_, cx| (state::settings(cx).clone(), choices(cx).clone(), row_size(cx)));
+    show(&mut visual, &view, SettingsPage::Changed);
+    assert_eq!(listed(&mut visual), [""; 0]);
+    assert!(glint::has_id(&mut visual, "fg-settings-nothing-changed"));
+    let same = visual.update(|_, cx| {
+        let now = (state::settings(cx).clone(), choices(cx).clone(), row_size(cx));
+        now == before
+    });
+    assert!(same, "looking at the first settings leaves those here alone");
+    visual.update(|_, cx| {
+        state::update(cx, |settings| {
+            settings.show_hidden = true;
+            settings.transfers.limit = 50;
+            settings.quick_renames = vec!["My client {n}".into()];
+        });
+        choices::change(cx, |choices| {
+            choices.status_bar = false;
+            choices.hidden_parts.insert("recent".into());
+            choices.aliases = Some(Vec::new());
+        });
+    });
+    frame(&mut visual);
+    let expected = [
+        "Widgets › Recent files: Off, originally On",
+        "Show status bar: Off, originally On",
+        "Show hidden items: On, originally Off",
+        "Speed limit: 50 MB/s, originally No limit",
+        "Quick renames: 1, originally 3",
+        "Folder aliases: Changed, originally Usual",
+    ];
+    assert_eq!(listed(&mut visual), expected);
+    glint::click(&mut visual, ("fg-settings-changed-back", 3_usize));
+    frame(&mut visual);
+    visual.update(|_, cx| assert_eq!(state::settings(cx).transfers.limit, 0));
+    glint::click(&mut visual, ("fg-settings-changed-back", 1_usize));
+    frame(&mut visual);
+    visual.update(|_, cx| assert!(choices(cx).status_bar));
+    // What someone put together is only gone once they say so.
+    glint::click(&mut visual, ("fg-settings-changed-back", 2_usize));
+    frame(&mut visual);
+    visual.update(|_, cx| assert_eq!(state::settings(cx).quick_renames.len(), 1, "asked first"));
+    glint::press(&mut visual, "enter");
+    frame(&mut visual);
+    visual.update(|_, cx| assert_eq!(state::settings(cx).quick_renames, Settings::default().quick_renames));
+    glint::click(&mut visual, ("fg-settings-changed", 0_usize));
+    frame(&mut visual);
+    visual.update(|_, cx| assert_eq!(view.read(cx).page(), SettingsPage::General));
+    assert!(there_and_marked(&mut visual, "widget-recent"));
+}
+
+/// Whether the row `key` is drawn, and marked as the one that was looked for.
+fn there_and_marked(visual: &mut VisualTestContext, key: &str) -> bool {
+    glint::has_id(visual, control_id(key)) && widgets::marked_at().is_some()
+}
+
+#[gpui_kit::test]
+fn the_text_for_a_report_has_no_path_and_no_name_of_the_person(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    visual.update(|_, cx| {
+        state::update(cx, |settings| {
+            settings.editor_path = PathBuf::from("C:\\Secret\\edit.exe");
+            settings.gallery_folders = vec![PathBuf::from("C:\\Secret\\pictures")];
+            settings.exclusions = vec!["Secret".into()];
+            settings.quick_folders = vec!["Secret".into()];
+        });
+        choices::change(cx, |choices| {
+            choices.themes = vec![fg_import::Theme {
+                name: "Secret".into(),
+                light: choices::Coloring::Usual.theme(&[]).light,
+                dark: choices::Coloring::Usual.theme(&[]).dark,
+            }];
+            choices.coloring = choices::Coloring::Own("Secret".into());
+            choices.start_pages = vec!["C:\\Secret".into()];
+            choices.new_tab = choices::NewTab::Picked;
+            choices.new_tab_folder = "C:\\Secret".into();
+            choices.keys.insert("Secret".into(), vec!["ctrl-j".into()]);
+            choices.aliases = Some(vec![glint_model::aliases::Alias {
+                name: "Secret".into(),
+                path: "C:\\Secret".into(),
+            }]);
+        });
+    });
+    show(&mut visual, &view, SettingsPage::Changed);
+    glint::click(&mut visual, "fg-settings-changed-copy");
+    frame(&mut visual);
+    let text = visual.update(|_, cx| cx.read_from_clipboard().and_then(|item| item.text()));
+    let text = text.expect("something was copied");
+    assert!(!text.contains("Secret") && !text.contains(":\\"), "{text}");
+    for line in [
+        "- Appearance › Colors of the window: one of my own (originally Usual)",
+        "- Search › Open files with: A program of your own (originally None)",
+    ] {
+        assert!(text.contains(line), "{line} in {text}");
+    }
 }

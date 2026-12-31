@@ -42,6 +42,12 @@ fn parts_of(base: &Path) -> Vec<(PathBuf, u64, i64)> {
         .collect()
 }
 
+/// The files of the split archive whose first part is `path`, up to the first one missing. Empty for any other file.
+pub(super) fn part_files(path: &Path) -> Vec<PathBuf> {
+    let parts = base_of(path).map(|base| parts_of(&base)).unwrap_or_default();
+    parts.into_iter().map(|(part, ..)| part).collect()
+}
+
 /// The size of all the parts of the archive whose first part is `path`, and a number made of the sizes and dates of each,
 /// which another part in place of one changes. None when `path` isn't named like a first part, or isn't there.
 pub(super) fn stamp(path: &Path) -> Option<(u64, i64)> {

@@ -11,7 +11,7 @@
 
 mod appearance;
 mod backend;
-mod cleanup;
+pub mod cleanup;
 mod custom_menu;
 mod file_dialogs;
 mod files;
@@ -31,7 +31,7 @@ mod text;
 pub(crate) use shortcut::PRESETS as QUICK_SHORTCUT_PRESETS;
 pub mod tools;
 pub mod transfer;
-mod wallpaper;
+pub mod wallpaper;
 pub mod widgets;
 
 #[cfg(any(test, feature = "test-support"))]

@@ -49,20 +49,9 @@ fn kept(file: &Path) -> Option<Look> {
     std::fs::read(file).ok().map(|bytes| look::parse(&bytes))
 }
 
-#[gpui_kit::test]
-fn the_look_comes_back(cx: &mut TestAppContext) {
-    let _guard = testing::lock();
-    let dir = Dir::new("back");
-    let mut visual = open_with(cx, &dir.file());
-    visual.update(|_, cx| {
-        set_width(cx, px(320.));
-        set_row_size(cx, 4);
-        set_names_size(5);
-        set_cards_size(3);
-    });
-    press(&mut visual, "ctrl-b");
-    press(&mut visual, "ctrl-shift-b");
-    let chosen = Choices {
+/// Every choice as nobody has it from the start.
+fn all_chosen() -> Choices {
+    Choices {
         hidden_parts: ["drives".to_string()].into(),
         hidden_sections: ["wsl".to_string()].into(),
         toolbar: false,
@@ -121,7 +110,30 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         quick_sums: false,
         own_index: true,
         own_index_kept: true,
-    };
+        same_desktop: false,
+        dialog_keys: None,
+        pin_groups: vec![choices::PinGroup {
+            name: "Work".into(),
+            folders: vec!["D:\\Work".into(), "D:\\Mail".into()],
+            folded: true,
+        }],
+    }
+}
+
+#[gpui_kit::test]
+fn the_look_comes_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let dir = Dir::new("back");
+    let mut visual = open_with(cx, &dir.file());
+    visual.update(|_, cx| {
+        set_width(cx, px(320.));
+        set_row_size(cx, 4);
+        set_names_size(5);
+        set_cards_size(3);
+    });
+    press(&mut visual, "ctrl-b");
+    press(&mut visual, "ctrl-shift-b");
+    let chosen = all_chosen();
     visual.update(|_, cx| choices::change(cx, |choices| choices.clone_from(&chosen)));
     wait(&mut visual, 600);
     let expected = Look {

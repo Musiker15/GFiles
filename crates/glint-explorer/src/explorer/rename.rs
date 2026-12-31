@@ -6,10 +6,11 @@
 
 use super::actions_types::Request;
 use super::change_archive::ArchiveWhat;
+use super::held;
 use super::model::{Explorer, Seen};
 use super::nav::same_item;
-use super::ops::{keeper_of, notify_failed, run_op};
-use super::ops_types::{Failing, FileOp, OpNotice, RenameStep};
+use super::ops::{keeper_of, notify_failed};
+use super::ops_types::{Failing, OpNotice, RenameStep};
 use super::tab::Selection;
 use super::types::{ExplorerEvent, TabId};
 use glint_model::entries::{FileEntry, RawEntry, is_archived, is_closed, is_recycled, with_details};
@@ -387,11 +388,7 @@ impl Explorer {
         };
         let path = path.to_path_buf();
         cx.spawn(async move |this, cx| {
-            let op = FileOp::Rename {
-                path: path.clone(),
-                name: trimmed.clone().into(),
-            };
-            match run_op(&this, cx, op).await {
+            match held::rename(&this, cx, &path, &trimmed).await {
                 Ok(true) => {}
                 Ok(false) => return Err(crate::t!("Cancelled").to_string()),
                 Err(error) => return Err(error.to_string()),
@@ -424,10 +421,6 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> Task<bool> {
         cx.spawn(async move |this, cx| {
-            let op = FileOp::Rename {
-                path: entry.path.clone(),
-                name: trimmed.clone().into(),
-            };
             let failed = |this: &gpui_kit::WeakEntity<Self>, cx: &mut gpui_kit::AsyncApp| {
                 if matches!(then, AfterRename::Step(_)) {
                     this.update(cx, |this, _| this.update_tab(tab, |t| t.rename_busy = false))
@@ -435,7 +428,7 @@ impl Explorer {
                 }
                 false
             };
-            match run_op(&this, cx, op).await {
+            match held::rename(&this, cx, &entry.path, &trimmed).await {
                 Ok(false) => failed(&this, cx),
                 Err(error) => {
                     notify_failed(

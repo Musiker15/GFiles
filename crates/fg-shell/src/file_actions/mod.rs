@@ -106,6 +106,7 @@ file_actions! {
     PdfUnlock, UnlockPdf, "Remove the password of the PDF…", LockOpen;
     Database, EditDatabase, "Edit database", Database;
     PinToStart, PinToStart, "Pin to Start", Pin;
+    WhoHolds, WhoHolds, "Who has it open?", Lock;
     InstallCertificate, InstallCertificate, "Install certificate", ShieldCheck;
     InstallFont, InstallFont, "Install font", Type;
     InstallDriver, InstallDriver, "Install driver", HardDrive;
@@ -218,6 +219,7 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
             return crate::rules::open(of, window, cx);
         }
         FileAction::Stream => return new_stream::open(paths, window, cx),
+        FileAction::WhoHolds => return dialogs::held::who(first, window, cx),
         FileAction::Convert => return convert::open(paths, window, cx),
         FileAction::PdfCombine => return pdf::combine(paths, window, cx),
         FileAction::PdfPages => return pdf::pages(paths, window, cx),

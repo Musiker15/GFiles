@@ -162,21 +162,21 @@ New in lists, tabs and windows:
 - New tabs open a folder you choose. ✅
 - A slow second click on a name renames it. This can be switched off. ✅
 - Ctrl+Tab goes through the tabs in the order you last used them, as a setting. ✅
-- Windows open on the virtual desktop you are on.
-- Pinned folders in groups.
+- Windows open on the virtual desktop you are on. ✅
+- Pinned folders in groups. ✅
 
 New for files:
 
-- Drag an archive with the right button to extract it where you drop it.
-- An archive goes to the Recycle Bin once it is extracted, as a setting.
-- Close the program that holds a file, after a question. GFiles already says which one it is.
+- Drag an archive with the right button to extract it where you drop it. ✅
+- An archive goes to the Recycle Bin once it is extracted, as a setting. ✅
+- Close the program that holds a file, after a question. ✅
 - AVIF pictures without Microsoft's extension, and the sound of videos with AC-3 or DTS through FFmpeg.
 - Previews of Kindle books and 3D models.
 
 And two more:
 
-- Ctrl+G in Windows' own Open and Save dialogs goes to the folder that is open in GFiles.
-- A list of all the settings you have changed.
+- Ctrl+G in Windows' own Open and Save dialogs goes to the folder that is open in GFiles. ✅
+- A list of all the settings you have changed. ✅
 
 Showing the copies and deletes of other programs in GFiles depends on
 [how many want it](https://github.com/Musiker15/GFiles/issues/96).

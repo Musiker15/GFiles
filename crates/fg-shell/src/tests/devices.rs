@@ -88,6 +88,7 @@ fn on_a_phone_only_what_works_there_is_offered(cx: &mut TestAppContext) {
         "CreateShortcut",
         "CreateFolderWithSelection",
         "FlattenFolder",
+        "WhoHoldsFile",
         "ProtectFolder",
         "CreateAlternateDataStream",
         "ConvertFiles",

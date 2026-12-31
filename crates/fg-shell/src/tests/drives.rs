@@ -249,3 +249,18 @@ fn the_drive_of_a_connection_has_no_disconnect_of_windows(cx: &mut TestAppContex
         press(&mut visual, "escape");
     }
 }
+
+#[gpui_kit::test]
+fn only_a_pinned_folder_can_go_into_a_group(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open_at(cx, &drives(), "C:\\x");
+    let groups = "Group in the sidebar";
+    place_menu(&mut visual, "Q:\\music");
+    assert!(!testing::has(&mut visual, groups), "it isn't pinned");
+    press(&mut visual, "escape");
+    visual.update(|_, cx| {
+        glint_explorer::persistence::update_app(cx, |app| app.pinned = vec![Location::parse("Q:\\music")]);
+    });
+    place_menu(&mut visual, "Q:\\music");
+    assert!(testing::has(&mut visual, groups));
+}

@@ -710,6 +710,7 @@ fn what_a_row_of_the_app_does_in_a_side_columns_menu_is_done_to_its_item(cx: &mu
                 items: |_, _| ItemRows::default(),
                 new: |_| Vec::new(),
                 folder: |_| Vec::new(),
+                dropped: |_, _, _| Vec::new(),
                 chose: |_, _, cx| {
                     let selected = explorer(cx).read(cx).selected_paths();
                     cx.set_global(Chosen(selected));

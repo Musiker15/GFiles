@@ -2862,3 +2862,171 @@ fn only_a_path_named_like_it_could_be_in_an_archive_asks_the_disk() {
     assert!(named_inside("D:/backups/old.tar.gz/etc/hosts"));
     assert!(maybe_inside(r"C:\Downloads\release.zip\docs\a.png"));
 }
+
+/// What isn't extracted has to be said, or the archive goes to the Recycle Bin all the same.
+#[test]
+fn names_that_differ_only_in_case_all_come_out_or_are_said() {
+    let dir = scratch("left-out-case");
+    let tar = dir.join("a.tar");
+    let files: [(&str, &[u8]); 3] = [("src/README", b"one"), ("src/readme", b"another"), ("src/c.txt", b"c")];
+    fs::write(&tar, write_tar(&files)).unwrap();
+    let made = extract_beside(&text(&tar), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    let out = fs::read_dir(Path::new(&made.folder).join("src")).unwrap().count();
+    assert!(
+        out == files.len() || !made.skipped.is_empty(),
+        "{out} of {} files came out, and nothing is said of the others",
+        files.len()
+    );
+}
+
+#[test]
+fn a_file_with_the_name_of_a_folder_comes_out_or_is_said() {
+    let dir = scratch("left-out-folder");
+    let tar = dir.join("a.tar");
+    fs::write(&tar, write_tar(&[("Build", b"a script"), ("build/a.txt", b"a")])).unwrap();
+    let made = extract_beside(&text(&tar), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    let is_script = |file: PathBuf| fs::read(file).is_ok_and(|data| data == b"a script");
+    let out = fs::read_dir(&made.folder)
+        .unwrap()
+        .flatten()
+        .any(|entry| is_script(entry.path()));
+    assert!(
+        out || !made.skipped.is_empty(),
+        "the script is gone, and nothing is said of it"
+    );
+}
+
+#[test]
+fn a_volume_of_another_set_isnt_the_archives() {
+    let dir = scratch("left-out-stray");
+    let names = [1, 2, 3, 4].map(|n| dir.join(format!("set.part{n}.rar")));
+    fs::write(&names[0], include_bytes!("fixtures/rar4-volumes.part1.rar")).unwrap();
+    fs::write(&names[1], include_bytes!("fixtures/rar4-volumes.part2.rar")).unwrap();
+    fs::write(&names[2], include_bytes!("fixtures/rar4-volumes.part3.rar")).unwrap();
+    // The set ends with the third, as its headers say. This one was never read.
+    fs::write(&names[3], b"from a larger set of this name").unwrap();
+    let made = extract_beside(&text(&names[0]), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    assert_eq!(made.skipped, []);
+    let files = whole::files_read(&names[0]).expect("it is read");
+    assert_eq!(files, names[..3], "what goes to the Recycle Bin");
+}
+
+/// What is said to be missing after all of the archive of these `bytes` was extracted, if anything came out.
+fn said_missing(dir: &Path, name: &str, bytes: &[u8]) -> Option<Vec<String>> {
+    let path = dir.join(name);
+    fs::write(&path, bytes).unwrap();
+    let made = extract_beside(&text(&path), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).ok()?;
+    Some(made.skipped.into_iter().map(|skipped| skipped.reason).collect())
+}
+
+/// RAR 4 writes the version of an older one to files that it doesn't pack.
+#[test]
+fn an_old_rar_that_broke_off_isnt_whole() {
+    let dir = scratch("left-out-rar4");
+    let bytes = include_bytes!("fixtures/rar4.rar");
+    assert_eq!(said_missing(&dir, "whole.rar", bytes), Some(Vec::new()));
+    // Between two files, and a little into what comes next. The last is where the block that ends it was.
+    for at in [148, 150, 153, 226, 229, 329, 332] {
+        let said = said_missing(&dir, &format!("{at}.rar"), &bytes[..at]);
+        assert_ne!(said, Some(Vec::new()), "cut at {at}");
+    }
+}
+
+#[test]
+fn a_tar_that_broke_off_between_two_files_isnt_whole() {
+    let dir = scratch("left-out-tar");
+    let whole = write_tar(&[("a.txt", b"a"), ("b.txt", b"b"), ("c.txt", b"c")]);
+    assert_eq!(said_missing(&dir, "whole.tar", &whole), Some(Vec::new()));
+    let said = said_missing(&dir, "cut.tar", &whole[..2048]).expect("two files are there");
+    assert_eq!(said.len(), 1, "{said:?}");
+    // Packed, its stream says that it is whole, so a program made it without an end.
+    let mut packed = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    packed.write_all(&whole[..2048]).unwrap();
+    let packed = packed.finish().unwrap();
+    assert_eq!(said_missing(&dir, "cut.tar.gz", &packed), Some(Vec::new()));
+}
+
+/// Names from an old PC that aren't valid text all look alike, and only one of them can be there.
+#[test]
+fn files_whose_names_cant_be_read_arent_versions_of_each_other() {
+    let dir = scratch("left-out-names");
+    let mut tar = write_tar(&[("1.txt", b"one"), ("2.txt", b"two")]);
+    for (header, letter) in [(0, 0xE4_u8), (1024, 0xF6)] {
+        tar[header] = letter;
+        tar[header + 148..header + 156].fill(b' ');
+        let sum: u32 = tar[header..header + 512].iter().map(|&byte| u32::from(byte)).sum();
+        tar[header + 148..header + 156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+    }
+    let said = said_missing(&dir, "a.tar", &tar).expect("one of them comes out");
+    assert_eq!(said.len(), 1, "{said:?}");
+}
+
+/// In other archives than a tar, nothing says that the later one of a name is the newer.
+#[test]
+fn two_files_of_one_name_in_a_zip_arent_versions() {
+    let dir = scratch("left-out-twice");
+    let path = dir.join("a.zip");
+    let mut zip = ::zip::ZipWriter::new(fs::File::create(&path).unwrap());
+    for name in ["a.txt", "b.txt"] {
+        zip.start_file(name, ::zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(name.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap();
+    let mut bytes = fs::read(&path).unwrap();
+    let names: Vec<usize> = (0..bytes.len() - 5)
+        .filter(|&at| &bytes[at..at + 5] == b"b.txt")
+        .collect();
+    for at in names {
+        bytes[at] = b'a';
+    }
+    let said = said_missing(&dir, "b.zip", &bytes);
+    assert_ne!(said, Some(Vec::new()));
+}
+
+#[test]
+fn what_goes_to_the_bin_is_what_was_read() {
+    let dir = scratch("left-out-replaced");
+    // A part of a larger 7z of the same name, from before.
+    let whole = dir.join("s.7z");
+    let mut sevenz = ::sevenz_rust2::ArchiveWriter::create(&whole).unwrap();
+    let entry = ::sevenz_rust2::ArchiveEntry::new_file("a.txt");
+    sevenz
+        .push_archive_entry(entry, Some(&b"some text to pack"[..]))
+        .unwrap();
+    sevenz.finish().unwrap();
+    let bytes = fs::read(&whole).unwrap();
+    let parts = [1, 2, 3].map(|n| dir.join(format!("s.7z.00{n}")));
+    let (first, second) = bytes.split_at(bytes.len() / 2);
+    fs::write(&parts[0], first).unwrap();
+    fs::write(&parts[1], second).unwrap();
+    fs::write(&parts[2], b"from a larger one").unwrap();
+    assert_eq!(whole::files_read(&parts[0]).unwrap(), parts[..2]);
+
+    let tar = dir.join("a.tar");
+    fs::write(&tar, write_tar(&[("a.txt", b"a")])).unwrap();
+    extract_beside(&text(&tar), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    assert!(!whole::was_replaced(&tar));
+    fs::write(&tar, write_tar(&[("a.txt", b"a"), ("new.txt", b"never extracted")])).unwrap();
+    assert!(whole::was_replaced(&tar));
+    assert_eq!(for_the_bin(&tar), None);
+}
+
+/// A tar can have what Windows has no file for, and a newer version of a file it had already.
+#[test]
+fn a_device_is_said_and_an_older_version_isnt() {
+    let dir = scratch("left-out-device");
+    let tar = dir.join("a.tar");
+    fs::write(&tar, write_tar(&[("a.txt", b"old"), ("./", b""), ("a.txt", b"new")])).unwrap();
+    let whole = extract_beside(&text(&tar), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    assert_eq!(whole.skipped, []);
+    let pipe = tar::testing::header("run/pipe", b'6', 0, "");
+    let mut bytes = tar::testing::tar_of(&[(&pipe, b"")]);
+    bytes.truncate(512);
+    bytes.extend(write_tar(&[("a.txt", b"a")]));
+    let other = dir.join("b.tar");
+    fs::write(&other, bytes).unwrap();
+    let made = extract_beside(&text(&other), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+    let said: Vec<&str> = made.skipped.iter().map(|skipped| skipped.path.as_str()).collect();
+    assert_eq!(said, [format!("{}\\run\\pipe", text(&other))]);
+}

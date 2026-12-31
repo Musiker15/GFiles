@@ -106,8 +106,8 @@ fn clicks(cx: &App) -> Vec<Row> {
     ]
 }
 
-/// What a list shows of an item.
-fn shown(cx: &App) -> Vec<Row> {
+/// Which items a list shows, and what of their names.
+fn names(cx: &App) -> Vec<Row> {
     let hidden = state::settings(cx).show_hidden;
     vec![
         rows::flag("hidden", t!("Show hidden items"), |s| &mut s.show_hidden, cx)
@@ -148,6 +148,12 @@ fn shown(cx: &App) -> Vec<Row> {
         )
         .hint(t!("When a file is renamed in the list or among the tiles"))
         .sign(IconName::TriangleAlert),
+    ]
+}
+
+/// What a list shows of an item, and what is done with one there.
+fn shown(cx: &App) -> Vec<Row> {
+    let more = vec![
         rows::habit(
             "slow-click",
             t!("Rename with a second click on the name"),
@@ -156,6 +162,14 @@ fn shown(cx: &App) -> Vec<Row> {
         )
         .hint(t!("A slow one, on the name of the item that is selected"))
         .sign(IconName::MousePointerClick),
+        rows::habit(
+            "recycle-extracted",
+            t!("Move an archive to the Recycle Bin after extracting it"),
+            |h| &mut h.recycle_extracted,
+            cx,
+        )
+        .hint(t!("Only when everything came out of it. Ctrl+Z brings it back"))
+        .sign(IconName::ArchiveRestore),
         rows::habit(
             "mark-names",
             t!("Show the names of labels and tags after the item's name"),
@@ -201,5 +215,6 @@ fn shown(cx: &App) -> Vec<Row> {
         )
         .hint(t!("Its README.md, folded to its title until you open it"))
         .sign(IconName::FileText),
-    ]
+    ];
+    names(cx).into_iter().chain(more).collect()
 }

@@ -6,9 +6,10 @@ use super::engine::{
     split_stem_ext, transform_case, validate_target_name, wants_details, wants_marks,
 };
 use super::model::{Applied, BatchRename, DiffCache, LastBatch, Source, SourceError, gather, remember, renamed};
+use super::quick::rename_as_with;
 use crate::explorer::fake::{FakeDisk, file, folder};
 use crate::kit::prelude::*;
-use crate::testing::{has_id, role_of, settle, window};
+use crate::testing::{click, has_id, role_of, settle, window};
 use crate::{explorer, testing};
 use glint_core::batch_rename::{self, BatchRenameResult, RenamePair};
 use glint_model::chardiff::Edit;
@@ -1121,6 +1122,43 @@ fn a_failure_is_told_and_the_dialog_stays_for_another_try(cx: &mut TestAppContex
     settle(&mut visual, "the dialog closing", |cx| !is_open(cx));
 }
 
+/// A program that has one of the items open can be closed from the notice, and then they are renamed.
+#[gpui_kit::test]
+fn a_batch_that_a_program_stopped_is_renamed_once_that_is_closed(cx: &mut TestAppContext) {
+    use crate::dialogs::held::Programs;
+    use std::rc::Rc;
+    let _guard = testing::lock();
+    let mut visual = window(cx);
+    let fake = Fake::default();
+    *fake.fail.lock().unwrap() = Some("C:\\a\\a.txt".into());
+    // It has ended by the time it is asked to.
+    let programs = Programs {
+        holders: Rc::new(|_| {
+            let word = glint_core::held::Holder {
+                id: 7,
+                started: 1,
+                name: "Word".into(),
+                closes: true,
+            };
+            Box::pin(async { Ok(vec![word]) })
+        }),
+        open: Rc::new(|_| None),
+    };
+    visual.update(|window, cx| {
+        cx.set_global(programs);
+        let items = vec![item("C:\\a", "a.txt")];
+        rename_as_with(window, cx, items, HashSet::new(), fake.source(), "b".into(), 0);
+    });
+    settle(&mut visual, "the failure", |cx| has_id(cx, "rename-held"));
+    assert_eq!(fake.batches().len(), 1);
+    *fake.fail.lock().unwrap() = None;
+    click(&mut visual, "rename-held");
+    settle(&mut visual, "the program", |cx| has_id(cx, ("held-close", 0_usize)));
+    click(&mut visual, ("held-close", 0_usize));
+    click(&mut visual, "held-close-now");
+    settle(&mut visual, "the second try", |_| fake.batches().len() == 2);
+}
+
 #[gpui_kit::test]
 fn the_last_batch_can_be_undone_from_the_dialogs_header(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -1700,4 +1738,35 @@ fn one_name_can_be_made_without_the_dialog() {
         assert!(lacks_details("{title}", lacking));
     }
     assert!(lacks_details("{taken:yyyy} {name}", Some(&song)) && lacks_details("{track}", Some(&song)));
+}
+
+/// The notice's button, pressed twice, renames the items twice. For names that swap, that is back.
+#[gpui_kit::test]
+fn what_a_program_stopped_is_renamed_once(cx: &mut TestAppContext) {
+    use crate::dialogs::held::Programs;
+    use std::rc::Rc;
+    let _guard = testing::lock();
+    let mut visual = window(cx);
+    let fake = Fake::default();
+    *fake.fail.lock().unwrap() = Some("C:\\a\\a.txt".into());
+    let programs = Programs {
+        holders: Rc::new(|_| Box::pin(async { Ok(Vec::new()) })),
+        open: Rc::new(|_| None),
+    };
+    visual.update(|window, cx| {
+        cx.set_global(programs);
+        let items = vec![item("C:\\a", "a.txt")];
+        rename_as_with(window, cx, items, HashSet::new(), fake.source(), "b".into(), 0);
+    });
+    settle(&mut visual, "the failure", |cx| has_id(cx, "rename-held"));
+    *fake.fail.lock().unwrap() = None;
+    click(&mut visual, "rename-held");
+    settle(&mut visual, "the first dialog", |cx| has_id(cx, "held-again"));
+    click(&mut visual, "held-again");
+    settle(&mut visual, "the second try", |_| fake.batches().len() == 2);
+    testing::settle_notifications(&mut visual);
+    assert!(
+        !has_id(&mut visual, "rename-held"),
+        "the notice offers to rename them again"
+    );
 }

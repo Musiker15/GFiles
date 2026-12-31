@@ -9,6 +9,7 @@ use super::*;
 use crate::testing;
 use glint_model::archives::PackLevel;
 use glint_model::entries::{RawEntry, attr, with_details};
+use glint_model::habits::{Habits, habits, set_habits};
 use glint_model::location::Location;
 use gpui_kit::{Entity, TestAppContext};
 use std::cell::RefCell;
@@ -636,6 +637,121 @@ fn extract_here_makes_a_folder_next_to_the_archive_selects_it_and_undo_recycles_
     h.task(cx, |e, cx| e.undo(Some(id), cx));
     assert!(!h.disk.exists("C:\\a\\أرشيف"));
     assert_eq!(h.disk.bin_names(), ["أرشيف"]);
+}
+
+/// Has archives go to the Recycle Bin once they are extracted, for as long as it is there.
+struct Recycles(Habits);
+
+impl Recycles {
+    fn on() -> Self {
+        let before = habits();
+        set_habits(Habits {
+            recycle_extracted: true,
+            ..before
+        });
+        Self(before)
+    }
+}
+
+impl Drop for Recycles {
+    fn drop(&mut self) {
+        set_habits(self.0);
+    }
+}
+
+const STAYS: &str = "أرشيف.zip";
+
+fn stays(h: &Harness) -> bool {
+    h.said().contains(&ArchiveNotice::Stays { name: STAYS.into() })
+}
+
+#[gpui_kit::test]
+fn an_extracted_archive_goes_to_the_bin_where_settings_say_so_and_undo_brings_it_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    h.disk.archive_contents(ARCHIVE, &[("b.txt", 5)]);
+    h.task(cx, |e, cx| e.extract_here(Path::new(ARCHIVE), cx));
+    assert!(h.disk.exists(ARCHIVE), "it is off");
+
+    let _on = Recycles::on();
+    h.task(cx, |e, cx| {
+        e.extract_to(Path::new(ARCHIVE), ExtractTo::Into("C:\\b".into()), false, cx)
+    });
+    assert!(!h.disk.exists(ARCHIVE));
+    assert_eq!(h.disk.bin_names(), [STAYS]);
+    assert!(h.disk.exists("C:\\b\\b.txt"));
+    let (id, _) = h.next_undo(cx).expect("undo was remembered");
+    h.task(cx, |e, cx| e.undo(Some(id), cx));
+    assert!(
+        h.disk.exists(ARCHIVE) && h.disk.exists("C:\\b\\b.txt"),
+        "first the archive comes back"
+    );
+    let (id, what) = h.next_undo(cx).expect("the extraction is next");
+    assert_eq!(what, UndoWhat::Extract(STAYS.into()));
+    h.task(cx, |e, cx| e.undo(Some(id), cx));
+    assert!(!h.disk.exists("C:\\b\\b.txt"));
+}
+
+#[gpui_kit::test]
+fn an_archive_stays_when_something_in_it_was_left_out_or_no_bin_takes_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    let _on = Recycles::on();
+    assert!(h.go(cx, "C:\\a"));
+    h.disk.archive_contents(ARCHIVE, &[("b.txt", 5), ("c.txt", 5)]);
+    h.disk.leave_out("c.txt");
+    h.task(cx, |e, cx| e.extract_here(Path::new(ARCHIVE), cx));
+    assert!(h.disk.exists(ARCHIVE), "not everything came out");
+    assert!(!stays(&h), "what was left out is said");
+    h.disk.leave_out("c.txt");
+    h.task(cx, |e, cx| {
+        e.extract_to(Path::new(ARCHIVE), ExtractTo::Smart("C:\\b".into()), false, cx)
+    });
+    assert!(h.disk.exists(ARCHIVE), "the other way round neither");
+
+    h.disk.no_bin_for_archives(true);
+    h.task(cx, |e, cx| e.extract_here(Path::new(ARCHIVE), cx));
+    assert!(h.disk.exists(ARCHIVE) && stays(&h));
+    h.disk.no_bin_for_archives(false);
+    h.events.borrow_mut().clear();
+
+    // A tab shows what is in it, opened by another of its volumes.
+    let volume = "C:\\a\\vol.zip";
+    h.disk.archive_folder(volume, volume, vec![file(volume, "b.txt", 5, 1)]);
+    h.disk.archive_files(ARCHIVE, &[ARCHIVE, volume]);
+    assert!(h.go(cx, volume));
+    h.task(cx, |e, cx| {
+        e.extract_to(Path::new(ARCHIVE), ExtractTo::Into("C:\\b".into()), false, cx)
+    });
+    assert!(h.disk.exists(ARCHIVE) && stays(&h));
+    h.disk.archive_files(ARCHIVE, &[ARCHIVE]);
+    h.events.borrow_mut().clear();
+
+    // Or by this one.
+    assert!(h.go(cx, ARCHIVE));
+    h.task(cx, |e, cx| {
+        e.extract_to(Path::new(ARCHIVE), ExtractTo::Into("C:\\b".into()), false, cx)
+    });
+    assert!(h.disk.exists(ARCHIVE) && stays(&h));
+}
+
+#[gpui_kit::test]
+fn all_parts_of_an_extracted_archive_go(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    let _on = Recycles::on();
+    assert!(h.go(cx, "C:\\a"));
+    h.disk.archive_contents(ARCHIVE, &[("b.txt", 5)]);
+    h.disk.archive_files(ARCHIVE, &[ARCHIVE, "C:\\a\\one.txt"]);
+    h.task(cx, |e, cx| {
+        e.extract_to(Path::new(ARCHIVE), ExtractTo::Own("C:\\b".into()), false, cx)
+    });
+    assert!(!h.disk.exists(ARCHIVE) && !h.disk.exists("C:\\a\\one.txt"));
+    assert!(
+        h.disk.exists("C:\\b\\أرشيف\\b.txt"),
+        "a folder of its own, for one file too"
+    );
 }
 
 #[gpui_kit::test]

@@ -44,7 +44,8 @@ pub(crate) struct WallpaperPanel {
 }
 
 /// How long a picture stays, as its choice says it.
-fn stays(every: Every) -> SharedString {
+#[must_use]
+pub fn stays(every: Every) -> SharedString {
     match every.in_minutes() {
         0 => t!("Never"),
         60 => t!("1 hour"),

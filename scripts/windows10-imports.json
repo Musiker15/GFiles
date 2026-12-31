@@ -426,6 +426,7 @@
             "InitializeSRWLock",
             "IsDBCSLeadByte",
             "IsDebuggerPresent",
+            "IsProcessCritical",
             "IsProcessorFeaturePresent",
             "IsThreadAFiber",
             "IsValidCodePage",

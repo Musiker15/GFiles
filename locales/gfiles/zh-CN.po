@@ -531,6 +531,18 @@ msgstr "导入行"
 msgid "Tables and texts"
 msgstr "表格和文本"
 
+#: crates/fg-shell/src/drives.rs
+msgid "New group…"
+msgstr "新建分组…"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Take out of the group"
+msgstr "移出分组"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Group in the sidebar"
+msgstr "侧边栏中的分组"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -841,6 +853,16 @@ msgid "Couldn't convert {files}"
 msgstr "无法转换 {files}"
 
 #: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract to “{name}”"
+msgstr "解压到“{name}”"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract each to a folder of its own"
+msgstr "将每个解压到各自的文件夹"
+
+#: crates/fg-shell/src/file_actions/extract.rs
 msgid "Extract “{name}”"
 msgstr "解压“{name}”"
 
@@ -1020,7 +1042,7 @@ msgstr "文件夹名称"
 #: crates/fg-shell/src/file_actions/new_shortcut.rs
 #: crates/fg-shell/src/file_actions/new_stream.rs
 #: crates/fg-shell/src/git/new_branch.rs crates/fg-shell/src/profiles/dialog.rs
-#: crates/fg-views/src/database/forms.rs
+#: crates/fg-views/src/database/forms.rs crates/fg-views/src/pin_groups.rs
 msgid "Create"
 msgstr "创建"
 
@@ -1451,14 +1473,6 @@ msgstr "设置密码…"
 msgid "Remove password…"
 msgstr "移除密码…"
 
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract to “{name}”"
-msgstr "解压到“{name}”"
-
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract each to a folder of its own"
-msgstr "将每个解压到各自的文件夹"
-
 #: crates/fg-shell/src/from_files/reader.rs
 msgid "This file isn't an export of Files' settings."
 msgstr "此文件不是 Files 设置的导出文件。"
@@ -1575,6 +1589,11 @@ msgid "Ctrl+Tab goes to the tab used last"
 msgstr "Ctrl+Tab 切换到上次使用的标签页"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Move an archive to the Recycle Bin after extracting it"
+msgstr "解压后将压缩包移到回收站"
+
+#: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Backdrop material"
 msgstr "背景材质"
@@ -1588,7 +1607,8 @@ msgstr "窗口的颜色"
 msgid "Background image"
 msgstr "背景图片"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/themes.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 msgid "Toolbar"
 msgstr "工具栏"
 
@@ -1605,6 +1625,7 @@ msgid "Tab actions button"
 msgstr "标签页操作按钮"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 #: crates/fg-views/src/settings/folders.rs
 msgid "Folder aliases"
 msgstr "文件夹别名"
@@ -1779,7 +1800,8 @@ msgid "{n} buttons"
 msgstr "{n} 个按钮"
 
 #: crates/fg-shell/src/from_files/words.rs
-#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/themes.rs
+#: crates/fg-views/src/settings/appearance.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/themes.rs
 msgid "Usual"
 msgstr "常规"
 
@@ -1788,6 +1810,7 @@ msgid "No picture"
 msgstr "无图片"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs
 msgid "{app}'s own"
 msgstr "{app} 自带"
 
@@ -1889,7 +1912,8 @@ msgstr "提示应用仍在运行"
 msgid "How archives are created"
 msgstr "创建压缩包的方式"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/sidebar/menu.rs
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/changed.rs crates/fg-views/src/sidebar/menu.rs
 msgid "Sections of the sidebar"
 msgstr "侧边栏的分区"
 
@@ -2416,6 +2440,10 @@ msgstr "用密码保护…"
 #: crates/fg-shell/src/keys.rs
 msgid "Rules…"
 msgstr "规则…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "谁打开了它？"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
@@ -5219,6 +5247,27 @@ msgstr "导航"
 msgid "Nothing is being copied, moved or deleted"
 msgstr "没有正在复制、移动或删除的内容"
 
+#: crates/fg-views/src/pin_groups.rs
+msgid "New group"
+msgstr "新建分组"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Rename group"
+msgstr "重命名分组"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Name of the group"
+msgstr "分组名称"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid "Another group has this name."
+msgstr "已有另一个分组使用此名称。"
+
+#: crates/fg-views/src/pin_groups.rs
+msgid ""
+"Groups are only here. File Explorer shows the same folders as a plain list."
+msgstr "分组仅存在于此处。文件资源管理器会以普通列表显示相同的文件夹。"
+
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't pin the folder"
 msgstr "无法固定该文件夹"
@@ -6074,8 +6123,27 @@ msgid "Not everything could be saved"
 msgstr "并非所有内容都已保存"
 
 #: crates/fg-views/src/quick_keys.rs
+msgid "Keys for quick search"
+msgstr "快速搜索的按键"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Keys for Open and Save dialogs"
+msgstr "“打开”和“保存”对话框的按键"
+
+#: crates/fg-views/src/quick_keys.rs
 msgid "Other keys…"
 msgstr "其他按键…"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid "Bring Open and Save dialogs to my folder"
+msgstr "让“打开”和“保存”对话框转到我的文件夹"
+
+#: crates/fg-views/src/quick_keys.rs
+msgid ""
+"Pressed in such a dialog of another program, these keys take it to the "
+"folder last in front in GFiles. The file name you typed stays. Not in "
+"programs that run as administrator"
+msgstr "在其他程序的此类对话框中按下这些键，会将其转到 GFiles 中最近位于前台的文件夹。您键入的文件名会保留。不适用于以管理员身份运行的程序"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid "Another program has {shortcut}. Choose other keys."
@@ -6086,10 +6154,6 @@ msgid ""
 "These keys open a small window over any program that finds files on every "
 "drive"
 msgstr "按下这些键会在任何程序上方打开一个小窗口，可查找每个驱动器上的文件"
-
-#: crates/fg-views/src/quick_keys.rs
-msgid "Keys for quick search"
-msgstr "快速搜索的按键"
 
 #: crates/fg-views/src/quick_keys.rs
 msgid ""
@@ -6104,6 +6168,16 @@ msgstr "其他程序需要这些按键，否则将无法使用。"
 #: crates/fg-views/src/quick_keys.rs
 msgid "Press the keys now, all at once."
 msgstr "请立即同时按下所有按键。"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid "Open folders on the desktop I am on"
+msgstr "在我所在的桌面上打开文件夹"
+
+#: crates/fg-views/src/settings/advanced.rs
+msgid ""
+"With several virtual desktops, a folder that another program or Win+E opens "
+"comes to a window on the one in front, or gets a new one there"
+msgstr "有多个虚拟桌面时，由其他程序或 Win+E 打开的文件夹会进入当前桌面上的窗口，或在那里新建一个窗口"
 
 #: crates/fg-views/src/settings/advanced.rs
 msgid "Use “gfiles” in the terminal"
@@ -6183,6 +6257,46 @@ msgstr "显示暂存架按钮"
 msgid "The Shelf keeps files of any folder at hand, at the end of the window"
 msgstr "暂存架位于窗口边缘，方便你随时取用任意文件夹中的文件"
 
+#: crates/fg-views/src/settings/changed.rs
+msgid "A program of your own"
+msgstr "自选程序"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Changed"
+msgstr "已更改"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid ""
+"Set “{setting}” back to how it came? What you put together there is gone "
+"then."
+msgstr "要将“{setting}”恢复为最初状态吗？您在那里所做的编排将会丢失。"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "one of my own"
+msgstr "自定义"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "{setting}: {now} (originally {before})"
+msgstr "{setting}：{now}（最初为 {before}）"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Every setting is as it came"
+msgstr "所有设置均为最初状态"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "Copy as text"
+msgstr "复制为文本"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid ""
+"What isn't as it came, with the way to it and the way back. The text for a "
+"report has no paths and no names of yours in it."
+msgstr "与最初状态不同的设置，可转到该设置，也可恢复。用于报告的文本不包含您的路径和名称。"
+
+#: crates/fg-views/src/settings/changed.rs
+msgid "{now}, originally {before}"
+msgstr "{now}，最初为 {before}"
+
 #: crates/fg-views/src/settings/commands.rs
 msgid "Without a key"
 msgstr "没有按键"
@@ -6229,6 +6343,10 @@ msgstr "在仓库中显示 Git"
 #: crates/fg-views/src/settings/dev_tools.rs
 msgid "The button is at the end of the status bar"
 msgstr "按钮位于状态栏末尾"
+
+#: crates/fg-views/src/settings/find.rs crates/fg-views/src/settings/mod.rs
+msgid "Changed settings"
+msgstr "已更改的设置"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "As in Windows (1 KB is 1024 bytes)"
@@ -6297,6 +6415,10 @@ msgstr "在列表或磁贴中重命名文件时"
 #: crates/fg-views/src/settings/folders.rs
 msgid "A slow one, on the name of the item that is selected"
 msgstr "缓慢地单击所选项目的名称"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Only when everything came out of it. Ctrl+Z brings it back"
+msgstr "仅在全部内容都已解压时。按 Ctrl+Z 可恢复"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"
@@ -6660,6 +6782,14 @@ msgstr "隐藏 {section}"
 msgid "Usual order of the sections"
 msgstr "分区的常规顺序"
 
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Open all in tabs"
+msgstr "全部在标签页中打开"
+
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Rename group…"
+msgstr "重命名分组…"
+
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "{query} in {place}"
 msgstr "{place} 中的 {query}"
@@ -6699,6 +6829,10 @@ msgstr "云驱动器"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "WSL"
 msgstr "WSL"
+
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Add to “{name}”"
+msgstr "添加到“{name}”"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Resize the sidebar"

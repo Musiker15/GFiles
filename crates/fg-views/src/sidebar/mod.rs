@@ -11,6 +11,7 @@ use crate::connections::{self, Connections, State};
 use crate::drops::{self, Held, OPENS_ROW};
 use crate::eject;
 use crate::locked::{self, Locked};
+use crate::pin_groups;
 use crate::pins::{self, Pins};
 use crate::place::{self, Glyph};
 use crate::settings;
@@ -449,6 +450,38 @@ impl FilesSidebar {
         .detach();
     }
 
+    /// The pinned folders that stand alone and then their groups, each drawn by `pin`, with what is in the unfolded ones
+    /// by their names. A group has those that are pinned, and one without any isn't shown.
+    fn pinned_items(&self, cx: &App, pin: impl Fn(&Location) -> Item) -> (Vec<Item>, HashMap<String, Vec<Item>>) {
+        let kept = &choices(cx).pin_groups;
+        let alone = self
+            .pinned
+            .iter()
+            .filter(|pinned| pin_groups::of(kept, pinned).is_none());
+        let mut items: Vec<Item> = alone.map(&pin).collect();
+        let mut grouped = HashMap::new();
+        for group in kept {
+            let folders = group.folders.iter().map(|folder| Location::parse(folder));
+            let there: Vec<Item> = folders
+                .filter_map(|folder| self.pinned.iter().find(|pinned| pinned.same(&folder)))
+                .map(&pin)
+                .collect();
+            if there.is_empty() {
+                continue;
+            }
+            items.push(Item {
+                name: group.name.clone(),
+                picture: Picture::Folders,
+                target: Target::Folders(group.name.clone()),
+                opens: true,
+            });
+            if !group.folded {
+                grouped.insert(group.name.clone(), there);
+            }
+        }
+        (items, grouped)
+    }
+
     fn input(&self, cx: &App) -> Shown {
         let explorer = explorer::explorer(cx).read(cx);
         let place = |location: &Location, opens: bool| Item {
@@ -488,20 +521,18 @@ impl FilesSidebar {
             target: Target::Group(kept.id.clone()),
             opens: false,
         });
+        let (mut pinned, grouped) = self.pinned_items(cx, |location| {
+            let own = place(location, false);
+            let name = pins::name(location, cx).unwrap_or(own.name);
+            Item { name, ..own }
+        });
+        pinned.extend(groups);
         let offered = |folders: &[Location]| folders.iter().map(|folder| place(folder, false)).collect();
         Shown {
             open: offered(&self.offered.open),
             used: offered(&self.offered.used),
-            pinned: self
-                .pinned
-                .iter()
-                .map(|location| {
-                    let own = place(location, false);
-                    let name = pins::name(location, cx).unwrap_or(own.name);
-                    Item { name, ..own }
-                })
-                .chain(groups)
-                .collect(),
+            pinned,
+            grouped,
             library: self
                 .libraries
                 .iter()
@@ -592,6 +623,28 @@ impl FilesSidebar {
             }
         });
         cx.notify();
+    }
+
+    /// Shows the folders of the group `name`, or its name alone.
+    fn fold_group(name: &str, cx: &mut App) {
+        pin_groups::change(cx, |groups| {
+            for group in groups.iter_mut().filter(|group| group.name == name) {
+                group.folded = !group.folded;
+            }
+        });
+    }
+
+    /// Opens every folder of the group `name` in a tab of its own.
+    fn open_group(name: &str, cx: &mut Context<Self>) {
+        let places = pin_groups::places(name, cx);
+        if !places.is_empty() {
+            explorer::explorer(cx).update(cx, |e, cx| {
+                for place in places {
+                    e.open_in_new_tab(place, cx);
+                }
+            });
+            cx.emit(FilesSidebarEvent::Opened);
+        }
     }
 
     /// The section shown before `section`, or after it.
@@ -753,6 +806,7 @@ impl FilesSidebar {
                         explorer::explorer(cx).update(cx, |e, cx| e.open_pinned(id, cx));
                         cx.emit(FilesSidebarEvent::Opened);
                     }
+                    Target::Folders(name) => Self::fold_group(name, cx),
                     Target::Label(_) | Target::Tag(_) | Target::Search { .. } => {
                         if let Some(search) = Self::finds(item, cx) {
                             cx.emit(FilesSidebarEvent::Search(search));
@@ -779,6 +833,7 @@ impl FilesSidebar {
             Target::Place(_)
             | Target::Library { .. }
             | Target::Group(_)
+            | Target::Folders(_)
             | Target::Connection { .. }
             | Target::Unlocked { .. }
             | Target::OneDrive => None,
@@ -844,8 +899,17 @@ impl FilesSidebar {
         let row = rows.get(self.at).cloned();
         let keys = event.keystroke.modifiers;
         if keys.alt && keys.shift && !keys.control && matches!(key, "up" | "down") {
-            if let Some(Row::Heading { section, .. }) = row {
-                Self::move_beside(section, key == "up", cx);
+            match row {
+                Some(Row::Heading { section, .. }) => Self::move_beside(section, key == "up", cx),
+                Some(Row::Item {
+                    item:
+                        Item {
+                            target: Target::Folders(name),
+                            ..
+                        },
+                    ..
+                }) => pin_groups::change(cx, |groups| pin_groups::step(groups, &name, key == "up")),
+                _ => {}
             }
             cx.stop_propagation();
             return;
@@ -885,7 +949,9 @@ impl FilesSidebar {
                 Some(Row::Item {
                     key: id, item, open, ..
                 }) if item.opens && open == (key == outward) => {
-                    if let Some(location) = item.target.place() {
+                    if let Target::Folders(name) = &item.target {
+                        Self::fold_group(name, cx);
+                    } else if let Some(location) = item.target.place() {
                         self.toggle(&id, location, cx);
                     }
                 }
@@ -990,6 +1056,10 @@ impl FilesSidebar {
                 .size(PICTURE)
                 .text_color(p.text_secondary)
                 .into_any_element(),
+            Picture::Folders => icon(IconName::Folders)
+                .size(PICTURE)
+                .text_color(p.text_secondary)
+                .into_any_element(),
             Picture::Search => icon(IconName::Search)
                 .size(PICTURE)
                 .text_color(p.text_secondary)
@@ -1025,6 +1095,9 @@ impl FilesSidebar {
             self.held.leave(key, cx);
             return;
         }
+        if let Target::Folders(name) = &item.target {
+            return self.over_group(key, name, *open, cx);
+        }
         let place = place_of(row);
         let takes = place
             .as_ref()
@@ -1038,6 +1111,45 @@ impl FilesSidebar {
             }
         });
         self.held.enter(key.clone(), takes, OPENS_ROW, opens, cx);
+    }
+
+    /// Folders are dragged over the group `name`, which takes them. A folded one opens after a while.
+    fn over_group(&mut self, key: &str, name: &str, open: bool, cx: &mut Context<Self>) {
+        let takes = !Self::to_group(name, cx).is_empty();
+        if takes {
+            let words = t!("Add to “{name}”", name = isolate(name.to_owned())).to_string();
+            glint_views::drops::answer(
+                cx,
+                Answer::Accept(Under {
+                    name: String::new(),
+                    copy: words.clone(),
+                    moves: words,
+                    place: DropPlace::Aside,
+                }),
+            );
+        }
+        let opens = (!open).then(|| {
+            let name = name.to_owned();
+            move |_: &mut Self, cx: &mut Context<Self>| {
+                if choices(cx)
+                    .pin_groups
+                    .iter()
+                    .any(|group| group.name == name && group.folded)
+                {
+                    Self::fold_group(&name, cx);
+                }
+            }
+        });
+        self.held.enter(key.to_owned(), takes, OPENS_ROW, opens, cx);
+    }
+
+    /// The folders being dragged that the group `name` can take.
+    fn to_group(name: &str, cx: &App) -> Vec<Location> {
+        let group = choices(cx).pin_groups.iter().find(|group| group.name == name);
+        let folders = glint_views::drops::folders(cx).iter().map(Location::from_path);
+        folders
+            .filter(|folder| !folder.is_on_device() && !group.is_some_and(|group| pin_groups::has(group, folder)))
+            .collect()
     }
 
     /// Files are dragged somewhere. Over the title of a folded section they open it after a while.
@@ -1268,15 +1380,24 @@ impl FilesSidebar {
         };
         let (pressed, over) = (row.clone(), row.clone());
         let place = place_of(row);
-        let chevron = place
-            .clone()
-            .filter(|_| item.opens)
-            .map(|location| Self::opener(key, location, *open, p, cx));
+        let folders = match &item.target {
+            Target::Folders(name) => Some(name.clone()),
+            _ => None,
+        };
+        let chevron = if folders.is_some() {
+            // A press anywhere on it does what the arrow stands for.
+            Some(Self::chevron(*open, p).into_any_element())
+        } else {
+            place
+                .clone()
+                .filter(|_| item.opens)
+                .map(|location| Self::opener(key, location, *open, p, cx))
+        };
         let tab = match &item.target {
             Target::Library { file, .. } => Some(Location::from_path(file)),
             _ => place.clone(),
         };
-        let dropped = place;
+        let (dropped, into) = (place, folders.clone());
         let name: SharedString = item.name.clone().into();
         let line = Self::shell(id_of("fg-side", key), id_of("fg-side-bar", key), look, p)
             .aria_label(match said_of(item.picture) {
@@ -1310,10 +1431,12 @@ impl FilesSidebar {
             .children(off)
             .children(eject)
             .on_drag_move(cx.listener(move |this, event, _, cx| this.over_item(&over, event, cx)))
-            .on_drop(cx.listener(move |this, files: &ExternalPaths, _, cx| {
+            .on_drop(cx.listener(move |this, files: &ExternalPaths, window, cx| {
                 this.held.let_go();
                 cx.notify();
-                if let Some(place) = &dropped {
+                if let Some(name) = &into {
+                    pin_groups::add(name, Self::to_group(name, cx), window, cx);
+                } else if let Some(place) = &dropped {
                     drops::take(place, files, cx);
                 }
             }))
@@ -1322,7 +1445,9 @@ impl FilesSidebar {
             .on_mouse_up(
                 MouseButton::Middle,
                 cx.listener(move |_, _, _, cx| {
-                    if let Some(location) = tab.clone() {
+                    if let Some(name) = &folders {
+                        Self::open_group(name, cx);
+                    } else if let Some(location) = tab.clone() {
                         explorer::explorer(cx).update(cx, |e, cx| e.open_in_new_tab(location, cx));
                     }
                 }),

@@ -18,7 +18,7 @@ use glint_model::num::usize_from_u64;
 use glint_model::paths::into_text;
 use sevenz::open_7z;
 use sevenz_rust2::Archive as SevenZ;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
@@ -228,6 +228,8 @@ pub(super) struct ZipSource {
     /// Whether two entries share bytes: a trick of zip bombs (many entries pointing at the same
     /// compressed data) that real archives never use.
     pub overlapping: bool,
+    /// The files whose name a later one has too, which is the only one that can be read.
+    lost: Vec<String>,
     /// What password-protected entries are decrypted with.
     password: Option<Arc<Kept>>,
 }
@@ -414,6 +416,35 @@ impl Source {
                 .is_some_and(|b| b.encrypted),
             Source::Rar(r) => r.encrypted(item),
             _ => false,
+        }
+    }
+
+    /// What the archive has, or may have, besides its items: where, "" for no place in particular, and why it isn't one.
+    pub(super) fn left_out(&self) -> Vec<(String, Failure)> {
+        let device = |path: &String| (path.clone(), Failure::Unreadable(Unreadable::Device));
+        match self {
+            Source::Stream(s) => {
+                let end = (!s.has_end()).then(|| (String::new(), Failure::Damaged(Damage::EndsEarly)));
+                s.devices().iter().map(device).chain(end).collect()
+            }
+            Source::Zip(z) => {
+                let taken = |name: &String| (name.clone(), Failure::Unreadable(Unreadable::NameTaken));
+                z.lost.iter().map(taken).collect()
+            }
+            Source::Rar(r) => r
+                .ends_early()
+                .map(|why| (String::new(), why.clone()))
+                .into_iter()
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// How many volumes of a RAR it was read from. One for any other archive.
+    pub(super) fn volumes(&self) -> usize {
+        match self {
+            Source::Rar(r) => r.volumes(),
+            _ => 1,
         }
     }
 
@@ -650,6 +681,7 @@ fn open_zip(path: &Path, password: Option<&Arc<Kept>>) -> Result<(Source, Vec<It
     let tail = ZipTail::open(path)?;
     let archive = ZipArchive::new(tail).map_err(zip_failure)?;
     let meta = archive.metadata();
+    let list_at = archive.central_directory_start();
     let tail = archive.into_inner();
     if meta.len() > MAX_ENTRIES {
         return Err(Failure::TooManyEntries(meta.len()));
@@ -700,15 +732,43 @@ fn open_zip(path: &Path, password: Option<&Arc<Kept>>) -> Result<(Source, Vec<It
         });
     }
     spans.sort_unstable();
+    let lost = lost_names(&tail, &meta, list_at);
     let overlapping = spans.iter().zip(spans.iter().skip(1)).any(|(a, b)| b.0 < a.1);
     Ok((
         Source::Zip(ZipSource {
             meta,
             overlapping,
+            lost,
             password: password.cloned(),
         }),
         items,
     ))
+}
+
+/// The files in the list of a zip, which begins at `list_at`, that the zip crate leaves out: it keeps the last of those
+/// with the same name.
+fn lost_names(tail: &ZipTail, meta: &ZipArchiveMetadata, list_at: u64) -> Vec<String> {
+    let starts = (0..meta.len()).filter_map(|i| Some(meta.entry(i).ok()?.get_metadata().central_header_start));
+    let kept: HashSet<u64> = starts.collect();
+    let end = kept.iter().max().copied().unwrap_or(0);
+    let (mut at, mut lost) = (list_at, Vec::new());
+    while at <= end {
+        let Some(header) = tail.bytes_at(at, 46).filter(|header| header.starts_with(b"PK\x01\x02")) else {
+            break;
+        };
+        let number = |from: usize| {
+            let two = header.get(from..).and_then(<[u8]>::first_chunk);
+            usize::from(two.copied().map_or(0, u16::from_le_bytes))
+        };
+        let (flags, name, extra, comment) = (number(8), number(28), number(30), number(32));
+        if !kept.contains(&at) {
+            let raw = tail.bytes_at(at + 46, name).unwrap_or_default();
+            // A folder that is listed twice is there all the same.
+            lost.extend(Some(zip_name(raw, flags & 0x800 != 0)).filter(|name| !name.ends_with(['/', '\\'])));
+        }
+        at += 46 + (name + extra + comment) as u64;
+    }
+    lost
 }
 
 /// The failure for a zip that the zip crate couldn't read.

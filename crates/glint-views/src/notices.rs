@@ -314,6 +314,7 @@ pub fn ask(question: &Ask, window: &mut Window, cx: &mut App) {
         Ask::Taken(items) => return ask_taken(items, window, cx),
         Ask::Recycle(going) => return ask_recycle(going, window, cx),
         Ask::NoWayBack(going) => return ask_no_way_back(going, window, cx),
+        Ask::Held(held) => return dialogs::held::ask(held, window, cx),
     };
     let message = match purge.names.as_slice() {
         [one] => t!("Delete “{name}” for good? It can't be restored afterwards.", name = one),
@@ -791,6 +792,13 @@ pub fn archive(notice: &ArchiveNotice, window: &mut Window, cx: &mut App) {
         } => skipped(*count, names, *more, reason, *verb, window, cx),
         ArchiveNotice::Failed { what, message } => {
             window.push_notification(Notification::error(message.clone()).title(failed_title(what)), cx);
+        }
+        ArchiveNotice::Stays { name } => {
+            let says = t!(
+                "“{name}” stays where it is: the Recycle Bin can't take it, or it is open.",
+                name = name
+            );
+            window.push_notification(Notification::info(says), cx);
         }
         ArchiveNotice::Compressed { what, zip } => {
             window.push_notification(Notification::success(compressed(what, zip)), cx);

@@ -390,12 +390,18 @@ pub fn set_main_window(window: &Window) {
     }
 }
 
+/// The window [`set_main_window`] stored.
+#[must_use]
+pub fn main_window() -> Option<Hwnd> {
+    let raw = MAIN_WINDOW.load(Ordering::Acquire);
+    (raw != 0).then(|| Hwnd::from_raw(raw))
+}
+
 /// Shows the main window (out of the tray or minimised) and brings it forward. Does nothing before
 /// [`set_main_window`].
 pub fn bring_to_front() {
-    let raw = MAIN_WINDOW.load(Ordering::Acquire);
-    if raw != 0 {
-        bring_forward(Hwnd::from_raw(raw));
+    if let Some(window) = main_window() {
+        bring_forward(window);
     }
 }
 
@@ -442,6 +448,7 @@ pub fn begin() -> Startup {
     match secondary_startup(args) {
         Ok(Some((window, startup))) => {
             crate::platform::secondary::enter(window);
+            hear_as_window(std::process::id());
             return startup;
         }
         Ok(None) => {}
@@ -523,6 +530,38 @@ pub fn copy_name() -> &'static str {
         "v1"
     }
 }
+
+/// The name that the secondary window of process `pid` is known by.
+fn window_name(pid: u32) -> String {
+    format!("{}.window.{pid}", instance_name())
+}
+
+/// This process, the secondary window `pid`, takes requests of its own from now on, which [`hand_to_window`] gives it.
+fn hear_as_window(pid: u32) {
+    if let Some(Claim::First(endpoint)) = claim(&window_name(pid)) {
+        *lock(&INSTANCE) = Some(endpoint);
+    }
+}
+
+/// Whether process `pid` is a secondary window of this copy, which takes requests.
+#[must_use]
+pub fn is_window_of_ours(pid: u32) -> bool {
+    find_listener(&window_name(pid)).is_some()
+}
+
+/// Gives `request` to the secondary window of process `pid`, which comes to the front for it. Waits a few seconds for one
+/// that is just starting: call it off the UI thread. True once the window took it.
+#[must_use]
+pub fn hand_to_window(pid: u32, request: &Request) -> bool {
+    forward(&window_name(pid), request, FORWARD_PATIENCE)
+}
+
+/// Takes what a later launch asked for to another window, and gives back what is left for this one. It is asked off the
+/// UI thread.
+#[derive(Clone, Copy)]
+pub struct Elsewhere(pub fn(Request) -> Option<Request>);
+
+impl Global for Elsewhere {}
 
 /// From a secondary window: asks the main instance to open Settings (at `section` when given) and come to the
 /// front. Blocks up to `FORWARD_PATIENCE`: call it off the UI thread. True once the main instance took it.
@@ -948,7 +987,13 @@ pub fn init(cx: &mut App) -> Entity<LaunchEvents> {
     if let Some(incoming) = incoming {
         let sink = events.clone();
         cx.spawn(async move |cx| {
-            while let Ok(request) = incoming.recv().await {
+            while let Ok(mut request) = incoming.recv().await {
+                if let Some(Elsewhere(take)) = cx.update(|cx| cx.try_global::<Elsewhere>().copied()) {
+                    match cx.background_spawn(async move { take(request) }).await {
+                        Some(left) => request = left,
+                        None => continue,
+                    }
+                }
                 // Outside any update: ShowWindow and SetForegroundWindow send GPUI's window procedure messages
                 // at once, and its handlers need the app, which an update holds.
                 if !request.quick_search {

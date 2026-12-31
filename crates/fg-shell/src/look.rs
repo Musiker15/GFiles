@@ -6,8 +6,9 @@ use crate::window::FilesWindow;
 use crate::{NAME, keeps};
 use fg_import::{OCCASIONS, Toolbar, free_name, read_toolbar, write_toolbar};
 use fg_views::aliases;
-use fg_views::choices::{self, Choices, Coloring, Material, NewTab, Theme, choices};
+use fg_views::choices::{self, Choices, Coloring, Material, NewTab, PinGroup, Theme, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
+use fg_views::pin_groups;
 use fg_views::sidebar;
 use glint_explorer::persistence;
 use glint_explorer::platform::secondary;
@@ -107,6 +108,13 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             quick_sums: flag("quick_sums", own.choices.quick_sums),
             own_index: flag("own_index", own.choices.own_index),
             own_index_kept: flag("own_index_kept", own.choices.own_index_kept),
+            same_desktop: flag("same_desktop", own.choices.same_desktop),
+            dialog_keys: match read.get("dialog_keys") {
+                None => own.choices.dialog_keys,
+                // An empty one for none, as a file that says null says nothing.
+                Some(keys) => keys.as_str().filter(|keys| !keys.is_empty()).map(String::from),
+            },
+            pin_groups: groups_in(&read),
         },
     }
 }
@@ -169,6 +177,20 @@ fn toolbar_out(items: Option<&Toolbar>, had: Option<&Value>) -> Option<Value> {
         all.extend(ours);
     }
     Some(Value::Object(all))
+}
+
+/// The groups of pinned folders: each name once, and each folder in one of them.
+fn groups_in(read: &Value) -> Vec<PinGroup> {
+    let written = read["pin_groups"].as_array().into_iter().flatten();
+    pin_groups::tidy(written.map(|group| PinGroup {
+        name: group["name"].as_str().unwrap_or_default().to_string(),
+        folders: words(group, "folders").unwrap_or_default(),
+        folded: group["folded"].as_bool().unwrap_or_default(),
+    }))
+}
+
+fn group_out(group: &PinGroup) -> Value {
+    json!({ "name": group.name, "folders": group.folders, "folded": group.folded })
 }
 
 /// The themes someone has, each name once.
@@ -420,6 +442,9 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "shelf_button": look.choices.shelf_button,
         "tab_actions": look.choices.tab_actions,
         "status_center": look.choices.status_center,
+    });
+    // Apart from the ones above, as the macro takes no more in one go.
+    let newer = json!({
         "new_tab": look.choices.new_tab.key(),
         "new_tab_folder": look.choices.new_tab_folder,
         "two_panes": look.choices.two_panes,
@@ -431,10 +456,15 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "quick_sums": look.choices.quick_sums,
         "own_index": look.choices.own_index,
         "own_index_kept": look.choices.own_index_kept,
+        "same_desktop": look.choices.same_desktop,
+        "dialog_keys": look.choices.dialog_keys.as_deref().unwrap_or_default(),
+        "pin_groups": look.choices.pin_groups.iter().map(group_out).collect::<Vec<_>>(),
     });
     let mut all = others.clone();
-    if let Value::Object(ours) = ours {
-        all.extend(ours);
+    for ours in [ours, newer] {
+        if let Value::Object(ours) = ours {
+            all.extend(ours);
+        }
     }
     format!("{:#}\n", Value::Object(all))
 }
@@ -458,7 +488,14 @@ pub(crate) fn export(cx: &App) -> Value {
 }
 
 /// What someone arranges here, and a file that says nothing of it, or something else, leaves as it is when it is added.
-const ARRANGED: [&str; 5] = ["toolbar_items", "section_order", "start_pages", "language", "editor"];
+const ARRANGED: [&str; 6] = [
+    "toolbar_items",
+    "section_order",
+    "start_pages",
+    "language",
+    "editor",
+    "pin_groups",
+];
 
 /// Whether `value` says nothing: the part was never changed where the file is from.
 fn is_nothing(value: &Value) -> bool {

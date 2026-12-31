@@ -8,7 +8,7 @@ use glint_model::habits::{habits, set_habits};
 use glint_views::components::menus::{self, Optional};
 use std::sync::LazyLock;
 
-pub use fg_import::{Choices, Coloring, Material, NewTab, Theme};
+pub use fg_import::{Choices, Coloring, Material, NewTab, PinGroup, Theme};
 
 /// What is chosen, for the views to observe.
 pub struct Chosen(Choices);
@@ -22,6 +22,14 @@ static OWN: LazyLock<Choices> = LazyLock::new(Choices::default);
 #[must_use]
 pub fn choices(cx: &App) -> &Choices {
     cx.try_global::<Chosen>().map_or(&OWN, |chosen| &chosen.0)
+}
+
+/// Puts `other` in place of what is chosen now, which it gives back, and nothing follows it: for asking what something
+/// would be with others. Whoever does gives the first ones back before anything else runs.
+pub(crate) fn replace(cx: &mut App, other: Choices) -> Choices {
+    let now = choices(cx).clone();
+    cx.set_global(Chosen(other));
+    now
 }
 
 /// Chooses something else. Who observes [`Chosen`] hears of it if it is. Where lists are to behave otherwise, every tab

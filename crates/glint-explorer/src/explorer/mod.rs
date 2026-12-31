@@ -116,6 +116,9 @@ mod freeze;
 mod gone;
 #[cfg(test)]
 mod gone_tests;
+mod held;
+#[cfg(test)]
+mod held_tests;
 mod history;
 mod in_comments;
 mod inside;

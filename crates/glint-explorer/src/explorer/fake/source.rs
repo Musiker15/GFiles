@@ -11,8 +11,8 @@ use super::operations::{
 };
 use super::search::walk;
 use super::{
-    BIN_STORE, FakeDisk, FindCall, Folder, OPEN_ROOT, SizeCall, StageCall, VERSION_ROOT, core_error, empty_folder,
-    failure, held_and_stopped, key,
+    BIN_STORE, FakeDisk, FindCall, Folder, OPEN_ROOT, SizeCall, StageCall, State, VERSION_ROOT, core_error,
+    empty_folder, failure, held_and_stopped, key,
 };
 use crate::explorer::actions_types::{Measured, PinState, QuarterTurn};
 use crate::explorer::archive_types::{
@@ -30,6 +30,7 @@ use crate::explorer::source::{CompressRequest, DriveList, Effect, Fut, Resolved,
 use crate::explorer::types::{Drive, DriveKind, KnownFolder, ListError, ListKind, Listed};
 use glint_core::access::Access;
 use glint_core::archive::Forgotten;
+use glint_core::held::{Going, Held, Holder};
 use glint_core::host::async_runtime::JoinError;
 use glint_core::queue::Origin;
 use glint_core::shell::{Mover, WindowsError};
@@ -44,6 +45,17 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use windows::Win32::Foundation::E_FAIL;
+
+/// What the next extraction leaves out ([`FakeDisk::leave_out`]).
+fn left_out(state: &mut State) -> Vec<Skipped> {
+    let name = state.arch.leaves_out.take();
+    name.map(|name| Skipped {
+        path: name,
+        reason: "It's damaged".into(),
+    })
+    .into_iter()
+    .collect()
+}
 
 impl Source for FakeDisk {
     fn list(&self, location: &Location) -> Fut<Result<Listed, ListError>> {
@@ -188,6 +200,21 @@ impl Source for FakeDisk {
             state.movers.push(mover);
             apply(&mut state, &op).map_err(shell_failure)
         })
+    }
+
+    fn in_the_way(&self, paths: Vec<PathBuf>, going: Going) -> Fut<Option<Held>> {
+        let mut state = self.state.borrow_mut();
+        state.looked_at.push((paths.clone(), going));
+        let items: Vec<PathBuf> = paths
+            .into_iter()
+            .filter(|path| state.held.contains_key(&key(path)))
+            .collect();
+        let mut by: Vec<Holder> = Vec::new();
+        for item in &items {
+            by.extend(state.held.get(&key(item)).cloned());
+        }
+        let held = (!items.is_empty()).then_some(Held { items, by });
+        Box::pin(async move { held })
     }
 
     fn queue_wants(&self, _kind: JobKind, _sources: Vec<PathBuf>, _dest: PathBuf) -> Fut<bool> {
@@ -647,7 +674,7 @@ impl Source for FakeDisk {
                 return Ok(Staged {
                     folder: file.clone(),
                     paths: vec![file],
-                    skipped: Vec::new(),
+                    skipped: left_out(&mut state),
                     bytes: 1,
                 });
             }
@@ -671,7 +698,7 @@ impl Source for FakeDisk {
             Ok(Staged {
                 folder,
                 paths: made,
-                skipped: Vec::new(),
+                skipped: left_out(&mut state),
                 bytes: 1,
             })
         })
@@ -704,13 +731,13 @@ impl Source for FakeDisk {
                 Some(inner) => vec![(inner.clone(), 1)],
                 None => contents_of(&state.arch, &path),
             };
-            let (ExtractTo::Into(folder) | ExtractTo::Smart(folder)) = &to;
+            let (ExtractTo::Into(folder) | ExtractTo::Smart(folder) | ExtractTo::Own(folder)) = &to;
             if !state.folders.contains_key(&key(folder)) {
                 let above = folder.parent().unwrap_or(folder);
                 let name = into_text(folder.file_name().unwrap_or_default());
                 make_numbered(&mut state, above, &name, NewItem::Folder).map_err(archive_failure)?;
             }
-            let own_folder = matches!(to, ExtractTo::Smart(_)) && files.len() > 1;
+            let own_folder = matches!(to, ExtractTo::Own(_)) || matches!(to, ExtractTo::Smart(_)) && files.len() > 1;
             let inside = if own_folder {
                 let name = archive.file_stem().map(into_text).unwrap_or_default();
                 make_numbered(&mut state, folder, &name, NewItem::Folder).map_err(archive_failure)?
@@ -726,10 +753,17 @@ impl Source for FakeDisk {
             Ok(Staged {
                 folder: into_text(folder),
                 paths: if own_folder { vec![into_text(inside)] } else { made },
-                skipped: Vec::new(),
+                skipped: left_out(&mut state),
                 bytes: 1,
             })
         })
+    }
+
+    fn archive_for_the_bin(&self, path: &Path) -> Fut<Option<Vec<PathBuf>>> {
+        let state = self.state.borrow();
+        let files = state.arch.files.get(&key(path)).cloned();
+        let files = (!state.arch.no_bin).then(|| files.unwrap_or_else(|| vec![path.to_path_buf()]));
+        Box::pin(async move { files })
     }
 
     fn wants_password(&self, path: &Path) -> Fut<Option<String>> {

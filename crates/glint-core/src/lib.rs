@@ -30,6 +30,7 @@ pub mod filediff;
 pub mod find;
 pub mod fsx;
 pub mod gallery;
+pub mod held;
 pub mod host;
 pub mod index;
 pub mod jq;

@@ -85,6 +85,12 @@ pub fn update(cx: &mut App, change: impl FnOnce(&mut Settings)) {
     cx.refresh_windows();
 }
 
+/// Puts `settings` in place of the ones now, which it gives back, and nothing follows them: for asking what something
+/// would be with others. Whoever does gives the first ones back before anything else runs.
+pub fn replace(cx: &mut App, settings: Settings) -> Settings {
+    std::mem::replace(&mut cx.global_mut::<UiState>().settings, settings)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

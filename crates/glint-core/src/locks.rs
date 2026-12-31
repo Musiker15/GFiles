@@ -9,6 +9,8 @@ use std::path::PathBuf;
 pub struct LockingProcess {
     /// The process id.
     pub pid: u32,
+    /// When it began, as a `FILETIME`'s ticks, which tells it from a later one with its id.
+    pub started: u64,
     /// The name for a menu. It is the program's own name, or its exe's file name when it has none.
     pub name: String,
     /** "app", "service", "explorer", "console", or "critical". */
@@ -45,7 +47,7 @@ pub fn who_locks_now(paths: &[PathBuf]) -> Result<LockReport, Error> {
     imp::who_locks(paths)
 }
 
-mod imp {
+pub(crate) mod imp {
     use super::{Error, LockReport, LockingProcess};
     use glint_model::paths::into_text;
     use glint_win::restart_manager::{AppKind, Process, Session};
@@ -72,7 +74,7 @@ mod imp {
 
     /// Expands target paths into concrete file paths for `RmRegisterResources`.
     /// For directories, performs a bounded breadth-first walk so open files inside the folder are detected.
-    fn collect_candidate_files(targets: &[PathBuf]) -> Vec<PathBuf> {
+    pub(crate) fn collect_candidate_files(targets: &[PathBuf]) -> Vec<PathBuf> {
         let mut files = Vec::new();
         let mut queue = VecDeque::new();
 
@@ -174,7 +176,15 @@ mod imp {
             }
             let kind = kind_label(process.kind).to_string();
 
-            by_pid.insert(pid, LockingProcess { pid, name, kind });
+            by_pid.insert(
+                pid,
+                LockingProcess {
+                    pid,
+                    started: process.started,
+                    name,
+                    kind,
+                },
+            );
         }
 
         let mut processes: Vec<LockingProcess> = by_pid.into_values().collect();

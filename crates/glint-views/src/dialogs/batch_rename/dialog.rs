@@ -1,7 +1,9 @@
 //! The dialog view and the functions that open it.
 
 use super::engine::{Item, Rules, Simulation};
-use super::model::{Applied, BatchRename, DiffCache, LastBatch, RenameMode, Source, core_source, gather, renamed, run};
+use super::model::{
+    Applied, BatchRename, DiffCache, LastBatch, RenameMode, Source, core_source, gather, refused, renamed, run,
+};
 use crate::explorer::{UndoId, try_explorer};
 use crate::kit::prelude::*;
 use crate::{t, theme};
@@ -379,10 +381,12 @@ impl BatchRenameDialog {
                             }
                             renamed(Applied::of(done, &asked), window, cx);
                         }
-                        Err(error) => window.push_notification(
-                            Notification::error(error.to_string()).title(t!("Couldn't rename the items")),
-                            cx,
-                        ),
+                        Err(error) => {
+                            let again = move |window: &mut Window, cx: &mut App| {
+                                view.update(cx, |this, cx| this.apply(window, cx)).ok();
+                            };
+                            refused(&error, again, window, cx);
+                        }
                     }
                 })
                 .ok();
