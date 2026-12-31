@@ -11,6 +11,7 @@ use crate::file_actions::is_on_disk;
 use fg_actions::free_name;
 use fg_locked::{Cost, Error, Tree};
 use fg_views::locked::{self as sidebar, Ask};
+use fg_views::preview_window;
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_explorer::explorer::{NavOptions, TabId};
 use glint_explorer::platform::{file_dialog, secondary};
@@ -330,7 +331,10 @@ fn close(folder: PathBuf, sure: bool, cx: &mut App) -> Task<Result<(), Stays>> {
         };
         // The tabs there go first: a preview has a file open too.
         let place = into_text(open.place());
-        cx.update(|cx| explorer(cx, |e, cx| e.leave_place(&place, cx)));
+        cx.update(|cx| {
+            explorer(cx, |e, cx| e.leave_place(&place, cx));
+            preview_window::leave(&place, cx);
+        });
         let mut files = open.open_files();
         for _ in 0..TRIES {
             if sure || files == 0 {

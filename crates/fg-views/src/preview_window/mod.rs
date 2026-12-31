@@ -11,12 +11,23 @@ use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_kit::theme::{self, size};
 use glint_model::entries::FileEntry;
+use glint_model::location::Location;
 use glint_views::components::preview::apart::{Apart, ApartEvent};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// How often the disk is asked about the file.
 const EACH: Duration = Duration::from_secs(1);
+
+/// The place that all is about to leave, as a folder that is locked or a drive that is ejected: an open file keeps both.
+struct Leaving(String);
+
+impl Global for Leaving {}
+
+/// Closes the windows of the files in `place`.
+pub fn leave(place: &str, cx: &mut App) {
+    cx.set_global(Leaving(place.to_owned()));
+}
 
 /// What the window has done for it by the app.
 pub type Shows = fn(&mut App);
@@ -32,7 +43,7 @@ pub struct PreviewWindow {
     /// Whether the file is in a folder with a password, which is open now.
     is_in_locked: bool,
     _following: Task<()>,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 4],
 }
 
 impl PreviewWindow {
@@ -52,10 +63,19 @@ impl PreviewWindow {
             }
             this.is_in_locked = now;
         });
+        let leaves = cx.observe_global_in::<Leaving>(window, |this, window, cx| {
+            if Location::from_path(&this.path).is_in(&cx.global::<Leaving>().0) {
+                window.remove_window();
+            }
+        });
+        let theme = cx.observe_global_in::<theme::GlintTheme>(window, |_, window, cx| {
+            window.set_background_appearance(theme::window_background(cx));
+            cx.notify();
+        });
         let mut file = File::new(entry);
         let following = cx.spawn_in(window, async move |this, cx| {
             loop {
-                cx.background_executor().timer(EACH).await;
+                // At once too: from then on it is known by its number.
                 let (seen, news) = cx
                     .background_spawn(async move {
                         let news = file.look();
@@ -71,6 +91,7 @@ impl PreviewWindow {
                 if told.is_err() {
                     return;
                 }
+                cx.background_executor().timer(EACH).await;
             }
         });
         PreviewWindow {
@@ -80,7 +101,7 @@ impl PreviewWindow {
             stays_in_front: false,
             is_in_locked: locked::is_in_one(&entry.path, cx),
             _following: following,
-            _subscriptions: [asks, locks],
+            _subscriptions: [asks, locks, leaves, theme],
         }
     }
 
@@ -93,7 +114,10 @@ impl PreviewWindow {
     fn hear(&mut self, news: News, window: &mut Window, cx: &mut Context<Self>) {
         cx.notify();
         match news {
-            News::Gone => self.is_gone = true,
+            News::Gone => {
+                self.is_gone = true;
+                self.apart.update(cx, |apart, cx| apart.keep(window, cx));
+            }
             News::Now(entry) => {
                 self.is_gone = false;
                 if self.path != entry.path {

@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 const IN_QUICK_LOOK: &str = "quick-look-apart";
+const COMMENT: &str = "preview-window-marks-add-comment";
 
 /// A window at a folder of the real disk, which the made up one lists too.
 struct Rig {
@@ -124,7 +125,7 @@ fn the_window_goes_along_with_its_file_and_says_when_it_is_gone(cx: &mut TestApp
     let _guard = testing::lock();
     let mut rig = Rig::new(cx, "along");
     rig.open("one.txt");
-    rig.later();
+    // It is known at once, and followed if it goes right away.
     let there = rig.root.join("deeper").join("three.txt");
     fs::rename(rig.root.join("one.txt"), &there).unwrap();
     rig.later();
@@ -166,6 +167,33 @@ fn locking_the_folder_of_the_file_closes_its_window(cx: &mut TestAppContext) {
     rig.visual.update(|_, cx| show(Vec::new(), cx));
     rig.visual.run_until_parked();
     assert_eq!(rig.shown(), [rig.root.join("one.txt")]);
+}
+
+/// The block that saves it lets go only once its window is gone.
+#[gpui_kit::test]
+fn a_comment_typed_is_saved_as_the_window_closes(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, "comment");
+    for (name, with_the_main_window) in [("one.txt", false), ("two.txt", true)] {
+        rig.open(name);
+        let mut window = rig.window(name);
+        testing::settle(&mut window, "its marks are known", |window| {
+            frame(window);
+            testing::has_id(window, COMMENT)
+        });
+        testing::click(&mut window, COMMENT);
+        frame(&mut window);
+        window.simulate_input("typed");
+        if with_the_main_window {
+            rig.visual.update(|window, _| window.remove_window());
+        } else {
+            window.update(|window, cx| window.press("ctrl-w", cx));
+        }
+        let kept = format!("{}:glint.comment", rig.root.join(name).display());
+        testing::settle(&mut window, "the comment is saved", |_| {
+            fs::read_to_string(&kept).is_ok_and(|kept| kept.contains("typed"))
+        });
+    }
 }
 
 #[gpui_kit::test]

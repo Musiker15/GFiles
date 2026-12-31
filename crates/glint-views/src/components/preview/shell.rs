@@ -39,6 +39,8 @@ thread_local! {
     static WINDOWS: Cell<usize> = const { Cell::new(0) };
     /// [`TAKEN`] when one of those took the host last.
     static TAKEN_BY_WINDOW: Cell<u64> = const { Cell::new(0) };
+    /// The view that has the host, or asked for it last. None once that is gone or has nothing to show with it.
+    static HAS_IT: Cell<Option<EntityId>> = const { Cell::new(None) };
 }
 
 /// Emitted by [`unblocks`] after the workspace tried to take Windows' "downloaded from the internet" mark off
@@ -129,6 +131,7 @@ pub struct ShellHost {
     under: Under,
     native: Native,
     unblock: UnblockFn,
+    id: EntityId,
     state: State,
     /// Hidden now for a dialog or menu.
     hidden: bool,
@@ -163,6 +166,7 @@ impl ShellHost {
             under: bytes.map_or(Under::Kind(None), Under::Bytes),
             native: sources.native,
             unblock: sources.unblock,
+            id: cx.entity_id(),
             state: State::Waiting,
             hidden: false,
             options: None,
@@ -201,13 +205,27 @@ impl ShellHost {
         }
     }
 
-    /// Whether another window may have the host, which there is one of: this preview has it once its window is used.
+    /// Whether another view has the host, which there is one of: this preview has it once its window is used. While nobody
+    /// has it, it needs no window in use: a document is written by the program that is in front then.
     fn waits_its_turn(&self, window: &Window) -> bool {
-        WINDOWS.get() > 0 && !window.is_window_active() && (self.options.is_none() || self.overtaken())
+        WINDOWS.get() > 0
+            && !window.is_window_active()
+            && (self.options.is_none() || self.overtaken())
+            && HAS_IT.get().is_some_and(|has| has != self.id)
+    }
+
+    /// The host shows nothing for this view any more.
+    fn let_go(&self) {
+        if HAS_IT.get() == Some(self.id) {
+            HAS_IT.set(None);
+        }
     }
 
     /// The host says `event` of the preview `token`.
     fn on_event(&mut self, token: Token, event: Event, cx: &mut Context<Self>) {
+        if matches!(event, Event::Unavailable(_) | Event::Downloaded) {
+            self.let_go();
+        }
         self.state = match event {
             Event::Ready => State::Ready(token),
             Event::Unavailable(reason) => State::Unavailable(reason),
@@ -228,6 +246,7 @@ impl ShellHost {
             State::Waiting
         } else {
             (self.native.unload)(token);
+            self.let_go();
             State::Unavailable(Reason::Stopped(lost))
         };
         cx.notify();
@@ -260,10 +279,12 @@ impl ShellHost {
         if self.place == Place::Window {
             TAKEN_BY_WINDOW.set(self.taken);
         }
+        HAS_IT.set(Some(self.id));
         self.options = Some(options);
         self.hidden = false;
         let Ok((token, events)) = (self.native.show)(window, Some(bounds), &self.entry.path, options) else {
             // The window has no handle (a headless one), so nothing can be drawn over it.
+            self.let_go();
             self.state = State::Unavailable(Reason::NoPreviewer);
             return;
         };
@@ -393,6 +414,7 @@ fn stopped(lost: Lost) -> Trouble {
 
 impl Drop for ShellHost {
     fn drop(&mut self) {
+        self.let_go();
         if let Some(token) = self.state.token() {
             (self.native.unload)(token);
         }

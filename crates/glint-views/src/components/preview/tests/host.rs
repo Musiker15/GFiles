@@ -1,6 +1,7 @@
 //! Windows' own previewers: what the host is asked, and what is shown when it has none.
 
 use super::*;
+use crate::components::preview::apart::Apart;
 use crate::components::preview::shell::PATIENCE;
 use crate::components::preview::{Cover, MIN_WIDTH, Place};
 use crate::explorer::fake::{file_at, path_with_unit};
@@ -406,6 +407,24 @@ fn the_window_that_is_used_has_windows_previewer(cx: &mut TestAppContext) {
     cx.run_until_parked();
     draw(&mut pane);
     assert_eq!(fake.count("show"), 5, "without a window it is the pane's again");
+}
+
+/// The program that writes a document is in front then, and no window of the app is in use.
+#[gpui_kit::test]
+fn a_document_written_by_its_program_has_windows_previewer_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let fake = setup(cx).fake;
+    let entry = file("C:\\x", "b.doc", 4096, 3);
+    let (mut visual, apart) = testing::open_window(cx, |window, cx| cx.new(|cx| Apart::new(&entry, window, cx)));
+    use_it(&mut visual);
+    assert_eq!(fake.count("show"), 1);
+    let (mut other, _) = testing::open_window(cx, |_, cx| cx.new(|_| Empty));
+    other.update(|window, _| window.activate_window());
+    draw(&mut visual);
+    let written = file("C:\\x", "b.doc", 4099, 9);
+    visual.update(|window, cx| apart.update(cx, |apart, cx| apart.show(&written, window, cx)));
+    draw(&mut visual);
+    assert_eq!(fake.count("show"), 2, "{:?}", fake.logged());
 }
 
 /// Excel's previewer is Excel, which takes a while to start (#75). The window draws what it asks for itself, and nothing

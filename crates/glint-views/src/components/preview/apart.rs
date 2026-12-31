@@ -1,7 +1,7 @@
 //! A preview in a window of its own, which stays with its file while the list goes on. The app opens that window: it
 //! says how with [`use_windows`], and puts an [`Apart`] in it. Without that nothing offers one, as in Glint.
 
-use super::frame::{EntryEvent, EntryView, Place};
+use super::frame::{EntryEvent, EntryView, OnDisk, Place};
 use super::handover::Handover;
 use super::toolbar::ZoomCommand;
 use crate::components::menus::on_disk;
@@ -66,7 +66,11 @@ impl Apart {
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         // What had the keyboard in it is gone, as another view of the file was picked.
-        let lost = cx.on_focus_lost(window, |this, window, cx| window.focus(&this.focus, cx));
+        let lost = cx.on_focus_lost(window, |this, window, cx| {
+            if !window.has_active_dialog(cx) {
+                window.focus(&this.focus, cx);
+            }
+        });
         let header = cx.subscribe(&preview, |_, _, event: &EntryEvent, cx| {
             cx.emit(match event {
                 EntryEvent::Close => ApartEvent::ShownElsewhere,
@@ -98,8 +102,16 @@ impl Apart {
         self.preview.read(cx).at_rest(cx)
     }
 
+    /// Its file is gone: what it shows stays as it is until [`Self::show`].
+    pub fn keep(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.view(cx)
+            .update(cx, |view, cx| view.set_file(OnDisk::Gone, window, cx));
+    }
+
     /// Shows `entry`, which is its file as it is now: written since, or somewhere else.
     pub fn show(&mut self, entry: &FileEntry, window: &mut Window, cx: &mut Context<Self>) {
+        self.view(cx)
+            .update(cx, |view, cx| view.set_file(OnDisk::There, window, cx));
         self.preview.update(cx, |preview, cx| preview.show(entry, window, cx));
     }
 

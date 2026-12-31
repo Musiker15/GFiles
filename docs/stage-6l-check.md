@@ -62,8 +62,9 @@ To look at by hand:
   gone, the window says so and keeps what it showed.
 - The pin in the title bar keeps the window in front of all others. `Escape` or `Ctrl+W` closes it.
 - A file has one window: asked for again, it comes to the front. Twelve can be open at once. They close with GFiles and don't
-  come back at the next start.
-- A file in a folder with a password: its window closes when the folder is locked.
+  come back at the next start. While GFiles goes on in the notification area, they stay.
+- A file in a folder with a password: its window closes when the folder is locked. So does that of a file on a drive that is
+  ejected. A video or song that is open can't be overwritten by another program until its window is closed.
 - Windows' own previewers, such as Word's, show one file at a time. The window you use has it, and the others show a card until
   you click into them.
 
@@ -73,5 +74,5 @@ To look at by hand:
 - [ ] Save the text file in an editor and watch the window. Rename it, move it, delete it, put it back.
 - [ ] Two Word documents in two windows, and a third in the preview pane.
 - [ ] The pin, with another program in front.
-- [ ] A file on a stick: pull the stick out and plug it back in.
+- [ ] A file on a stick: pull the stick out and plug it back in. Eject the stick while a video on it plays in a window.
 - [ ] Two screens with different scaling: move a window from one to the other.

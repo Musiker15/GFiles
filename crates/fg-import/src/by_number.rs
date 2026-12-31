@@ -60,6 +60,21 @@ fn final_path(file: &std::fs::File) -> Option<PathBuf> {
 /// The number of the file at `path`. The file isn't opened to be read, so one kept online only isn't downloaded.
 #[must_use]
 pub fn number_of(path: &Path) -> Option<u64> {
+    identity_of(path).map(|identity| identity.number)
+}
+
+/// A file among those of all drives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Identity {
+    /// The serial number of its drive. A path can lead to another drive than the one it starts with.
+    pub volume: u32,
+    /// The number it has there.
+    pub number: u64,
+}
+
+/// Which file is at `path`, read as [`number_of`] does.
+#[must_use]
+pub fn identity_of(path: &Path) -> Option<Identity> {
     let file = std::fs::File::options()
         .access_mode(FILE_READ_ATTRIBUTES.0)
         .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_NO_RECALL).0)
@@ -68,5 +83,8 @@ pub fn number_of(path: &Path) -> Option<u64> {
     let mut about = BY_HANDLE_FILE_INFORMATION::default();
     // SAFETY: `file` is open through the call, and `about` is a local it writes.
     unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &raw mut about) }.ok()?;
-    Some((u64::from(about.nFileIndexHigh) << 32) | u64::from(about.nFileIndexLow))
+    Some(Identity {
+        volume: about.dwVolumeSerialNumber,
+        number: (u64::from(about.nFileIndexHigh) << 32) | u64::from(about.nFileIndexLow),
+    })
 }

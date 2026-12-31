@@ -1,6 +1,6 @@
 //! The file a preview window stays with: whether it was written since, went somewhere else, or is gone.
 
-use fg_import::by_number::{number_of, path_of};
+use fg_import::by_number::{Identity, identity_of, path_of};
 use glint_explorer::core_bridge::entry_at;
 use glint_model::entries::{FileEntry, is_online_only};
 use std::path::{Component, Path, PathBuf};
@@ -18,8 +18,8 @@ pub(super) enum News {
 #[derive(Clone, Debug)]
 pub(super) struct File {
     path: PathBuf,
-    /// The number the drive has for it, once it was read. It keeps that when it is moved on its drive or renamed.
-    number: Option<u64>,
+    /// Its drive, and its number there, once they were read. It keeps them when it is moved on its drive or renamed.
+    identity: Option<Identity>,
     seen: Option<FileEntry>,
     /// It wasn't there at the last look. A program that saves a file may put a new one in its place: only at the second
     /// look in a row it is gone.
@@ -53,7 +53,7 @@ impl File {
     pub(super) fn new(entry: &FileEntry) -> Self {
         File {
             path: entry.path.clone(),
-            number: None,
+            identity: None,
             seen: Some(entry.clone()),
             missed: false,
         }
@@ -70,9 +70,9 @@ impl File {
             return None;
         }
         let elsewhere = self
-            .number
+            .identity
             .zip(root_of(&self.path))
-            .and_then(|(number, root)| path_of(&root, number))
+            .and_then(|(file, root)| path_of(&root, file.number).filter(|path| identity_of(path) == Some(file)))
             .filter(|path| !is_deleted(path))
             .and_then(|path| entry_at(&path))
             .filter(|now| !now.dir);
@@ -85,9 +85,9 @@ impl File {
 
     fn saw(&mut self, now: FileEntry) -> Option<News> {
         let changed = !self.seen.as_ref().is_some_and(|before| is_as_before(before, &now));
-        if changed || self.number.is_none() {
+        if changed || self.identity.is_none() {
             // A new file may have taken its place, with a number of its own.
-            self.number = number_of(&now.path);
+            self.identity = identity_of(&now.path);
         }
         self.path.clone_from(&now.path);
         self.seen = Some(now.clone());
@@ -182,6 +182,17 @@ mod tests {
         fs::remove_file(&own).unwrap();
         fs::create_dir(&own).unwrap();
         file.look();
+        assert_eq!(file.look(), Some(News::Gone));
+    }
+
+    /// The folder may be another drive's, where the same number is another file's.
+    #[test]
+    fn a_number_of_another_drive_is_not_followed() {
+        let folder = Folder::new("drive");
+        let mut file = folder.file();
+        fs::rename(folder.0.join("a.txt"), folder.0.join("b.txt")).unwrap();
+        file.identity.as_mut().unwrap().volume ^= 1;
+        assert_eq!(file.look(), None);
         assert_eq!(file.look(), Some(News::Gone));
     }
 

@@ -121,6 +121,13 @@ pub enum EntryEvent {
 
 impl EventEmitter<EntryEvent> for EntryView {}
 
+/// Whether the file of a preview can be read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum OnDisk {
+    There,
+    Gone,
+}
+
 /// The view chosen for files that have it.
 pub struct Chosen {
     pub view: View,
@@ -193,6 +200,7 @@ pub struct EntryView {
     /// What the details read is in (or nothing was asked for): the rows are all there.
     media_done: bool,
     maximized: bool,
+    file: OnDisk,
     /// Where the item is in Quick Look's list, if it goes through one.
     position: Option<Position>,
     /// It takes the place of another item's preview in Quick Look. The keyboard stays on the box then, so a screen
@@ -262,6 +270,7 @@ impl EntryView {
             media: None,
             media_done: media.is_none(),
             maximized: false,
+            file: OnDisk::There,
             position: None,
             announced: false,
             pair,
@@ -272,6 +281,12 @@ impl EntryView {
             _media: media,
             _subscriptions: subscriptions,
         }
+    }
+
+    /// Whether its file can be read. While it can't, what is shown stays as it is, whatever is called for.
+    pub(super) fn set_file(&mut self, file: OnDisk, window: &mut Window, cx: &mut Context<Self>) {
+        self.file = file;
+        self.rebuild(window, cx);
     }
 
     /// The two files Compare would open now.
@@ -426,7 +441,7 @@ impl EntryView {
     /// Builds the previewer again when something else is called for than what is on screen.
     fn rebuild(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let key = Key::of(&self.entry, &self.chosen, &self.unlocks, cx);
-        if self.built.key != key {
+        if self.built.key != key && self.file == OnDisk::There {
             self.build(key, window, cx);
         }
     }
@@ -520,7 +535,13 @@ impl EntryView {
                 this.open_menu(more::below(event), Opens::DownToStart, window, cx);
             }));
         let open = (!recycled).then(|| {
-            header_action(prefix, "open", IconName::ExternalLink, t!("Open"), t!("Open (Enter)"))
+            // Enter opens what is selected in the list, which a window of its own doesn't have.
+            let hint = if self.place == Place::Window {
+                t!("Open")
+            } else {
+                t!("Open (Enter)")
+            };
+            header_action(prefix, "open", IconName::ExternalLink, t!("Open"), hint)
                 .on_click(cx.listener(|this, _, _, cx| this.open(cx)))
         });
         // As with the size, a narrow header leaves it to the menu.
