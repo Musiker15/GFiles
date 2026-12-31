@@ -6,7 +6,6 @@ use crate::choices::{self, choices};
 use crate::pins;
 use fg_import::PinGroup;
 use fg_theme::palette;
-use glint_explorer::persistence;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::location::{Location, Moves};
@@ -123,9 +122,7 @@ pub fn shown(cx: &App) -> Vec<&PinGroup> {
 }
 
 fn pinned(cx: &App) -> &[Location] {
-    persistence::app(cx)
-        .map(|app| app.pinned.as_slice())
-        .unwrap_or_default()
+    pins::known(cx)
 }
 
 /// Takes the group `name` away if nobody sees it, for another to be called so.

@@ -25,6 +25,8 @@ use std::time::Duration;
 const FILE: &str = "gfiles.json";
 /// How long nothing has to change before it is written, so dragging the sidebar's edge writes once.
 const QUIET: Duration = Duration::from_millis(500);
+/// How long a later window waits for the first one's file to have what it told it.
+const KEPT_WITHIN: Duration = Duration::from_secs(5);
 
 /// The most of these that are read. Nobody makes so many, and a file that says so would keep the start waiting.
 const MOST_THEMES: usize = 200;
@@ -298,9 +300,27 @@ fn follow_first(file: PathBuf, cx: &mut App) {
 }
 
 /// The groups of pinned folders as the first window has them, as far as this one knows.
-struct Groups(Vec<PinGroup>);
+struct Groups {
+    known: Vec<PinGroup>,
+    told: Option<Told>,
+}
 
 impl Global for Groups {}
+
+impl Groups {
+    fn of(known: Vec<PinGroup>) -> Self {
+        Self { known, told: None }
+    }
+}
+
+/// The first window was told of these groups, and its file doesn't have them yet.
+struct Told {
+    groups: Vec<PinGroup>,
+    /// What the file had instead: a change from before, or one of another window.
+    instead: Option<Vec<PinGroup>>,
+    /// Goes by the file after all, when the groups don't come.
+    _late: Task<()>,
+}
 
 /// Has the first window keep the groups of pinned folders that are changed in this later one, which keeps nothing itself.
 fn tell_first(cx: &mut App) {
@@ -313,7 +333,7 @@ fn tell_first(cx: &mut App) {
         }
     })
     .detach();
-    cx.set_global(Groups(choices(cx).pin_groups.clone()));
+    cx.set_global(Groups::of(choices(cx).pin_groups.clone()));
     cx.observe_global::<Chosen>(move |cx| {
         if let Some(change) = changed_groups(cx) {
             told_in.try_send(change).ok();
@@ -325,12 +345,48 @@ fn tell_first(cx: &mut App) {
 /// What the first window is to hear of the groups, if they were changed here.
 pub(crate) fn changed_groups(cx: &mut App) -> Option<String> {
     let groups = choices(cx).pin_groups.clone();
-    if cx.global::<Groups>().0 == groups {
+    if cx.global::<Groups>().known == groups {
         return None;
     }
     let change = json!({ "pin_groups": groups.iter().map(group_out).collect::<Vec<_>>() }).to_string();
-    cx.set_global(Groups(groups));
+    let late = cx.spawn(async move |cx| {
+        cx.background_executor().timer(KEPT_WITHIN).await;
+        cx.update(|cx| {
+            let told = cx.global_mut::<Groups>().told.take();
+            if let Some(groups) = told.and_then(|told| told.instead) {
+                take_groups(groups, cx);
+            }
+        });
+    });
+    cx.set_global(Groups {
+        known: groups.clone(),
+        told: Some(Told {
+            groups,
+            instead: None,
+            _late: late,
+        }),
+    });
     Some(change)
+}
+
+/// The first window's file has these `groups`: whether this window goes by them. It doesn't while the file is still to get
+/// what was changed here, which would be undone.
+fn is_to_take(groups: &[PinGroup], cx: &mut App) -> bool {
+    let told = cx.try_global::<Groups>().and_then(|groups| groups.told.as_ref());
+    if told.is_none_or(|told| told.groups == groups) {
+        return true;
+    }
+    if let Some(told) = &mut cx.global_mut::<Groups>().told {
+        told.instead = Some(groups.to_vec());
+    }
+    false
+}
+
+/// Has the groups of the first window here too.
+fn take_groups(groups: Vec<PinGroup>, cx: &mut App) {
+    // Nothing the first window has to hear of.
+    cx.set_global(Groups::of(groups.clone()));
+    choices::change(cx, |choices| choices.pin_groups = groups);
 }
 
 /// Keeps what a later window says was changed there: the groups of pinned folders, and nothing else.
@@ -340,6 +396,10 @@ pub(crate) fn keep_for_another(change: &str, cx: &mut App) {
     };
     if change["pin_groups"].is_array() {
         choices::change(cx, |choices| choices.pin_groups = groups_in(&change));
+        // Kept now and not once it is drawn: in the tray it isn't.
+        let mut look = of_start(cx);
+        look.choices.pin_groups.clone_from(&choices(cx).pin_groups);
+        keep(look, cx);
     }
 }
 
@@ -350,10 +410,10 @@ pub(crate) fn take_over(bytes: &[u8], cx: &mut App) {
         return;
     }
     let first = parse(bytes).choices;
-    // Nothing the first window has to hear of.
-    cx.set_global(Groups(first.pin_groups.clone()));
+    if is_to_take(&first.pin_groups, cx) {
+        take_groups(first.pin_groups, cx);
+    }
     choices::change(cx, |choices| {
-        choices.pin_groups = first.pin_groups;
         choices.dialog_keys = first.dialog_keys;
         choices.keys = first.keys;
         choices.toolbar_items = first.toolbar_items;
@@ -428,7 +488,11 @@ fn of(window: &FilesWindow, cx: &App) -> Look {
 /// Takes in how `window` looks now, and writes it soon if that is new. Drawn, every window says so: whatever changed
 /// it draws the window again.
 pub(crate) fn follow(window: &FilesWindow, cx: &mut App) {
-    let look = of(window, cx);
+    keep(of(window, cx), cx);
+}
+
+/// Writes `look` soon, if that is new.
+fn keep(look: Look, cx: &mut App) {
     let Some(kept) = cx.try_global::<Kept>() else { return };
     if kept.file.is_none() || look == *kept.known() {
         return;

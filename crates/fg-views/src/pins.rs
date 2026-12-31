@@ -7,6 +7,7 @@ use crate::pin_groups;
 use crate::sources::Sources;
 use glint_explorer::explorer::Fut;
 use glint_explorer::persistence::{self, FollowsToo};
+use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::location::Location;
@@ -108,8 +109,26 @@ pub fn set(places: Vec<Location>, on: bool, window: &mut Window, cx: &mut App) {
         .detach();
 }
 
+/// The pins as a later window has read them.
+struct Seen(Vec<Location>);
+
+impl Global for Seen {}
+
+/// What is pinned, as this window shows it.
+pub(crate) fn known(cx: &App) -> &[Location] {
+    match cx.try_global::<Seen>() {
+        Some(seen) if secondary::is_secondary() => &seen.0,
+        _ => persistence::app(cx).map_or(&[], |app| &app.pinned),
+    }
+}
+
 /// These are the pins there are, as they were just read.
 pub(crate) fn seen(pins: &[Location], cx: &mut App) {
+    if secondary::is_secondary() {
+        // It keeps nothing itself, and what the first window keeps can be older.
+        cx.set_global(Seen(pins.to_vec()));
+        return;
+    }
     if persistence::app(cx).is_some_and(|app| app.pinned != pins) {
         persistence::update_app(cx, |app| app.pinned = pins.to_vec());
     }

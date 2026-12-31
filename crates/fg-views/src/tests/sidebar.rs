@@ -12,6 +12,7 @@ use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::fake::{FakeDisk, folder};
 use glint_explorer::explorer::{self, explorer};
 use glint_explorer::platform::dragdrop::{Answer, DropAnswers, DropEvent};
+use glint_explorer::platform::secondary;
 use glint_explorer::{persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_model::location::{Location, Moves};
@@ -1167,6 +1168,25 @@ fn a_group_follows_a_folder_that_is_renamed(cx: &mut TestAppContext) {
         also(&moves, cx);
         let folders = &choices::choices(cx).pin_groups[0].folders;
         assert_eq!(folders, &["C:\\People"]);
+    });
+}
+
+/// The first window hears later than another one that a folder is pinned again.
+#[gpui_kit::test]
+fn a_later_window_goes_by_the_pins_it_shows(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = pinning(cx);
+    let _secondary = secondary::as_secondary(secondary::window_on("C:\\x"));
+    visual.update(|window, cx| {
+        let [users, windows] = ["C:\\Users", "C:\\Windows"].map(Location::parse);
+        crate::pin_groups::change(cx, |groups| {
+            crate::pin_groups::put(groups, "Work", std::slice::from_ref(&users));
+        });
+        persistence::update_app(cx, |app| app.pinned.clear());
+        crate::pins::seen(&[users.clone(), windows.clone()], cx);
+        assert_eq!(crate::pin_groups::places("Work", cx), std::slice::from_ref(&users));
+        crate::pin_groups::add("Work", vec![windows], window, cx);
+        assert_eq!(choices::choices(cx).pin_groups[0].folders, ["C:\\Users", "C:\\Windows"]);
     });
 }
 
