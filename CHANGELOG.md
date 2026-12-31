@@ -55,6 +55,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   Word stays busy, the preview says so.
 - **Names with letters beyond English are sorted by the region set in Windows**: é stands beside e, and Chinese names go by
   pinyin where the region is China. They used to come after z. Groups by name are in the same order.
+- **A helper program that Windows can't start**, such as Difftastic on a PC without the Visual C++ runtime, no longer opens
+  Windows' error message at every comparison. GFiles then compares line by line, as it does without Difftastic.
 
 ## 0.5.0
 

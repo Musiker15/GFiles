@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
 use windows::Win32::UI::Shell::{
     FFFP_EXACTMATCH, FOLDERID_CommonTemplates, FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads,
-    FOLDERID_LocalAppData, FOLDERID_Music, FOLDERID_Pictures, FOLDERID_Profile, FOLDERID_ProgramFiles, FOLDERID_Recent,
-    FOLDERID_RoamingAppData, FOLDERID_Startup, FOLDERID_Templates, FOLDERID_Videos, FOLDERID_Windows,
-    IKnownFolderManager, KF_FLAG_DEFAULT, KnownFolderManager, SHGetKnownFolderPath,
+    FOLDERID_LocalAppData, FOLDERID_Music, FOLDERID_Pictures, FOLDERID_Profile, FOLDERID_ProgramFiles,
+    FOLDERID_Programs, FOLDERID_Recent, FOLDERID_RoamingAppData, FOLDERID_Startup, FOLDERID_Templates, FOLDERID_Videos,
+    FOLDERID_Windows, IKnownFolderManager, KF_FLAG_DEFAULT, KnownFolderManager, SHGetKnownFolderPath,
 };
 use windows::core::{GUID, PCWSTR};
 
@@ -37,6 +37,8 @@ pub enum KnownFolder {
     RoamingAppData,
     /// The data of apps that stays on this PC (`%LOCALAPPDATA%`).
     LocalAppData,
+    /// The programs in the user's own Start menu.
+    Programs,
     /// The programs that start when the user signs in.
     Startup,
     /// Where programs are installed (`Program Files`).
@@ -63,6 +65,7 @@ impl KnownFolder {
             Self::Recent => FOLDERID_Recent,
             Self::RoamingAppData => FOLDERID_RoamingAppData,
             Self::LocalAppData => FOLDERID_LocalAppData,
+            Self::Programs => FOLDERID_Programs,
             Self::Startup => FOLDERID_Startup,
             Self::ProgramFiles => FOLDERID_ProgramFiles,
             Self::Windows => FOLDERID_Windows,

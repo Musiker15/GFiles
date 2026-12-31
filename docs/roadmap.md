@@ -67,8 +67,6 @@ This is every gap we know of, checked against the code on 24 December 2026, unde
 ### Stage 4: the first release
 
 - What is left of it is [below](#before-the-first-release).
-- A second copy that `scripts/install.ps1 -Target` put into another folder clears the first one's notification identity
-  when it is uninstalled. The first one writes it again at its next notification.
 
 ### Stage 6: faster copying, and more
 
@@ -144,7 +142,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
   row that the program has changed in the meantime. ✅
 - New databases, and tables from and to CSV. ✅
 
-**6k, from a look at other file managers** ([checklist](stage-6k-check.md))
+**6k, from a look at other file managers** ✅ ([checklist](stage-6k-check.md))
 
 Twelve of them, at the end of 2026. This comes after 6j.
 
@@ -230,7 +228,7 @@ and several preview windows at once.
 | 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | done, but for signing and winget |
 | 5a to 5f | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles and extensions | done |
 | 5g | Tools for PDFs, as an option ([check](stage-5g-check.md)) | done |
-| 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | 6a to 6i done |
+| 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | 6a to 6k done |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
 

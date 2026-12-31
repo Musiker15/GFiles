@@ -2,7 +2,7 @@
 
 use super::super::Error;
 use super::command::{RUNNABLE, find_program};
-use super::open::CREATE_NEW_CONSOLE;
+use super::open::FOR_THE_USER;
 use glint_win::shell::open::{ProgramError, program};
 use std::ffi::OsStr;
 use std::io;
@@ -29,7 +29,7 @@ pub(crate) fn start_typed(line: &str, folder: &Path) -> Result<bool, Error> {
         return Err(Error::TypedInNetworkFolder);
     }
     let started = command_for(&file, arguments, folder)
-        .creation_flags(CREATE_NEW_CONSOLE)
+        .creation_flags(FOR_THE_USER)
         .spawn();
     let failed = |error| Error::Program {
         name: file.display().to_string(),

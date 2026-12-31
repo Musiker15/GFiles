@@ -23,6 +23,8 @@ use glint_win::memory::WipingHeap;
 static HEAP: WipingHeap<mimalloc::MiMalloc> = WipingHeap(mimalloc::MiMalloc);
 
 fn main() {
+    // Before anything is started: the helpers and tools take it over from this process.
+    glint_win::process::without_error_boxes();
     // The process an extension runs in. It gives up its rights before anything else, and needs no folder of the app's.
     if let Some(code) = fg_extensions::worker() {
         std::process::exit(code);

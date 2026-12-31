@@ -710,7 +710,12 @@ impl Source for CoreSource {
                     _ => vec![path.as_os_str().to_owned()],
                 };
                 let running = async_runtime::spawn_blocking(move || {
-                    std::process::Command::new(&editor).args(&args).spawn().map(drop)
+                    use std::os::windows::process::CommandExt as _;
+                    std::process::Command::new(&editor)
+                        .args(&args)
+                        .creation_flags(glint_win::process::WITH_ERROR_BOXES)
+                        .spawn()
+                        .map(drop)
                 });
                 Box::pin(async move { running.await?.map_err(OpenWithError::Editor) })
             }

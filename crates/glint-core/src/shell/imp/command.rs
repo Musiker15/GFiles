@@ -1,7 +1,7 @@
 //! Starting the commands a person added to the right-click menus (`glint_model::custom`).
 
 use super::super::Error;
-use super::open::CREATE_NEW_CONSOLE;
+use super::open::FOR_THE_USER;
 use glint_model::custom::{self, CustomCommand, Run, Target, TooManyRuns};
 use std::ffi::{OsStr, OsString};
 use std::iter::once;
@@ -32,7 +32,7 @@ pub(crate) fn run_custom_command(command: &CustomCommand, targets: &[Target]) ->
     let program = find_program(&command.program, &path).ok_or_else(|| Error::NoProgram(command.program.clone()))?;
     for run in &runs {
         let started = command_for(&program, command, run)?
-            .creation_flags(CREATE_NEW_CONSOLE)
+            .creation_flags(FOR_THE_USER)
             .spawn();
         started.map_err(|error| Error::Program {
             name: command.program.clone(),

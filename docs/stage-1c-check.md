@@ -69,8 +69,7 @@ window kept on a second screen, and closing while files are being copied. Tests 
   it is started again.
 - Of the tabs that come back, only the one in front is checked at the start. If its folder is gone, a notice says so and
   the tab is kept at the nearest folder there is.
-- Installing to a second folder with `-Target` moves the one Start menu entry there. Uninstalling a second copy also
-  clears the notification identity of the first.
+- A second copy, installed to another folder with `-Target`, leaves the one Start menu entry to the first.
 - A copy that isn't installed says the switches need GFiles' setup program or Scoop. It means the install script.
 - Still open from [stage 1b](stage-1b-check.md#4-known-gaps): a tab can't be dragged out into a window of its own, hop
   mode doesn't mark the home page or the toolbars, and F1 comes from Glint.

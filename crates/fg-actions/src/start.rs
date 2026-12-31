@@ -170,7 +170,7 @@ fn power_shell_command(script: &Path, folder: &Path) -> Command {
         // Set by PowerShell 7 when it started this app: its modules don't load in Windows' own.
         .env_remove("PSModulePath")
         .current_dir(folder)
-        .creation_flags(CREATE_NEW_CONSOLE);
+        .creation_flags(CREATE_NEW_CONSOLE | glint_win::process::WITH_ERROR_BOXES);
     command
 }
 

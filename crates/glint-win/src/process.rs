@@ -15,6 +15,7 @@ use windows::Win32::Foundation::{
     ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, ERROR_NO_MORE_FILES, ERROR_SUCCESS, FILETIME, HANDLE,
 };
 use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName;
+use windows::Win32::System::Diagnostics::Debug::{SEM_FAILCRITICALERRORS, SetErrorMode};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
@@ -22,9 +23,9 @@ use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEM
 use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::SystemInformation::GetSystemTimePreciseAsFileTime;
 use windows::Win32::System::Threading::{
-    CREATE_UNICODE_ENVIRONMENT, CreateProcessW, GetCurrentProcess, GetProcessTimes, OpenProcess, PROCESS_INFORMATION,
-    PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW,
-    STARTF_USESTDHANDLES, STARTUPINFOW, STARTUPINFOW_FLAGS, SetProcessWorkingSetSize,
+    CREATE_DEFAULT_ERROR_MODE, CREATE_UNICODE_ENVIRONMENT, CreateProcessW, GetCurrentProcess, GetProcessTimes,
+    OpenProcess, PROCESS_INFORMATION, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
+    QueryFullProcessImageNameW, STARTF_USESTDHANDLES, STARTUPINFOW, STARTUPINFOW_FLAGS, SetProcessWorkingSetSize,
 };
 use windows::Win32::UI::Shell::IsUserAnAdmin;
 use windows::core::{HSTRING, PCWSTR, PWSTR};
@@ -32,6 +33,20 @@ use windows::core::{HSTRING, PCWSTR, PWSTR};
 // At their old paths too, for callers outside this crate.
 pub use crate::locale::user_languages;
 pub use crate::system_information::windows_build;
+
+/// The process creation flag for a program that is started for the user, who has to see why it doesn't run: it shows
+/// Windows' error messages, whatever [`without_error_boxes`] said for this process. The shell starts programs that way.
+pub const WITH_ERROR_BOXES: u32 = CREATE_DEFAULT_ERROR_MODE.0;
+
+/// Keeps Windows' error messages away from this process and from the ones it starts, for as long as they run. A tool
+/// that misses a DLL ends at once then, in place of waiting behind a box that nobody asked for. Programs started for the
+/// user get [`WITH_ERROR_BOXES`].
+pub fn without_error_boxes() {
+    // SAFETY: the mode goes by value.
+    let before = unsafe { SetErrorMode(SEM_FAILCRITICALERRORS) };
+    // SAFETY: as above. What else was off stays off.
+    let _ = unsafe { SetErrorMode(before | SEM_FAILCRITICALERRORS) };
+}
 
 /// Whether this process runs with an administrator's rights, as it does when elevated.
 #[must_use]
@@ -319,7 +334,7 @@ fn start_line(command: &OsStr, folder: &Path, flags: STARTUPINFOW_FLAGS) -> Resu
             None,
             None,
             false,
-            CREATE_UNICODE_ENVIRONMENT,
+            CREATE_UNICODE_ENVIRONMENT | CREATE_DEFAULT_ERROR_MODE,
             None,
             &HSTRING::from(folder.as_os_str()),
             &raw const startup,
@@ -388,6 +403,36 @@ mod tests {
     use super::*;
     use std::process::{Command, Stdio};
     use std::sync::{Mutex, PoisonError};
+
+    /// Runs this test again in a process of its own, which says there what error mode it got.
+    #[test]
+    fn tools_start_without_windows_error_messages_and_programs_for_the_user_with_them() {
+        use std::os::windows::process::CommandExt as _;
+        use windows::Win32::System::Diagnostics::Debug::{GetErrorMode, THREAD_ERROR_MODE};
+        const ASKED: &str = "GLINT_TEST_ERROR_MODE";
+        if std::env::var_os(ASKED).is_some() {
+            // SAFETY: no arguments.
+            println!("mode={}", unsafe { GetErrorMode() } & SEM_FAILCRITICALERRORS.0);
+            return;
+        }
+        // As started from File Explorer. A shell can hand on another mode.
+        // SAFETY: the mode goes by value.
+        let _ = unsafe { SetErrorMode(THREAD_ERROR_MODE(0)) };
+        without_error_boxes();
+        let mode_with = |flags: u32| {
+            let name = "process::tests::tools_start_without_windows_error_messages_and_programs_for_the_user_with_them";
+            let child = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", name, "--nocapture"])
+                .env(ASKED, "1")
+                .creation_flags(flags)
+                .output()
+                .unwrap();
+            let said = String::from_utf8(child.stdout).unwrap();
+            said.split_once("mode=").and_then(|(_, rest)| rest.chars().next())
+        };
+        assert_eq!(mode_with(0), Some('1'));
+        assert_eq!(mode_with(WITH_ERROR_BOXES), Some('0'));
+    }
 
     #[test]
     fn quotes_arguments_as_the_runtime_reads_them() {
