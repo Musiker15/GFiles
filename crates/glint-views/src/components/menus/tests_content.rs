@@ -644,7 +644,8 @@ fn the_folder_menu_keeps_the_rows_the_old_one_had_somewhere() {
             "Search here",
             "Clean up…",
             "More>",
-            "Properties"
+            "Properties",
+            "Show more options",
         ]
     );
 }

@@ -447,6 +447,37 @@ fn a_tab_that_would_lose_something_stays(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_new_tab_opens_what_settings_say(cx: &mut TestAppContext) {
+    use crate::choices::{NewTab, change};
+    let _guard = glint::lock();
+    let (mut visual, _bar) = open(cx, &disk(), "C:\\x", false, TabBar::new);
+    let opened = |visual: &mut VisualTestContext, new_tab: NewTab, folder: &str| {
+        visual.update(|window, cx| {
+            change(cx, |choices| {
+                choices.new_tab = new_tab;
+                choices.new_tab_folder = folder.to_string();
+            });
+            window.click("fg-new-tab", cx);
+        });
+        frame(visual);
+        visual.update(|_, cx| {
+            let e = explorer::explorer(cx).read(cx);
+            e.current_location().text().into_owned()
+        })
+    };
+    assert_eq!(opened(&mut visual, NewTab::Here, ""), "C:\\x");
+    assert_eq!(opened(&mut visual, NewTab::HomePage, "C:\\x"), "");
+    assert_eq!(opened(&mut visual, NewTab::Picked, "C:\\x"), "C:\\x");
+    assert_eq!(opened(&mut visual, NewTab::Picked, ""), "", "none was picked");
+    assert_eq!(
+        opened(&mut visual, NewTab::Picked, "C:\\gone\\deeper"),
+        "",
+        "it isn't there any more"
+    );
+    visual.update(|_, cx| change(cx, |choices| *choices = crate::choices::Choices::default()));
+}
+
+#[gpui_kit::test]
 fn a_new_tab_has_two_panes_where_that_is_wanted(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, _bar) = open(cx, &disk(), "C:\\x", false, TabBar::new);

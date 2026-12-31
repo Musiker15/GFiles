@@ -67,6 +67,17 @@ pub enum AddressBarEvent {
     /// Refresh (F5) while search results are shown: run that search again. `scope` is the folder it covers, or This PC
     /// for every drive.
     RerunFind { query: String, scope: Location },
+    /// A right click on a part of the path, or a key that asks for its menu: the menu of that folder, at `at` in the
+    /// window.
+    FolderMenu { folder: Location, at: Point<Pixels> },
+}
+
+/// A part of the path that has its folder's menu.
+#[derive(Clone, Copy, Debug)]
+enum PathPart {
+    ThisPc,
+    /// The folder this far down the path.
+    Crumb(usize),
 }
 
 /// One breadcrumb as the bar draws it.
@@ -436,6 +447,18 @@ struct Measure {
     first: usize,
     /// Where each crumb shown was painted (window coordinates), for the crumb under dragged files.
     cells: Vec<Bounds<Pixels>>,
+    /// Where "This PC" was painted.
+    root: Option<Bounds<Pixels>>,
+}
+
+impl Measure {
+    /// Where `part` of the path was painted, when it is on show.
+    fn place_of(&self, part: PathPart) -> Option<Bounds<Pixels>> {
+        match part {
+            PathPart::ThisPc => self.root,
+            PathPart::Crumb(i) => self.cells.get(i.checked_sub(self.first)?).copied(),
+        }
+    }
 }
 
 impl EventEmitter<AddressBarEvent> for AddressBar {}
@@ -628,6 +651,12 @@ impl AddressBar {
     fn open_in_new_tab(&mut self, target: Location, cx: &mut Context<Self>) {
         self.explorer
             .update(cx, |explorer, cx| explorer.open_in_new_tab(target, cx));
+    }
+
+    /// Asks for the menu of `folder`, a part of the path, at `at`.
+    fn ask_for_menu(&mut self, folder: Location, at: Point<Pixels>, cx: &mut Context<Self>) {
+        self.peek.update(cx, PeekHost::hide);
+        cx.emit(AddressBarEvent::FolderMenu { folder, at });
     }
 
     /// Starts typing (a click on the empty part of the bar).

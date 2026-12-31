@@ -4,14 +4,21 @@ use glint_num::size_u32;
 use std::time::Duration;
 use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, GetKeyState, GetLastInputInfo, LASTINPUTINFO, VIRTUAL_KEY, VK_CONTROL, VK_LBUTTON, VK_LWIN,
-    VK_MENU, VK_RBUTTON, VK_RWIN, VK_SHIFT,
+    GetAsyncKeyState, GetDoubleClickTime, GetKeyState, GetLastInputInfo, LASTINPUTINFO, VIRTUAL_KEY, VK_CONTROL,
+    VK_LBUTTON, VK_LWIN, VK_MENU, VK_RBUTTON, VK_RWIN, VK_SHIFT,
 };
 
 /// Whether the left or the right mouse button is down now, whichever of them is the primary one.
 #[must_use]
 pub fn left_or_right_button_down() -> bool {
     key_held(VK_LBUTTON) || key_held(VK_RBUTTON)
+}
+
+/// How long after one press of a button another one still makes a double click with it, as Windows is set.
+#[must_use]
+pub fn double_click_time() -> Duration {
+    // SAFETY: a number only.
+    Duration::from_millis(u64::from(unsafe { GetDoubleClickTime() }))
 }
 
 /// How long ago somebody last used the mouse, the keyboard, a pen or a finger, in whatever program that was.

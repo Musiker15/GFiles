@@ -144,7 +144,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
   row that the program has changed in the meantime. ✅
 - New databases, and tables from and to CSV. ✅
 
-**6k, from a look at other file managers**
+**6k, from a look at other file managers** ([checklist](stage-6k-check.md))
 
 Twelve of them, at the end of 2026. This comes after 6j.
 
@@ -157,11 +157,11 @@ Fixes taken over from Glint 1.2:
 
 New in lists, tabs and windows:
 
-- A right click on a part of the path opens the menu of that folder.
-- Windows' own menu for the empty space in a folder, and for folders in the sidebar.
-- New tabs open a folder you choose.
-- A slow second click on a name renames it. This can be switched off.
-- Ctrl+Tab goes through the tabs in the order you last used them, as a setting.
+- A right click on a part of the path opens the menu of that folder. ✅
+- Windows' own menu for the empty space in a folder, and for folders in the sidebar. ✅
+- New tabs open a folder you choose. ✅
+- A slow second click on a name renames it. This can be switched off. ✅
+- Ctrl+Tab goes through the tabs in the order you last used them, as a setting. ✅
 - Windows open on the virtual desktop you are on.
 - Pinned folders in groups.
 

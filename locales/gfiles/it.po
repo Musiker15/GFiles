@@ -1618,6 +1618,16 @@ msgid "Show pictures and videos as photos in the adaptive layout"
 msgstr "Mostra immagini e video come foto nel layout adattivo"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Rename with a second click on the name"
+msgstr "Rinomina con un secondo clic sul nome"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Ctrl+Tab goes to the tab used last"
+msgstr "Ctrl+Tab passa all'ultima scheda usata"
+
+#: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Backdrop material"
 msgstr "Materiale dello sfondo finestra"
@@ -6593,6 +6603,10 @@ msgid "When a file is renamed in the list or among the tiles"
 msgstr "Quando un file viene rinominato nell'elenco o tra le tessere"
 
 #: crates/fg-views/src/settings/folders.rs
+msgid "A slow one, on the name of the item that is selected"
+msgstr "Un clic lento, sul nome dell'elemento selezionato"
+
+#: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"
 msgstr "Distinguono le etichette dello stesso colore"
 
@@ -6652,6 +6666,32 @@ msgid "At a start with no other tabs to open"
 msgstr "A un avvio senza altre schede da aprire"
 
 #: crates/fg-views/src/settings/general.rs
+msgid "New tabs open"
+msgstr "Le nuove schede aprono"
+
+#. a new tab opens the folder that is open already.
+#: crates/fg-views/src/settings/general.rs
+msgid "The same folder"
+msgstr "La stessa cartella"
+
+#. a new tab opens a folder that you pick.
+#: crates/fg-views/src/settings/general.rs
+msgid "Another folder"
+msgstr "Un'altra cartella"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "With Ctrl+T, and with the + beside the tabs"
+msgstr "Con Ctrl+T e con il + accanto alle schede"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "None yet, so they open the home page"
+msgstr "Ancora nessuna, quindi aprono la pagina Home"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Folder for new tabs"
+msgstr "Cartella per le nuove schede"
+
+#: crates/fg-views/src/settings/general.rs
 msgid "In a window with room for them"
 msgstr "In una finestra con spazio sufficiente"
 
@@ -6706,6 +6746,11 @@ msgstr "Le sezioni che contiene"
 #: crates/fg-views/src/settings/general.rs
 msgid "Otherwise it opens in the background"
 msgstr "Altrimenti si apre in background"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Hold Ctrl and press Tab again to go further back"
+msgstr ""
+"Tieni premuto Ctrl e premi di nuovo Tab per tornare ancora più indietro"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""

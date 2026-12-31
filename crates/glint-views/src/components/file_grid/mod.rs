@@ -41,6 +41,7 @@ use crate::components::autoscroll::{self, Autoscroll, Autoscrolls};
 use crate::components::clicks::Pointed;
 use crate::components::file_list::calm::{self, Eased};
 use crate::components::file_list::lego;
+use crate::components::file_list::name_click::NameClick;
 use crate::components::held_files::HeldFiles;
 use crate::components::read_ahead::ReadAhead;
 use crate::components::row_facts::{self, RowFacts};
@@ -93,8 +94,8 @@ pub enum FileGridEvent {
         position: Point<Pixels>,
         shift: bool,
     },
-    /// A right-click on the empty part: the folder's own menu.
-    BackgroundContextMenu { position: Point<Pixels> },
+    /// A right-click on the empty part: the folder's own menu. `shift` was held for it: Windows' own at once.
+    BackgroundContextMenu { position: Point<Pixels>, shift: bool },
     /// A press on a tile moved far enough to be a drag: drag these out of the window (or into the other pane).
     /// `from_archive` says they are inside an archive and must be extracted first, and dragged as copies.
     DragStart { paths: Vec<PathBuf>, from_archive: bool },
@@ -289,6 +290,8 @@ pub struct FileGrid {
     /// It had no row then: a new file in a big folder is selected a moment before the rows are in order with it.
     awaits_row: bool,
     press: Option<Press>,
+    /// A second click on a name, which renames the item.
+    name_click: Entity<NameClick>,
     /// What the left button last went down on, and what the pointer rests on.
     pointed: Pointed,
     /// The folder the keyboard is on, read ahead after a moment.
@@ -375,14 +378,20 @@ impl FileGrid {
         subscriptions.push(cx.on_release(move |_, cx| {
             service.update(cx, |thumbs, cx| thumbs.release(id, cx));
         }));
+        let scroll = Scroll::default();
+        let focus = cx.focus_handle();
+        let name_click = {
+            let (scroll, focus) = (scroll.handle.clone(), focus.clone());
+            cx.new(|_| NameClick::new(explorer.clone(), pane, focus, move || scroll.offset()))
+        };
         let mut grid = Self {
             pane,
             explorer,
             eased: Eased::default(),
             thumbs,
             covers,
-            focus: cx.focus_handle(),
-            scroll: Scroll::default(),
+            focus,
+            scroll,
             layout: ViewMode::Grid,
             body: Rc::new(Cell::new(Bounds::default())),
             busy: Rc::new(Cell::new(false)),
@@ -403,6 +412,7 @@ impl FileGrid {
             awaits_row: false,
             scroll_ahead: ahead::ScrollAhead::default(),
             press: None,
+            name_click,
             pointed: Pointed::default(),
             read_ahead: ReadAhead::default(),
             facts,

@@ -1618,6 +1618,16 @@ msgid "Show pictures and videos as photos in the adaptive layout"
 msgstr "Uyarlanabilir düzende resimleri ve videoları fotoğraf olarak göster"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Rename with a second click on the name"
+msgstr "Ada ikinci kez tıklayarak yeniden adlandır"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Ctrl+Tab goes to the tab used last"
+msgstr "Ctrl+Tab en son kullanılan sekmeye geçer"
+
+#: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Backdrop material"
 msgstr "Arka plan malzemesi"
@@ -6557,6 +6567,10 @@ msgid "When a file is renamed in the list or among the tiles"
 msgstr "Bir dosya listede veya döşemelerde yeniden adlandırıldığında"
 
 #: crates/fg-views/src/settings/folders.rs
+msgid "A slow one, on the name of the item that is selected"
+msgstr "Yavaş bir tıklama, seçili öğenin adına"
+
+#: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"
 msgstr "Aynı renkteki renk etiketlerini ayırt etmeyi sağlar"
 
@@ -6615,6 +6629,32 @@ msgid "At a start with no other tabs to open"
 msgstr "Açılacak başka sekme yokken başlatıldığında"
 
 #: crates/fg-views/src/settings/general.rs
+msgid "New tabs open"
+msgstr "Yeni sekmelerin açtığı yer"
+
+#. a new tab opens the folder that is open already.
+#: crates/fg-views/src/settings/general.rs
+msgid "The same folder"
+msgstr "Aynı klasör"
+
+#. a new tab opens a folder that you pick.
+#: crates/fg-views/src/settings/general.rs
+msgid "Another folder"
+msgstr "Başka bir klasör"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "With Ctrl+T, and with the + beside the tabs"
+msgstr "Ctrl+T ile ve sekmelerin yanındaki + ile"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "None yet, so they open the home page"
+msgstr "Henüz yok, bu yüzden ana sayfayı açarlar"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Folder for new tabs"
+msgstr "Yeni sekmeler için klasör"
+
+#: crates/fg-views/src/settings/general.rs
 msgid "In a window with room for them"
 msgstr "Yeterince geniş bir pencerede"
 
@@ -6669,6 +6709,11 @@ msgstr "İçerdiği bölümler"
 #: crates/fg-views/src/settings/general.rs
 msgid "Otherwise it opens in the background"
 msgstr "Aksi halde arka planda açılır"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Hold Ctrl and press Tab again to go further back"
+msgstr ""
+"Daha geriye gitmek için Ctrl tuşunu basılı tutup yeniden Tab tuşuna basın"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""

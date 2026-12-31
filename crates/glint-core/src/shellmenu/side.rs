@@ -8,7 +8,7 @@
 //! The thread ([`ShellThread`]) lasts as long as the app, so what a chosen command started on it goes on working, as it
 //! would on File Explorer's. One that an app's extension holds up is left behind, and the next menu gets a new one.
 
-use super::{Choice, read};
+use super::{Choice, Subject, WholeMenu, read};
 use crate::host::Window;
 use crate::host::ipc::Channel;
 use crate::shell::thread::{self, ShellThread, WAKE};
@@ -17,11 +17,10 @@ use glint_model::num::saturating_i32;
 use glint_win::input;
 use glint_win::menu::{self, Beside, MenuKey};
 use glint_win::message::Window as MessageWindow;
-use glint_win::shell::{Chosen, FilledMenu};
+use glint_win::shell::Chosen;
 use glint_win::window::{self, FrontHook, Hwnd, Point, Rect};
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// A rectangle of a window's client area, in its logical pixels. It may reach past the window.
@@ -73,12 +72,12 @@ pub struct SideMenu {
 }
 
 impl SideMenu {
-    /// Begins to read the menu of `paths` (in one folder) for `window`, with the items File Explorer adds while Shift is
+    /// Begins to read the menu of `subject` for `window`, with the items File Explorer adds while Shift is
     /// held when it is held now. Never waits: `heard` gets what there is to say, on the menu's thread.
     #[must_use]
-    pub fn read(window: Window, paths: Vec<PathBuf>, heard: Channel<Said>) -> Self {
+    pub fn read(window: Window, subject: Subject, heard: Channel<Said>) -> Self {
         let extended = input::shift_held();
-        Self::begin(window, Box::new(move || read(&shell::reached(paths)?, extended)), heard)
+        Self::begin(window, Box::new(move || read(&subject.reached()?, extended)), heard)
     }
 
     /// Has a thread read the menu by `read`.
@@ -91,7 +90,7 @@ impl SideMenu {
         };
         let thread = ShellThread::give(Box::new(move |own| {
             match own.map_err(Error::from).and_then(|own| Ok((own, read()?))) {
-                Ok((own, filled)) => job.serve(&filled, own),
+                Ok((own, menu)) => job.serve(&menu, own),
                 Err(error) => job.say(Said::Failed(error)),
             }
         }));
@@ -151,7 +150,7 @@ struct Up {
 }
 
 /// Reads a menu, on the thread that shows it.
-type Read = Box<dyn FnOnce() -> Result<FilledMenu, Error> + Send>;
+type Read = Box<dyn FnOnce() -> Result<WholeMenu, Error> + Send>;
 
 /// One menu for a thread to show and run, once it has been read.
 struct Job {
@@ -203,7 +202,7 @@ impl Job {
 
     /// Shows the menu whenever it is asked to be up, and runs what is chosen. Returns once something was, or once Glint's
     /// menu has closed.
-    fn serve(&self, filled: &FilledMenu, own: &MessageWindow) {
+    fn serve(&self, menu: &WholeMenu, own: &MessageWindow) {
         thread::on_wake(follow);
         self.say(Said::Read);
         loop {
@@ -218,8 +217,8 @@ impl Job {
                 thread::wait();
                 continue;
             };
-            if let Some(chosen) = self.show(filled, own, turn, up) {
-                self.run(filled, chosen);
+            if let Some(chosen) = self.show(menu, own, turn, up) {
+                self.run(menu, chosen);
                 return;
             }
             let mut asked = lock(&self.asked);
@@ -232,7 +231,7 @@ impl Job {
     }
 
     /// Shows the menu as `up` says, its showing number `turn`, until it closes: what was chosen in it, if anything.
-    fn show(&self, filled: &FilledMenu, own: &MessageWindow, turn: u64, up: Up) -> Option<Chosen> {
+    fn show(&self, menu: &WholeMenu, own: &MessageWindow, turn: u64, up: Up) -> Option<Chosen> {
         let space = Space::of(&self.window);
         let Area { x, y, width, height } = up.place.beside;
         let (start, end) = (space.on_screen(x, y), space.on_screen(x + width, y + height));
@@ -254,7 +253,7 @@ impl Job {
         let _front = FrontHook::new(left_for);
         UP.set(Some((turn, self.asked.clone())));
         let (heard, bell) = (self.heard.clone(), own.poster());
-        let chosen = filled.choose_beside(own, beside, move |rect| {
+        let chosen = menu.filled.choose_beside(own, beside, move |rect| {
             let _ = heard.send(Said::Shown(space.in_window(rect)));
             if up.enter {
                 menu::press(MenuKey::Down);
@@ -267,11 +266,12 @@ impl Job {
     }
 
     /// Says what was chosen, and has the shell run it unless it is Glint's own to do.
-    fn run(&self, filled: &FilledMenu, chosen: Chosen) {
+    fn run(&self, menu: &WholeMenu, chosen: Chosen) {
         let (shift, control) = (input::shift_held(), input::control_held());
-        let choice = Choice::of(filled, chosen);
+        let choice = menu.choice(chosen);
+        let is_glints = choice != Choice::Run;
         self.say(Said::Chose(choice));
-        if choice != Choice::Run {
+        if is_glints {
             return;
         }
         let main = Hwnd::from_raw(shell::owner(&self.window));
@@ -280,7 +280,7 @@ impl Job {
         if window::foreground().is_none_or(|front| front.process_id() == std::process::id()) {
             main.bring_to_front();
         }
-        if let Err(error) = filled.run(main, chosen, shift, control) {
+        if let Err(error) = menu.filled.run(main, chosen, shift, control) {
             self.say(Said::Failed(error.into()));
         }
     }
@@ -331,6 +331,7 @@ impl Space {
 mod tests {
     use super::*;
     use crate::host::AppHandle;
+    use crate::shellmenu::Kind;
     use glint_win::shell::{MenuItems, menu_stage};
     use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
     use std::time::Duration;
@@ -378,18 +379,23 @@ mod tests {
 
     /// The menu, read once `first` has run on its thread.
     fn rig(first: impl FnOnce() + Send + 'static) -> Rig {
+        rig_of(Kind::Chosen, &ITEMS, first)
+    }
+
+    /// A menu of `items` for what is of `kind`, read once `first` has run on its thread.
+    fn rig_of(kind: Kind, items: &'static [menu_stage::Item], first: impl FnOnce() + Send + 'static) -> Rig {
         let (ran_in, ran) = channel();
         begin(
             move || {
                 first();
-                let items = MenuItems::NORMAL | MenuItems::RENAME;
-                Ok(menu_stage::menu(&ITEMS, ran_in).fill(items)?)
+                let filled = menu_stage::menu(items, ran_in).fill(MenuItems::NORMAL)?;
+                Ok(WholeMenu { kind, filled })
             },
             ran,
         )
     }
 
-    fn begin(read: impl FnOnce() -> Result<FilledMenu, Error> + Send + 'static, ran: Receiver<&'static str>) -> Rig {
+    fn begin(read: impl FnOnce() -> Result<WholeMenu, Error> + Send + 'static, ran: Receiver<&'static str>) -> Rig {
         let app = AppHandle::new(|_| {}, |_| {}, |_| {});
         // No window: a point of it is the same point of the screen.
         let window = Window::new(app, "test", 0, || 1.);
@@ -447,20 +453,53 @@ mod tests {
         ));
     }
 
+    const NEW: [menu_stage::Item; 4] = [
+        menu_stage::Item {
+            name: "Folder",
+            verb: "NewFolder",
+        },
+        menu_stage::Item {
+            name: "Text Document",
+            verb: ".txt",
+        },
+        menu_stage::Item {
+            name: "A kind Glint can't make",
+            verb: ".glint-has-none",
+        },
+        menu_stage::Item {
+            name: "Delete",
+            verb: "delete",
+        },
+    ];
+
     #[test]
-    fn rename_and_delete_are_left_to_glint() {
-        for (downs, choice) in [(2, Choice::Rename), (3, Choice::Delete)] {
-            let rig = rig(|| {});
+    fn what_glint_does_itself_is_left_to_it() {
+        for (kind, items, downs, choice) in [
+            (Kind::Chosen, &ITEMS[..], 2, Choice::Rename),
+            (Kind::Chosen, &ITEMS, 3, Choice::Delete),
+            (Kind::Space, &NEW, 1, Choice::NewFolder),
+            (Kind::Space, &NEW, 2, Choice::NewTextDocument),
+            (Kind::Space, &NEW, 3, Choice::Run),
+            // Glint's own are about what is chosen in the list, or the folder shown.
+            (Kind::Place, &ITEMS, 2, Choice::Run),
+            (Kind::Place, &ITEMS, 3, Choice::Run),
+            (Kind::Space, &NEW, 4, Choice::Run),
+            (Kind::Chosen, &NEW, 1, Choice::Run),
+            (Kind::Chosen, &NEW, 2, Choice::Run),
+        ] {
+            let rig = rig_of(kind, items, || {});
             assert!(matches!(rig.next(), Said::Read));
             rig.up(false);
             rig.press(&vec![MenuKey::Down; downs]);
             rig.press(&[MenuKey::Enter]);
-            assert!(matches!(rig.next(), Said::Chose(chosen) if chosen == choice));
-            assert_eq!(
-                rig.ran.recv_timeout(COMES),
-                Err(RecvTimeoutError::Disconnected),
-                "{choice:?}"
-            );
+            let said = rig.next();
+            assert!(matches!(&said, Said::Chose(chosen) if *chosen == choice), "{said:?}");
+            let ran = if choice == Choice::Run {
+                Ok(items[downs - 1].name)
+            } else {
+                Err(RecvTimeoutError::Disconnected)
+            };
+            assert_eq!(rig.ran.recv_timeout(COMES), ran, "{choice:?} of {kind:?}");
         }
     }
 

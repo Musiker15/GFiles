@@ -6,6 +6,7 @@
 
 use super::actions::ActionState;
 use super::archive::ArchiveState;
+use super::by_use::ByUse;
 use super::choose::Choosing;
 use super::compare::CompareState;
 use super::find::Searching;
@@ -329,6 +330,8 @@ pub struct Explorer {
     pub(super) closed_tabs: Vec<ClosedTab>,
     /// Background tabs opened from one tab go after each other, as in a browser: (from, last opened).
     pub(super) opened_from: Option<(TabId, TabId)>,
+    /// The order the tabs were used in, for Ctrl+Tab.
+    pub(super) by_use: ByUse,
     pub(super) tab_seq: u32,
     /// How many panes there may be on screen ([`Explorer::set_most_panes`]).
     pub(super) most_panes: usize,
@@ -412,6 +415,7 @@ impl Explorer {
             flash_task: None,
             closed_tabs: Vec::new(),
             opened_from: None,
+            by_use: ByUse::default(),
             tab_seq: 1,
             most_panes: usize::MAX,
             memory: Memory::new(),

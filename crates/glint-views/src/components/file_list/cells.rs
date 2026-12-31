@@ -2,6 +2,7 @@
 //! screen.
 
 use super::layout::Dates;
+use super::name_click::NameClick;
 use super::{FileList, Frame, InsideInfo, Track};
 use crate::components::check_box::check_box;
 use crate::components::file_grid::thumbnail::thumbnail_square;
@@ -690,10 +691,20 @@ impl FileList {
             .min_w_0()
             .children(frame.tree.as_ref().map(|open| Self::branch_cell(open, row, cx)))
             .child(mark)
-            .tooltip(move |window, cx| tooltip_under(name_tip.clone(), window, cx));
+            // The rename box says the whole name itself, and the pointer that opened it still rests here.
+            .when(!renaming, |name_cell| {
+                name_cell.tooltip(move |window, cx| tooltip_under(name_tip.clone(), window, cx))
+            });
         name_cell = match self.rename.as_ref().filter(|_| renaming) {
             Some(rename) => name_cell.child(Self::rename_input(rename, cx)),
-            None => name_cell.child(div().min_w_0().truncate().child(name_text)),
+            None => {
+                let name = div().min_w_0().truncate().child(name_text);
+                name_cell.child(if row.alone() {
+                    NameClick::on(&self.name_click, &entry.path, name)
+                } else {
+                    name
+                })
+            }
         };
         // A comment: a small note mark after the name, which gives way before the name does.
         if let Some(comment) = read.marked.as_ref().and_then(|marked| marked.comment.clone()) {
@@ -816,6 +827,13 @@ pub(super) struct RowCtx<'a> {
     /// The item the keyboard is on.
     focused: bool,
     fill: Fill,
+}
+
+impl RowCtx<'_> {
+    /// Whether its item is all that is selected, in the pane the keyboard is in.
+    fn alone(&self) -> bool {
+        self.selected && self.focused && self.frame.selected.len() == 1 && !self.frame.inactive
+    }
 }
 
 /// How the row's fill starts: a row selected just now eases its in, and the folder files are dropped on is tinted.

@@ -8,6 +8,7 @@ use super::{
     settle, size, t, theme, tile,
 };
 use crate::components::file_list::gone;
+use crate::components::file_list::name_click::NameClick;
 use crate::i18n;
 
 /// The tiles in a view of `room`, in what scrolls them. Made when the room is known, so what is scrolled into view, and
@@ -100,6 +101,7 @@ impl FileGrid {
                             if std::mem::take(&mut this.pointed.menu_waits) {
                                 cx.emit(FileGridEvent::BackgroundContextMenu {
                                     position: event.position,
+                                    shift: event.modifiers.shift,
                                 });
                             }
                         }),
@@ -194,6 +196,7 @@ impl FileGrid {
         let view = cx.entity().downgrade();
         let body = self.body.clone();
         let busy = self.busy.clone();
+        let name_click = self.name_click.clone();
         canvas(
             // Where the zoom is the grid's: not under what is drawn in front of it (Quick Look, a menu).
             |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
@@ -208,6 +211,7 @@ impl FileGrid {
                         view.update(cx, |_, cx| cx.notify()).ok();
                     });
                 }
+                NameClick::hear_presses(&name_click, window);
                 let moved = view.clone();
                 let moving = busy.clone();
                 window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
@@ -217,9 +221,11 @@ impl FileGrid {
                 });
                 let released = view.clone();
                 let pressing = busy.clone();
-                window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
+                window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
                     if phase == DispatchPhase::Capture && pressing.get() {
-                        released.update(cx, |this, cx| this.pointer_released(event, cx)).ok();
+                        released
+                            .update(cx, |this, cx| this.pointer_released(event, window, cx))
+                            .ok();
                     }
                 });
                 let (wheeled, grid) = (view.clone(), hitbox.id);

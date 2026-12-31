@@ -58,7 +58,7 @@ pub(super) fn line(frame: &Rc<Frame>, i: usize, entry: &FileEntry, cx: &App) -> 
             .when(!i18n::is_rtl(), Styled::text_left)
             .when(i18n::is_rtl(), Styled::text_right)
             .into_any_element(),
-        None => div()
+        None => tile::with_clicks(div(), tile::clicks_on(frame, &paint, entry))
             .id(("file-grid-name", i))
             .test_support()
             .min_w_0()

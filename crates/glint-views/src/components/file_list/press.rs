@@ -268,9 +268,11 @@ impl FileList {
     }
 
     /// The button is let go: a press kept on one item of a selection narrows to it, and one that opens its item does
-    /// so now, if the list still shows the folder it was in.
-    pub(super) fn release(&mut self, cx: &mut Context<Self>) {
+    /// so now, if the list still shows the folder it was in. A second click on a name renames.
+    pub(super) fn release(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(press) = self.press.take() else { return };
+        let opens = press.opens.is_some();
+        self.name_click.update(cx, |click, cx| click.release(opens, window, cx));
         if let Some(path) = press.narrow_to {
             self.explorer
                 .update(cx, |explorer, cx| explorer.select_only(Some(path.as_path()), cx));

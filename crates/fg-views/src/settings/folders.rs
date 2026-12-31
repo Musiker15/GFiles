@@ -149,6 +149,14 @@ fn shown(cx: &App) -> Vec<Row> {
         .hint(t!("When a file is renamed in the list or among the tiles"))
         .sign(IconName::TriangleAlert),
         rows::habit(
+            "slow-click",
+            t!("Rename with a second click on the name"),
+            |h| &mut h.slow_click_renames,
+            cx,
+        )
+        .hint(t!("A slow one, on the name of the item that is selected"))
+        .sign(IconName::MousePointerClick),
+        rows::habit(
             "mark-names",
             t!("Show the names of labels and tags after the item's name"),
             |h| &mut h.mark_names,

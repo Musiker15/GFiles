@@ -145,6 +145,7 @@ fn folder_cases() -> Vec<Case> {
         habit!("dot-files", dot_files, "true", "false"),
         habit!("extensions", extensions, "true", "false"),
         habit!("warn-extension", warn_extension, "true", "false"),
+        habit!("slow-click", slow_click_renames, "true", "false"),
         habit!("mark-names", mark_names, "true", "false"),
         (
             "sizes",
@@ -254,6 +255,14 @@ fn general_cases() -> Vec<Case> {
             "relative",
         ),
         habit!("follow-new-tab", follow_new_tab, "false", "true"),
+        (
+            "new-tab-opens",
+            Do::Choose(1, "The same folder"),
+            |cx| choices(cx).new_tab.key().to_string(),
+            "home-page",
+            "here",
+        ),
+        habit!("tabs-by-use", tabs_by_use, "false", "true"),
         (
             "two-panes",
             Do::Turn,
@@ -578,6 +587,28 @@ fn a_row_shows_what_changed_elsewhere(cx: &mut TestAppContext) {
 /// The pages that open at the start.
 fn pages(visual: &mut VisualTestContext) -> Vec<String> {
     visual.update(|_, cx| choices(cx).start_pages.clone())
+}
+
+#[gpui_kit::test]
+fn the_folder_of_new_tabs_is_picked(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    let picks = |visual: &mut VisualTestContext, folder: Option<&'static str>| {
+        visual.update(|_, cx| {
+            cx.set_global(FolderPicker(Rc::new(move |_, _| {
+                Task::ready(folder.map(PathBuf::from))
+            })));
+        });
+    };
+    let kept = |visual: &mut VisualTestContext| visual.update(|_, cx| choices(cx).new_tab_folder.clone());
+    show(&mut visual, &view, SettingsPage::General);
+    choose(&mut visual, "new-tab-opens", 2);
+    picks(&mut visual, Some("C:\\x"));
+    press(&mut visual, "new-tab-folder");
+    assert_eq!(kept(&mut visual), "C:\\x");
+    picks(&mut visual, None);
+    press(&mut visual, "new-tab-folder");
+    assert_eq!(kept(&mut visual), "C:\\x", "Cancel leaves it");
 }
 
 #[gpui_kit::test]

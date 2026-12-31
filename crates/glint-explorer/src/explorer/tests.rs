@@ -775,6 +775,85 @@ fn cycling_and_numbered_tab_keys_stay_inside_the_active_pane(cx: &mut TestAppCon
     );
 }
 
+/// Four tabs, `C:\\d` in front, for Ctrl+Tab in the order they were used.
+fn used(cx: &mut TestAppContext) -> (Harness, Vec<TabId>) {
+    let h = harness(cx);
+    standard_disk(&h.disk);
+    set_habits(Habits {
+        tabs_by_use: true,
+        ..Default::default()
+    });
+    assert!(h.go(cx, "C:\\a"));
+    for path in ["C:\\b", "C:\\c", "C:\\d"] {
+        h.run(cx, |e, cx| e.new_tab(Some(Location::parse(path)), cx));
+    }
+    let ids = h.read(cx, |e| e.panes()[0].tabs.clone());
+    (h, ids)
+}
+
+#[gpui_kit::test]
+fn ctrl_tab_goes_back_and_forth_between_the_two_tabs_used_last(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (h, ids) = used(cx);
+    h.run(cx, |e, cx| e.activate_tab(ids[0], cx));
+    let front = |cx: &TestAppContext| h.read(cx, Explorer::active_tab_id);
+    for tab in [ids[3], ids[0], ids[3]] {
+        h.run(cx, |e, cx| e.cycle_tab(1, cx));
+        h.run(cx, |e, _| e.end_tab_cycle());
+        assert_eq!(front(cx), tab);
+    }
+}
+
+#[gpui_kit::test]
+fn while_ctrl_is_held_each_tab_goes_one_further_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (h, ids) = used(cx);
+    let front = |cx: &TestAppContext| h.read(cx, Explorer::active_tab_id);
+    let step = |cx: &mut TestAppContext, step| {
+        h.run(cx, |e, cx| e.cycle_tab(step, cx));
+        front(cx)
+    };
+    // Used last to first: d, c, b, a.
+    for tab in [ids[2], ids[1], ids[0], ids[3], ids[2], ids[1]] {
+        assert_eq!(step(cx, 1), tab);
+    }
+    assert_eq!(step(cx, -1), ids[2], "Shift turns it around");
+    // Only the tab it ended on was used: b, which the way went past, is where it was.
+    h.run(cx, |e, _| e.end_tab_cycle());
+    assert_eq!([step(cx, 1), step(cx, 1), step(cx, 1)], [ids[3], ids[1], ids[0]]);
+}
+
+#[gpui_kit::test]
+fn a_tab_that_goes_or_comes_ends_the_way_through_them(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (h, ids) = used(cx);
+    let front = |cx: &TestAppContext| h.read(cx, Explorer::active_tab_id);
+    h.run(cx, |e, cx| e.cycle_tab(1, cx));
+    assert_eq!(front(cx), ids[2]);
+    // Closed while Ctrl is held: what comes to the front was used now.
+    h.run(cx, |e, cx| e.close_tab(None, cx));
+    assert_eq!(front(cx), ids[3]);
+    h.run(cx, |e, cx| e.cycle_tab(1, cx));
+    assert_eq!(front(cx), ids[1], "the closed one is out of the order");
+    h.run(cx, |e, cx| e.new_tab(Some(Location::parse("C:\\c")), cx));
+    h.run(cx, |e, cx| e.cycle_tab(1, cx));
+    assert_eq!(front(cx), ids[1], "a new one is the one used last");
+    // A tab that was never in front comes after those that were.
+    h.run(cx, |e, _| e.end_tab_cycle());
+    h.run(cx, |e, cx| e.open_in_new_tab(Location::parse("C:\\d"), cx));
+    let tabs = h.read(cx, |e| e.panes()[0].tabs.clone());
+    let mut seen = Vec::new();
+    for _ in 0..tabs.len() {
+        h.run(cx, |e, cx| e.cycle_tab(1, cx));
+        seen.push(front(cx));
+    }
+    assert_eq!(seen.last(), Some(&ids[1]), "once around");
+    let unseen = tabs
+        .iter()
+        .find(|tab| !ids.contains(tab) && seen[seen.len() - 2] == **tab);
+    assert!(unseen.is_some(), "{seen:?} of {tabs:?}");
+}
+
 /// Ctrl+T and a duplicate show the folder the tab they come from has, before it is read again: a tab that
 /// began empty would show nothing for as long as the read takes.
 #[gpui_kit::test]

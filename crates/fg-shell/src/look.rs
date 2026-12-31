@@ -6,7 +6,7 @@ use crate::window::FilesWindow;
 use crate::{NAME, keeps};
 use fg_import::{OCCASIONS, Toolbar, free_name, read_toolbar, write_toolbar};
 use fg_views::aliases;
-use fg_views::choices::{self, Choices, Coloring, Material, Theme, choices};
+use fg_views::choices::{self, Choices, Coloring, Material, NewTab, Theme, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar;
 use glint_explorer::persistence;
@@ -96,6 +96,8 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             shelf_button: flag("shelf_button", own.choices.shelf_button),
             tab_actions: flag("tab_actions", own.choices.tab_actions),
             status_center: flag("status_center", own.choices.status_center),
+            new_tab: read["new_tab"].as_str().and_then(NewTab::of).unwrap_or_default(),
+            new_tab_folder: read["new_tab_folder"].as_str().unwrap_or_default().to_string(),
             two_panes: flag("two_panes", own.choices.two_panes),
             panes_over: flag("panes_over", own.choices.panes_over),
             pdf_tools: flag("pdf_tools", own.choices.pdf_tools),
@@ -418,6 +420,8 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "shelf_button": look.choices.shelf_button,
         "tab_actions": look.choices.tab_actions,
         "status_center": look.choices.status_center,
+        "new_tab": look.choices.new_tab.key(),
+        "new_tab_folder": look.choices.new_tab_folder,
         "two_panes": look.choices.two_panes,
         "panes_over": look.choices.panes_over,
         "pdf_tools": look.choices.pdf_tools,

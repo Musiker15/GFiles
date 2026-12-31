@@ -2,7 +2,7 @@
 //! button that closes it, and "+" after the last. Measures are Files v4.4's (`UserControls/TabBar/TabBar.xaml`) and
 //! `WinUI`'s where Files sets none (`controls/dev/TabView/TabView_themeresources.xaml`).
 
-use crate::choices::{Chosen, choices};
+use crate::choices::{Choices, Chosen, NewTab, choices};
 use crate::drops::{self, Held, OPENS_TAB};
 use crate::sidebar::asks_for_menu;
 use crate::split::fits;
@@ -190,21 +190,33 @@ fn is_front(explorer: &Explorer, id: TabId) -> bool {
     in_bar(explorer).is_some_and(|(_, front)| front == id)
 }
 
-/// Opens a tab on the home page, as Files' "+" does, with a second pane on it where every new tab is to have two.
+/// What a new tab opens that is opened for no folder: the home page, as in Files, or what Settings say.
+fn opened_new(explorer: &Explorer, choices: &Choices) -> Location {
+    let home = Location::Place(Place::ThisPc);
+    match choices.new_tab {
+        NewTab::HomePage => home,
+        NewTab::Here => explorer.current_location().clone(),
+        // An empty text is the home page too.
+        NewTab::Picked => Location::parse(&choices.new_tab_folder),
+    }
+}
+
+/// Opens a tab as Files' "+" does, on what [`opened_new`] says, with a second pane on it where every new tab is to have
+/// two.
 pub fn open_new(explorer: &mut Explorer, cx: &mut Context<Explorer>) {
     if explorer.choosing().is_some() {
         // The window of a program's dialog has one tab, which stays where it is.
         return;
     }
-    let home = Location::Place(Place::ThisPc);
-    explorer.new_tab(Some(home.clone()), cx);
-    let choices = choices(cx);
+    let choices = choices(cx).clone();
+    let opened = opened_new(explorer, &choices);
+    explorer.new_tab(Some(opened.clone()), cx);
     if choices.two_panes && explorer.has_room_for_two() {
         let side = if choices.panes_over { Side::Bottom } else { Side::End };
         let first = explorer.active_pane();
         let spot = Spot::Beside(first, side);
         if fits(Mosaic::of(first), &spot, cx) {
-            explorer.tile_folder(home, &spot, cx);
+            explorer.tile_folder(opened, &spot, cx);
             explorer.focus_pane(first, cx);
         }
     }

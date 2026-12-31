@@ -2,7 +2,7 @@
 //! has all of it, and what else there is to say of the item lies over the picture.
 
 use super::{
-    Fill, Frame, Paint, Plate, SAME_OPACITY, TILE_GROUP, badges, corner_box, faded, hop_target, marked_name,
+    Fill, Frame, Paint, Plate, SAME_OPACITY, TILE_GROUP, badges, clicks_on, corner_box, faded, hop_target, marked_name,
     marks_corner, name_plate, option, pill_wash, pointer_handlers, scrub_and_lego, under_name,
 };
 use crate::components::file_grid::rename::RenameView;
@@ -63,7 +63,7 @@ pub(super) fn photo(frame: &Rc<Frame>, i: usize, entry: &FileEntry, cx: &App) ->
     let shown = shown_name(&entry.name, entry.dir, frame.habits.extensions);
     let label = match renaming {
         Some(rename) => rename_box(frame, slot, rename),
-        None => name_plate(i, shown, None, wash, plate, t),
+        None => name_plate(i, shown, None, wash, (plate, clicks_on(frame, &paint, entry)), t),
     };
     let faded = if !paint.selected && status == Some(DiffStatus::Same) {
         Some(SAME_OPACITY)

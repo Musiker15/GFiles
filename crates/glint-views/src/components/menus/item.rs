@@ -25,6 +25,7 @@ use crate::explorer::is_disk_image;
 use crate::explorer::same_item;
 use crate::kit::prelude::*;
 use crate::{notices, t};
+use glint_core::shellmenu::Subject;
 use glint_model::entries::{
     CloudState, FileEntry, InArchive, attr, cloud_state, is_archive_file, is_archived, is_browsable, is_closed,
     is_cloud_file, is_on_device, is_recycled,
@@ -352,6 +353,11 @@ pub(super) fn archive_is_fixed() -> SharedString {
 /// The note that ends a menu in an archive that can't be changed: why what changes things is greyed out.
 pub(super) fn read_only_note() -> Node {
     Entry::note(t!("Read-only: inside an archive"), IconName::PencilOff).node()
+}
+
+/// The row that Windows' own menu for `subject` hangs from.
+pub(super) fn windows_menu_row(subject: Subject) -> Node {
+    Entry::task(t!("Show more options"), IconName::Ellipsis, Task::WindowsMenu(subject)).node()
 }
 
 /// In a folder listed from the index: why nothing opens or changes.

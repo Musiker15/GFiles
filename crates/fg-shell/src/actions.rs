@@ -76,8 +76,13 @@ fn tabs(root: Root, cx: &mut Context<FilesWindow>) -> Root {
             this.focus_name(window, cx);
         }))
         .on_action(cx.listener(|_, _: &actions::ReopenClosedTab, _, cx| explorer(cx, Explorer::reopen_closed_tab)))
-        .on_action(cx.listener(|_, _: &actions::NextTab, _, cx| explorer(cx, |e, cx| e.cycle_tab(1, cx))))
-        .on_action(cx.listener(|_, _: &actions::PreviousTab, _, cx| explorer(cx, |e, cx| e.cycle_tab(-1, cx))))
+        .on_action(cx.listener(|_, _: &actions::NextTab, window, cx| cycle_tab(1, window, cx)))
+        .on_action(cx.listener(|_, _: &actions::PreviousTab, window, cx| cycle_tab(-1, window, cx)))
+        .on_modifiers_changed(cx.listener(|_, event: &ModifiersChangedEvent, _, cx| {
+            if !goes_on_cycling(event.modifiers) {
+                explorer(cx, |e, _| e.end_tab_cycle());
+            }
+        }))
         .on_action(cx.listener(|_, tab: &actions::GoToTab, _, cx| {
             let nth = tab.index + 1;
             explorer(cx, |e, cx| e.select_tab(nth, cx));
@@ -392,6 +397,22 @@ fn of_the_list(root: Root, cx: &mut Context<FilesWindow>) -> Root {
             });
         }))
         .on_action(cx.listener(|this, _: &actions::FitColumns, window, cx| this.fit_columns(window, cx)))
+}
+
+/// Ctrl+Tab, or whatever stands for it. Without a key held there is nothing to let go of, and it is done at once.
+fn cycle_tab(step: isize, window: &Window, cx: &mut App) {
+    let goes_on = goes_on_cycling(window.modifiers());
+    explorer(cx, |e, cx| {
+        e.cycle_tab(step, cx);
+        if !goes_on {
+            e.end_tab_cycle();
+        }
+    });
+}
+
+/// Whether a key is held that Ctrl+Tab can go on with. Shift alone only turns it around.
+fn goes_on_cycling(held: Modifiers) -> bool {
+    held.control || held.alt || held.platform
 }
 
 fn set_theme(theme: Theme, cx: &mut App) {

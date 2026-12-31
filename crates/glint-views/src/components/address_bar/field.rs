@@ -1,11 +1,12 @@
 //! Drawing the field: the crumbs at its start, where a path is typed with its suggestions, and the search at its end.
 
 use super::{
-    AddressBar, AddressBarEvent, Beside, CrumbView, DRAG_THRESHOLD, Look, Needs, Start, Suggestion, crumb_folder,
-    crumb_takes_files, flyout, keys, look_icon, own_place, suggestion_name, tip,
+    AddressBar, AddressBarEvent, Beside, CrumbView, DRAG_THRESHOLD, Look, Needs, PathPart, Start, Suggestion,
+    crumb_folder, crumb_takes_files, flyout, keys, look_icon, own_place, suggestion_name, tip,
 };
 use super::{ListCancel, ListComplete, ListDown, ListUp};
 use crate::actions::GoToCopied;
+use crate::components::cursor::{asks_for_menu, menu_under};
 use crate::components::file_list::pointer::start_drag;
 use crate::components::peek_card::{self, PeekHost};
 use crate::explorer::{Explorer, NavOptions, TabId};
@@ -286,7 +287,13 @@ impl AddressBar {
         let empty = Self::type_area(&t, cx);
         let copy = beside.copy.then(|| self.copy_button(&t, cx));
 
+        // "This PC" comes after the card of what a folder holds.
+        let (measure, has_root) = (self.measure.clone(), this_pc.is_some());
+        let note_root = move |parts: Vec<Bounds<Pixels>>, _: &mut Window, _: &mut App| {
+            measure.borrow_mut().root = parts.get(1).copied().filter(|_| has_root);
+        };
         let bar = row_start()
+            .on_children_prepainted(note_root)
             .id("address-crumb-bar")
             .test_support()
             .group("address-bar-row")
@@ -413,12 +420,37 @@ impl AddressBar {
         self.chevron(chevron, t, cx)
     }
 
+    /// `button`, a part of the path that opens `folder`, with that folder's menu: a right click brings it up there, and the
+    /// keys for a menu bring it up under the button.
+    fn with_menu<E: InteractiveElement>(button: E, part: PathPart, folder: Location, cx: &mut Context<Self>) -> E {
+        let of_key = folder.clone();
+        button
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    // The keyboard stays where it is, and is there again once the menu closes.
+                    window.prevent_default();
+                    this.ask_for_menu(folder.clone(), event.position, cx);
+                }),
+            )
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                if !asks_for_menu(&event.keystroke) {
+                    return;
+                }
+                let place = this.measure.borrow().place_of(part);
+                if let Some(place) = place {
+                    this.ask_for_menu(of_key.clone(), menu_under(place), cx);
+                    cx.stop_propagation();
+                }
+            }))
+    }
+
     /// "This PC" at the start of the crumbs; on This PC itself it carries its name.
     fn this_pc_button(on_this_pc: bool, t: &theme::Tokens, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let own = own_place(cx).filter(|_| on_this_pc);
         let sign = own.as_ref().map_or(IconName::Monitor, |(_, sign)| *sign);
         let label = own.map_or_else(|| t!("This PC"), |(name, _)| name);
-        div()
+        let button = div()
             .id("address-this-pc")
             .role(Role::Button)
             .aria_label(label.clone())
@@ -448,7 +480,8 @@ impl AddressBar {
                 }),
             )
             .child(icon(sign).size_4().text_color(t.muted_foreground))
-            .children(on_this_pc.then_some(label))
+            .children(on_this_pc.then_some(label));
+        Self::with_menu(button, PathPart::ThisPc, Location::default(), cx)
     }
 
     /// The "…" for the folders above those that fit, with its menu and the chevron of the last folded folder.
@@ -707,7 +740,7 @@ impl AddressBar {
         // the Gallery.
         let folder: Option<PathBuf> = crumb_folder(crumb).map(Path::to_path_buf);
         let writable = folder.is_some();
-        div()
+        let button = div()
             .id(("address-crumb", i))
             .role(Role::Button)
             .aria_label(name.clone())
@@ -752,7 +785,8 @@ impl AddressBar {
             .when(crumb.archive, |b| {
                 b.child(look_icon(Look::Archive, theme::rem_size(cx) * 0.875, cx))
             })
-            .child(div().min_w_0().truncate().child(isolate(name)))
+            .child(div().min_w_0().truncate().child(isolate(name)));
+        Self::with_menu(button, PathPart::Crumb(i), crumb.location.clone(), cx)
     }
 
     /// One folder of the path: its button and the chevron after it. One that is only laid out to be measured is not

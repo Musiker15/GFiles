@@ -9588,10 +9588,6 @@ msgstr "إعادة تسمية العناصر في هذا المجلد…"
 msgid "Check files in this folder"
 msgstr "تدقيق الملفات في هذا المجلد"
 
-#: crates/glint-views/src/components/menus/item/more.rs
-msgid "Show more options"
-msgstr "إظهار مزيد من الخيارات"
-
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/preview/pane/several.rs
 #: crates/glint-views/src/components/status_bar/pieces.rs
@@ -9890,6 +9886,10 @@ msgstr "استيراد العلامات…"
 #: crates/glint-views/src/components/menus/item.rs
 msgid "Read-only: inside an archive"
 msgstr "للقراءة فقط: داخل أرشيف"
+
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Show more options"
+msgstr "إظهار مزيد من الخيارات"
 
 #: crates/glint-views/src/components/menus/item.rs
 msgid "Read-only: Windows keeps this folder closed"

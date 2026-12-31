@@ -404,7 +404,7 @@ impl FileGrid {
 
     /// A button went up anywhere: a press on a multi-selection that wasn't a drag narrows to its item, and a
     /// marquee ends. A press that opens its item does so now.
-    pub(super) fn pointer_released(&mut self, event: &MouseUpEvent, cx: &mut Context<Self>) {
+    pub(super) fn pointer_released(&mut self, event: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
         if event.button == MouseButton::Right && self.press.take_if(|press| press.button == event.button).is_some() {
             self.sync_busy();
         }
@@ -415,10 +415,15 @@ impl FileGrid {
             self.pointed.last_press.forget();
             self.marquee_apply(cx);
         }
+        let pressed = self.press.is_some();
         let (narrow, opens) = self
             .press
             .take()
             .map_or((None, None), |press| (press.narrow_to, press.opens));
+        if pressed {
+            let opens = opens.is_some();
+            self.name_click.update(cx, |click, cx| click.release(opens, window, cx));
+        }
         let had_marquee = self.marquee.is_some();
         self.marquee = None;
         self.marquee_scroll = None;

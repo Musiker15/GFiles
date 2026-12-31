@@ -200,8 +200,13 @@ impl Explorer {
         self.activate_tab(added, cx);
     }
 
-    /// Ctrl+Tab and Ctrl+Shift+Tab: the next or previous tab in the active pane's list.
+    /// Ctrl+Tab and Ctrl+Shift+Tab: the next or previous tab in the active pane's list, or in the order they were used
+    /// where that is the habit.
     pub fn cycle_tab(&mut self, step: isize, cx: &mut Context<Self>) {
+        if habits().tabs_by_use {
+            self.cycle_by_use(step, cx);
+            return;
+        }
         let Some(pane) = self.panes.get(self.list_of(self.active_pane)) else {
             return;
         };

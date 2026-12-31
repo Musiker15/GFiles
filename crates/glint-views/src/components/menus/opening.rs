@@ -2,7 +2,7 @@
 
 use super::folder;
 use super::spec::{Entry, Node, Task};
-use super::windows::own_command;
+use super::windows::own_run;
 use super::{Awaited, FolderHead, LOOK_FIRST, MenuHost, Shown, Waiting, editor_name, folder_entry, kinds};
 use super::{Connection, FolderCtx, FolderView, ItemCtx, SidebarSeat, folder_menu, running, shell_menu_fits};
 use crate::components::arrange::Arranged;
@@ -13,10 +13,11 @@ use crate::explorer::DropAction;
 use crate::explorer::{same_item, try_explorer};
 use crate::kit::prelude::*;
 use crate::{aware, persistence, state, t};
+use glint_core::shellmenu::Subject;
 use glint_model::aware::{Clip, Kind};
 use glint_model::entries::{FileEntry, InArchive};
 use glint_model::location::Location;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// The rows for files that were dropped with the right button: what their source allows, what would happen without a
 /// question in bold, and a way out.
@@ -64,7 +65,7 @@ impl MenuHost {
     /// `target` is the item pressed (selected already) or the one the keyboard is on; `at` is the pointer, or None
     /// for the keyboard. What is selected gets its menu (the item pressed alone when it isn't part of the
     /// selection); with nothing selected the folder's own menu shows. `shift` is Shift+right-click: Windows' own
-    /// menu at once, as in File Explorer, when it has these items.
+    /// menu at once, as in File Explorer, when it has these items or this folder.
     pub fn open_list_menu(
         &mut self,
         pane: usize,
@@ -77,12 +78,12 @@ impl MenuHost {
         let at = Self::anchor(at, window);
         let chosen = Self::chosen(pane, target, cx);
         if chosen.is_empty() {
-            return self.open_background_menu(pane, Some(at), window, cx);
+            return self.open_background_menu(pane, Some(at), shift, window, cx);
         }
         // Shift+right-click: Windows' own menu at once.
         if shift && shell_menu_fits(&chosen) {
-            let paths = chosen.iter().map(|e| e.path.clone()).collect();
-            return self.show_windows_menu(paths, at, window, cx);
+            let items = Subject::chosen(chosen.iter().map(|e| e.path.clone()).collect());
+            return self.show_windows_menu(items, at, window, cx);
         }
         // What the menu says from what is found out and isn't known yet is asked for at once ([`Self::look`]),
         // and the menu waits up to [`LOOK_FIRST`] for it. It opens the moment every item's answers are in, or when
@@ -212,7 +213,7 @@ impl MenuHost {
         cx: &mut Context<Self>,
     ) {
         if entries.is_empty() {
-            return self.open_background_menu(pane, Some(at), window, cx);
+            return self.open_background_menu(pane, Some(at), false, window, cx);
         }
         let mut ctx = self.item_ctx(pane, cx);
         // Tags are read by the path as text, so an item whose path isn't Unicode has none.
@@ -234,7 +235,7 @@ impl MenuHost {
     }
 
     /// The folder's own menu: right-click on the empty part of the list, the grid, or a folder with nothing
-    /// selected for the keyboard.
+    /// selected for the keyboard. With `shift` it is Windows' own for the folder's empty space.
     ///
     /// For a real folder on a drive, its date is read off the UI thread first
     /// ([`crate::explorer::Explorer::folder_date`]): with it, the folder's own menu and its row in the parent's list
@@ -246,10 +247,15 @@ impl MenuHost {
         &mut self,
         pane: usize,
         at: Option<Point<Pixels>>,
+        shift: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let at = Self::anchor(at, window);
+        let space = || folder::space_shown(try_explorer(cx)?.read(cx).pane_tab(pane)?);
+        if let Some(space) = shift.then(space).flatten() {
+            return self.show_windows_menu(space, at, window, cx);
+        }
         self.opening = self.opening.wrapping_add(1);
         self.waiting = None;
         if let (Some(aware), Some(explorer), Some(path)) =
@@ -474,10 +480,17 @@ impl MenuHost {
         let pane = try_explorer(cx).map_or(0, |e| e.read(cx).active_pane());
         let mut ctx = self.folder_ctx(folder, cx);
         ctx.seat = seat;
-        let nodes = super::of_the_app::with_own(folder_menu(folder, false, &ctx), folder, cx);
+        // A right click on "This PC" in the path is there on This PC too.
+        let is_shown = folder.is_this_pc() && try_explorer(cx).is_some_and(|e| e.read(cx).current_location() == folder);
+        let nodes = super::of_the_app::with_own(folder_menu(folder, is_shown, &ctx), folder, cx);
         let nodes = Self::fitted(nodes, false, cx);
         // The title names the folder by its text.
-        let nodes = Self::folder_nodes(nodes, Self::folder_title(&folder.text(), cx), None, None, cx);
+        // This PC is no folder, and a head would show it as one.
+        let nodes = if folder.is_this_pc() {
+            nodes
+        } else {
+            Self::folder_nodes(nodes, Self::folder_title(&folder.text(), cx), None, None, cx)
+        };
         let label = t!("Folder menu");
         self.show(
             Shown {
@@ -493,19 +506,19 @@ impl MenuHost {
         );
     }
 
-    /// Windows' own menu alone for `paths` (all in one folder) at `at` in the window: File Explorer's "Show more
+    /// Windows' own menu alone for `subject` at `at` in the window: File Explorer's "Show more
     /// options", for Shift+right-click and for the row found by typing. The shell draws and runs it, on the UI thread's
-    /// message loop, outside every GPUI callback; Rename and Delete come back and run as Glint's own commands.
+    /// message loop, outside every GPUI callback; what is Glint's own of it (`own_run`) comes back and runs here.
     pub fn show_windows_menu(
         &mut self,
-        paths: Vec<PathBuf>,
+        subject: Subject,
         at: Point<Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         self.close(cx);
         #[cfg(any(test, feature = "test-support"))]
-        self.shell_calls.borrow_mut().push((paths.clone(), at));
+        self.shell_calls.borrow_mut().push((subject.clone(), at));
         // Headless tests can't show the shell's menu.
         if cfg!(any(test, feature = "test-support")) {
             return;
@@ -519,20 +532,20 @@ impl MenuHost {
         };
         let focus = window.focused(cx);
         let (x, y) = (f64::from(f32::from(at.x)), f64::from(f32::from(at.y)));
-        let many = paths.len() > 1;
+        let pane = try_explorer(cx).map_or(0, |e| e.read(cx).active_pane());
         let cover = Cover::new(cx);
-        cx.spawn_in(window, async move |_, cx| {
-            let chosen = core_bridge::call(glint_core::shellmenu::shell_menu(main, paths, x, y)).await;
+        cx.spawn_in(window, async move |this, cx| {
+            let chosen = core_bridge::call(glint_core::shellmenu::shell_menu(main, subject.clone(), x, y)).await;
             drop(cover);
-            cx.update(|window, cx| match chosen {
+            this.update_in(cx, |this, window, cx| match chosen {
                 Ok(choice) => {
-                    let Some(command) = choice.and_then(|choice| own_command(choice, many)) else {
+                    let Some(own) = choice.and_then(|choice| own_run(choice, &subject)) else {
                         return;
                     };
                     if let Some(focus) = &focus {
                         focus.focus(window, cx);
                     }
-                    window.dispatch_action(command.action(), cx);
+                    this.run(own, pane, at, window, cx);
                 }
                 Err(reason) => {
                     window.push_notification(

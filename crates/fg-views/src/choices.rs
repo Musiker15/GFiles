@@ -8,7 +8,7 @@ use glint_model::habits::{habits, set_habits};
 use glint_views::components::menus::{self, Optional};
 use std::sync::LazyLock;
 
-pub use fg_import::{Choices, Coloring, Material, Theme};
+pub use fg_import::{Choices, Coloring, Material, NewTab, Theme};
 
 /// What is chosen, for the views to observe.
 pub struct Chosen(Choices);

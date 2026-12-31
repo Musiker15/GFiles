@@ -137,6 +137,9 @@ impl FilesWindow {
                     crate::profiles::in_front(cx);
                     // Files below a folder shown may have changed, which nothing tells.
                     cx.defer(git::columns::refresh);
+                } else {
+                    // Where Ctrl is let go now isn't heard here.
+                    explorer::explorer(cx).update(cx, |e, _| e.end_tab_cycle());
                 }
                 glint_updater::window_active(window, cx);
             }),

@@ -1705,6 +1705,16 @@ msgid "Show pictures and videos as photos in the adaptive layout"
 msgstr "عرض الصور ومقاطع الفيديو كصور في التخطيط المتكيّف"
 
 #: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Rename with a second click on the name"
+msgstr "إعادة التسمية بنقرة ثانية على الاسم"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Ctrl+Tab goes to the tab used last"
+msgstr "ينتقل Ctrl+Tab إلى آخر علامة تبويب مستخدمة"
+
+#: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
 msgid "Backdrop material"
 msgstr "مادة الخلفية"
@@ -6775,6 +6785,10 @@ msgid "When a file is renamed in the list or among the tiles"
 msgstr "عند إعادة تسمية ملف في القائمة أو بين المربعات"
 
 #: crates/fg-views/src/settings/folders.rs
+msgid "A slow one, on the name of the item that is selected"
+msgstr "نقرة بطيئة على اسم العنصر المحدد"
+
+#: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"
 msgstr "تميّز بين التصنيفات التي لها اللون نفسه"
 
@@ -6832,6 +6846,32 @@ msgid "At a start with no other tabs to open"
 msgstr "عند البدء دون علامات تبويب أخرى لفتحها"
 
 #: crates/fg-views/src/settings/general.rs
+msgid "New tabs open"
+msgstr "تفتح علامات التبويب الجديدة"
+
+#. a new tab opens the folder that is open already.
+#: crates/fg-views/src/settings/general.rs
+msgid "The same folder"
+msgstr "المجلد نفسه"
+
+#. a new tab opens a folder that you pick.
+#: crates/fg-views/src/settings/general.rs
+msgid "Another folder"
+msgstr "مجلد آخر"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "With Ctrl+T, and with the + beside the tabs"
+msgstr "باستخدام Ctrl+T وزر + بجانب علامات التبويب"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "None yet, so they open the home page"
+msgstr "لا يوجد بعد، لذا تفتح الصفحة الرئيسية"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Folder for new tabs"
+msgstr "مجلد علامات التبويب الجديدة"
+
+#: crates/fg-views/src/settings/general.rs
 msgid "In a window with room for them"
 msgstr "في نافذة تتسع لهما"
 
@@ -6885,6 +6925,10 @@ msgstr "الأقسام الموجودة فيه"
 #: crates/fg-views/src/settings/general.rs
 msgid "Otherwise it opens in the background"
 msgstr "وإلا فإنها تُفتح في الخلفية"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Hold Ctrl and press Tab again to go further back"
+msgstr "اضغط مع الاستمرار على Ctrl ثم اضغط Tab مجددًا للرجوع أكثر"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid ""

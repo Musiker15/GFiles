@@ -466,14 +466,34 @@ fn the_context_menu_is_asked_for_with_the_item_selected(cx: &mut TestAppContext)
         "{events:?}"
     );
     // On the empty part of the list: the folder's menu, nothing selected.
-    ui.visual.update(|window, cx| {
-        window.right_click("file-list-area", cx);
-    });
+    let area = ui
+        .visual
+        .update(|window, cx| {
+            window.right_click("file-list-area", cx);
+            window.find("file-list-area").bounds()
+        })
+        .center();
     ui.frame();
     assert_eq!(ui.selected(), Vec::<String>::new());
     assert!(matches!(
         ui.events().last(),
-        Some(FileListEvent::ContextMenu { target: None, .. })
+        Some(FileListEvent::ContextMenu {
+            target: None,
+            shift: false,
+            ..
+        })
+    ));
+    // With Shift it says so, as on an item.
+    ui.visual.simulate_mouse_down(area, MouseButton::Right, shift());
+    ui.visual.simulate_mouse_up(area, MouseButton::Right, shift());
+    ui.frame();
+    assert!(matches!(
+        ui.events().last(),
+        Some(FileListEvent::ContextMenu {
+            target: None,
+            shift: true,
+            ..
+        })
     ));
 }
 
@@ -2728,6 +2748,7 @@ mod facts;
 mod find_states;
 mod held;
 mod marks;
+mod name_click;
 
 #[gpui_kit::test]
 fn a_folder_read_ahead_says_what_it_holds_in_its_row(cx: &mut TestAppContext) {

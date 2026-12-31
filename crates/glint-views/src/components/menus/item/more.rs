@@ -3,9 +3,10 @@
 use super::{
     Command, Entry, Facts, IconName, MenuEvent, Node, Task, can_backdrop, closed_note, is_archive_file, is_browsable,
     is_recycled, keeper_note, marks_menu, on_a_drive, open_in_menu, path_text, quick, read_only_note, separator,
-    shell_menu_fits, t,
+    shell_menu_fits, t, windows_menu_row,
 };
 use crate::components::menus::{NoCleanup, why_not_clean_up};
+use glint_core::shellmenu::Subject;
 use glint_model::location::Location;
 
 impl Facts<'_> {
@@ -261,16 +262,7 @@ impl Facts<'_> {
             ));
         }
         if shell_menu_fits(targets) {
-            m.push(Some(
-                Entry::task(
-                    t!("Show more options"),
-                    IconName::Ellipsis,
-                    Task::WindowsMenu {
-                        paths: self.target_paths(),
-                    },
-                )
-                .node(),
-            ));
+            m.push(Some(windows_menu_row(Subject::chosen(self.target_paths().into()))));
         }
         if archived.is_some() && !self.changeable() {
             m.push(Some(read_only_note()));

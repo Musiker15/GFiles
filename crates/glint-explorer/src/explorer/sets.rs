@@ -315,6 +315,7 @@ impl Explorer {
         };
         let pane = self.pane_showing(active).unwrap_or(list);
         self.give_keyboard(pane);
+        self.by_use.came_to(lead);
         true
     }
 
@@ -338,6 +339,7 @@ impl Explorer {
                 self.bring_out(list);
                 self.lay_out();
             }
+            self.by_use.came_to(next);
         }
         Some((order, at))
     }
@@ -395,6 +397,7 @@ impl Explorer {
                 *tab = new;
             }
         }
+        self.by_use.hand_on(old, new);
         if pane.active != old {
             return;
         }

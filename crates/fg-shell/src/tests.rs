@@ -352,6 +352,44 @@ fn ctrl_t_opens_the_home_page_in_a_tab_and_ctrl_w_closes_it(cx: &mut TestAppCont
     assert_eq!(shown(&mut visual), "C:\\x");
 }
 
+/// Ctrl+Tab in the order the tabs were used: the way through them ends when Ctrl is let go, or another window has the
+/// keyboard then.
+#[gpui_kit::test]
+fn ctrl_tab_by_use_ends_when_ctrl_is_let_go(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    glint_model::habits::set_habits(glint_model::habits::Habits {
+        tabs_by_use: true,
+        ..glint_model::habits::habits()
+    });
+    for _ in 0..2 {
+        press(&mut visual, "ctrl-t");
+    }
+    let tabs = read(&mut visual, |e| e.panes()[0].tabs.clone());
+    let front = |visual: &mut VisualTestContext| read(visual, Explorer::active_tab_id);
+    let hold = |visual: &mut VisualTestContext, control: bool| {
+        visual.simulate_modifiers_change(Modifiers {
+            control,
+            ..Modifiers::default()
+        });
+    };
+    hold(&mut visual, true);
+    press(&mut visual, "ctrl-tab");
+    assert_eq!(front(&mut visual), tabs[1]);
+    press(&mut visual, "ctrl-tab");
+    assert_eq!(front(&mut visual), tabs[0], "one further back while Ctrl is held");
+    hold(&mut visual, false);
+    hold(&mut visual, true);
+    press(&mut visual, "ctrl-tab");
+    assert_eq!(front(&mut visual), tabs[2], "and back to where it began");
+    // Let go in another window, which this one doesn't hear.
+    visual.deactivate_window();
+    visual.update(|window, _| window.activate_window());
+    frame(&mut visual);
+    press(&mut visual, "ctrl-tab");
+    assert_eq!(front(&mut visual), tabs[0]);
+}
+
 #[gpui_kit::test]
 fn alt_left_goes_back_and_enter_opens_a_folder(cx: &mut TestAppContext) {
     let _guard = testing::lock();
