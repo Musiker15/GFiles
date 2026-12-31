@@ -173,6 +173,7 @@ fn the_sidebar_and_the_home_page_have_a_menu(cx: &mut TestAppContext) {
         total: 100,
         free: 40,
         usb: false,
+        locked: false,
     }]);
     let mut visual = open(cx, &disk, "");
     act(&mut visual, |e, cx| e.refresh_drives(cx).detach());

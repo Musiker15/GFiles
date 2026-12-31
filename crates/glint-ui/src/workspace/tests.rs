@@ -420,6 +420,7 @@ impl PhotoSearches {
                 total: 1000,
                 free: 400,
                 usb: false,
+                locked: false,
             }]);
             disk.folder(
                 "C:\\Photos",

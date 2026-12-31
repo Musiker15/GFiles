@@ -31,6 +31,7 @@ fn drive(path: &str, kind: DriveKind) -> Drive {
         kind,
         fs: String::new(),
         usb: false,
+        locked: false,
         total: 100,
         free: 50,
     }

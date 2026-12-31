@@ -1,16 +1,19 @@
-//! Ejecting a drive from its menu, and formatting it and cleaning it up from there and the palette. Windows does those
+//! Unlocking and ejecting a drive from its menu, and formatting it and cleaning it up from there and the palette. Windows does those
 //! two, in windows of its own, and asks before it does anything.
 
 use crate::keys;
 use fg_views::choices::choices;
 use fg_views::{connections, pin_groups, settings};
 use glint_core::fsx::{Drive, DriveKind};
-use glint_explorer::explorer::{self, ClipboardMode, Explorer};
+use glint_core::host::async_runtime::spawn_blocking;
+use glint_explorer::core_bridge;
+use glint_explorer::explorer::{self, ClipboardMode, Explorer, NavOptions, TabId};
 use glint_explorer::persistence;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::location::Location;
 use glint_views::components::menus::{self, Entry, Node, PlaceRows, Run};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 /// Shows Windows' window that formats the drive with this letter, until it is closed.
@@ -18,9 +21,29 @@ pub(crate) struct Formats(pub fn(char, &mut Window, &mut App) -> Task<()>);
 
 impl Global for Formats {}
 
+/// Shows Windows' window that asks for the password of the locked drive with this root, until it is closed.
+pub(crate) struct Unlocks(pub fn(PathBuf, &mut App) -> Task<()>);
+
+impl Global for Unlocks {}
+
+/// The roots of the drives that Windows is asking for the password of.
+#[derive(Default)]
+struct Unlocking(HashSet<PathBuf>);
+
+impl Global for Unlocking {}
+
+/// The place that a tab was asked for on a drive that is locked.
+pub(crate) struct Wanted {
+    pub place: Location,
+    pub tab: TabId,
+    pub select: Option<Vec<PathBuf>>,
+}
+
 /// What the rows in a drive's menu ask for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Wish {
+    /// The drive at this place unlocked, and opened.
+    Unlock(Location),
     /// This drive ejected.
     Eject(Drive),
     /// The letter taken off this network drive.
@@ -39,6 +62,14 @@ enum Wish {
 /// Puts them into the menus of drives.
 pub(crate) fn init(cx: &mut App) {
     cx.set_global(Formats(crate::properties::format_window));
+    cx.set_global(Unlocks(|root, cx| {
+        let asking = spawn_blocking(move || fg_actions::unlock_drive(&root));
+        cx.background_spawn(async move {
+            if let Ok(Err(error)) = core_bridge::call(asking).await {
+                glint_core::crash::note(format_args!("couldn't show the window that unlocks a drive: {error}"));
+            }
+        })
+    }));
     menus::also_for_places(
         cx,
         PlaceRows {
@@ -110,7 +141,9 @@ fn of_place(place: &Location, cx: &App) -> Vec<Node> {
     let clean = || Entry::pick(t!("Clean up the drive"), IconName::BrushCleaning, Wish::CleanUp).node();
     let eject = || Entry::pick(t!("Eject"), IconName::Unplug, Wish::Eject(drive.clone())).node();
     let disconnect = || Entry::pick(t!("Disconnect"), IconName::Unplug, Wish::Disconnect(drive.clone())).node();
+    let unlock = || Entry::pick(t!("Unlock…"), IconName::LockOpen, Wish::Unlock(place.clone())).node();
     [
+        drive.locked.then(unlock),
         drive.is_ejectable().then(eject),
         // The drive of a connection to a server is Windows' to it, but only the connection knows what it still has to send.
         (drive.kind == DriveKind::Network && !connections::is_at(place, cx)).then(disconnect),
@@ -124,6 +157,20 @@ fn of_place(place: &Location, cx: &App) -> Vec<Node> {
 
 fn chose(run: &Run, window: &mut Window, cx: &mut App) {
     match run.picked::<Wish>() {
+        Some(Wish::Unlock(place)) => {
+            let tab = explorer::explorer(cx).read(cx).active_tab().map(|tab| tab.id);
+            if let Some(tab) = tab {
+                let place = place.clone();
+                unlock(
+                    Wanted {
+                        place,
+                        tab,
+                        select: None,
+                    },
+                    cx,
+                );
+            }
+        }
         Some(Wish::Eject(drive)) => fg_views::eject::eject(drive, window, cx),
         Some(Wish::Disconnect(drive)) => crate::network_drive::disconnect(drive, window, cx),
         Some(Wish::Format(root)) => format(root.clone(), window, cx),
@@ -138,6 +185,54 @@ fn chose(run: &Run, window: &mut Window, cx: &mut App) {
             });
         }
         None => {}
+    }
+}
+
+/// Has Windows ask for the password of the drive that `wanted` is on. Once that has it, the tab goes there, unless it has
+/// gone somewhere else meanwhile.
+pub(crate) fn unlock(wanted: Wanted, cx: &mut App) {
+    let Wanted { place, tab, select } = wanted;
+    let folder = place.to_path_buf();
+    let Some(root) = folder.ancestors().last().map(Path::to_path_buf) else {
+        return;
+    };
+    let Some(&Unlocks(ask)) = cx.try_global() else { return };
+    // Windows asks for it already.
+    if !cx.default_global::<Unlocking>().0.insert(root.clone()) {
+        return;
+    }
+    let explorer = explorer::explorer(cx);
+    let before = explorer.read(cx).tab(tab).map(|tab| tab.location.clone());
+    let asked = ask(root.clone(), cx);
+    cx.spawn(async move |cx| {
+        asked.await;
+        let read = cx.update(|cx| {
+            cx.default_global::<Unlocking>().0.remove(&root);
+            explorer.update(cx, Explorer::refresh_drives)
+        });
+        read.await;
+        cx.update(|cx| {
+            explorer.update(cx, |e, cx| {
+                let drive = e.drives().iter().find(|drive| Path::new(&drive.path) == root);
+                let is_open = drive.is_some_and(|drive| !drive.locked);
+                let still_there = e.tab(tab).map(|tab| &tab.location) == before.as_ref();
+                if is_open && still_there {
+                    let options = NavOptions {
+                        select,
+                        ..NavOptions::in_tab(tab)
+                    };
+                    e.navigate(place, options, cx);
+                }
+            });
+        });
+    })
+    .detach();
+}
+
+/// Reads the drives again when the folder shown is on one that they have as locked: it was unlocked somewhere else.
+pub(crate) fn look_at_locked(cx: &mut App) {
+    if shown(cx).is_some_and(|drive| drive.locked) {
+        crate::actions::explorer(cx, |e, cx| e.refresh_drives(cx).detach());
     }
 }
 

@@ -103,6 +103,14 @@ pub(super) fn failure_notice(
             select: select.cloned(),
         });
     }
+    if kind == ListKind::DriveLocked {
+        return Some(Notice::DriveLocked {
+            path: target.clone(),
+            tab,
+            select: select.cloned(),
+            message: message.to_string(),
+        });
+    }
     Some(Notice::CannotOpen {
         path: target.text().into_owned(),
         message: message.to_string(),

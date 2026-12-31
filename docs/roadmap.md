@@ -179,8 +179,12 @@ And two more:
 Showing the copies and deletes of other programs in GFiles depends on
 [how many want it](https://github.com/Musiker15/GFiles/issues/96).
 
-Later, without a date: installing and repairing MSI packages from the menu, tabs at the side, unlocking BitLocker drives,
-and several preview windows at once.
+**6l, what had no date yet** ([checklist](stage-6l-check.md))
+
+- Install, repair and uninstall MSI packages from the menu. ✅
+- Locked BitLocker drives are marked as such and can be unlocked. ✅
+- Tabs at the side, as a setting.
+- Previews in windows of their own, several at once.
 
 ### What stays as it is
 

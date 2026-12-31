@@ -12,7 +12,7 @@ use std::marker::PhantomData;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::io::{AsHandle, AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::Path;
-use windows::Win32::Foundation::HANDLE;
+use windows::Win32::Foundation::{FVE_E_LOCKED_VOLUME, HANDLE};
 use windows::Win32::Storage::FileSystem::{
     BusTypeNvme, BusTypeUsb, CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE,
     GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationByHandleW, GetVolumeInformationW,
@@ -142,6 +142,12 @@ pub fn volume_names(root: &Path) -> io::Result<VolumeNames> {
         label: OsString::from_wide(until_zero(&label)),
         file_system: OsString::from_wide(until_zero(&file_system)),
     })
+}
+
+/// Whether `error` says that `BitLocker` keeps the drive locked, whatever was asked of it.
+#[must_use]
+pub fn is_locked(error: &io::Error) -> bool {
+    error.raw_os_error() == Some(FVE_E_LOCKED_VOLUME.0)
 }
 
 /// The serial number of the volume at `root`, such as `D:\`.

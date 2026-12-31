@@ -247,6 +247,7 @@ fn said_of(picture: Picture) -> Option<SharedString> {
         Picture::Connection { on: true, .. } => Some(t!("Connected")),
         Picture::Connection { .. } => Some(t!("Not connected")),
         Picture::Unlocked => Some(t!("Unlocked")),
+        Picture::Place(Glyph::LockedDrive) => Some(place::locked()),
         // For translators: said of OneDrive beside its name, when it isn't running.
         Picture::CloudOff => Some(t!("Off")),
         Picture::CloudSignedOut => Some(t!("Not signed in")),

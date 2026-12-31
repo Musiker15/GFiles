@@ -49,6 +49,9 @@ pub(super) fn notice_for(notice: &explorer::Notice) -> Option<Notification> {
         Notice::CannotOpen { path, message } => {
             Notification::error(message.clone()).title(t!("Can't open “{name}”", name = name_of(path)))
         }
+        Notice::DriveLocked { path, message, .. } => {
+            Notification::error(message.clone()).title(t!("Can't open “{name}”", name = name_of(path.os_text())))
+        }
         Notice::ArchivePassword { .. } => return None,
         Notice::NeedsSevenZip { path, tab, select } => {
             let (path, tab, select) = (path.clone(), *tab, select.clone());

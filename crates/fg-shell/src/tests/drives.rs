@@ -3,10 +3,14 @@
 use super::menu::{choose, opened};
 use super::pairs::act;
 use super::*;
+use crate::drives::Unlocks;
 use fg_views::connections::{self, Shown, State};
 use glint_core::fsx::{Drive, DriveKind};
+use glint_explorer::explorer::ListKind;
 use glint_explorer::persistence;
 use glint_views::components::palette;
+use std::cell::RefCell;
+use std::path::PathBuf;
 
 const FORMAT: &str = "Format the drive…";
 const CLEAN: &str = "Clean up the drive";
@@ -27,6 +31,7 @@ fn drives() -> FakeDisk {
         total: 100,
         free: 40,
         usb: false,
+        locked: false,
     };
     let own = windows_drive();
     disk.folder(&own, Vec::new());
@@ -128,6 +133,147 @@ fn a_formatted_drive_is_read_again(cx: &mut TestAppContext) {
     assert_eq!(shown(&mut visual), "Q:\\");
 }
 
+thread_local! {
+    /// How often Windows was asked to unlock which drive, and what its window waits for.
+    static ASKED: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
+    static CLOSES: RefCell<Option<async_channel::Receiver<()>>> = const { RefCell::new(None) };
+}
+
+/// The disks with Q: locked, and a window of Windows' that stays open until the sender goes.
+fn locked(cx: &mut TestAppContext) -> (FakeDisk, VisualTestContext, async_channel::Sender<()>) {
+    let disk = drives();
+    disk.set_drives(with_q(true));
+    disk.fail_listing("Q:\\", ListKind::DriveLocked, "It is locked.");
+    disk.fail_listing("Q:\\music", ListKind::DriveLocked, "It is locked.");
+    let visual = open_at(cx, &disk, "C:\\x");
+    let (close, closes) = async_channel::bounded(1);
+    ASKED.with_borrow_mut(Vec::clear);
+    CLOSES.set(Some(closes));
+    visual.cx.update(|cx| {
+        cx.set_global(Unlocks(|root, cx| {
+            ASKED.with_borrow_mut(|asked| asked.push(root));
+            let closes = CLOSES.with_borrow(Clone::clone).expect("it was opened");
+            cx.background_spawn(async move {
+                closes.recv().await.ok();
+            })
+        }));
+    });
+    (disk, visual, close)
+}
+
+/// The drives, with Q: locked or not.
+fn with_q(locked: bool) -> Vec<Drive> {
+    let drive = |path: &str, locked| Drive {
+        path: path.into(),
+        label: String::new(),
+        kind: DriveKind::Fixed,
+        fs: String::new(),
+        total: if locked { 0 } else { 100 },
+        free: if locked { 0 } else { 40 },
+        usb: false,
+        locked,
+    };
+    vec![drive("C:\\", false), drive("Q:\\", locked)]
+}
+
+fn asked() -> Vec<PathBuf> {
+    ASKED.with_borrow(Clone::clone)
+}
+
+#[gpui_kit::test]
+fn a_locked_drive_opens_once_windows_has_its_password(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (disk, mut visual, close) = locked(cx);
+    let go = |visual: &mut VisualTestContext| {
+        act(visual, |e, cx| {
+            e.navigate(Location::parse("Q:\\music"), NavOptions::default(), cx);
+        });
+        frame(visual);
+    };
+    go(&mut visual);
+    assert_eq!(asked(), [PathBuf::from("Q:\\")]);
+    assert_eq!(testing::notices(&mut visual), 0, "Windows asks, and nothing failed");
+    assert_eq!(shown(&mut visual), "C:\\x", "the tab waits where it is");
+    // Its window is open already.
+    go(&mut visual);
+    assert_eq!(asked().len(), 1);
+
+    disk.set_drives(with_q(false));
+    disk.folder("Q:\\music", vec![file("Q:\\music", "song.mp3", 1, 0)]);
+    drop(close);
+    visual.run_until_parked();
+    frame(&mut visual);
+    assert_eq!(shown(&mut visual), "Q:\\music");
+}
+
+#[gpui_kit::test]
+fn a_drive_that_stays_locked_opens_nothing(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (_disk, mut visual, close) = locked(cx);
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse("Q:\\"), NavOptions::default(), cx);
+    });
+    drop(close);
+    visual.run_until_parked();
+    frame(&mut visual);
+    assert_eq!(shown(&mut visual), "C:\\x");
+    assert_eq!(asked().len(), 1, "it isn't asked for again by itself");
+    // Someone tries once more.
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse("Q:\\"), NavOptions::default(), cx);
+    });
+    frame(&mut visual);
+    assert_eq!(asked().len(), 2);
+}
+
+#[gpui_kit::test]
+fn a_tab_that_went_elsewhere_meanwhile_stays_there(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (disk, mut visual, close) = locked(cx);
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse("Q:\\"), NavOptions::default(), cx);
+    });
+    frame(&mut visual);
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse("R:\\"), NavOptions::default(), cx);
+    });
+    frame(&mut visual);
+    disk.set_drives(with_q(false));
+    disk.folder("Q:\\", Vec::new());
+    drop(close);
+    visual.run_until_parked();
+    frame(&mut visual);
+    assert_eq!(shown(&mut visual), "R:\\");
+}
+
+#[gpui_kit::test]
+fn only_a_locked_drive_can_be_unlocked_from_its_menu(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (_disk, mut visual, _close) = locked(cx);
+    place_menu(&mut visual, "C:\\");
+    assert!(!testing::has(&mut visual, "Unlock…"));
+    press(&mut visual, "escape");
+    place_menu(&mut visual, "Q:\\");
+    choose(&mut visual, "Unlock…");
+    assert_eq!(asked(), [PathBuf::from("Q:\\")]);
+}
+
+/// Unlocked in File Explorer, where nobody tells GFiles.
+#[gpui_kit::test]
+fn a_drive_that_opens_isnt_shown_as_locked_any_more(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (disk, mut visual, _close) = locked(cx);
+    disk.set_drives(with_q(false));
+    disk.folder("Q:\\", Vec::new());
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse("Q:\\"), NavOptions::default(), cx);
+    });
+    visual.run_until_parked();
+    frame(&mut visual);
+    assert!(read(&mut visual, |e| e.drives().iter().all(|drive| !drive.locked)));
+    assert_eq!(asked(), [] as [PathBuf; 0]);
+}
+
 #[gpui_kit::test]
 fn a_usb_hard_disk_is_ejected_from_its_menu(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -140,6 +286,7 @@ fn a_usb_hard_disk_is_ejected_from_its_menu(cx: &mut TestAppContext) {
         total: 100,
         free: 40,
         usb: true,
+        locked: false,
     }];
     all.push(Drive {
         path: "Q:\\".into(),

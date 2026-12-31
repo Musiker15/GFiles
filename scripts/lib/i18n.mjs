@@ -268,9 +268,11 @@ function callArguments(tokens, open) {
 }
 
 /**
- * The interface text in one Rust file: `{ texts, testModules, variables }`. Each text is `{ text, line, note }`;
+ * The interface text in one Rust file: `{ texts, testModules, variables, hidden }`. Each text is `{ text, line, note }`;
  * `testModules` are the modules it declares under a test attribute; `variables` are the calls that translate text
- * from a variable (`{ line, call }`), whose text needs `english!("…")` where it's written.
+ * from a variable (`{ line, call }`), whose text needs `english!("…")` where it's written; `hidden` are the macros that
+ * put `english!` or `t!` around what they are given (`{ line, macro }`). Their callers write a bare text, which can't be
+ * found, so it would never be translated.
  */
 export function extractFromRust(source) {
     const all = tokenize(source);
@@ -311,6 +313,8 @@ export function extractFromRust(source) {
     const texts = [];
     const testModules = [];
     const variables = [];
+    const hidden = [];
+    let within = null;
     const add = (text, line, note = null) => texts.push({ text, line, note: note ?? noteFor(line) ?? block?.text ?? null });
     for (let i = 0; i < tokens.length; i++) {
         const skip = testAttribute(tokens, i);
@@ -328,6 +332,7 @@ export function extractFromRust(source) {
             } else if (block && t.value === ";" && depth === block.depth) block = null;
         }
         if (t.kind !== "ident") continue;
+        if (t.value === "macro_rules") within = tokens[i + 2]?.value ?? null;
         // bind!(keys, context, action, "What it does"): the shortcuts sheet's text (actions.rs).
         if (t.value === "bind" && tokens[i + 1]?.value === "!" && tokens[i + 2]?.value === "(") {
             const what = callArguments(tokens, i + 2).args[3]?.find((a) => a.kind === "str");
@@ -341,6 +346,8 @@ export function extractFromRust(source) {
             const first = tokens[i + 3];
             if (first?.kind === "str") add(first.value, first.line);
             else if (first?.value !== "$") variables.push({ line: t.line, call: `${t.value}!(…)` });
+            // bind!'s texts are found where it's called.
+            else if (within !== "bind") hidden.push({ line: t.line, macro: within });
             continue;
         }
         if (definition || next?.value !== "(") continue;
@@ -371,7 +378,7 @@ export function extractFromRust(source) {
             if (!text.some((a) => a.kind === "str" || a.value === "english" || a.value === "$")) variables.push({ line: t.line, call: "translate(…)" });
         }
     }
-    return { texts, testModules, variables };
+    return { texts, testModules, variables, hidden };
 }
 
 /** The Rust files under each crate's src/, as paths relative to `root` with forward slashes. */
@@ -403,7 +410,7 @@ function moduleDir(file) {
 }
 
 /**
- * Every interface text in the code: `{ entries, variables, files }`. Entries are in the order they're first met
+ * Every interface text in the code: `{ entries, variables, hidden, files }`. Entries are in the order they're first met
  * (files in path order), each `{ msgid, refs (files), notes }`.
  */
 export function extractAll(root, read = (path) => readFileSync(join(root, path), "utf8")) {
@@ -411,19 +418,21 @@ export function extractAll(root, read = (path) => readFileSync(join(root, path),
     const found = new Map();
     const excluded = [];
     for (const file of files) {
-        const { texts, testModules, variables } = extractFromRust(read(file));
+        const { texts, testModules, variables, hidden } = extractFromRust(read(file));
         const dir = moduleDir(file);
         for (const name of testModules) excluded.push(`${dir}/${name}.rs`, `${dir}/${name}/`);
-        found.set(file, { texts, variables });
+        found.set(file, { texts, variables, hidden });
     }
     const isTest = (file) => excluded.some((path) => (path.endsWith("/") ? file.startsWith(path) : file === path));
     const entries = new Map();
     const variables = [];
+    const hidden = [];
     let used = 0;
     for (const file of files) {
         if (isTest(file)) continue;
         used++;
-        const { texts, variables: v } = found.get(file);
+        const { texts, variables: v, hidden: h } = found.get(file);
+        hidden.push(...h.map((x) => ({ file, ...x })));
         // i18n.rs is the lookup itself: its variables are the texts the rest of the code hands it.
         if (!file.endsWith("/i18n.rs")) variables.push(...v.map((x) => ({ file, ...x })));
         for (const { text, note } of texts) {
@@ -434,7 +443,7 @@ export function extractAll(root, read = (path) => readFileSync(join(root, path),
             if (note && !entry.notes.includes(note)) entry.notes.push(note);
         }
     }
-    return { entries: [...entries.values()], variables, files: used };
+    return { entries: [...entries.values()], variables, hidden, files: used };
 }
 
 // --------------------------------------------------------------------------------------------------- PO

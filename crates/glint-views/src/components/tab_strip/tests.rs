@@ -388,6 +388,7 @@ fn drives_are_named_in_the_interface_language() {
         total: 0,
         free: 0,
         usb: false,
+        locked: false,
     };
     assert_eq!(drive_title(&drive), "Local Disk (C:)");
     let wsl = Drive {

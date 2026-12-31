@@ -19,5 +19,7 @@ pub use fonts::install_fonts;
 pub use onedrive::{one_drive, personal_folder, says_folders, start_one_drive, takes_care_of};
 pub use pictures::{lock_screen, slideshow};
 pub use shortcut::{Target, find_program, free_name, link_name, make, target_of};
-pub use start::{Failure, certificate, driver, notepad, power_shell, terminal_as_admin, verb};
+pub use start::{
+    Failure, Setup, certificate, driver, notepad, power_shell, set_up, terminal_as_admin, unlock_drive, verb,
+};
 pub use stream::{add_stream, is_stream_name};

@@ -170,6 +170,7 @@ fn open_workspace_on(
             total: 500,
             free: 200,
             usb: false,
+            locked: false,
         },
         Drive {
             path: "E:\\".into(),
@@ -179,6 +180,7 @@ fn open_workspace_on(
             total: 32,
             free: 8,
             usb: false,
+            locked: false,
         },
     ]);
     disk.set_known(vec![KnownFolder {

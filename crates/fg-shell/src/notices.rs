@@ -2,6 +2,7 @@
 //! `glint-ui/src/startup/toasts.rs` (`notice_for`, private there), so its translations hold.
 
 use crate::NAME;
+use crate::drives::{self, Wanted};
 use fg_views::clouds::{self, Account};
 use glint_explorer::explorer::{self, Notice};
 use glint_explorer::persistence::{self, SaveError, Unsaved};
@@ -20,11 +21,18 @@ struct OnlineToast;
 /// "It opens with 7-Zip": one at a time.
 struct SevenZipToast;
 
-/// Says `notice` in `window`: a notification, or for an archive whose list of files is encrypted the password
-/// question.
+/// Says `notice` in `window`: a notification, or the question for the password of an archive whose list of files is
+/// encrypted, or of a drive that is locked.
 pub(crate) fn show(notice: &Notice, window: &mut Window, cx: &mut App) {
     if let Notice::ArchivePassword { path, tab, select, .. } = notice {
         glint_views::dialogs::password::ask_for_notice(window, cx, path.clone(), *tab, select.clone());
+    } else if let Notice::DriveLocked { path, tab, select, .. } = notice {
+        let wanted = Wanted {
+            place: path.clone(),
+            tab: *tab,
+            select: select.clone(),
+        };
+        drives::unlock(wanted, cx);
     } else if let Some(note) = notification(notice) {
         window.push_notification(note, cx);
     }
@@ -46,7 +54,7 @@ fn closed_words(from_index: bool, can_get_access: bool) -> String {
 
 fn notification(notice: &Notice) -> Option<Notification> {
     Some(match notice {
-        Notice::ArchivePassword { .. } => return None,
+        Notice::ArchivePassword { .. } | Notice::DriveLocked { .. } => return None,
         Notice::CannotOpen { path, message } => {
             Notification::error(message.clone()).title(t!("Can't open “{name}”", name = name_of(path)))
         }

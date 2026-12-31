@@ -198,6 +198,343 @@ msgstr "只有第一个配置文件可以随 Windows 启动。"
 msgid "Only an installed {app} can start with Windows."
 msgstr "只有已安装的 {app} 可以随 Windows 启动。"
 
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Copy the path with quotes"
+msgstr "复制带引号的路径"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Paste into the folder selected"
+msgstr "粘贴到选中的文件夹"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Connect to a server or cloud…"
+msgstr "连接到服务器或云…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Map network drive…"
+msgstr "映射网络驱动器…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Lock all folders with a password"
+msgstr "锁定所有带密码的文件夹"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/profiles.rs
+msgid "New profile…"
+msgstr "新建配置文件…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/profiles.rs
+msgid "Manage profiles…"
+msgstr "管理配置文件…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Extensions…"
+msgstr "扩展…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/drives.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/drive.rs
+msgid "Format the drive…"
+msgstr "格式化驱动器…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/drives.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/drive.rs
+msgid "Clean up the drive"
+msgstr "清理驱动器"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Open this folder in the other pane"
+msgstr "在另一窗格中打开此文件夹"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Windows' properties"
+msgstr "Windows 属性"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress with options…"
+msgstr "使用选项压缩…"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress to a zip file"
+msgstr "压缩为 zip 文件"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress to a 7z file"
+msgstr "压缩为 7z 文件"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Set as GFiles' wallpaper"
+msgstr "设为 GFiles 壁纸"
+
+#: crates/fg-shell/src/commands.rs crates/fg-views/src/sort_menu.rs
+msgid "Clear selection"
+msgstr "清除选择"
+
+#: crates/fg-shell/src/commands.rs crates/fg-views/src/layout_menu.rs
+msgid "Adaptive"
+msgstr "自适应"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Larger items"
+msgstr "更大的项目"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by name"
+msgstr "按名称排序"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date modified"
+msgstr "按修改日期排序"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date created"
+msgstr "按创建日期排序"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by size"
+msgstr "按大小排序"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by type"
+msgstr "按类型排序"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by sync status"
+msgstr "按同步状态排序"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by label"
+msgstr "按颜色标签排序"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by path"
+msgstr "按路径排序"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by original folder"
+msgstr "按原位置排序"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date deleted"
+msgstr "按删除日期排序"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Without groups"
+msgstr "不分组"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by name"
+msgstr "按名称分组"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified"
+msgstr "按修改日期分组"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date created"
+msgstr "按创建日期分组"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by size"
+msgstr "按大小分组"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by type"
+msgstr "按类型分组"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by sync status"
+msgstr "按同步状态分组"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by label"
+msgstr "按颜色标签分组"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by folder path"
+msgstr "按文件夹路径分组"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by original folder"
+msgstr "按原位置分组"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted"
+msgstr "按删除日期分组"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by year"
+msgstr "按删除日期分组，按年"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by month"
+msgstr "按删除日期分组，按月"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by day"
+msgstr "按删除日期分组，按日"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by year"
+msgstr "按修改日期分组，按年"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by month"
+msgstr "按修改日期分组，按月"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by day"
+msgstr "按修改日期分组，按日"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Duplicate the tab"
+msgstr "复制标签页"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Pin or unpin the tab"
+msgstr "固定或取消固定标签页"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Rename the tab…"
+msgstr "重命名标签页…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Search tabs…"
+msgstr "搜索标签页…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the left"
+msgstr "关闭左侧标签页"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the right"
+msgstr "关闭右侧标签页"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close all tabs, and the window"
+msgstr "关闭所有标签页和窗口"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Split the tab side by side"
+msgstr "左右拆分标签页"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Split the tab one over the other"
+msgstr "上下拆分标签页"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the pane"
+msgstr "关闭窗格"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/settings/commands.rs
+msgid "Customize toolbar…"
+msgstr "自定义工具栏…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Help"
+msgstr "帮助"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Full screen"
+msgstr "全屏"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Small window in front, or back to the big one"
+msgstr "置顶小窗口，或返回大窗口"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Small window in front"
+msgstr "小窗口置于最前"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Back to the big window"
+msgstr "返回大窗口"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/nav_toolbar.rs
+msgid "Show or hide the sidebar"
+msgstr "显示或隐藏侧边栏"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide the toolbar"
+msgstr "显示或隐藏工具栏"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/command_bar.rs
+msgid "Info pane"
+msgstr "信息窗格"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/from_files/words.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
+#: crates/fg-views/src/shelf.rs
+msgid "Shelf"
+msgstr "暂存架"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide files that start with a dot"
+msgstr "显示或隐藏以点开头的文件"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide file extensions"
+msgstr "显示或隐藏文件扩展名"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide the filter bar"
+msgstr "显示或隐藏筛选栏"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Light theme"
+msgstr "浅色主题"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Dark theme"
+msgstr "深色主题"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Windows' theme"
+msgstr "Windows 的主题"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Switch between light and dark"
+msgstr "在浅色和深色之间切换"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Pin the folder to the sidebar, or unpin it"
+msgstr "将文件夹固定到侧边栏或取消固定"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Take the label off"
+msgstr "移除颜色标签"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Create branch…"
+msgstr "Git: 创建分支…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/shelf.rs
+msgid "Add to the Shelf"
+msgstr "添加到暂存架"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Go to a folder alias"
+msgstr "转到文件夹别名"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Shelf: copy everything here"
+msgstr "暂存架：全部复制到此处"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Shelf: move everything here"
+msgstr "暂存架：全部移动到此处"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Hop to something by its letters"
+msgstr "按字母跳转到项目"
+
 #: crates/fg-shell/src/compare.rs
 msgid "Or one in each pane, side by side (Ctrl+Shift+S)."
 msgstr "或者每个窗格一个，并排显示（Ctrl+Shift+S）。"
@@ -519,7 +856,7 @@ msgid ""
 "anything first, so that nothing is lost."
 msgstr "已在此处更改但尚未传到服务器：{files}。请先不做任何更改地连接一次，以免丢失内容。"
 
-#: crates/fg-shell/src/database.rs
+#: crates/fg-shell/src/database.rs crates/fg-shell/src/file_actions/mod.rs
 msgid "Edit database"
 msgstr "编辑数据库"
 
@@ -547,19 +884,13 @@ msgstr "移出分组"
 msgid "Group in the sidebar"
 msgstr "侧边栏中的分组"
 
-#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/properties/drive.rs
-msgid "Format the drive…"
-msgstr "格式化驱动器…"
-
-#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/properties/drive.rs
-msgid "Clean up the drive"
-msgstr "清理驱动器"
-
 #: crates/fg-shell/src/drives.rs
 msgid "Eject"
 msgstr "弹出"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Unlock…"
+msgstr "解锁…"
 
 #: crates/fg-shell/src/events.rs
 #: crates/fg-views/src/properties/security/advanced.rs
@@ -900,6 +1231,195 @@ msgstr "每个压缩包在那里都有自己的文件夹。"
 msgid "Open the folder afterwards"
 msgstr "完成后打开文件夹"
 
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "New item…"
+msgstr "新建项目…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "New shortcut…"
+msgstr "新建快捷方式…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "New folders from a list…"
+msgstr "从列表新建文件夹…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New SQLite database"
+msgstr "新建 SQLite 数据库"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Duplicate"
+msgstr "创建副本"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "New folder with a password…"
+msgstr "新建带密码的文件夹…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Protect with a password…"
+msgstr "用密码保护…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Rules…"
+msgstr "规则…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create shortcut"
+msgstr "创建快捷方式"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create folder with selection"
+msgstr "用选中项创建文件夹"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Create alternate data stream…"
+msgstr "创建备用数据流…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Flatten folder…"
+msgstr "展平文件夹…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Extract files…"
+msgstr "解压文件…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Extract here (smart)"
+msgstr "解压到此处（智能）"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Extract to a folder of its own"
+msgstr "解压到单独的文件夹"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Convert…"
+msgstr "转换…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Combine PDFs…"
+msgstr "合并 PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Pages of the PDF…"
+msgstr "PDF 页面…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Make PDFs smaller…"
+msgstr "缩小 PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set a password for the PDF…"
+msgstr "为 PDF 设置密码…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Remove the password of the PDF…"
+msgstr "移除 PDF 的密码…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Pin to Start"
+msgstr "固定到“开始”屏幕"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "谁打开了它？"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install certificate"
+msgstr "安装证书"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install font"
+msgstr "安装字体"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install driver"
+msgstr "安装驱动程序"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Repair"
+msgstr "修复"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall"
+msgstr "卸载"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Run as another user"
+msgstr "以其他用户身份运行"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Run with PowerShell"
+msgstr "使用 PowerShell 运行"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open in Terminal as administrator"
+msgstr "以管理员身份在终端中打开"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Play all"
+msgstr "全部播放"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set as lock screen picture"
+msgstr "设为锁屏图片"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set as desktop slideshow"
+msgstr "设为桌面幻灯片放映"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Edit in Notepad"
+msgstr "在记事本中编辑"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Fetch"
+msgstr "Git: 获取"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Pull"
+msgstr "Git: 拉取"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Push"
+msgstr "Git: 推送"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Sync"
+msgstr "Git: 同步"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Initialize repository"
+msgstr "Git: 初始化仓库"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Clone repository…"
+msgstr "Git: 克隆仓库…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Open the folder in the code editor"
+msgstr "在代码编辑器中打开文件夹"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Open the repository in the code editor"
+msgstr "在代码编辑器中打开仓库"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open the log"
+msgstr "打开日志"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open the log's folder"
+msgstr "打开日志文件夹"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Edit the settings file"
+msgstr "编辑设置文件"
+
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "{app} writes this file while it runs. Close {app} before you save a change."
@@ -937,11 +1457,6 @@ msgid "{n} shortcuts"
 msgstr "{n} 个快捷方式"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-#: crates/fg-views/src/settings/general.rs
-msgid "Create shortcut"
-msgstr "创建快捷方式"
-
-#: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "Windows can't make a shortcut here: {reason} Put it on the desktop instead?"
 msgstr "Windows 无法在此处创建快捷方式：{reason} 改为放在桌面上吗？"
@@ -949,11 +1464,6 @@ msgstr "Windows 无法在此处创建快捷方式：{reason} 改为放在桌面�
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Put on the desktop"
 msgstr "放在桌面上"
-
-#: crates/fg-shell/src/file_actions/mod.rs
-#: crates/fg-views/src/settings/general.rs
-msgid "Create folder with selection"
-msgstr "用选中项创建文件夹"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 #: crates/fg-views/src/settings/general.rs
@@ -993,10 +1503,6 @@ msgstr "展平"
 #: crates/fg-shell/src/file_actions/new_database.rs
 msgid "New database"
 msgstr "新建数据库"
-
-#: crates/fg-shell/src/file_actions/new_database.rs
-msgid "New SQLite database"
-msgstr "新建 SQLite 数据库"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "2026\\January"
@@ -1634,11 +2140,6 @@ msgstr "标签页操作按钮"
 msgid "Folder aliases"
 msgstr "文件夹别名"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/nav_toolbar.rs crates/fg-views/src/shelf.rs
-msgid "Shelf"
-msgstr "暂存架"
-
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Button for the Shelf"
 msgstr "暂存架按钮"
@@ -1661,10 +2162,6 @@ msgstr "第二个窗格"
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Size of the rows"
 msgstr "行的大小"
-
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/command_bar.rs
-msgid "Info pane"
-msgstr "信息窗格"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
@@ -2406,212 +2903,16 @@ msgid "Restore every option to its default"
 msgstr "将每个选项恢复为默认值"
 
 #: crates/fg-shell/src/keys.rs
-msgid "Pin or unpin the tab"
-msgstr "固定或取消固定标签页"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Rename the tab…"
-msgstr "重命名标签页…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Go to a folder alias"
-msgstr "转到文件夹别名"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Shelf: copy everything here"
-msgstr "暂存架：全部复制到此处"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Shelf: move everything here"
-msgstr "暂存架：全部移动到此处"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
-msgid "Connect to a server or cloud…"
-msgstr "连接到服务器或云…"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
-msgid "Map network drive…"
-msgstr "映射网络驱动器…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "New folder with a password…"
-msgstr "新建带密码的文件夹…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Protect with a password…"
-msgstr "用密码保护…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Rules…"
-msgstr "规则…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Who has it open?"
-msgstr "谁打开了它？"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Lock all folders with a password"
-msgstr "锁定所有带密码的文件夹"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
-msgid "New profile…"
-msgstr "新建配置文件…"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
-msgid "Manage profiles…"
-msgstr "管理配置文件…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extensions…"
-msgstr "扩展…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide files that start with a dot"
-msgstr "显示或隐藏以点开头的文件"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide file extensions"
-msgstr "显示或隐藏文件扩展名"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Light theme"
-msgstr "浅色主题"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Dark theme"
-msgstr "深色主题"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Windows' theme"
-msgstr "Windows 的主题"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/commands.rs
-msgid "Customize toolbar…"
-msgstr "自定义工具栏…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the tabs to the left"
-msgstr "关闭左侧标签页"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the tabs to the right"
-msgstr "关闭右侧标签页"
-
-#: crates/fg-shell/src/keys.rs
 msgid "The layout that suits what is in the folder"
 msgstr "适合文件夹内容的布局"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Larger items"
-msgstr "更大的项目"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Items in the usual size"
 msgstr "常规大小的项目"
 
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
-msgid "Show or hide the sidebar"
-msgstr "显示或隐藏侧边栏"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide the toolbar"
-msgstr "显示或隐藏工具栏"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Split the tab side by side"
-msgstr "左右拆分标签页"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Split the tab one over the other"
-msgstr "上下拆分标签页"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the pane"
-msgstr "关闭窗格"
-
-#: crates/fg-shell/src/keys.rs
-msgid "New item…"
-msgstr "新建项目…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open in Terminal as administrator"
-msgstr "以管理员身份在终端中打开"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open the log"
-msgstr "打开日志"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open the log's folder"
-msgstr "打开日志文件夹"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Edit the settings file"
-msgstr "编辑设置文件"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Paste into the folder selected"
-msgstr "粘贴到选中的文件夹"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Copy the path with quotes"
-msgstr "复制带引号的路径"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/general.rs
-msgid "Duplicate"
-msgstr "创建副本"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extract files…"
-msgstr "解压文件…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extract here (smart)"
-msgstr "解压到此处（智能）"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/window.rs
-msgid "Windows' properties"
-msgstr "Windows 属性"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Duplicate the tab"
-msgstr "复制标签页"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Search tabs…"
-msgstr "搜索标签页…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close all tabs, and the window"
-msgstr "关闭所有标签页和窗口"
-
 #: crates/fg-shell/src/keys.rs
 msgid "Open the folder in Terminal"
 msgstr "在终端中打开文件夹"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/shelf.rs
-msgid "Add to the Shelf"
-msgstr "添加到暂存架"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Full screen"
-msgstr "全屏"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Small window in front, or back to the big one"
-msgstr "置顶小窗口，或返回大窗口"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Switch between light and dark"
-msgstr "在浅色和深色之间切换"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Help"
-msgstr "帮助"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide the filter bar"
-msgstr "显示或隐藏筛选栏"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "Folders with a password are opened in the first window of GFiles."
@@ -5196,10 +5497,6 @@ msgid "Its keys"
 msgstr "其按键"
 
 #: crates/fg-views/src/layout_menu.rs
-msgid "Adaptive"
-msgstr "自适应"
-
-#: crates/fg-views/src/layout_menu.rs
 msgid "Adaptive isn't available while all folders share one layout"
 msgstr "所有文件夹共用一个布局时无法使用自适应"
 
@@ -5291,6 +5588,11 @@ msgstr "无法固定“{name}”"
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't unpin “{name}”"
 msgstr "无法取消固定“{name}”"
+
+#. said of a drive that needs its password before it opens.
+#: crates/fg-views/src/place.rs
+msgid "Locked"
+msgstr "已锁定"
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"
@@ -6528,12 +6830,12 @@ msgid "For example: {date}"
 msgstr "例如：{date}"
 
 #: crates/fg-views/src/settings/general.rs
-msgid "Pin to Start"
-msgstr "固定到“开始”屏幕"
-
-#: crates/fg-views/src/settings/general.rs
 msgid "Protect with a password"
 msgstr "用密码保护"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Install, repair and uninstall packages"
+msgstr "安装、修复和卸载安装包"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Customize the context menu"
@@ -6841,10 +7143,6 @@ msgstr "添加到“{name}”"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Resize the sidebar"
 msgstr "调整侧边栏的大小"
-
-#: crates/fg-views/src/sort_menu.rs
-msgid "Clear selection"
-msgstr "清除选择"
 
 #: crates/fg-views/src/sources.rs
 msgid "OneDrive isn't installed any more."

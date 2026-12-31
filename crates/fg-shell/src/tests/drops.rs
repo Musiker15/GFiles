@@ -102,6 +102,7 @@ fn drive(path: &str) -> Drive {
         total: 100,
         free: 40,
         usb: false,
+        locked: false,
     }
 }
 

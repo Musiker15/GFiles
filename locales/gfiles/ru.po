@@ -202,6 +202,343 @@ msgstr "Вместе с Windows может запускаться только �
 msgid "Only an installed {app} can start with Windows."
 msgstr "Вместе с Windows может запускаться только установленный {app}."
 
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Copy the path with quotes"
+msgstr "Скопировать путь в кавычках"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Paste into the folder selected"
+msgstr "Вставить в выделенную папку"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Connect to a server or cloud…"
+msgstr "Подключиться к серверу или облаку…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/sidebar/menu.rs
+msgid "Map network drive…"
+msgstr "Подключить сетевой диск…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Lock all folders with a password"
+msgstr "Заблокировать все папки с паролем"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/profiles.rs
+msgid "New profile…"
+msgstr "Новый профиль…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/profiles.rs
+msgid "Manage profiles…"
+msgstr "Управление профилями…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Extensions…"
+msgstr "Расширения…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/drives.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/drive.rs
+msgid "Format the drive…"
+msgstr "Форматировать диск…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/drives.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/drive.rs
+msgid "Clean up the drive"
+msgstr "Очистка диска"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Open this folder in the other pane"
+msgstr "Открыть эту папку в другой панели"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/properties/window.rs
+msgid "Windows' properties"
+msgstr "Свойства Windows"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress with options…"
+msgstr "Сжать с параметрами…"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress to a zip file"
+msgstr "Сжать в файл zip"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Compress to a 7z file"
+msgstr "Сжать в файл 7z"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Set as GFiles' wallpaper"
+msgstr "Сделать обоями GFiles"
+
+#: crates/fg-shell/src/commands.rs crates/fg-views/src/sort_menu.rs
+msgid "Clear selection"
+msgstr "Снять выделение"
+
+#: crates/fg-shell/src/commands.rs crates/fg-views/src/layout_menu.rs
+msgid "Adaptive"
+msgstr "Адаптивный"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Larger items"
+msgstr "Крупные элементы"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by name"
+msgstr "Сортировка: имя"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date modified"
+msgstr "Сортировка: дата изменения"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date created"
+msgstr "Сортировка: дата создания"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by size"
+msgstr "Сортировка: размер"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by type"
+msgstr "Сортировка: тип"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by sync status"
+msgstr "Сортировка: состояние синхронизации"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by label"
+msgstr "Сортировка: метка"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by path"
+msgstr "Сортировка: путь"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by original folder"
+msgstr "Сортировка: исходное расположение"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Sort by date deleted"
+msgstr "Сортировка: дата удаления"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Without groups"
+msgstr "Без групп"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by name"
+msgstr "Группировка: имя"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified"
+msgstr "Группировка: дата изменения"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date created"
+msgstr "Группировка: дата создания"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by size"
+msgstr "Группировка: размер"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by type"
+msgstr "Группировка: тип"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by sync status"
+msgstr "Группировка: состояние синхронизации"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by label"
+msgstr "Группировка: метка"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by folder path"
+msgstr "Группировка: путь к папке"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by original folder"
+msgstr "Группировка: исходное расположение"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted"
+msgstr "Группировка: дата удаления"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by year"
+msgstr "Группировка: дата удаления, по годам"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by month"
+msgstr "Группировка: дата удаления, по месяцам"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date deleted, by day"
+msgstr "Группировка: дата удаления, по дням"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by year"
+msgstr "Группировка: дата изменения, по годам"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by month"
+msgstr "Группировка: дата изменения, по месяцам"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Group by date modified, by day"
+msgstr "Группировка: дата изменения, по дням"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Duplicate the tab"
+msgstr "Дублировать вкладку"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Pin or unpin the tab"
+msgstr "Закрепить или открепить вкладку"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Rename the tab…"
+msgstr "Переименовать вкладку…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Search tabs…"
+msgstr "Поиск вкладок…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the left"
+msgstr "Закрыть вкладки слева"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the tabs to the right"
+msgstr "Закрыть вкладки справа"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close all tabs, and the window"
+msgstr "Закрыть все вкладки и окно"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Split the tab side by side"
+msgstr "Разделить вкладку: панели рядом"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Split the tab one over the other"
+msgstr "Разделить вкладку: одна над другой"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Close the pane"
+msgstr "Закрыть панель"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/settings/commands.rs
+msgid "Customize toolbar…"
+msgstr "Настроить панель инструментов…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Help"
+msgstr "Справка"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Full screen"
+msgstr "Полный экран"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Small window in front, or back to the big one"
+msgstr "Маленькое окно поверх других или снова большое"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Small window in front"
+msgstr "Маленькое окно поверх остальных"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Back to the big window"
+msgstr "Вернуться к большому окну"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/nav_toolbar.rs
+msgid "Show or hide the sidebar"
+msgstr "Показать или скрыть боковую панель"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide the toolbar"
+msgstr "Показать или скрыть панель инструментов"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/command_bar.rs
+msgid "Info pane"
+msgstr "Панель сведений"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/from_files/words.rs
+#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
+#: crates/fg-views/src/shelf.rs
+msgid "Shelf"
+msgstr "Полка"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide files that start with a dot"
+msgstr "Показать или скрыть файлы, начинающиеся с точки"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide file extensions"
+msgstr "Показать или скрыть расширения файлов"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Show or hide the filter bar"
+msgstr "Показать или скрыть строку фильтра"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Light theme"
+msgstr "Светлая тема"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Dark theme"
+msgstr "Тёмная тема"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Windows' theme"
+msgstr "Тема Windows"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Switch between light and dark"
+msgstr "Переключить светлую и тёмную тему"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Pin the folder to the sidebar, or unpin it"
+msgstr "Закрепить папку на боковой панели или открепить её"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Take the label off"
+msgstr "Снять метку"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Create branch…"
+msgstr "Git: Создать ветку…"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/shelf.rs
+msgid "Add to the Shelf"
+msgstr "Добавить на Полку"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Go to a folder alias"
+msgstr "Перейти к псевдониму папки"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Shelf: copy everything here"
+msgstr "Полка: скопировать всё сюда"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Shelf: move everything here"
+msgstr "Полка: переместить всё сюда"
+
+#: crates/fg-shell/src/commands.rs
+msgid "Hop to something by its letters"
+msgstr "Перейти к элементу по буквам"
+
 #: crates/fg-shell/src/compare.rs
 msgid "Or one in each pane, side by side (Ctrl+Shift+S)."
 msgstr "Или по одному в каждой панели, рядом (Ctrl+Shift+S)."
@@ -557,7 +894,7 @@ msgstr ""
 "Изменено здесь, но ещё не отправлено на сервер: {files}. Сначала "
 "подключитесь, ничего не меняя, чтобы ничего не пропало."
 
-#: crates/fg-shell/src/database.rs
+#: crates/fg-shell/src/database.rs crates/fg-shell/src/file_actions/mod.rs
 msgid "Edit database"
 msgstr "Изменить базу данных"
 
@@ -585,19 +922,13 @@ msgstr "Убрать из группы"
 msgid "Group in the sidebar"
 msgstr "Группа на боковой панели"
 
-#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/properties/drive.rs
-msgid "Format the drive…"
-msgstr "Форматировать диск…"
-
-#: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/properties/drive.rs
-msgid "Clean up the drive"
-msgstr "Очистка диска"
-
 #: crates/fg-shell/src/drives.rs
 msgid "Eject"
 msgstr "Извлечь"
+
+#: crates/fg-shell/src/drives.rs
+msgid "Unlock…"
+msgstr "Разблокировать…"
 
 #: crates/fg-shell/src/events.rs
 #: crates/fg-views/src/properties/security/advanced.rs
@@ -965,6 +1296,195 @@ msgstr "Для каждого архива там создаётся своя п
 msgid "Open the folder afterwards"
 msgstr "Затем открыть папку"
 
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "New item…"
+msgstr "Новый элемент…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "New shortcut…"
+msgstr "Новый ярлык…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "New folders from a list…"
+msgstr "Новые папки по списку…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-shell/src/file_actions/new_database.rs
+msgid "New SQLite database"
+msgstr "Новая база данных SQLite"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Duplicate"
+msgstr "Дублировать"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "New folder with a password…"
+msgstr "Новая папка с паролем…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Protect with a password…"
+msgstr "Защитить паролем…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Rules…"
+msgstr "Правила…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create shortcut"
+msgstr "Создать ярлык"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Create folder with selection"
+msgstr "Создать папку с выделенным"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Create alternate data stream…"
+msgstr "Создать альтернативный поток данных…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Flatten folder…"
+msgstr "Извлечь всё из подпапок…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Extract files…"
+msgstr "Распаковать файлы…"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Extract here (smart)"
+msgstr "Распаковать сюда (умно)"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Extract to a folder of its own"
+msgstr "Распаковать в отдельную папку"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Convert…"
+msgstr "Преобразовать…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Combine PDFs…"
+msgstr "Объединить PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Pages of the PDF…"
+msgstr "Страницы PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Make PDFs smaller…"
+msgstr "Уменьшить размер PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set a password for the PDF…"
+msgstr "Задать пароль для PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Remove the password of the PDF…"
+msgstr "Удалить пароль PDF…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+#: crates/fg-views/src/settings/general.rs
+msgid "Pin to Start"
+msgstr "Закрепить на начальном экране"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "Кем это открыто?"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install certificate"
+msgstr "Установить сертификат"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install font"
+msgstr "Установить шрифт"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Install driver"
+msgstr "Установить драйвер"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Repair"
+msgstr "Восстановить"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall"
+msgstr "Удалить программу"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Run as another user"
+msgstr "Запуск от имени другого пользователя"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Run with PowerShell"
+msgstr "Выполнить с помощью PowerShell"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open in Terminal as administrator"
+msgstr "Открыть в Терминале от имени администратора"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Play all"
+msgstr "Воспроизвести все"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set as lock screen picture"
+msgstr "Сделать изображением экрана блокировки"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Set as desktop slideshow"
+msgstr "Сделать слайд-шоу на рабочем столе"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Edit in Notepad"
+msgstr "Изменить в Блокноте"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Fetch"
+msgstr "Git: Получить"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Pull"
+msgstr "Git: Pull"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Push"
+msgstr "Git: Push"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Sync"
+msgstr "Git: Синхронизировать"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Initialize repository"
+msgstr "Git: Инициализировать репозиторий"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Git: Clone repository…"
+msgstr "Git: Клонировать репозиторий…"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Open the folder in the code editor"
+msgstr "Открыть папку в редакторе кода"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Open the repository in the code editor"
+msgstr "Открыть репозиторий в редакторе кода"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open the log"
+msgstr "Открыть журнал"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Open the log's folder"
+msgstr "Открыть папку журнала"
+
+#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/keys.rs
+msgid "Edit the settings file"
+msgstr "Изменить файл настроек"
+
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "{app} writes this file while it runs. Close {app} before you save a change."
@@ -1015,11 +1535,6 @@ msgid "{n} shortcuts"
 msgstr "{n} ярлыка"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-#: crates/fg-views/src/settings/general.rs
-msgid "Create shortcut"
-msgstr "Создать ярлык"
-
-#: crates/fg-shell/src/file_actions/mod.rs
 msgid ""
 "Windows can't make a shortcut here: {reason} Put it on the desktop instead?"
 msgstr ""
@@ -1028,11 +1543,6 @@ msgstr ""
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Put on the desktop"
 msgstr "Поместить на рабочий стол"
-
-#: crates/fg-shell/src/file_actions/mod.rs
-#: crates/fg-views/src/settings/general.rs
-msgid "Create folder with selection"
-msgstr "Создать папку с выделенным"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 #: crates/fg-views/src/settings/general.rs
@@ -1076,10 +1586,6 @@ msgstr "Извлечь"
 #: crates/fg-shell/src/file_actions/new_database.rs
 msgid "New database"
 msgstr "Новая база данных"
-
-#: crates/fg-shell/src/file_actions/new_database.rs
-msgid "New SQLite database"
-msgstr "Новая база данных SQLite"
 
 #: crates/fg-shell/src/file_actions/new_folders.rs
 msgid "2026\\January"
@@ -1767,11 +2273,6 @@ msgstr "Кнопка действий с вкладками"
 msgid "Folder aliases"
 msgstr "Псевдонимы папок"
 
-#: crates/fg-shell/src/from_files/words.rs crates/fg-shell/src/keys.rs
-#: crates/fg-views/src/nav_toolbar.rs crates/fg-views/src/shelf.rs
-msgid "Shelf"
-msgstr "Полка"
-
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Button for the Shelf"
 msgstr "Кнопка Полки"
@@ -1794,10 +2295,6 @@ msgstr "Вторая панель"
 #: crates/fg-shell/src/from_files/words.rs
 msgid "Size of the rows"
 msgstr "Размер строк"
-
-#: crates/fg-shell/src/from_files/words.rs crates/fg-views/src/command_bar.rs
-msgid "Info pane"
-msgstr "Панель сведений"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/layout.rs
@@ -2617,212 +3114,16 @@ msgid "Restore every option to its default"
 msgstr "Вернуть всем параметрам значения по умолчанию"
 
 #: crates/fg-shell/src/keys.rs
-msgid "Pin or unpin the tab"
-msgstr "Закрепить или открепить вкладку"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Rename the tab…"
-msgstr "Переименовать вкладку…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Go to a folder alias"
-msgstr "Перейти к псевдониму папки"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Shelf: copy everything here"
-msgstr "Полка: скопировать всё сюда"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Shelf: move everything here"
-msgstr "Полка: переместить всё сюда"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
-msgid "Connect to a server or cloud…"
-msgstr "Подключиться к серверу или облаку…"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/sidebar/menu.rs
-msgid "Map network drive…"
-msgstr "Подключить сетевой диск…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "New folder with a password…"
-msgstr "Новая папка с паролем…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Protect with a password…"
-msgstr "Защитить паролем…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Rules…"
-msgstr "Правила…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Who has it open?"
-msgstr "Кем это открыто?"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Lock all folders with a password"
-msgstr "Заблокировать все папки с паролем"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
-msgid "New profile…"
-msgstr "Новый профиль…"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/profiles.rs
-msgid "Manage profiles…"
-msgstr "Управление профилями…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extensions…"
-msgstr "Расширения…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide files that start with a dot"
-msgstr "Показать или скрыть файлы, начинающиеся с точки"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide file extensions"
-msgstr "Показать или скрыть расширения файлов"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Light theme"
-msgstr "Светлая тема"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Dark theme"
-msgstr "Тёмная тема"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Windows' theme"
-msgstr "Тема Windows"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/commands.rs
-msgid "Customize toolbar…"
-msgstr "Настроить панель инструментов…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the tabs to the left"
-msgstr "Закрыть вкладки слева"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the tabs to the right"
-msgstr "Закрыть вкладки справа"
-
-#: crates/fg-shell/src/keys.rs
 msgid "The layout that suits what is in the folder"
 msgstr "Вид, подходящий к содержимому папки"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Larger items"
-msgstr "Крупные элементы"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Items in the usual size"
 msgstr "Элементы обычного размера"
 
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/nav_toolbar.rs
-msgid "Show or hide the sidebar"
-msgstr "Показать или скрыть боковую панель"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide the toolbar"
-msgstr "Показать или скрыть панель инструментов"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Split the tab side by side"
-msgstr "Разделить вкладку: панели рядом"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Split the tab one over the other"
-msgstr "Разделить вкладку: одна над другой"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close the pane"
-msgstr "Закрыть панель"
-
-#: crates/fg-shell/src/keys.rs
-msgid "New item…"
-msgstr "Новый элемент…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open in Terminal as administrator"
-msgstr "Открыть в Терминале от имени администратора"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open the log"
-msgstr "Открыть журнал"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Open the log's folder"
-msgstr "Открыть папку журнала"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Edit the settings file"
-msgstr "Изменить файл настроек"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Paste into the folder selected"
-msgstr "Вставить в выделенную папку"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Copy the path with quotes"
-msgstr "Скопировать путь в кавычках"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/settings/general.rs
-msgid "Duplicate"
-msgstr "Дублировать"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extract files…"
-msgstr "Распаковать файлы…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Extract here (smart)"
-msgstr "Распаковать сюда (умно)"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/properties/window.rs
-msgid "Windows' properties"
-msgstr "Свойства Windows"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Duplicate the tab"
-msgstr "Дублировать вкладку"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Search tabs…"
-msgstr "Поиск вкладок…"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Close all tabs, and the window"
-msgstr "Закрыть все вкладки и окно"
-
 #: crates/fg-shell/src/keys.rs
 msgid "Open the folder in Terminal"
 msgstr "Открыть папку в Терминале"
-
-#: crates/fg-shell/src/keys.rs crates/fg-views/src/shelf.rs
-msgid "Add to the Shelf"
-msgstr "Добавить на Полку"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Full screen"
-msgstr "Полный экран"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Small window in front, or back to the big one"
-msgstr "Маленькое окно поверх других или снова большое"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Switch between light and dark"
-msgstr "Переключить светлую и тёмную тему"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Help"
-msgstr "Справка"
-
-#: crates/fg-shell/src/keys.rs
-msgid "Show or hide the filter bar"
-msgstr "Показать или скрыть строку фильтра"
 
 #: crates/fg-shell/src/locked/mod.rs
 msgid "Folders with a password are opened in the first window of GFiles."
@@ -5589,10 +5890,6 @@ msgid "Its keys"
 msgstr "Назначенные клавиши"
 
 #: crates/fg-views/src/layout_menu.rs
-msgid "Adaptive"
-msgstr "Адаптивный"
-
-#: crates/fg-views/src/layout_menu.rs
 msgid "Adaptive isn't available while all folders share one layout"
 msgstr "Адаптивный вид недоступен, пока у всех папок общий вид"
 
@@ -5685,6 +5982,11 @@ msgstr "Не удалось закрепить «{name}»"
 #: crates/fg-views/src/pins.rs
 msgid "Couldn't unpin “{name}”"
 msgstr "Не удалось открепить «{name}»"
+
+#. said of a drive that needs its password before it opens.
+#: crates/fg-views/src/place.rs
+msgid "Locked"
+msgstr "Заблокирован"
 
 #: crates/fg-views/src/profiles.rs
 msgid "Open beside this window"
@@ -6998,12 +7300,12 @@ msgid "For example: {date}"
 msgstr "Например: {date}"
 
 #: crates/fg-views/src/settings/general.rs
-msgid "Pin to Start"
-msgstr "Закрепить на начальном экране"
-
-#: crates/fg-views/src/settings/general.rs
 msgid "Protect with a password"
 msgstr "Защитить паролем"
+
+#: crates/fg-views/src/settings/general.rs
+msgid "Install, repair and uninstall packages"
+msgstr "Установка, восстановление и удаление пакетов"
 
 #: crates/fg-views/src/settings/general.rs
 msgid "Customize the context menu"
@@ -7342,10 +7644,6 @@ msgstr "Добавить в «{name}»"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Resize the sidebar"
 msgstr "Изменить размер боковой панели"
-
-#: crates/fg-views/src/sort_menu.rs
-msgid "Clear selection"
-msgstr "Снять выделение"
 
 #: crates/fg-views/src/sources.rs
 msgid "OneDrive isn't installed any more."

@@ -827,6 +827,7 @@ impl Source for FakeDisk {
                     total: 100,
                     free: 0,
                     usb: false,
+                    locked: false,
                 });
             }
             Ok(drive)

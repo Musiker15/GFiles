@@ -128,7 +128,8 @@ GFiles in it and tell us what sounds wrong. One wrong word in an
 - Every text the window shows is `t!("English text")`. Use `t!("Delete {name}?", name = file)` for a text with
   placeholders. The English is the key.
 - Text written in a table and translated where it's shown (a column's label, a known folder's name) is
-  `english!("…")` where it's written. The view shows it with `i18n::translate(text)`.
+  `english!("…")` where it's written. The view shows it with `i18n::translate(text)`. That goes for what a macro is
+  given too: with `english!` inside the macro the text isn't found. `npm run test:i18n` fails on such a macro.
 - Counts go through `glint_model::format::plural(n, "file")`, with the noun written as text right there. The
   extractor turns it into "{n} file" and "{n} files". A count inside a sentence, and a noun whose plural isn't
   the word and an "s", go through `plural_sentence(n, "{n} day ago", "{n} days ago", &[])` with both sentences

@@ -1103,6 +1103,7 @@ mod tests {
             total,
             free,
             usb: false,
+            locked: false,
         }
     }
 

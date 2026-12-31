@@ -44,6 +44,8 @@ pub enum ListKind {
     /// The folder isn't there, or the archive it's in, or the folder in that archive: a tab that showed it goes to the
     /// nearest folder above.
     Gone,
+    /// `BitLocker` keeps the drive it is on locked: it can be opened once it has its password.
+    DriveLocked,
     /// Any other failure, which `message` says in words.
     Other,
 }
@@ -78,6 +80,8 @@ impl ListError {
         ListError {
             kind: if e.kind() == io::ErrorKind::NotFound {
                 ListKind::Gone
+            } else if glint_win::volumes::is_locked(e) {
+                ListKind::DriveLocked
             } else {
                 ListKind::Other
             },

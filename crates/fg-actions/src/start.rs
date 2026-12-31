@@ -74,6 +74,52 @@ fn class_of(path: &Path) -> &'static str {
     }
 }
 
+/// What Windows' installer can do with a package.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Setup {
+    Install,
+    /// Puts back what is missing or damaged.
+    Repair,
+    Uninstall,
+}
+
+impl Setup {
+    /// What Windows itself calls it, in the menu of packages.
+    const fn verb(self) -> &'static str {
+        match self {
+            Self::Install => "Open",
+            Self::Repair => "Repair",
+            Self::Uninstall => "Uninstall",
+        }
+    }
+}
+
+/// What Windows itself calls installer packages.
+const PACKAGE: &str = "Msi.Package";
+
+/// Has Windows' installer do `what` with the package at `path`, over the window `owner`. It asks in windows of its own, also
+/// for an administrator, and Windows warns of a package from the internet as it does in File Explorer. Another program that
+/// opens packages has no say in it.
+///
+/// # Errors
+///
+/// When Windows can't start it, `Declined` when the person said no to the warning.
+pub fn set_up(owner: isize, what: Setup, path: &Path) -> Result<(), Failure> {
+    execute(owner, Some(what.verb()), path.as_os_str(), None, As::Class(PACKAGE))
+}
+
+/// Shows Windows' window that asks for the password of the drive at `root` (`E:\`), which `BitLocker` keeps locked, and waits
+/// until it is closed. The password goes to nobody but Windows.
+///
+/// # Errors
+///
+/// When the window can't be shown.
+pub fn unlock_drive(root: &Path) -> io::Result<()> {
+    let mut asks = Command::new(system("bdeunlock.exe"));
+    asks.arg(root).creation_flags(glint_win::process::WITH_ERROR_BOXES);
+    asks.status().map(drop)
+}
+
 /// Which verbs of a file Windows looks through.
 #[derive(Clone, Copy)]
 enum As {
@@ -315,6 +361,22 @@ mod tests {
                 "AddCER"
             };
             assert!(command.contains(wanted), "{name}: {command}");
+        }
+    }
+
+    /// The verbs are Windows' own, and each does what its name says.
+    #[test]
+    fn a_package_goes_to_windows_installer() {
+        for (what, switch) in [(Setup::Install, "/i"), (Setup::Repair, "/f"), (Setup::Uninstall, "/x")] {
+            let key = format!(r"{PACKAGE}\shell\{}\command", what.verb());
+            let command = windows_registry::CLASSES_ROOT
+                .open(key)
+                .unwrap()
+                .get_string("")
+                .unwrap()
+                .to_lowercase();
+            let wanted = command.contains("msiexec") && command.contains(switch) && command.contains("\"%1\"");
+            assert!(wanted, "{what:?}: {command}");
         }
     }
 

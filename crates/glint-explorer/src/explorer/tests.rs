@@ -1937,6 +1937,7 @@ fn starting_opens_the_start_folder_and_saves_the_session_only_once_restored(cx: 
         total: 100,
         free: 50,
         usb: false,
+        locked: false,
     }]);
     // Before start-up the session is not saved over.
     h.run(cx, |e, cx| e.new_tab(Some(Location::parse("C:\\b")), cx));
@@ -2377,6 +2378,7 @@ fn how_tabs_are_named() {
             total: 0,
             free: 0,
             usb: false,
+            locked: false,
         },
         Drive {
             path: "D:\\".into(),
@@ -2386,6 +2388,7 @@ fn how_tabs_are_named() {
             total: 0,
             free: 0,
             usb: false,
+            locked: false,
         },
         Drive {
             path: "\\\\wsl.localhost\\Ubuntu".into(),
@@ -2395,6 +2398,7 @@ fn how_tabs_are_named() {
             total: 0,
             free: 0,
             usb: false,
+            locked: false,
         },
     ];
     let name = |path: &str| tab_name(&Location::parse(path), &drives);
@@ -2416,6 +2420,7 @@ fn how_tabs_are_named() {
             total: 0,
             free: 0,
             usb: false,
+            locked: false,
         }),
         "DVD Drive (F:)"
     );
@@ -2428,6 +2433,7 @@ fn how_tabs_are_named() {
             total: 0,
             free: 0,
             usb: false,
+            locked: false,
         }),
         "Linux (WSL)"
     );
@@ -2477,6 +2483,7 @@ fn drives_at(paths: &[&str]) -> Vec<Drive> {
         total: 100,
         free: 50,
         usb: false,
+        locked: false,
     };
     paths.iter().map(drive).collect()
 }

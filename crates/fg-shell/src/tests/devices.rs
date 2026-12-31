@@ -31,6 +31,7 @@ fn with_a_phone(cx: &mut TestAppContext, path: &str) -> (VisualTestContext, Fake
         total: 0,
         free: 0,
         usb: false,
+        locked: false,
     };
     disk.folder(PHONE, vec![on_phone(folder(PHONE, "Storage"))]);
     disk.folder(STORAGE, vec![on_phone(folder(STORAGE, "DCIM"))]);

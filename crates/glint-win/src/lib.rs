@@ -24,6 +24,7 @@ pub mod gdi;
 pub mod hotkey;
 pub mod icon;
 pub mod input;
+pub mod installer;
 pub mod job_objects;
 pub mod jump_list;
 pub mod locale;

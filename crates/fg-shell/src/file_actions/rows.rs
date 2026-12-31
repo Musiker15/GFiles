@@ -4,7 +4,7 @@
 use super::chosen;
 use super::extract::{self, folder_name};
 use super::rules::Shown;
-use super::{FileAction, rules, run, shown};
+use super::{FileAction, packages, rules, run, shown};
 use crate::extensions;
 use fg_views::choices::choices;
 use glint_explorer::explorer;
@@ -17,6 +17,7 @@ use glint_views::components::menus::{self, Entry, ItemRows, ListRows, Node, Run}
 
 /// Puts them in the menus of a list.
 pub(crate) fn init(cx: &mut App) {
+    packages::init(cx);
     menus::also_for_lists(
         cx,
         ListRows {
@@ -42,6 +43,7 @@ pub(crate) fn switch(action: FileAction) -> Option<&'static str> {
         FileAction::Protect => "protect",
         FileAction::Rules => "rules",
         FileAction::Duplicate => "duplicate",
+        FileAction::InstallPackage | FileAction::RepairPackage | FileAction::UninstallPackage => "packages",
         _ => return None,
     };
     debug_assert!(OWN.contains(&key), "{key} has a switch");
@@ -72,22 +74,33 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
         });
         there.map(|action| row(*action)).collect()
     };
+    let mut open = rows(&[
+        A::PlayAll,
+        A::Database,
+        A::RunAsAnotherUser,
+        A::RunWithPowerShell,
+        A::InstallFont,
+        A::InstallCertificate,
+        A::InstallDriver,
+        A::InstallPackage,
+        A::Notepad,
+    ]);
+    let later = rows(&[A::RepairPackage, A::UninstallPackage]);
+    // Asked only where the menu has room for them.
+    if !later.is_empty()
+        && items
+            .first()
+            .is_some_and(|entry| packages::is_installed(entry, cx) == Some(true))
+    {
+        open.extend(later);
+    }
     let mut kinds = rows(&[A::Convert, A::LockScreen, A::Slideshow]);
     kinds.extend(for_pdfs(shown, &items));
     let mut more = rows(&[A::PinToStart, A::Stream, A::WhoHolds]);
     more.extend(extensions::rows(&items, cx));
     ItemRows {
         extract: extracts(shown, &items),
-        open: rows(&[
-            A::PlayAll,
-            A::Database,
-            A::RunAsAnotherUser,
-            A::RunWithPowerShell,
-            A::InstallFont,
-            A::InstallCertificate,
-            A::InstallDriver,
-            A::Notepad,
-        ]),
+        open,
         kinds,
         organize: rows(&[
             A::Duplicate,

@@ -469,6 +469,7 @@ mod tests {
             total: 0,
             free: 0,
             usb: false,
+            locked: false,
         }];
         let known = [KnownFolder {
             id: KnownId::Downloads,

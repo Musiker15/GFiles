@@ -449,6 +449,17 @@ pub enum Notice {
         /// Paths to select once it is open.
         select: Option<Vec<PathBuf>>,
     },
+    /// `BitLocker` keeps the drive locked: ask for its password, then navigate to `path` again.
+    DriveLocked {
+        /// The drive, or the folder on it, that was being opened.
+        path: Location,
+        /// The tab that was opening it.
+        tab: TabId,
+        /// Paths to select once it is open.
+        select: Option<Vec<PathBuf>>,
+        /// Windows' words for it.
+        message: String,
+    },
     /// `“{name}” is no longer available`: a refresh found the folder gone; the tab went to its parent.
     NoLongerAvailable {
         /// The folder that is gone.

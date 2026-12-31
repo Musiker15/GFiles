@@ -40,6 +40,7 @@ fn inputs() -> Inputs {
             total: 0,
             free: 0,
             usb: false,
+            locked: false,
         }],
         pinned: vec![Location::from_path("D:\\Photos")],
         visits: vec![

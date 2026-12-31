@@ -6,7 +6,8 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { catalogStatus, COUNT_ONE_NOTE, COUNT_OTHER_NOTE, countForms, extractFromRust, likeness, merge, parsePo, placeholders, placeholdersDiffer, template, tokenize, writePo } from "./i18n.mjs";
+import { fileURLToPath } from "node:url";
+import { catalogStatus, COUNT_ONE_NOTE, COUNT_OTHER_NOTE, countForms, extractAll, extractFromRust, likeness, merge, parsePo, placeholders, placeholdersDiffer, template, tokenize, writePo } from "./i18n.mjs";
 
 const texts = (source) => extractFromRust(source).texts.map((t) => t.text);
 
@@ -384,6 +385,16 @@ msgstr "بقي عنصر"
     // build.rs reads the note on a count's text for one by its words (src/po.rs's COUNT_ONE_NOTE).
     const po = readFileSync(new URL("../../crates/glint-model/src/po.rs", import.meta.url), "utf8");
     assert.ok(po.includes(`pub const COUNT_ONE_NOTE: &str = ${JSON.stringify(COUNT_ONE_NOTE)};`), "src/po.rs's COUNT_ONE_NOTE says the same");
+}
+
+{
+    // A macro that puts english! around what it's given hides the texts of its callers from the script.
+    const macro = (name, inner) => `macro_rules! ${name} { ($what:literal) => { ${inner} }; }`;
+    assert.deepEqual(extractFromRust(macro("own", "english!($what)")).hidden, [{ line: 1, macro: "own" }]);
+    assert.deepEqual(extractFromRust(macro("own", "t!($what)")).hidden.length, 1);
+    assert.deepEqual(extractFromRust(macro("own", "$what")).hidden, []);
+    assert.deepEqual(extractFromRust(macro("bind", "english!($what)")).hidden, []);
+    assert.deepEqual(extractAll(fileURLToPath(new URL("../..", import.meta.url))).hidden, [], "its callers write english!(…) themselves");
 }
 
 console.log("i18n: all checks passed");
