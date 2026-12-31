@@ -695,17 +695,17 @@ impl FileList {
             .when(!renaming, |name_cell| {
                 name_cell.tooltip(move |window, cx| tooltip_under(name_tip.clone(), window, cx))
             });
-        name_cell = match self.rename.as_ref().filter(|_| renaming) {
-            Some(rename) => name_cell.child(Self::rename_input(rename, cx)),
-            None => {
-                let name = div().min_w_0().truncate().child(name_text);
-                name_cell.child(if row.alone() {
-                    NameClick::on(&self.name_click, &entry.path, name)
-                } else {
-                    name
-                })
-            }
-        };
+        let input = self.rename.as_ref().filter(|_| renaming);
+        let name = input.map(|rename| Self::rename_input(rename, cx).into_any_element());
+        name_cell = name_cell.child(name.unwrap_or_else(|| {
+            let name = div().min_w_0().truncate().child(name_text);
+            let name = if row.alone() {
+                NameClick::on(&self.name_click, &entry.path, name)
+            } else {
+                name
+            };
+            name.into_any_element()
+        }));
         // A comment: a small note mark after the name, which gives way before the name does.
         if let Some(comment) = read.marked.as_ref().and_then(|marked| marked.comment.clone()) {
             name_cell = name_cell.child(note_mark(i, comment, t));
