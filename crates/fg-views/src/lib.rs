@@ -38,6 +38,7 @@ pub mod sort_menu;
 pub mod sources;
 pub mod split;
 pub mod tab_bar;
+pub mod tab_column;
 mod tab_menu;
 pub mod tab_names;
 pub mod tab_search;

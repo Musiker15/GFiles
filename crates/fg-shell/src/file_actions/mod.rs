@@ -111,9 +111,9 @@ file_actions! {
     InstallCertificate, InstallCertificate, english!("Install certificate"), ShieldCheck;
     InstallFont, InstallFont, english!("Install font"), Type;
     InstallDriver, InstallDriver, english!("Install driver"), HardDrive;
-    InstallPackage, InstallPackage, english!("Install"), Package;
-    RepairPackage, RepairPackage, english!("Repair"), Wrench;
-    UninstallPackage, UninstallPackage, english!("Uninstall"), CircleX;
+    InstallPackage, InstallPackage, english!("Install package"), Package;
+    RepairPackage, RepairPackage, english!("Repair package"), Wrench;
+    UninstallPackage, UninstallPackage, english!("Uninstall package"), CircleX;
     RunAsAnotherUser, RunAsAnotherUser, english!("Run as another user"), UserRound;
     RunWithPowerShell, RunWithPowerShell, english!("Run with PowerShell"), SquareTerminal;
     TerminalAsAdmin, TerminalAsAdmin, english!("Open in Terminal as administrator"), SquareTerminal;

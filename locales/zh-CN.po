@@ -909,8 +909,7 @@ msgstr "移除“{name}”"
 msgid "Cancel"
 msgstr "取消"
 
-#: crates/fg-shell/src/extensions/dialog.rs
-#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/updates.rs
+#: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/updates.rs
 #: crates/glint-updater/src/rows.rs crates/glint-updater/src/view.rs
 #: crates/glint-views/src/components/settings/tools.rs
 msgid "Install"
@@ -2257,6 +2256,12 @@ msgstr "快速搜索"
 msgid "Win+E opens Glint"
 msgstr "Win+E 打开 Glint"
 
+#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/tab_bar.rs
+#: crates/fg-views/src/tab_search.rs
+#: crates/glint-views/src/components/tab_strip/draw.rs
+msgid "Tabs"
+msgstr "标签页"
+
 #: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/disk_usage/words.rs
 #: crates/glint-views/src/components/preview/player/draw.rs
@@ -2866,11 +2871,6 @@ msgstr "调整窗格大小"
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Close tab"
 msgstr "关闭标签页"
-
-#: crates/fg-views/src/tab_bar.rs crates/fg-views/src/tab_search.rs
-#: crates/glint-views/src/components/tab_strip/draw.rs
-msgid "Tabs"
-msgstr "标签页"
 
 #: crates/fg-views/src/tab_menu.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs

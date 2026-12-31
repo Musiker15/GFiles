@@ -7,12 +7,13 @@
 //! launch module reads them.
 
 use super::model::{DualView, Explorer, Prefs, TabsBack};
-use super::nav::{Walk, Walking, navigate_in};
+use super::nav::{Walk, Walking, failure_notice, navigate_in};
 use super::saved_sets::open_list;
 use super::sets::TabSet;
 use super::source::Effect;
 use super::tab::{Otherwise, Tab};
 use super::types::{ExplorerEvent, LaunchTarget, NavOptions, Pane, TabId, ViewMode};
+use glint_core::fsx::ListKind;
 use glint_model::location::{Location, Place};
 use glint_model::paths::into_text;
 use glint_model::store::{Session, StartFolder};
@@ -364,6 +365,37 @@ fn silently(id: TabId) -> NavOptions {
     }
 }
 
+/// The rest of `open_tab` for a folder on a drive that is locked: every folder above is too, so the tab shows Home, or This
+/// PC without a `home`, while the password is asked for.
+async fn open_locked(
+    this: &WeakEntity<Explorer>,
+    cx: &mut AsyncApp,
+    id: TabId,
+    location: Location,
+    home: Option<Location>,
+    message: String,
+) {
+    let mut walk = match home {
+        Some(home) => navigate_in(this, cx, home, silently(id)).await,
+        None => Walk::Failed,
+    };
+    if walk == Walk::Failed {
+        walk = navigate_in(this, cx, Location::Place(Place::ThisPc), NavOptions::in_tab(id)).await;
+    }
+    // The person went somewhere else in it meanwhile.
+    if walk == Walk::Superseded {
+        return;
+    }
+    this.update(cx, |this, cx| {
+        if this.tabs.contains_key(&id)
+            && let Some(notice) = failure_notice(ListKind::DriveLocked, &message, &location, id, None)
+        {
+            cx.emit(ExplorerEvent::Notice(notice));
+        }
+    })
+    .ok();
+}
+
 /// The rest of `open_tab`: the folder (`first`, already under way), else the nearest parent that's there,
 /// else Home, else This PC. Without a `home` This PC comes right after the folder.
 async fn open_tab_walk(
@@ -376,10 +408,17 @@ async fn open_tab_walk(
 ) {
     let mut first = first;
     if !location.is_this_pc() {
-        let mut at = location;
+        let mut at = location.clone();
         while !at.is_this_pc() {
             let walk = match first.take() {
-                Some(walking) => walking.finish(this, cx).await,
+                Some(walking) => {
+                    let (walk, locked) = walking.finish_or_locked(this, cx).await;
+                    if let Some(message) = locked {
+                        open_locked(this, cx, id, location, home, message).await;
+                        return;
+                    }
+                    walk
+                }
                 None => navigate_in(this, cx, at.clone(), silently(id)).await,
             };
             // Opened, or the person opened something else here meanwhile.

@@ -460,6 +460,10 @@ msgid "Show or hide the sidebar"
 msgstr "显示或隐藏侧边栏"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "标签页置于侧边或顶部"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
 msgstr "显示或隐藏工具栏"
 
@@ -1341,12 +1345,16 @@ msgid "Install driver"
 msgstr "安装驱动程序"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "修复"
+msgid "Install package"
+msgstr "安装程序包"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "卸载"
+msgid "Repair package"
+msgstr "修复程序包"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "卸载程序包"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -6570,6 +6578,18 @@ msgid "What the status bar says of a folder"
 msgstr "状态栏显示的文件夹信息"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "顶部"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "侧边"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr "置于侧边时上下排列，可容纳较长的名称"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "显示标签页操作按钮"
 
@@ -7174,6 +7194,10 @@ msgstr "标签页操作"
 msgid "Profile: {name}"
 msgstr "配置文件：{name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "调整标签页宽度"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "取消固定标签页"
@@ -7193,6 +7217,14 @@ msgstr "将标签页移到新窗口"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "将组固定到侧边栏"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "关闭上方标签页"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "关闭下方标签页"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"
@@ -7379,3 +7411,9 @@ msgstr "其他所有内容"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "始终存在"
+
+#~ msgid "Repair"
+#~ msgstr "修复"
+
+#~ msgid "Uninstall"
+#~ msgstr "卸载"

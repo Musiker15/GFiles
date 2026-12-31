@@ -464,6 +464,10 @@ msgid "Show or hide the sidebar"
 msgstr "Показать или скрыть боковую панель"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "Вкладки сбоку или вверху"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
 msgstr "Показать или скрыть панель инструментов"
 
@@ -1406,12 +1410,16 @@ msgid "Install driver"
 msgstr "Установить драйвер"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "Восстановить"
+msgid "Install package"
+msgstr "Установить пакет"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "Удалить программу"
+msgid "Repair package"
+msgstr "Восстановить пакет"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "Удалить пакет"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -7033,6 +7041,18 @@ msgid "What the status bar says of a folder"
 msgstr "Что сообщает о папке строка состояния"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "Вверху"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "Сбоку"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr "Сбоку они расположены друг под другом, и для длинных имён есть место"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "Показывать кнопку действий с вкладками"
 
@@ -7675,6 +7695,10 @@ msgstr "Действия с вкладками"
 msgid "Profile: {name}"
 msgstr "Профиль: {name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "Изменить ширину вкладок"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "Открепить вкладку"
@@ -7694,6 +7718,14 @@ msgstr "Переместить вкладку в новое окно"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "Закрепить группу на боковой панели"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "Закрыть вкладки выше"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "Закрыть вкладки ниже"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"
@@ -7882,3 +7914,9 @@ msgstr "Всё остальное"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Есть всегда"
+
+#~ msgid "Repair"
+#~ msgstr "Восстановить"
+
+#~ msgid "Uninstall"
+#~ msgstr "Удалить программу"

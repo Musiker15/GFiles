@@ -468,6 +468,10 @@ msgid "Show or hide the sidebar"
 msgstr "Mostrar ou ocultar a barra lateral"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "Guias na lateral ou no topo"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
 msgstr "Mostrar ou ocultar a barra de ferramentas"
 
@@ -1402,12 +1406,16 @@ msgid "Install driver"
 msgstr "Instalar driver"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "Reparar"
+msgid "Install package"
+msgstr "Instalar pacote"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "Desinstalar"
+msgid "Repair package"
+msgstr "Reparar pacote"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "Desinstalar pacote"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -6891,6 +6899,19 @@ msgid "What the status bar says of a folder"
 msgstr "O que a barra de status informa sobre uma pasta"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "No topo"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "Na lateral"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr ""
+"Na lateral elas ficam uma abaixo da outra, com espaço para nomes longos"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "Mostrar o botão de ações da guia"
 
@@ -7531,6 +7552,10 @@ msgstr "Ações da guia"
 msgid "Profile: {name}"
 msgstr "Perfil: {name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "Redimensionar as guias"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "Desafixar guia"
@@ -7550,6 +7575,14 @@ msgstr "Mover guia para uma nova janela"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "Fixar grupo na barra lateral"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "Fechar guias acima"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "Fechar guias abaixo"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"
@@ -7741,3 +7774,9 @@ msgstr "Todo o restante"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Sempre visíveis"
+
+#~ msgid "Repair"
+#~ msgstr "Reparar"
+
+#~ msgid "Uninstall"
+#~ msgstr "Desinstalar"

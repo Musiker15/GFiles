@@ -105,11 +105,16 @@ const WORDS: &[(&str, &str)] = &[
         "protect with a password context menu right-click encrypt lock folder",
     ),
     (
+        "menu-packages",
+        "install, repair and uninstall packages context menu right-click msi setup program",
+    ),
+    (
         "menu-rules",
         "rules context menu right-click folder tidy sort automatically",
     ),
     ("toolbar", "show toolbar command bar buttons hide"),
     ("status-bar", "show status bar bottom items count hide"),
+    ("tabs", "tabs at the top side left right vertical column title bar tree"),
     (
         "tab-actions",
         "show the button for tab actions title bar panes window menu hide",

@@ -915,8 +915,7 @@ msgstr "Supprimer « {name} »"
 msgid "Cancel"
 msgstr "Annuler"
 
-#: crates/fg-shell/src/extensions/dialog.rs
-#: crates/fg-shell/src/file_actions/mod.rs crates/fg-shell/src/updates.rs
+#: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/updates.rs
 #: crates/glint-updater/src/rows.rs crates/glint-updater/src/view.rs
 #: crates/glint-views/src/components/settings/tools.rs
 msgid "Install"
@@ -2320,6 +2319,12 @@ msgstr "Recherche rapide"
 msgid "Win+E opens Glint"
 msgstr "Win+E ouvre Glint"
 
+#: crates/fg-views/src/settings/appearance.rs crates/fg-views/src/tab_bar.rs
+#: crates/fg-views/src/tab_search.rs
+#: crates/glint-views/src/components/tab_strip/draw.rs
+msgid "Tabs"
+msgstr "Onglets"
+
 #: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/disk_usage/words.rs
 #: crates/glint-views/src/components/preview/player/draw.rs
@@ -2929,11 +2934,6 @@ msgstr "Redimensionner les volets"
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Close tab"
 msgstr "Fermer l'onglet"
-
-#: crates/fg-views/src/tab_bar.rs crates/fg-views/src/tab_search.rs
-#: crates/glint-views/src/components/tab_strip/draw.rs
-msgid "Tabs"
-msgstr "Onglets"
 
 #: crates/fg-views/src/tab_menu.rs
 #: crates/glint-views/src/components/palette/commands/groups.rs

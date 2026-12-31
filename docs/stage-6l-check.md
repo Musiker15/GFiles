@@ -4,16 +4,19 @@ What is in Glint's crates is in [the patches](glint-patches.md), from 253.
 
 ## 1. MSI packages and locked drives
 
-- **MSI packages.** A right click on a single `.msi` has **Install**. **Repair** and **Uninstall** are there too if Windows says
-  that the product in this package is installed. A package of another version of the same program is another product to
-  Windows, so it only has **Install**. Everything after that is Windows' installer with its own windows, its questions and its
-  administrator prompt. Nothing is done silently. If reading the package takes longer than 80 milliseconds, the menu opens
-  without those two rows and has them the next time. They can be switched off in **Settings → General → Customize the context
-  menu**. The command palette has all three for any package.
-- **Drives locked by BitLocker** say **Locked** where the space would be. Every way to open one leads to Windows' window for the
-  password: the sidebar, the home page, the address bar, a tab or a folder deep inside. Only one such window is open for each
-  drive. When it closes, GFiles looks whether the drive is open and goes there, unless you have gone somewhere else in that
-  tab. If it was unlocked in File Explorer, GFiles notices once you open it.
+- **MSI packages.** A right click on a single `.msi` has **Install package**. **Repair package** and **Uninstall package** are
+  there too if Windows says that the product in this package is installed. A package of another big version of the same
+  program is usually another product to Windows, so it only has the first. One of a small update can be the same product: then
+  all three are there, and Windows' installer says so if it needs the package it was installed from. Everything after that is
+  Windows' installer with its own windows, its questions and its administrator prompt. Nothing is done silently. If reading
+  the package takes longer than 80 milliseconds, the menu opens without those two rows and has them the next time. They can be
+  switched off in **Settings → General → Customize the context menu**. The command palette has all three for any package.
+- **Drives locked by BitLocker** say **Locked** where the space would be. Every way to open one leads to Windows' window for
+  the password: the sidebar, the home page, the address bar, a new tab, Back, or a folder deep inside. Only one such window is
+  open for each drive, and the place you asked for last opens. When it closes, GFiles looks whether the drive is open and goes
+  there, unless you have gone somewhere else in that tab. A folder that is only read again asks for nothing and says that it
+  is locked. So does a locked drive without a letter, one mounted in a folder, or one of another computer: Windows' window
+  isn't for those. If it was unlocked in File Explorer, GFiles notices once you open it.
 - **Not included:** locking a drive again, and patches (`.msp`).
 
 To look at by hand:
@@ -21,6 +24,28 @@ To look at by hand:
 - [ ] A stick with BitLocker: plug it in, look at the sidebar and the home page, open it, type a wrong password, close the
       window, open it again and type the right one.
 - [ ] Open a folder on it from the address bar while it is locked.
+- [ ] Open it in a new tab, and from the menu of the drive in File Explorer.
+- [ ] Open it, go somewhere else, pull it out, plug it back in and press **Back**.
 - [ ] Pull it out while Windows asks for the password.
 - [ ] A small MSI package: install it, look at the menu again, repair and uninstall it.
 - [ ] An MSI package from the internet: Windows warns about it as it does in File Explorer.
+
+## 2. Tabs at the side
+
+- **Settings → Appearance → Tabs** has **At the top**, as before, and **At the side**. There is a command for it too, which has
+  no key until you give it one in **Settings → Keyboard shortcuts**.
+- At the side, the tabs stand below each other in a column at the far left (at the right in Arabic and Hebrew). They do all that
+  they do at the top: pin, rename, drag to another place or into a window of their own, take dropped files, their menu, the list
+  of all tabs and closing with the middle button. The menu says **Close tabs above** and **Close tabs below**.
+- The edge of the column is dragged, or moved with the arrow keys. Made very narrow, it shows only the icons, and a tab's name
+  is in its tooltip. The width is kept for the next start.
+- A thin row stays at the top to drag the window by, with the profile and Windows' buttons.
+- In a small window, in compact mode and in the dialogs of other programs, the tabs are at the top as before.
+
+To look at by hand:
+
+- [ ] Drag a tab up and down, past the pinned ones, out of the window and back.
+- [ ] More tabs than fit: the wheel scrolls them, and a dragged tab too.
+- [ ] Two screens with different scaling: move the window from one to the other, then drag a tab across.
+- [ ] In Arabic or Hebrew: the column is at the right, and its edge follows the mouse.
+- [ ] Make the window small and large again, and use compact mode.

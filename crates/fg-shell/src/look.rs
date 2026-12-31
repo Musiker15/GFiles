@@ -10,6 +10,7 @@ use fg_views::choices::{self, Choices, Chosen, Coloring, Material, NewTab, PinGr
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::pin_groups;
 use fg_views::sidebar;
+use fg_views::tab_column;
 use glint_explorer::persistence;
 use glint_explorer::platform::{launch, secondary};
 use glint_kit::kit::prelude::*;
@@ -56,16 +57,19 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
     let read: Value = serde_json::from_slice(bytes).unwrap_or_default();
     let own = Look::default();
     let flag = |key: &str, own: bool| read.get(key).and_then(Value::as_bool).unwrap_or(own);
+    let width = |key: &str, own: f32| {
+        let width = read
+            .get(key)
+            .and_then(|value| serde_json::from_value::<f32>(value.clone()).ok());
+        width.filter(|width| width.is_finite()).unwrap_or(own)
+    };
     let step = |key: &str, own: usize| {
         let step = read.get(key).and_then(Value::as_u64);
         step.and_then(|step| usize::try_from(step).ok()).unwrap_or(own)
     };
     Look {
-        sidebar_width: read
-            .get("sidebar_width")
-            .and_then(|value| serde_json::from_value::<f32>(value.clone()).ok())
-            .filter(|width| width.is_finite())
-            .unwrap_or(own.sidebar_width),
+        sidebar_width: width("sidebar_width", own.sidebar_width),
+        tabs_width: width("tabs_width", own.tabs_width),
         sidebar_open: flag("sidebar_open", own.sidebar_open),
         row_size: step("row_size", own.row_size),
         names_size: step("names_size", own.names_size),
@@ -98,6 +102,7 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             shelf: flag("shelf", own.choices.shelf),
             shelf_button: flag("shelf_button", own.choices.shelf_button),
             tab_actions: flag("tab_actions", own.choices.tab_actions),
+            side_tabs: flag("side_tabs", own.choices.side_tabs),
             status_center: flag("status_center", own.choices.status_center),
             new_tab: read["new_tab"].as_str().and_then(NewTab::of).unwrap_or_default(),
             new_tab_folder: read["new_tab_folder"].as_str().unwrap_or_default().to_string(),
@@ -259,8 +264,10 @@ pub(crate) fn init_at(cx: &mut App, file: Option<PathBuf>) {
     let mut look = parse(&bytes);
     // Each keeps within its own bounds, which are then what is kept.
     sidebar::set_width(cx, px(look.sidebar_width));
+    tab_column::set_width(cx, px(look.tabs_width));
     set_sizes(&look, cx);
     look.sidebar_width = f32::from(sidebar::width(cx));
+    look.tabs_width = f32::from(tab_column::width(cx));
     look.row_size = row_size(cx);
     look.names_size = names_size();
     look.cards_size = cards_size();
@@ -464,6 +471,7 @@ fn set_sizes(look: &Look, cx: &mut App) {
 /// Gives the window another look.
 pub(crate) fn change(look: &Look, cx: &mut App) {
     sidebar::set_width(cx, px(look.sidebar_width));
+    tab_column::set_width(cx, px(look.tabs_width));
     set_sizes(look, cx);
     choose(look, cx);
     if let Some(window) = window(cx) {
@@ -477,6 +485,7 @@ pub(crate) fn change(look: &Look, cx: &mut App) {
 fn of(window: &FilesWindow, cx: &App) -> Look {
     Look {
         sidebar_width: f32::from(sidebar::width(cx)),
+        tabs_width: f32::from(tab_column::width(cx)),
         sidebar_open: window.sidebar_shown,
         row_size: row_size(cx),
         names_size: names_size(),
@@ -529,6 +538,7 @@ fn take(cx: &mut App) -> Option<(PathBuf, String)> {
 fn text(look: &Look, others: &Map<String, Value>) -> String {
     let ours = json!({
         "sidebar_width": look.sidebar_width,
+        "tabs_width": look.tabs_width,
         "sidebar_open": look.sidebar_open,
         "toolbar_shown": look.choices.toolbar,
         "row_size": look.row_size,
@@ -557,6 +567,7 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "shelf": look.choices.shelf,
         "shelf_button": look.choices.shelf_button,
         "tab_actions": look.choices.tab_actions,
+        "side_tabs": look.choices.side_tabs,
         "status_center": look.choices.status_center,
     });
     // Apart from the ones above, as the macro takes no more in one go.

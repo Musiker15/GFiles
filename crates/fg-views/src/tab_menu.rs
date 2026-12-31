@@ -72,8 +72,8 @@ fn command(code: &'static str, cx: &App) -> Option<Node> {
     Some(row.disabled(!can).node())
 }
 
-/// The rows of the menu of the tab `id`.
-pub(crate) fn of_tab(id: TabId, cx: &App) -> Vec<Node> {
+/// The rows of the menu of the tab `id`, whose neighbors are below each other (`aside`) or beside.
+pub(crate) fn of_tab(id: TabId, aside: bool, cx: &App) -> Vec<Node> {
     let e: &Explorer = explorer::explorer(cx).read(cx);
     let tabs = in_bar(e).map(|(tabs, _)| tabs.to_vec()).unwrap_or_default();
     let at = tabs.iter().position(|tab| *tab == id).unwrap_or(0);
@@ -107,28 +107,37 @@ pub(crate) fn of_tab(id: TabId, cx: &App) -> Vec<Node> {
     }
     rows.push(Node::Separator);
     rows.push(row(t!("Close tab"), IconName::X, Pick::Close(id), true));
+    if aside {
+        let above = (t!("Close tabs above"), IconName::ArrowUpToLine);
+        let below = (t!("Close tabs below"), IconName::ArrowDownToLine);
+        rows.push(row(above.0, above.1, Pick::Before(id), before));
+        rows.push(row(below.0, below.1, Pick::After(id), after));
+    } else {
+        rows.extend(beside(id, before, after, row));
+    }
+    rows.push(row(t!("Close other tabs"), IconName::X, Pick::Others(id), more));
+    rows.push(Node::Separator);
+    rows.extend(command("ReopenClosedTab", cx));
+    rows
+}
+
+/// The rows that close the tabs on each side of the tab `id`, made by `row`: whether there are any `before` it and `after`.
+fn beside(id: TabId, before: bool, after: bool, row: impl Fn(SharedString, IconName, Pick, bool) -> Node) -> [Node; 2] {
     // Before is on the right where the text runs from there.
     let (left, right) = if i18n::is_rtl() {
         ((Pick::After(id), after), (Pick::Before(id), before))
     } else {
         ((Pick::Before(id), before), (Pick::After(id), after))
     };
-    rows.push(row(
-        t!("Close tabs to the left"),
-        IconName::ArrowLeftToLine,
-        left.0,
-        left.1,
-    ));
-    rows.push(row(
-        t!("Close tabs to the right"),
-        IconName::ArrowRightToLine,
-        right.0,
-        right.1,
-    ));
-    rows.push(row(t!("Close other tabs"), IconName::X, Pick::Others(id), more));
-    rows.push(Node::Separator);
-    rows.extend(command("ReopenClosedTab", cx));
-    rows
+    [
+        row(t!("Close tabs to the left"), IconName::ArrowLeftToLine, left.0, left.1),
+        row(
+            t!("Close tabs to the right"),
+            IconName::ArrowRightToLine,
+            right.0,
+            right.1,
+        ),
+    ]
 }
 
 /// The rows of the button for tab actions.

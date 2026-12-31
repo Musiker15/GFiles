@@ -230,7 +230,7 @@ msgstr "Connecter un lecteur réseau…"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
-msgstr "Verrouiller tous les dossiers avec mot de passe"
+msgstr "Verrouiller tous les dossiers protégés par mot de passe"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/profiles.rs
@@ -470,6 +470,10 @@ msgstr "Retour à la grande fenêtre"
 #: crates/fg-views/src/nav_toolbar.rs
 msgid "Show or hide the sidebar"
 msgstr "Afficher ou masquer la barre latérale"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "Onglets sur le côté ou en haut"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
@@ -1419,12 +1423,16 @@ msgid "Install driver"
 msgstr "Installer le pilote"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "Réparer"
+msgid "Install package"
+msgstr "Installer le paquet"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "Désinstaller"
+msgid "Repair package"
+msgstr "Réparer le paquet"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "Désinstaller le paquet"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -7055,6 +7063,19 @@ msgid "What the status bar says of a folder"
 msgstr "Ce que la barre d'état indique sur un dossier"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "En haut"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "Sur le côté"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr ""
+"Sur le côté, ils sont l'un sous l'autre, avec de la place pour les noms longs"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "Afficher le bouton des actions d'onglet"
 
@@ -7707,6 +7728,10 @@ msgstr "Actions d'onglet"
 msgid "Profile: {name}"
 msgstr "Profil : {name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "Redimensionner les onglets"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "Désépingler l'onglet"
@@ -7726,6 +7751,14 @@ msgstr "Déplacer l'onglet vers une nouvelle fenêtre"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "Épingler le groupe à la barre latérale"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "Fermer les onglets au-dessus"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "Fermer les onglets en dessous"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"
@@ -7917,3 +7950,9 @@ msgstr "Tout le reste"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Toujours présents"
+
+#~ msgid "Repair"
+#~ msgstr "Réparer"
+
+#~ msgid "Uninstall"
+#~ msgstr "Désinstaller"

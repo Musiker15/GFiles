@@ -226,7 +226,7 @@ msgstr "Conectar a unidad de red…"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
-msgstr "Bloquear todas las carpetas con contraseña"
+msgstr "Bloquear todas las carpetas protegidas con contraseña"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/profiles.rs
@@ -466,6 +466,10 @@ msgstr "Volver a la ventana grande"
 #: crates/fg-views/src/nav_toolbar.rs
 msgid "Show or hide the sidebar"
 msgstr "Mostrar u ocultar la barra lateral"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "Pestañas al lado o arriba"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
@@ -1406,12 +1410,16 @@ msgid "Install driver"
 msgstr "Instalar controlador"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "Reparar"
+msgid "Install package"
+msgstr "Instalar paquete"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "Desinstalar"
+msgid "Repair package"
+msgstr "Reparar paquete"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "Desinstalar paquete"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -6908,6 +6916,18 @@ msgid "What the status bar says of a folder"
 msgstr "Qué indica la barra de estado sobre una carpeta"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "Arriba"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "Al lado"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr "Al lado aparecen una debajo de otra, con espacio para nombres largos"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "Mostrar el botón de acciones de pestaña"
 
@@ -7555,6 +7575,10 @@ msgstr "Acciones de pestaña"
 msgid "Profile: {name}"
 msgstr "Perfil: {name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "Cambiar el ancho de las pestañas"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "Desanclar pestaña"
@@ -7574,6 +7598,14 @@ msgstr "Mover pestaña a una ventana nueva"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "Anclar grupo a la barra lateral"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "Cerrar pestañas de arriba"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "Cerrar pestañas de abajo"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"
@@ -7764,3 +7796,9 @@ msgstr "Todo lo demás"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Siempre visibles"
+
+#~ msgid "Repair"
+#~ msgstr "Reparar"
+
+#~ msgid "Uninstall"
+#~ msgstr "Desinstalar"

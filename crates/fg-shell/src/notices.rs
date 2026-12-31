@@ -26,11 +26,18 @@ struct SevenZipToast;
 pub(crate) fn show(notice: &Notice, window: &mut Window, cx: &mut App) {
     if let Notice::ArchivePassword { path, tab, select, .. } = notice {
         glint_views::dialogs::password::ask_for_notice(window, cx, path.clone(), *tab, select.clone());
-    } else if let Notice::DriveLocked { path, tab, select, .. } = notice {
+    } else if let Notice::DriveLocked {
+        path,
+        tab,
+        select,
+        message,
+    } = notice
+    {
         let wanted = Wanted {
             place: path.clone(),
             tab: *tab,
             select: select.clone(),
+            message: message.clone(),
         };
         drives::unlock(wanted, cx);
     } else if let Some(note) = notification(notice) {

@@ -227,7 +227,7 @@ msgstr "Netzlaufwerk verbinden…"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
-msgstr "Alle Ordner mit Kennwort sperren"
+msgstr "Alle kennwortgeschützten Ordner sperren"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/profiles.rs
@@ -467,6 +467,10 @@ msgstr "Zurück zum großen Fenster"
 #: crates/fg-views/src/nav_toolbar.rs
 msgid "Show or hide the sidebar"
 msgstr "Seitenleiste ein- oder ausblenden"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "Tabs an der Seite oder oben"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
@@ -1406,12 +1410,16 @@ msgid "Install driver"
 msgstr "Treiber installieren"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "Reparieren"
+msgid "Install package"
+msgstr "Paket installieren"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "Deinstallieren"
+msgid "Repair package"
+msgstr "Paket reparieren"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "Paket deinstallieren"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -6958,6 +6966,18 @@ msgid "What the status bar says of a folder"
 msgstr "Was die Statusleiste zu einem Ordner sagt"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "Oben"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "An der Seite"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr "An der Seite stehen sie untereinander und haben Platz für lange Namen"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "Schaltfläche für Tab-Aktionen anzeigen"
 
@@ -7599,6 +7619,10 @@ msgstr "Tab-Aktionen"
 msgid "Profile: {name}"
 msgstr "Profil: {name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "Breite der Tabs ändern"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "Tab lösen"
@@ -7618,6 +7642,14 @@ msgstr "Tab in ein neues Fenster verschieben"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "Gruppe an die Seitenleiste anheften"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "Tabs darüber schließen"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "Tabs darunter schließen"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"
@@ -7808,3 +7840,9 @@ msgstr "Alles andere"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Immer sichtbar"
+
+#~ msgid "Repair"
+#~ msgstr "Reparieren"
+
+#~ msgid "Uninstall"
+#~ msgstr "Deinstallieren"

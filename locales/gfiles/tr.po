@@ -466,6 +466,10 @@ msgid "Show or hide the sidebar"
 msgstr "Kenar çubuğunu göster veya gizle"
 
 #: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
+msgid "Tabs at the side, or at the top"
+msgstr "Sekmeler yanda veya üstte"
+
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/keys.rs
 msgid "Show or hide the toolbar"
 msgstr "Araç çubuğunu göster veya gizle"
 
@@ -1397,12 +1401,16 @@ msgid "Install driver"
 msgstr "Sürücüyü yükle"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Repair"
-msgstr "Onar"
+msgid "Install package"
+msgstr "Paketi yükle"
 
 #: crates/fg-shell/src/file_actions/mod.rs
-msgid "Uninstall"
-msgstr "Kaldır"
+msgid "Repair package"
+msgstr "Paketi onar"
+
+#: crates/fg-shell/src/file_actions/mod.rs
+msgid "Uninstall package"
+msgstr "Paketi kaldır"
 
 #: crates/fg-shell/src/file_actions/mod.rs
 msgid "Run as another user"
@@ -6879,6 +6887,18 @@ msgid "What the status bar says of a folder"
 msgstr "Durum çubuğunun bir klasör hakkında söyledikleri"
 
 #: crates/fg-views/src/settings/appearance.rs
+msgid "At the top"
+msgstr "Üstte"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side"
+msgstr "Yanda"
+
+#: crates/fg-views/src/settings/appearance.rs
+msgid "At the side they stand below each other, with room for long names"
+msgstr "Yanda alt alta dururlar ve uzun adlara yer vardır"
+
+#: crates/fg-views/src/settings/appearance.rs
 msgid "Show the button for tab actions"
 msgstr "Sekme eylemleri düğmesini göster"
 
@@ -7521,6 +7541,10 @@ msgstr "Sekme eylemleri"
 msgid "Profile: {name}"
 msgstr "Profil: {name}"
 
+#: crates/fg-views/src/tab_column.rs
+msgid "Resize the tabs"
+msgstr "Sekmeleri yeniden boyutlandır"
+
 #: crates/fg-views/src/tab_menu.rs
 msgid "Unpin tab"
 msgstr "Sekmenin sabitlemesini kaldır"
@@ -7540,6 +7564,14 @@ msgstr "Sekmeyi yeni pencereye taşı"
 #: crates/fg-views/src/tab_menu.rs
 msgid "Pin group to the sidebar"
 msgstr "Grubu kenar çubuğuna sabitle"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs above"
+msgstr "Üstteki sekmeleri kapat"
+
+#: crates/fg-views/src/tab_menu.rs
+msgid "Close tabs below"
+msgstr "Alttaki sekmeleri kapat"
 
 #: crates/fg-views/src/tab_menu.rs
 msgid "Close tabs to the left"
@@ -7728,3 +7760,9 @@ msgstr "Diğer her şey"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Her zaman var"
+
+#~ msgid "Repair"
+#~ msgstr "Onar"
+
+#~ msgid "Uninstall"
+#~ msgstr "Kaldır"

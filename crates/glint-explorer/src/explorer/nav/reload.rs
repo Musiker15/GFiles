@@ -117,6 +117,12 @@ impl Explorer {
             // Only a folder that isn't there leaves the tab. A read that was stopped, an archive that now wants its
             // password or 7-Zip, or a drive that doesn't answer keeps the tab here.
             if kind != ListKind::Gone {
+                // Nobody asked for the folder, so nobody is asked for the password of its drive.
+                let kind = if kind == ListKind::DriveLocked {
+                    ListKind::Other
+                } else {
+                    kind
+                };
                 this.update(cx, |_, cx| {
                     if let Some(notice) = failure_notice(kind, &message, &location, id, None) {
                         cx.emit(ExplorerEvent::Notice(notice));

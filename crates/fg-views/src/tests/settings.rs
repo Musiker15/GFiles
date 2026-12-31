@@ -321,6 +321,7 @@ fn general_cases() -> Vec<Case> {
         shows!("menu-create-stream", "create-stream", menu_left_out),
         hides!("menu-convert", "convert", menu_left_out),
         hides!("menu-protect", "protect", menu_left_out),
+        hides!("menu-packages", "packages", menu_left_out),
         hides!("menu-rules", "rules", menu_left_out),
     ]
 }
@@ -383,6 +384,13 @@ fn appearance_cases() -> Vec<Case> {
             |cx| choices(cx).status_bar.to_string(),
             "true",
             "false",
+        ),
+        (
+            "tabs",
+            Do::Choose(1, "At the side"),
+            |cx| choices(cx).side_tabs.to_string(),
+            "false",
+            "true",
         ),
         (
             "tab-actions",
