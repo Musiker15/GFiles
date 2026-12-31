@@ -5,6 +5,7 @@ use super::spec::{Node, Run, Task};
 use crate::kit::prelude::*;
 use glint_model::entries::FileEntry;
 use glint_model::location::Location;
+use std::path::{Path, PathBuf};
 
 /// What an app adds to the menu of a place ([`also_for_places`]).
 #[derive(Clone, Copy)]
@@ -54,6 +55,8 @@ pub struct ListRows {
     pub new: fn(&App) -> Vec<Node>,
     /// The rows before "Properties" in that menu.
     pub folder: fn(&App) -> Vec<Node>,
+    /// The rows for these files, dropped on this folder with the right button, before "Cancel".
+    pub dropped: fn(&[PathBuf], &Path, &App) -> Vec<Node>,
     /// Does what a row stands for once it is chosen.
     pub chose: fn(&Run, &mut Window, &mut App),
 }
@@ -90,6 +93,13 @@ pub(super) fn for_items(items: &[FileEntry], cx: &App) -> ItemRows {
 /// The app's rows for "New".
 pub(super) fn for_new(cx: &App) -> Vec<Node> {
     cx.try_global::<ListRows>().map(|own| (own.new)(cx)).unwrap_or_default()
+}
+
+/// The app's rows for `paths` that were dropped on `folder`.
+pub(super) fn for_dropped(paths: &[PathBuf], folder: &Path, cx: &App) -> Vec<Node> {
+    cx.try_global::<ListRows>()
+        .map(|own| (own.dropped)(paths, folder, cx))
+        .unwrap_or_default()
 }
 
 /// Hands the app the row that was chosen. Each of the two knows its own.

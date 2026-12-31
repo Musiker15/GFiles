@@ -4,9 +4,10 @@
 
 use super::dialog::open_with_pattern;
 use super::engine::{Item, Moments, Rules, put_moments, simulate, validate_target_name, wants_details, wants_marks};
-use super::model::{Applied, Source, core_source, gather, mark_map, marks_of, media_map, renamed, run};
+use super::model::{Applied, Source, core_source, gather, mark_map, marks_of, media_map, refused, renamed, run};
 use crate::kit::prelude::*;
 use crate::t;
+use glint_core::batch_rename::RenamePair;
 use glint_model::paths::base_name;
 use glint_model::text::trim;
 use std::collections::HashSet;
@@ -112,21 +113,27 @@ pub(super) fn rename_as_with(
                     window.push_notification(Notification::info(t!("The names are like that already")), cx);
                     return;
                 }
-                let asked = simulation.pairs();
-                let renaming = (source.rename)(asked.clone());
-                window
-                    .spawn(cx, async move |cx| {
-                        let result = run(renaming).await;
-                        cx.update(|window, cx| match result {
-                            Ok(done) => renamed(Applied::of(done, &asked), window, cx),
-                            Err(error) => window.push_notification(
-                                Notification::error(error.to_string()).title(t!("Couldn't rename the items")),
-                                cx,
-                            ),
-                        })
-                        .ok();
-                    })
-                    .detach();
+                rename(source, simulation.pairs(), window, cx);
+            })
+            .ok();
+        })
+        .detach();
+}
+
+/// Renames the items of `asked`, and does it again once a program that has one of them open is closed.
+fn rename(source: Source, asked: Vec<RenamePair>, window: &mut Window, cx: &mut App) {
+    let renaming = (source.rename)(asked.clone());
+    window
+        .spawn(cx, async move |cx| {
+            let result = run(renaming).await;
+            cx.update(|window, cx| match result {
+                Ok(done) => renamed(Applied::of(done, &asked), window, cx),
+                Err(error) => {
+                    let again = move |window: &mut Window, cx: &mut App| {
+                        rename(source.clone(), asked.clone(), window, cx);
+                    };
+                    refused(&error, again, window, cx);
+                }
             })
             .ok();
         })

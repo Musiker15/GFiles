@@ -813,6 +813,16 @@ msgid "Couldn't convert {files}"
 msgstr "无法转换 {files}"
 
 #: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract to “{name}”"
+msgstr "解压到“{name}”"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract each to a folder of its own"
+msgstr "将每个解压到各自的文件夹"
+
+#: crates/fg-shell/src/file_actions/extract.rs
 msgid "Extract “{name}”"
 msgstr "解压“{name}”"
 
@@ -1423,14 +1433,6 @@ msgstr "设置密码…"
 msgid "Remove password…"
 msgstr "移除密码…"
 
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract to “{name}”"
-msgstr "解压到“{name}”"
-
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract each to a folder of its own"
-msgstr "将每个解压到各自的文件夹"
-
 #: crates/fg-shell/src/from_files/reader.rs
 msgid "This file isn't an export of Files' settings."
 msgstr "此文件不是 Files 设置的导出文件。"
@@ -1545,6 +1547,11 @@ msgstr "再次单击名称进行重命名"
 #: crates/fg-views/src/settings/general.rs
 msgid "Ctrl+Tab goes to the tab used last"
 msgstr "Ctrl+Tab 切换到上次使用的标签页"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Move an archive to the Recycle Bin after extracting it"
+msgstr "解压后将压缩包移到回收站"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
@@ -2388,6 +2395,10 @@ msgstr "用密码保护…"
 #: crates/fg-shell/src/keys.rs
 msgid "Rules…"
 msgstr "规则…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "谁打开了它？"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
@@ -6269,6 +6280,10 @@ msgstr "在列表或磁贴中重命名文件时"
 #: crates/fg-views/src/settings/folders.rs
 msgid "A slow one, on the name of the item that is selected"
 msgstr "缓慢地单击所选项目的名称"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Only when everything came out of it. Ctrl+Z brings it back"
+msgstr "仅在全部内容都已解压时。按 Ctrl+Z 可恢复"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"

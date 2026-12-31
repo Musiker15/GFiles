@@ -331,6 +331,8 @@ pub enum ExtractTo {
     Into(PathBuf),
     /// One item at the archive's top goes right into this folder, several into a new one in it, named after the archive.
     Smart(PathBuf),
+    /// Into a new folder in this one, named after the archive, whatever is in it.
+    Own(PathBuf),
 }
 
 /// The whole archive on disk extracted where `to` says, with the limits, checks and progress of every extraction.
@@ -372,10 +374,15 @@ fn extract_to(
         .iter()
         .map(|&child| format!("{path}\\{}", tree.node(child).name))
         .collect();
-    let (ExtractTo::Into(folder) | ExtractTo::Smart(folder)) = to;
+    let (ExtractTo::Into(folder) | ExtractTo::Smart(folder) | ExtractTo::Own(folder)) = to;
     let made = make_folders(folder)?;
     let done = guarded(|| {
-        Ok(if matches!(to, ExtractTo::Smart(_)) && tops.len() > 1 {
+        let own = match to {
+            ExtractTo::Into(_) => false,
+            ExtractTo::Smart(_) => tops.len() > 1,
+            ExtractTo::Own(_) => true,
+        };
+        Ok(if own {
             in_one_folder(folder, name, &tops, cancel, on_progress)
         } else {
             beside_the_rest(folder, name, &tops, cancel, on_progress)

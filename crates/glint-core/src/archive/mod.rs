@@ -61,7 +61,9 @@ pub(crate) mod tree;
 pub(crate) use tree::clean_name;
 mod unlock;
 mod unpack;
+mod whole;
 pub use unlock::{archive_unlock, archive_wants_password};
+pub use whole::{files_of, for_the_bin, one_each};
 
 use crate::host::async_runtime::JoinError;
 use crate::{fsx, said};

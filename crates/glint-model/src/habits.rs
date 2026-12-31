@@ -167,6 +167,8 @@ pub struct Habits {
     pub slow_click_renames: bool,
     /// Ctrl+Tab goes to the tab that was used last, and further back while Ctrl is held.
     pub tabs_by_use: bool,
+    /// An archive goes to the Recycle Bin once everything in it was extracted.
+    pub recycle_extracted: bool,
     /// Every layout is offered, the names and the cards too. The app says so, not the person: it is no [`Switch`].
     pub all_layouts: bool,
     /// Every column is offered, those for properties of Windows too, in any order. The app says so, as above.
@@ -203,6 +205,7 @@ const GLINT: Habits = Habits {
     adaptive_photos: false,
     slow_click_renames: false,
     tabs_by_use: false,
+    recycle_extracted: false,
     all_layouts: false,
     all_columns: false,
     first_layout: FirstLayout::AsLeft,
@@ -214,7 +217,7 @@ const GLINT: Habits = Habits {
 pub type Switch = (&'static str, fn(&mut Habits) -> &mut bool);
 
 /// Every switch.
-pub const SWITCHES: [Switch; 16] = [
+pub const SWITCHES: [Switch; 17] = [
     ("dot_files", |habits| &mut habits.dot_files),
     ("system_files", |habits| &mut habits.system_files),
     ("extensions", |habits| &mut habits.extensions),
@@ -231,6 +234,7 @@ pub const SWITCHES: [Switch; 16] = [
     ("adaptive_photos", |habits| &mut habits.adaptive_photos),
     ("slow_click_renames", |habits| &mut habits.slow_click_renames),
     ("tabs_by_use", |habits| &mut habits.tabs_by_use),
+    ("recycle_extracted", |habits| &mut habits.recycle_extracted),
 ];
 
 /// Where the two bits of the dates begin, those of the sizes, and the three of the first layout.
@@ -266,6 +270,7 @@ impl Habits {
             | bit(self.adaptive_photos, 22)
             | bit(self.slow_click_renames, 23)
             | bit(self.tabs_by_use, 24)
+            | bit(self.recycle_extracted, 25)
             | ((self.dates as u32) << DATES)
             | ((self.sizes as u32) << SIZES)
             | ((self.first_layout as u32) << FIRST)
@@ -294,6 +299,7 @@ impl Habits {
             adaptive_photos: on(bits, 22),
             slow_click_renames: on(bits, 23),
             tabs_by_use: on(bits, 24),
+            recycle_extracted: on(bits, 25),
             first_layout: match (bits >> FIRST) & 7 {
                 1 => FirstLayout::Adaptive,
                 2 => FirstLayout::Details,

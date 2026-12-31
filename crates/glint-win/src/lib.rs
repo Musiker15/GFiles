@@ -37,6 +37,7 @@ pub mod popup;
 pub mod power;
 pub mod preview;
 pub mod process;
+pub mod program;
 pub mod registry;
 pub mod removal;
 pub mod restart_manager;

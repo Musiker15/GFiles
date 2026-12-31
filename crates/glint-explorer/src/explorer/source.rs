@@ -18,6 +18,7 @@ use super::ops_types::{ClipboardFiles, ClipboardMode, FileOp, JobKind, NewItem, 
 use super::types::{Drive, KnownFolder, Late, ListError, Listed};
 use glint_core::access::Access;
 use glint_core::archive::Forgotten;
+use glint_core::held::{Going, Held};
 use glint_core::host::async_runtime::JoinError;
 use glint_core::links;
 use glint_core::queue::Origin;
@@ -93,6 +94,8 @@ pub trait Source {
     /// A copy, move, rename, delete or restore through Windows' own file engine: its progress and conflict dialogs
     /// belong to the main window. `mover` says who moves what only needs a rename. Says what became of each item.
     fn file_op(&self, op: FileOp, mover: Mover) -> Fut<Result<Performed, FileOpError>>;
+    /// What programs of this PC keep `paths` from going (`held::in_the_way`).
+    fn in_the_way(&self, paths: Vec<PathBuf>, going: Going) -> Fut<Option<Held>>;
     /// Whether Glint's copy queue does this copy or move in place of Windows' engine, as it is too big to be done in a
     /// moment (`is_for_queue`).
     fn queue_wants(&self, kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf) -> Fut<bool>;
@@ -201,6 +204,8 @@ pub trait Source {
         lane: &str,
         progress: ProgressSink,
     ) -> Fut<Result<Staged, ArchiveError>>;
+    /// Every file of the archive on disk, when all can go to the Recycle Bin without a question (`archive::for_the_bin`).
+    fn archive_for_the_bin(&self, path: &Path) -> Fut<Option<Vec<PathBuf>>>;
     /// What in the archive on disk wants a password that isn't known yet, for `archive_unlock`.
     fn wants_password(&self, path: &Path) -> Fut<Option<String>>;
     /// Stops the lane's running staging, compression or extraction. Not waited for.

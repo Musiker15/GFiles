@@ -4,12 +4,15 @@
 use super::commands::choose_in_palette;
 use super::pairs::act;
 use super::*;
-use crate::file_actions::{Job, System, Uses};
+use crate::file_actions::extract::Dropped;
+use crate::file_actions::{Job, System, Uses, rows};
 use fg_actions::{Failure, Plan};
 use fg_views::sidebar::FilesSidebarEvent;
 use fg_views::sources::Marked;
 use glint_explorer::explorer::{ExtractTo, OPENED_UNASKED, UndoAction, UndoWhat};
+use glint_views::components::menus::Run;
 use glint_views::components::sidebar::tag_search;
+use glint_views::dialogs::held;
 use std::io;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -482,10 +485,11 @@ fn a_stream_gets_a_name_it_can_have(cx: &mut TestAppContext) {
 fn the_menu_has_a_row_for_each_until_it_is_switched_off(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut rig = Rig::new(cx, &["a.ttf", "a.jpg", "b.jpg", "a.mp3"]);
-    let labels = |rig: &mut Rig| rig.visual.update(|_, cx| crate::file_actions::rows::labels(cx));
+    let labels = |rig: &mut Rig| rig.visual.update(|_, cx| rows::labels(cx));
     let usual = ["Duplicate", "Create folder with selection", "Create shortcut"];
     rig.select(&["a.ttf"]);
-    assert_eq!(labels(&mut rig), ["Install font", usual[0], usual[1], usual[2]]);
+    let who = "Who has it open?";
+    assert_eq!(labels(&mut rig), ["Install font", usual[0], usual[1], usual[2], who]);
     rig.select(&["a.jpg", "b.jpg"]);
     assert_eq!(
         labels(&mut rig),
@@ -494,7 +498,7 @@ fn the_menu_has_a_row_for_each_until_it_is_switched_off(cx: &mut TestAppContext)
     rig.select(&["a.mp3"]);
     assert_eq!(
         labels(&mut rig),
-        ["Convert…", usual[0], usual[1], usual[2]],
+        ["Convert…", usual[0], usual[1], usual[2], who],
         "one song has Open"
     );
     rig.select(&["sub"]);
@@ -506,7 +510,8 @@ fn the_menu_has_a_row_for_each_until_it_is_switched_off(cx: &mut TestAppContext)
             usual[2],
             "Protect with a password…",
             "Rules…",
-            "Pin to Start"
+            "Pin to Start",
+            who
         ]
     );
     for (key, row) in [
@@ -626,6 +631,45 @@ fn each_way_to_extract_goes_where_it_says(cx: &mut TestAppContext) {
     rig.select(&["a.zip"]);
     rig.choose("Extract to a folder of its own");
     assert_eq!(rig.disk.extractions().len(), 1);
+}
+
+#[gpui_kit::test]
+fn dropped_archives_are_extracted_where_they_were_dropped(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["a.zip", "b.zip"]);
+    let archives = ["C:\\x\\a.zip", "C:\\x\\b.zip"].map(PathBuf::from);
+    for (own, to) in [
+        (false, ExtractTo::Into("C:\\x\\sub".into())),
+        (true, ExtractTo::Own("C:\\x\\sub".into())),
+    ] {
+        let dropped = Dropped {
+            archives: archives.to_vec(),
+            folder: "C:\\x\\sub".into(),
+            own,
+        };
+        rig.visual
+            .update(|window, cx| rows::chose(&Run::pick(dropped), window, cx));
+        rig.settle();
+        let wanted = archives.clone().map(|archive| (archive, to.clone()));
+        let done = rig.disk.extracted_to();
+        assert_eq!(done[done.len() - 2..], wanted);
+    }
+}
+
+#[gpui_kit::test]
+fn who_has_an_item_open_is_a_command(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["a.txt"]);
+    let programs = held::Programs {
+        holders: Rc::new(|_| Box::pin(async { Ok(Vec::new()) })),
+        open: Rc::new(|_| None),
+    };
+    rig.visual.update(|_, cx| cx.set_global(programs));
+    rig.select(&["a.txt"]);
+    rig.choose("Who has it open?");
+    rig.settle();
+    let said = testing::by_id(&mut rig.visual, "held").label().map(str::to_owned);
+    assert_eq!(said.as_deref(), Some("No program has it open."));
 }
 
 /// Every password is right.

@@ -3,14 +3,16 @@
 
 use crate::actions::explorer;
 use fg_views::check_box::check_box;
-use glint_core::fsx;
+use glint_core::{archive, fsx};
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::ExtractTo;
 use glint_explorer::platform::pickers;
+use glint_kit::kit::isolate;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
-use glint_model::archives::unpacked_name;
-use glint_model::paths::into_text;
+use glint_model::archives::{is_browsed_ext, split_name, unpacked_name};
+use glint_model::paths::{into_text, is_device_path};
+use glint_views::components::menus::{Entry, Node};
 use glint_views::dialogs::{self, cancel_button, last_line, main_action};
 use std::path::{Path, PathBuf};
 
@@ -33,6 +35,67 @@ pub(crate) enum Where {
     Smart,
     /// Into a new folder beside the archive, named after it.
     OwnFolder,
+}
+
+/// Archives that were dropped on a folder with the right button, to extract there.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Dropped {
+    pub(crate) archives: Vec<PathBuf>,
+    pub(crate) folder: PathBuf,
+    /// Each gets a folder of its own there.
+    pub(crate) own: bool,
+}
+
+/// The rows for `paths` that were dropped on `folder`, when all of them are archives.
+pub(super) fn dropped(paths: &[PathBuf], folder: &Path, _: &App) -> Vec<Node> {
+    let on_disk = |path: &Path| !is_device_path(&into_text(path)) && path.is_absolute();
+    let named = |path: &PathBuf| {
+        let name = into_text(path.file_name().unwrap_or_default());
+        let ext = name.rsplit_once('.').map_or("", |(_, ext)| ext);
+        is_browsed_ext(ext) || split_name(&name).is_some()
+    };
+    let fits = !paths.is_empty()
+        && on_disk(folder)
+        && paths.iter().all(|path| on_disk(path) && named(path))
+        // Nor is what is in an archive, or a folder that is only called like one.
+        && folder.is_dir()
+        && paths.iter().all(|path| path.is_file());
+    if !fits {
+        return Vec::new();
+    }
+    let row = |label, icon, own| {
+        let run = Dropped {
+            archives: paths.to_vec(),
+            folder: folder.to_path_buf(),
+            own,
+        };
+        Entry::pick(label, icon, run).node()
+    };
+    let own = match paths {
+        [one] => t!("Extract to “{name}”", name = isolate(folder_name(one))),
+        _ => t!("Extract each to a folder of its own"),
+    };
+    vec![
+        row(t!("Extract here"), IconName::ArchiveRestore, false),
+        row(own, IconName::FolderArchive, true),
+    ]
+}
+
+impl Dropped {
+    /// Extracts them.
+    pub(super) fn extract(self, window: &mut Window, cx: &mut App) {
+        let Self { archives, folder, own } = self;
+        let jobs = archives.into_iter().map(|archive| Job {
+            archive,
+            to: Some(if own {
+                ExtractTo::Own(folder.clone())
+            } else {
+                ExtractTo::Into(folder.clone())
+            }),
+            open: false,
+        });
+        start(jobs.collect(), window, cx);
+    }
 }
 
 /// What an archive's own folder is called.
@@ -62,6 +125,10 @@ pub(crate) fn extract(archives: Vec<PathBuf>, how: Where, window: &mut Window, c
 fn start(jobs: Vec<Job>, window: &mut Window, cx: &mut App) {
     window
         .spawn(cx, async move |cx| {
+            // All volumes of a RAR may be chosen, and it is extracted once.
+            let archives: Vec<PathBuf> = jobs.iter().map(|job| job.archive.clone()).collect();
+            let each = cx.background_spawn(async move { archive::one_each(archives) }).await;
+            let jobs = jobs.into_iter().filter(|job| each.contains(&job.archive));
             let mut locked = Vec::new();
             for job in jobs {
                 let asking = cx.update(|_, cx| {
@@ -263,6 +330,7 @@ impl Render for Extract {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gpui_kit::TestAppContext;
 
     #[test]
     fn an_archives_folder_is_called_like_it_without_its_endings() {
@@ -277,5 +345,47 @@ mod tests {
         ] {
             assert_eq!(folder_name(&Path::new("C:\\x").join(archive)), folder);
         }
+    }
+    /// A folder with these files, deleted at the end.
+    struct Files(PathBuf);
+
+    impl Files {
+        fn new(test: &str, names: &[&str]) -> Self {
+            let folder = std::env::temp_dir().join(format!("gfiles-{test}-{}", std::process::id()));
+            std::fs::create_dir_all(folder.join("folder.zip")).expect("folders");
+            for name in names {
+                std::fs::write(folder.join(name), b"x").expect("a file");
+            }
+            Self(folder)
+        }
+    }
+
+    impl Drop for Files {
+        fn drop(&mut self) {
+            std::fs::remove_dir_all(&self.0).ok();
+        }
+    }
+
+    #[gpui_kit::test]
+    fn only_archives_that_are_dropped_can_be_extracted_there(cx: &mut TestAppContext) {
+        let _guard = glint_views::testing::lock();
+        let files = Files::new("dropped", &["a.zip", "b.tar.gz", "s.7z.001", "c.txt"]);
+        let rows = |names: &[&str], to: &Path| -> Vec<String> {
+            let paths: Vec<PathBuf> = names.iter().map(|name| files.0.join(name)).collect();
+            let rows = cx.read(|cx| dropped(&paths, to, cx));
+            let label = |node| match node {
+                Node::Item(entry) => entry.label.to_string(),
+                _ => String::new(),
+            };
+            rows.into_iter().map(label).collect()
+        };
+        let there = files.0.as_path();
+        assert_eq!(rows(&["a.zip"], there), ["Extract here", "Extract to “a”"]);
+        let several = ["Extract here", "Extract each to a folder of its own"];
+        assert_eq!(rows(&["a.zip", "b.tar.gz", "s.7z.001"], there), several);
+        for others in [&["a.zip", "c.txt"][..], &["folder.zip"], &["gone.zip"], &[]] {
+            assert_eq!(rows(others, there), [""; 0], "{others:?}");
+        }
+        assert_eq!(rows(&["a.zip"], &there.join("b.tar.gz")), [""; 0], "into an archive");
     }
 }

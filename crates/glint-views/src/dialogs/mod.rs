@@ -19,6 +19,7 @@ pub mod cleanup;
 pub mod comment;
 pub mod compare_files;
 pub mod compress;
+pub mod held;
 pub mod history;
 pub mod in_archive;
 pub mod marks_export;

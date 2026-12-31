@@ -22,6 +22,14 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   (**Settings → General → New tabs open**).
 - **`Ctrl+Tab` can go to the tab you used last.** Hold `Ctrl` and press `Tab` again to go further back. It is off until you
   switch it on in **Settings → General**.
+- **Drag an archive with the right button** and the menu offers to extract it where you let go, right there or in a folder of
+  its own.
+- **An archive can go to the Recycle Bin once it is extracted.** Only when everything came out of it, with all its parts, and
+  `Ctrl+Z` brings it back. It is off until you switch it on in **Settings → Files and folders**.
+- **A file that a program has open** no longer just stops a delete, a move or a rename. GFiles names the program and offers to
+  close it, as the X on its window does, so it can ask about unsaved work first. If it still runs after ten seconds you can end
+  it by force, after a warning. Then what you wanted goes on. **Who has it open?** in the right-click menu tells you at any
+  time. Services, parts of Windows and File Explorer are only named.
 - **The search in files reads text files and documents together.** With **Also look inside → Documents** switched on it left out
   text files, and nothing said so. With `ext:` in the box it reads only what can hold such files. A word that is in very
   many lines of text files leaves room in the list for what is in the documents.

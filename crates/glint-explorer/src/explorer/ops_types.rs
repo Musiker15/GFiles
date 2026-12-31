@@ -7,6 +7,7 @@
 
 use super::types::TabId;
 use super::undo_types::{UndoId, UndoWhat};
+use glint_core::held::Held;
 use glint_win::shell::device::is_on_device;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -478,7 +479,57 @@ pub enum Ask {
     /// `This drive has no Recycle Bin, so Ctrl+Z can't put {it|them} back. …` for items of the Recycle Bin that are to go
     /// there. Title `Restore`, buttons `Restore` and `Cancel`, answered as [`Ask::Recycle`].
     NoWayBack(RecycleAsk),
+    /// Items that a program has open are to be deleted, moved or renamed. What asked waits for the answer
+    /// ([`HeldAnswer::say`]), and dropping it is no.
+    Held(HeldAsk),
 }
+
+/// Items that can't go because a program has them open.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeldAsk {
+    /// Which they are, and the programs.
+    pub held: Held,
+    /// There are others that can go.
+    pub others: bool,
+    /// Says what to do.
+    pub answer: HeldAnswer,
+}
+
+/// What to do about items that a program has open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OnHeld {
+    /// To look again: the program may have let go, or was closed.
+    Again,
+    /// To leave them where they are, and do the rest.
+    Skip,
+}
+
+/// Answers a question about items that a program has open. Once every copy of it is dropped, nothing is done.
+#[derive(Clone, Debug)]
+pub struct HeldAnswer(async_channel::Sender<OnHeld>);
+
+impl HeldAnswer {
+    /// One to hand out with a question, and what hears it.
+    #[must_use]
+    pub fn new() -> (Self, async_channel::Receiver<OnHeld>) {
+        let (answer, heard) = async_channel::bounded(1);
+        (Self(answer), heard)
+    }
+
+    /// Answers with `what`.
+    pub fn say(&self, what: OnHeld) {
+        // It was answered already, or nobody waits for it any more.
+        self.0.try_send(what).ok();
+    }
+}
+
+impl PartialEq for HeldAnswer {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.same_channel(&other.0)
+    }
+}
+
+impl Eq for HeldAnswer {}
 
 /// Items to move to the Recycle Bin, once asked.
 #[derive(Clone, Debug, PartialEq, Eq)]

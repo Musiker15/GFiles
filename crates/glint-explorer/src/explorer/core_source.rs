@@ -20,6 +20,7 @@ use crate::core_bridge;
 use crate::unheard::{Unheard, unheard};
 use glint_core::access::Access;
 use glint_core::archive::{ExtractPurpose, Forgotten};
+use glint_core::held::{Going, Held};
 use glint_core::host::async_runtime::{self, JoinError};
 use glint_core::host::ipc::Channel;
 use glint_core::host::{AppHandle, Manager as _, Window};
@@ -341,6 +342,16 @@ impl Source for CoreSource {
         })
     }
 
+    fn in_the_way(&self, paths: Vec<PathBuf>, going: Going) -> Fut<Option<Held>> {
+        let looking = async_runtime::spawn_blocking(move || {
+            // A preview of this app's own may have one of them open.
+            let texts: Vec<String> = paths.iter().map(into_text).collect();
+            let _freed = glint_core::host::previews::release(&texts);
+            glint_core::held::in_the_way(&paths, going)
+        });
+        Box::pin(async move { looking.await.ok().flatten() })
+    }
+
     fn queue_wants(&self, kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf) -> Fut<bool> {
         let running = async_runtime::spawn(glint_core::shell::is_for_queue(kind, sources, merged::target(&dest)));
         Box::pin(async move { running.await.unwrap_or(false) })
@@ -580,6 +591,12 @@ impl Source for CoreSource {
             progress_channel(progress),
         ));
         Box::pin(async move { Ok(running.await??) })
+    }
+
+    fn archive_for_the_bin(&self, path: &Path) -> Fut<Option<Vec<PathBuf>>> {
+        let path = path.to_path_buf();
+        let looking = async_runtime::spawn_blocking(move || glint_core::archive::for_the_bin(&path));
+        Box::pin(async move { looking.await.ok().flatten() })
     }
 
     fn wants_password(&self, path: &Path) -> Fut<Option<String>> {

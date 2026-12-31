@@ -9,6 +9,7 @@ use super::ops_types::{ClipboardFiles, FileOp, JobKind, NewKind};
 use super::source::{CompressRequest, Effect, Resolved};
 use super::types::{Drive, KnownFolder, Late, ListKind};
 use glint_core::archive::Forgotten;
+use glint_core::held::{Going, Holder};
 use glint_core::queue::Origin;
 use glint_core::shell::Mover;
 use glint_model::entries::{FileEntry, InArchive, RawEntry, Sort, SortKey, attr, sort_entries, with_details};
@@ -166,6 +167,9 @@ struct State {
     ops: Vec<FileOp>,
     movers: Vec<Mover>,
     queued: Vec<(JobKind, Vec<PathBuf>, PathBuf, Origin)>,
+    /// The items that a program has open, by their path in lower case, and what was asked about.
+    held: HashMap<String, Holder>,
+    looked_at: Vec<(Vec<PathBuf>, Going)>,
     /// Whether the queue does copies and moves in place of Windows' engine.
     queue_wants: bool,
     queue_error: Option<glint_core::queue::Error>,
@@ -276,6 +280,12 @@ struct ArchiveFake {
     contents: HashMap<String, Vec<(String, u64)>>,
     /// A single compressed file (lower-case path) extracts as this one file.
     single: HashMap<String, String>,
+    /// The files of an archive (lower-case path) in several.
+    files: HashMap<String, Vec<PathBuf>>,
+    /// The Recycle Bin takes no archive.
+    no_bin: bool,
+    /// The next extraction leaves this file out.
+    leaves_out: Option<String>,
     passwords: PasswordFake,
 }
 

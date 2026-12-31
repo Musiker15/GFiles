@@ -20,8 +20,8 @@ use glint_model::location::Location;
 use std::path::Path;
 
 /// The rows for files that were dropped with the right button: what their source allows, what would happen without a
-/// question in bold, and a way out.
-fn drop_rows(asked: Asked) -> Vec<Node> {
+/// question in bold, those of the app (`own`), and a way out.
+fn drop_rows(asked: Asked, own: Vec<Node>) -> Vec<Node> {
     let Asked {
         paths,
         folder,
@@ -45,7 +45,11 @@ fn drop_rows(asked: Asked) -> Vec<Node> {
         Node::Item(row.usual(action == usual))
     });
     let cancel = Entry::task(t!("Cancel"), IconName::X, Task::Close);
-    rows.chain([Node::Separator, Node::Item(cancel)]).collect()
+    let divider = (!own.is_empty()).then_some(Node::Separator);
+    rows.chain(divider)
+        .chain(own)
+        .chain([Node::Separator, Node::Item(cancel)])
+        .collect()
 }
 
 impl MenuHost {
@@ -443,9 +447,10 @@ impl MenuHost {
     pub fn open_drop_menu(&mut self, asked: Asked, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let Some(explorer) = try_explorer(cx) else { return };
         let pane = explorer.read(cx).active_pane();
+        let own = super::of_the_app::for_dropped(&asked.paths, &asked.folder, cx);
         self.show(
             Shown {
-                nodes: drop_rows(asked),
+                nodes: drop_rows(asked, own),
                 at,
                 pane,
                 label: t!("Drop menu"),
@@ -702,7 +707,7 @@ mod tests {
                 usual: DropAction::Move,
                 allowed: allowed.to_vec(),
             };
-            let rows = drop_rows(asked).into_iter().filter_map(|node| match node {
+            let rows = drop_rows(asked, Vec::new()).into_iter().filter_map(|node| match node {
                 Node::Item(entry) => Some((entry.label.to_string(), entry.usual)),
                 _ => None,
             });

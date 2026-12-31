@@ -146,6 +146,7 @@ fn folder_cases() -> Vec<Case> {
         habit!("extensions", extensions, "true", "false"),
         habit!("warn-extension", warn_extension, "true", "false"),
         habit!("slow-click", slow_click_renames, "true", "false"),
+        habit!("recycle-extracted", recycle_extracted, "false", "true"),
         habit!("mark-names", mark_names, "true", "false"),
         (
             "sizes",

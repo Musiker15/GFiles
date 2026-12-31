@@ -876,6 +876,16 @@ msgid "Couldn't convert {files}"
 msgstr "No se pudo convertir {files}"
 
 #: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract to “{name}”"
+msgstr "Extraer en “{name}”"
+
+#: crates/fg-shell/src/file_actions/extract.rs
+#: crates/fg-shell/src/file_actions/rows.rs
+msgid "Extract each to a folder of its own"
+msgstr "Extraer cada uno en su propia carpeta"
+
+#: crates/fg-shell/src/file_actions/extract.rs
 msgid "Extract “{name}”"
 msgstr "Extraer “{name}”"
 
@@ -1513,14 +1523,6 @@ msgstr "Establecer contraseña…"
 msgid "Remove password…"
 msgstr "Quitar contraseña…"
 
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract to “{name}”"
-msgstr "Extraer en “{name}”"
-
-#: crates/fg-shell/src/file_actions/rows.rs
-msgid "Extract each to a folder of its own"
-msgstr "Extraer cada uno en su propia carpeta"
-
 #: crates/fg-shell/src/from_files/reader.rs
 msgid "This file isn't an export of Files' settings."
 msgstr "Este archivo no es una exportación de la configuración de Files."
@@ -1635,6 +1637,12 @@ msgstr "Cambiar el nombre con un segundo clic en él"
 #: crates/fg-views/src/settings/general.rs
 msgid "Ctrl+Tab goes to the tab used last"
 msgstr "Ctrl+Tab va a la pestaña usada por última vez"
+
+#: crates/fg-shell/src/from_files/words.rs
+#: crates/fg-views/src/settings/folders.rs
+msgid "Move an archive to the Recycle Bin after extracting it"
+msgstr ""
+"Mover un archivo comprimido a la Papelera de reciclaje después de extraerlo"
 
 #: crates/fg-shell/src/from_files/words.rs
 #: crates/fg-views/src/settings/appearance.rs
@@ -2511,6 +2519,10 @@ msgstr "Proteger con contraseña…"
 #: crates/fg-shell/src/keys.rs
 msgid "Rules…"
 msgstr "Reglas…"
+
+#: crates/fg-shell/src/keys.rs
+msgid "Who has it open?"
+msgstr "¿Quién lo tiene abierto?"
 
 #: crates/fg-shell/src/keys.rs
 msgid "Lock all folders with a password"
@@ -6601,6 +6613,10 @@ msgstr "Al cambiar el nombre de un archivo en la lista o en los mosaicos"
 #: crates/fg-views/src/settings/folders.rs
 msgid "A slow one, on the name of the item that is selected"
 msgstr "Un clic lento en el nombre del elemento seleccionado"
+
+#: crates/fg-views/src/settings/folders.rs
+msgid "Only when everything came out of it. Ctrl+Z brings it back"
+msgstr "Solo si se extrajo todo. Ctrl+Z lo recupera"
 
 #: crates/fg-views/src/settings/folders.rs
 msgid "They tell labels of the same color apart"
