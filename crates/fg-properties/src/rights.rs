@@ -12,7 +12,8 @@ use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _};
 use std::path::Path;
 use windows::Wdk::Foundation::OBJECT_ATTRIBUTES;
 use windows::Wdk::Storage::FileSystem::{
-    FILE_OPEN_FOR_BACKUP_INTENT, FILE_OPEN_NO_RECALL, FILE_OPEN_REPARSE_POINT, NtOpenFile,
+    FILE_NON_DIRECTORY_FILE, FILE_OPEN_FOR_BACKUP_INTENT, FILE_OPEN_NO_RECALL, FILE_OPEN_REPARSE_POINT,
+    NTCREATEFILE_CREATE_OPTIONS, NtOpenFile,
 };
 use windows::Win32::Foundation::{
     ERROR_ACCESS_DENIED, HANDLE, HLOCAL, LocalFree, OBJ_CASE_INSENSITIVE, RtlNtStatusToDosError, UNICODE_STRING,
@@ -258,15 +259,73 @@ pub fn write_entries(path: &Path, before: &Rights, entries: &[Entry]) -> Result<
 ///
 /// As [`write_entries`].
 pub fn write_rights(path: &Path, before: &Rights, entries: &[Entry], protected: bool) -> Result<(), RightsError> {
-    let file = open(path, READ_CONTROL | WRITE_DAC)?;
+    let access = READ_CONTROL | WRITE_DAC;
+    let file = open(path, access)?;
     let now = read(&file)?;
     if now.list != before.list || now.protected != before.protected {
         return Err(RightsError::Changed);
     }
-    // Nothing comes from above into a list that is protected, whatever its entries say of themselves.
-    let stays = !before.protected && !protected;
-    let list =
-        list_of(before.list.as_deref(), entries, stays).ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+    let listed = |stays: bool| {
+        let list = list_of(before.list.as_deref(), entries, stays);
+        list.ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))
+    };
+    if protected {
+        // Said again where it was already: Windows calls a list protected, too, that only looks like one.
+        put(&file, &listed(false)?, PROTECTED_DACL_SECURITY_INFORMATION)?;
+        return Ok(());
+    }
+    // Nothing comes from above into a list that was protected, whatever its entries say of themselves.
+    let list = listed(!before.protected)?;
+    let from_above = if before.protected {
+        UNPROTECTED_DACL_SECURITY_INFORMATION
+    } else {
+        // Nothing is said of it: that stays.
+        OBJECT_SECURITY_INFORMATION(0)
+    };
+    if open_exactly(path, access | FILE_READ_ATTRIBUTES).is_ok() || !is_file(path) {
+        put(&file, &list, from_above)?;
+        return Ok(());
+    }
+    // Windows would take the file for a folder, and have it inherit what is meant for folders alone. So this user gets to
+    // see it first, beside the entries it is to have, and nothing comes from above until they do.
+    let mine = Entry {
+        who: user()?,
+        verdict: Verdict::Allow,
+        mask: access.0 | FILE_READ_ATTRIBUTES.0,
+        reach: Reach::default(),
+        inherited: false,
+        raw: None,
+    };
+    let seen = with_first(&mine, &listed(false)?).ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+    put(&file, &seen, PROTECTED_DACL_SECURITY_INFORMATION)?;
+    let written = open_exactly(path, access | FILE_READ_ATTRIBUTES)
+        .and_then(|file| put(&file, &list, UNPROTECTED_DACL_SECURITY_INFORMATION));
+    if written.is_err()
+        && let Some(old) = &before.list
+    {
+        // What it had, with nothing more from above: that would be wrong here.
+        put(&file, old, PROTECTED_DACL_SECURITY_INFORMATION).ok();
+    }
+    Ok(written?)
+}
+
+/// Who runs this app.
+///
+/// # Errors
+///
+/// When Windows won't say.
+fn user() -> io::Result<Sid> {
+    let sid = glint_win::security::user_sid().map_err(io::Error::other)?;
+    Sid::parse(&sid).ok_or_else(|| io::ErrorKind::InvalidData.into())
+}
+
+/// Writes `list` to what is open as `file`, with `WRITE_DAC`, and says `from_above` what the folders above have to do with
+/// it.
+///
+/// # Errors
+///
+/// When it is no list, or Windows won't.
+fn put(file: &File, list: &[u8], from_above: OBJECT_SECURITY_INFORMATION) -> io::Result<()> {
     // Windows wants it where a number of four bytes could begin.
     let mut aligned = vec![0u32; list.len().div_ceil(4)];
     for (to, from) in aligned.iter_mut().zip(list.chunks(4)) {
@@ -280,18 +339,12 @@ pub fn write_rights(path: &Path, before: &Rights, entries: &[Entry], protected: 
     // SAFETY: `list` is as long as it says itself and outlives the calls, and the handle is open.
     unsafe {
         if !IsValidAcl(list).as_bool() {
-            return Err(io::Error::from(io::ErrorKind::InvalidInput).into());
+            return Err(io::ErrorKind::InvalidInput.into());
         }
         SetSecurityInfo(
             HANDLE(file.as_raw_handle()),
             SE_FILE_OBJECT,
-            DACL_SECURITY_INFORMATION
-                | match (before.protected, protected) {
-                    (false, true) => PROTECTED_DACL_SECURITY_INFORMATION,
-                    (true, false) => UNPROTECTED_DACL_SECURITY_INFORMATION,
-                    // Nothing is said of it: that stays.
-                    _ => OBJECT_SECURITY_INFORMATION(0),
-                },
+            DACL_SECURITY_INFORMATION | from_above,
             None,
             None,
             Some(list),
@@ -299,7 +352,7 @@ pub fn write_rights(path: &Path, before: &Rights, entries: &[Entry], protected: 
         )
     }
     .ok()
-    .map_err(|error| crate::com::os_error(error).into())
+    .map_err(crate::com::os_error)
 }
 
 /// Gives the item at `path` to `owner`.
@@ -338,8 +391,7 @@ pub(crate) fn own(file: &File, owner: &Sid) -> io::Result<()> {
 ///
 /// As `CreateFileW`, this asks for a bit more than `access`, by which Windows finds the folder above and with it what is
 /// inherited. An owner without any rights hasn't got all of that. They get the item with what tells Windows whether it is
-/// a folder, or it would take a file for one and inherit what is meant for folders alone; and without that too if need
-/// be: they can still give themselves some.
+/// a folder ([`write_rights`]), and without that too if need be: they can still give themselves some.
 ///
 /// # Errors
 ///
@@ -369,6 +421,20 @@ fn is_denied(error: &io::Error) -> bool {
 ///
 /// As [`open`].
 fn open_exactly(path: &Path, access: FILE_ACCESS_RIGHTS) -> io::Result<File> {
+    open_as(path, access, FILE_OPEN_FOR_BACKUP_INTENT)
+}
+
+/// Whether the item at `path` is a file, where nothing of it can be read but its rights.
+fn is_file(path: &Path) -> bool {
+    open_as(path, READ_CONTROL, FILE_NON_DIRECTORY_FILE).is_ok()
+}
+
+/// [`open_exactly`], the `way` that is said.
+///
+/// # Errors
+///
+/// As [`open`], or when it can't be opened that way.
+fn open_as(path: &Path, access: FILE_ACCESS_RIGHTS, way: NTCREATEFILE_CREATE_OPTIONS) -> io::Result<File> {
     let mut units = object_path(path)?;
     let bytes = u16::try_from(units.len() * 2).map_err(|_| io::ErrorKind::InvalidFilename)?;
     let name = UNICODE_STRING {
@@ -392,7 +458,7 @@ fn open_exactly(path: &Path, access: FILE_ACCESS_RIGHTS) -> io::Result<File> {
             &raw const object,
             &raw mut status,
             (FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE).0,
-            (FILE_OPEN_FOR_BACKUP_INTENT | FILE_OPEN_REPARSE_POINT | FILE_OPEN_NO_RECALL).0,
+            (way | FILE_OPEN_REPARSE_POINT | FILE_OPEN_NO_RECALL).0,
         )
     };
     if answer.is_err() {
@@ -622,6 +688,24 @@ fn list_of(before: Option<&[u8]>, entries: &[Entry], stays: bool) -> Option<Vec<
     list.extend([0, 0]);
     list.extend(all.into_iter().flatten());
     Some(list)
+}
+
+/// `list` with `first` before all its entries, which go by the order they are in.
+fn with_first(first: &Entry, list: &[u8]) -> Option<Vec<u8>> {
+    let first = bytes_of(first)?;
+    let (head, rest) = list.split_at_checked(LIST_HEAD)?;
+    let &[revision, pad, _, _, low, high, ..] = head else {
+        return None;
+    };
+    let size = u16::try_from(list.len() + first.len()).ok()?;
+    let count = u16::from_le_bytes([low, high]).checked_add(1)?;
+    let mut all = vec![revision, pad];
+    all.extend(size.to_le_bytes());
+    all.extend(count.to_le_bytes());
+    all.extend([0, 0]);
+    all.extend(first);
+    all.extend(rest);
+    Some(all)
 }
 
 /// An entry as Windows keeps it.

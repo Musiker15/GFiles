@@ -555,22 +555,59 @@ fn an_owner_locked_out_gets_what_is_given_above() {
     assert_eq!(std::fs::read(&path).unwrap(), b"a");
 }
 
-/// The same way leads there without the switch: the owner gives themselves a right, and the rest comes from above.
+/// Nobody the folder above names is this user, so that Windows doesn't even say that the file is one.
+const STRANGERS: &str = "D:(A;CI;FA;;;BG)(A;OI;FR;;;PU)";
+
 #[test]
 fn an_owner_locked_out_from_above_keeps_what_is_for_files() {
     let dir = Dir::new("rights-locked-above");
-    let path = dir.file("folder/a.txt", "a");
-    set_list(path.parent().unwrap(), "D:(A;CI;FA;;;BG)(A;OI;FR;;;BU)");
-    let above = rights(&path).unwrap().entries.unwrap();
-    add(&path, entry(me().as_str(), Verdict::Allow, mask::FULL));
+    let (path, other) = (dir.file("folder/a.txt", "a"), dir.file("folder/b.txt", "b"));
+    set_list(path.parent().unwrap(), STRANGERS);
+    let wanted = rights(&other).unwrap().entries.unwrap();
+    assert!(!wanted.is_empty() && std::fs::read(&path).is_err());
+    let mine = entry(me().as_str(), Verdict::Allow, mask::FULL);
+    add(&path, mine.clone());
     let after = rights(&path).unwrap();
-    let inherited: Vec<_> = entries(&after)
-        .iter()
-        .filter(|entry| entry.inherited)
-        .cloned()
-        .collect();
-    assert_eq!(inherited, above);
-    assert_eq!(of(&path, GUESTS), []);
+    assert!(!after.protected);
+    assert_eq!(entries(&after)[0], mine);
+    assert_eq!(entries(&after)[1..], wanted);
+    assert_eq!(std::fs::read(&path).unwrap(), b"a");
+}
+
+/// What lets the user see the file in between is gone in the end.
+#[test]
+fn an_owner_locked_out_from_above_can_switch_inheritance_on() {
+    let dir = Dir::new("rights-on-strangers");
+    let (path, other) = (dir.file("folder/a.txt", "a"), dir.file("folder/b.txt", "b"));
+    set_list(path.parent().unwrap(), STRANGERS);
+    let wanted = rights(&other).unwrap().entries;
+    set_list(&path, "D:");
+    inherit(&path, true);
+    let after = rights(&path).unwrap();
+    assert!(!after.protected);
+    assert_eq!(after.entries, wanted);
+    // So can one who denies themselves everything.
+    set_list(&path, &format!("D:(D;;FA;;;{})", me()));
+    inherit(&path, true);
+    let after = rights(&path).unwrap();
+    assert!(!after.protected && entries(&after)[0].verdict == Verdict::Deny);
+    assert_eq!(Some(entries(&after)[1..].to_vec()), wanted);
+}
+
+/// Windows calls it protected, where only the sign that the list goes by the folder above is missing.
+#[test]
+fn a_list_that_only_looks_protected_gets_nothing_from_above() {
+    let dir = Dir::new("rights-looks");
+    let path = dir.file("folder/a.txt", "a");
+    icacls(path.parent().unwrap(), &["/grant", "*S-1-5-32-545:(OI)(CI)(R)"]);
+    let mine = entry(me().as_str(), Verdict::Allow, mask::FULL);
+    set_raw_list(&path, &format!("D:(A;;FA;;;{})(A;;FR;;;BG)", me()));
+    let before = rights(&path).unwrap();
+    assert!(before.protected);
+    write_entries(&path, &before, std::slice::from_ref(&mine)).unwrap();
+    let after = rights(&path).unwrap();
+    assert!(after.protected);
+    assert_eq!(after.entries, Some(vec![mine]));
 }
 
 /// Each kind of reach, and what Windows makes of them for the one who makes something in there.
