@@ -911,6 +911,27 @@ fn extracts_right_into_a_folder_beside_what_it_has() {
     assert_eq!(names_in(&into), ["a (2).txt", "a.txt", "sub", "sub (2)"]);
 }
 
+/// The sum at the end of the stream tells of damage, and it counts after a folder as the last item too.
+#[test]
+fn a_damaged_tar_gz_whose_last_item_is_a_folder_is_refused() {
+    let dir = scratch("damaged-end");
+    let tar = write_tar(&[("a.txt", b"some text"), ("last/", b"")]);
+    let mut bytes = compressed(&tar, Codec::Gz);
+    let path = dir.join("backup.tar.gz");
+    fs::write(&path, &bytes).unwrap();
+    let into = dir.join("whole");
+    extract_to(&path, ExtractTo::Into(into.clone())).unwrap();
+    assert_eq!(names_in(&into), ["a.txt", "last"]);
+    // The stream ends with that sum and its length, of four bytes each.
+    let sum = bytes.len() - 8;
+    bytes[sum] ^= 0xFF;
+    let path = dir.join("damaged.tar.gz");
+    fs::write(&path, &bytes).unwrap();
+    let into = dir.join("damaged");
+    assert!(extract_to(&path, ExtractTo::Into(into.clone())).is_err());
+    assert!(!into.exists() || names_in(&into).is_empty());
+}
+
 #[test]
 fn one_item_at_the_top_comes_out_by_itself_and_several_in_a_folder() {
     let dir = scratch("smart");
