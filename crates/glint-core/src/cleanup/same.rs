@@ -3,6 +3,7 @@
 //! Compared by size first, then by their first and last bytes, and what is still alike as a whole with BLAKE3. Names
 //! don't matter.
 
+use super::programs::{self, Programs};
 use super::search::{fd_paths, index_search};
 use super::{
     Engines, Error, Found, JoinError, Phase, Report, Reporter, Run, ScanOptions, is_junk_folder, keep_key, kept,
@@ -24,15 +25,9 @@ use std::time::Instant;
 /// `FILE_ATTRIBUTE_SYSTEM`.
 const SYSTEM: u32 = 0x4;
 
-/// Folders not looked into below the one asked for, besides hidden ones: programs' own, which need every file where it
-/// is.
-const PROGRAMS: &[&str] = &[
-    "AppData",
-    "Program Files",
-    "Program Files (x86)",
-    "ProgramData",
-    "Windows.old",
-];
+/// Folders not looked into below the one asked for, besides hidden ones and those programs are installed in: what is in
+/// them is programs' own too, which need every file where it is.
+const PROGRAMS: &[&str] = &["AppData", "Windows.old"];
 
 /// The files of which a folder with a password holds at least one. They are alike, and both are needed.
 pub const LOCKED_FOLDERS_HOLD: [&str; 2] = ["Locked by GFiles.json", "Locked by GFiles (copy).json"];
@@ -174,19 +169,22 @@ fn of_one_size(
     engines: &mut Engines,
 ) -> Result<Vec<String>, Error> {
     let keep: HashSet<String> = options.keep.iter().map(|path| keep_key(path)).collect();
-    // Below `root` only: looking in a folder that's in AppData itself was asked for.
+    let skip: Vec<&str> = programs::PLACES.iter().chain(PROGRAMS).copied().collect();
+    // Below `root` only: looking in a folder that's in AppData, or in a program's, was asked for.
     let from = root.trim_end_matches('\\').len();
+    let mut programs = Programs::default();
+    let asked = programs::installed(&root.to_lowercase()) || programs.claim(Path::new(root));
     let mut sizes: HashMap<u64, Vec<String>> = HashMap::new();
     let mut files = 0;
     let mut take = |path: String, size: u64, attrs: u32| {
-        let programs = path
+        let in_place = path
             .get(from..)
             .unwrap_or_default()
             .split('\\')
-            .any(|part| PROGRAMS.iter().any(|name| part.eq_ignore_ascii_case(name)));
+            .any(|part| skip.iter().any(|name| part.eq_ignore_ascii_case(name)));
         if size == 0
             || attrs & (SYSTEM | NOT_ON_DISK) != 0
-            || programs
+            || in_place
             || off_limits(&path)
             || in_remote_folder(&path)
             || (!keep.is_empty() && kept(&keep, &path))
@@ -198,7 +196,7 @@ fn of_one_size(
         progress.update(Phase::Searching, files, 0, 0);
     };
     let indexed = if use_index {
-        index_search(root, &["file: size:>=1".into()], false, PROGRAMS, &run.stop, |hit| {
+        index_search(root, &["file: size:>=1".into()], false, &skip, &run.stop, |hit| {
             if !hit.dir {
                 take(hit.path, hit.size, hit.attrs);
             }
@@ -211,7 +209,7 @@ fn of_one_size(
     let rest = indexed.unwrap_or_else(|| vec![root.to_string()]);
     if !rest.is_empty() {
         engines.fd = true;
-        for path in fd_paths(&["--type=file", "--size=+1b"], None, &rest, PROGRAMS, run)? {
+        for path in fd_paths(&["--type=file", "--size=+1b"], None, &rest, &skip, run)? {
             run.stopped()?;
             if let Some((size, _, attrs)) = super::stat_file(&path) {
                 take(path, size, attrs);
@@ -224,7 +222,9 @@ fn of_one_size(
     let mut open = Vec::new();
     for path in sizes.into_values().filter(|paths| paths.len() > 1).flatten() {
         run.stopped()?;
-        if seen.insert(path.to_lowercase()) && !Path::new(&path).parent().is_some_and(|folder| closed.has(folder)) {
+        let lower = path.to_lowercase();
+        let of_program = !asked && (programs::installed(&lower) || programs.hold(Path::new(&path)));
+        if seen.insert(lower) && !of_program && !Path::new(&path).parent().is_some_and(|folder| closed.has(folder)) {
             open.push(path);
         }
     }

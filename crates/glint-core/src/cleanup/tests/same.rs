@@ -121,6 +121,27 @@ fn what_frees_nothing_or_is_needed_where_it_is_is_no_duplicate() {
 }
 
 #[test]
+fn doubles_in_a_programs_own_folder_arent_offered() {
+    if !have_fd() {
+        return;
+    }
+    let dir = Scratch::new("same-programs");
+    // It is told by its uninstaller, wherever it was installed.
+    dir.write("games/chess/unins000.exe", b"takes it away");
+    dir.write("games/chess/en/board.png", b"a board");
+    dir.write("games/chess/de/board.png", b"a board");
+    assert_eq!(dir.same(), Vec::<Vec<String>>::new());
+    // One's own copy of it is beside none.
+    dir.write("pictures/board.png", b"a board");
+    assert_eq!(dir.same(), Vec::<Vec<String>>::new());
+    dir.write("pictures/the same.png", b"a board");
+    assert_eq!(dir.same(), [["pictures/board.png", "pictures/the same.png"]]);
+    // Looking in the program's folder itself was asked for.
+    let inside = Scratch(dir.at("games/chess"));
+    assert_eq!(inside.same(), [["de/board.png", "en/board.png"]]);
+}
+
+#[test]
 fn what_is_kept_out_isnt_compared() {
     if !have_fd() {
         return;
