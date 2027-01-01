@@ -23,7 +23,7 @@ To report a problem, see [SECURITY.md](../SECURITY.md).
 | Servers and clouds | GFiles, through rclone | Lists of files, files, the server's key | TLS or SSH. An SFTP server's key is remembered, and another one later stops the connection. rclone listens on this PC only, with a random password. [Connections](remote.md) |
 | Shares of other computers | GFiles, through Windows | Files. Windows asks for the name and the password in its own window | GFiles never sees the password. An address with anything but a server and folders is refused |
 | The address bar | Programs on this PC | The line that was typed | Only what you type and send with Enter starts something, never a link or a copied path. Programs come from `PATH` and Windows' list of apps, never from the open folder |
-| Your account | An administrator | Changing an owner, installing WinFsp or instant search | Windows asks each time. The helper takes one narrow task and checks it again. [Security](security.md#whats-in-scope) |
+| Your account | An administrator | Changing an owner, compatibility settings for all users, installing WinFsp or instant search | Windows asks each time. The helper takes one narrow task and checks it again. [Security](security.md#whats-in-scope) |
 | Programs of your account | An open window of GFiles | What `gfiles` asks: open folders, select files, say what is open | A named pipe for this account alone, and for the same rights. Nothing can be changed through it, and of an open folder with a password it says no name. [The command line](command-line.md#what-it-says-to-whom) |
 | Accounts on this PC | The instant search service (LocalSystem) | Searches over a named pipe | Off until you turn it on. It has [a threat model of its own](instant-search.md#threat-model) |
 

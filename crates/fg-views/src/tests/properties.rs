@@ -81,8 +81,10 @@ pub(super) struct FakeHost {
     pub(super) owning: RefCell<Option<async_channel::Receiver<i32>>>,
     /// The folder that is picked.
     pub(super) folder: RefCell<Option<PathBuf>>,
-    /// What Windows keeps for a program, and whether there is something for all users.
-    pub(super) layers: RefCell<(String, bool)>,
+    /// What Windows keeps for a program, for the user and for all users.
+    pub(super) layers: RefCell<(String, String)>,
+    /// The code of Windows' error that setting those for all users comes to, if it fails.
+    pub(super) no_administrator: RefCell<Option<i32>>,
     /// The programs settings were looked for.
     pub(super) troubled: RefCell<Vec<PathBuf>>,
     /// Why renaming fails.
@@ -163,15 +165,24 @@ impl Host for FakeHost {
 
     fn compatibility(&self, _: &Path, _: &mut App) -> Task<io::Result<Compatibility>> {
         let (text, for_everyone) = &*self.layers.borrow();
+        let for_everyone = (for_everyone != "?").then(|| fg_properties::parse(for_everyone));
         Task::ready(Ok(Compatibility {
             layers: fg_properties::parse(text),
-            for_everyone: *for_everyone,
+            for_everyone,
             troubleshooter: true,
         }))
     }
 
     fn set_layers(&self, _: &Path, layers: &Layers, _: &mut App) -> Task<io::Result<()>> {
         self.layers.borrow_mut().0 = layers.to_string();
+        Task::ready(Ok(()))
+    }
+
+    fn set_layers_for_everyone(&self, _: &Path, layers: &Layers, _: &mut Window, _: &mut App) -> Task<io::Result<()>> {
+        if let Some(code) = *self.no_administrator.borrow() {
+            return Task::ready(Err(io::Error::from_raw_os_error(code)));
+        }
+        self.layers.borrow_mut().1 = layers.to_string();
         Task::ready(Ok(()))
     }
 

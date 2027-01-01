@@ -5959,6 +5959,14 @@ msgid "Open beside this window"
 msgstr "Neben diesem Fenster öffnen"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "Only me"
+msgstr "Nur für mich"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "All users of this PC"
+msgstr "Für alle Benutzer dieses PCs"
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid "No reduced color"
 msgstr "Keine reduzierten Farben"
 
@@ -6012,13 +6020,21 @@ msgid "Run compatibility troubleshooter"
 msgstr "Problembehandlung für die Kompatibilität ausführen"
 
 #: crates/fg-views/src/properties/compatibility.rs
-msgid ""
-"There are settings for all users as well, which also apply. Only the "
-"compatibility settings of Windows can change those."
+msgid "There are settings for all users as well, which also apply."
 msgstr ""
-"Für alle Benutzer gibt es ebenfalls Einstellungen, und sie gelten "
-"zusätzlich. Ändern lassen sie sich nur in den Kompatibilitätseinstellungen "
-"von Windows."
+"Für alle Benutzer gibt es ebenfalls Einstellungen, und sie gelten zusätzlich."
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"These apply to everyone who uses this PC. An administrator has to agree when "
+"they are saved."
+msgstr ""
+"Sie gelten für alle, die diesen PC benutzen. Beim Speichern muss ein "
+"Administrator zustimmen."
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Settings for"
+msgstr "Diese Einstellungen gelten"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Compatibility mode"
@@ -6040,6 +6056,10 @@ msgstr "Verhalten bei hoher DPI-Skalierung überschreiben"
 #: crates/fg-views/src/properties/window.rs
 msgid "Compatibility"
 msgstr "Kompatibilität"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Compatibility for all users"
+msgstr "Kompatibilität für alle Benutzer"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
@@ -7840,6 +7860,14 @@ msgstr "Alles andere"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Immer sichtbar"
+
+#~ msgid ""
+#~ "There are settings for all users as well, which also apply. Only the "
+#~ "compatibility settings of Windows can change those."
+#~ msgstr ""
+#~ "Für alle Benutzer gibt es ebenfalls Einstellungen, und sie gelten "
+#~ "zusätzlich. Ändern lassen sie sich nur in den "
+#~ "Kompatibilitätseinstellungen von Windows."
 
 #~ msgid "Repair"
 #~ msgstr "Reparieren"

@@ -58,6 +58,15 @@ pub trait Host {
     fn compatibility(&self, program: &Path, cx: &mut App) -> Task<io::Result<Compatibility>>;
     /// Has the program at `program` run as `layers` say.
     fn set_layers(&self, program: &Path, layers: &Layers, cx: &mut App) -> Task<io::Result<()>>;
+    /// Has the program at `program` run as `layers` say, for all users. Where only an administrator may, Windows asks for
+    /// one over `window`; a no is `ERROR_CANCELLED`.
+    fn set_layers_for_everyone(
+        &self,
+        program: &Path,
+        layers: &Layers,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Task<io::Result<()>>;
     /// Starts Windows' search for settings with which the program at `program` runs.
     fn troubleshoot(&self, program: &Path, cx: &mut App);
     /// Shows Windows' page that makes room on the drives.

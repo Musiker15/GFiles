@@ -5850,6 +5850,14 @@ msgid "Open beside this window"
 msgstr "פתח לצד חלון זה"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "Only me"
+msgstr "רק אני"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "All users of this PC"
+msgstr "כל המשתמשים במחשב הזה"
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid "No reduced color"
 msgstr "ללא צמצום צבעים"
 
@@ -5903,12 +5911,18 @@ msgid "Run compatibility troubleshooter"
 msgstr "הפעל את פותר בעיות התאימות"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "There are settings for all users as well, which also apply."
+msgstr "יש הגדרות גם לכל המשתמשים, וגם הן חלות."
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid ""
-"There are settings for all users as well, which also apply. Only the "
-"compatibility settings of Windows can change those."
-msgstr ""
-"יש גם הגדרות לכל המשתמשים, שחלות אף הן. רק הגדרות התאימות של Windows יכולות "
-"לשנות אותן."
+"These apply to everyone who uses this PC. An administrator has to agree when "
+"they are saved."
+msgstr "הן חלות על כל מי שמשתמש במחשב הזה. בעת השמירה מנהל מערכת צריך לאשר."
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Settings for"
+msgstr "ההגדרות עבור"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Compatibility mode"
@@ -5930,6 +5944,10 @@ msgstr "עקוף את אופן שינוי קנה המידה ב-DPI גבוה"
 #: crates/fg-views/src/properties/window.rs
 msgid "Compatibility"
 msgstr "תאימות"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Compatibility for all users"
+msgstr "תאימות לכל המשתמשים"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
@@ -7698,6 +7716,13 @@ msgstr "כל השאר"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "תמיד"
+
+#~ msgid ""
+#~ "There are settings for all users as well, which also apply. Only the "
+#~ "compatibility settings of Windows can change those."
+#~ msgstr ""
+#~ "יש גם הגדרות לכל המשתמשים, שחלות אף הן. רק הגדרות התאימות של Windows "
+#~ "יכולות לשנות אותן."
 
 #~ msgid "Repair"
 #~ msgstr "תקן"

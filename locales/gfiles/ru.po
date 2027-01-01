@@ -6019,6 +6019,14 @@ msgid "Open beside this window"
 msgstr "Открыть рядом с этим окном"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "Only me"
+msgstr "Только для меня"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "All users of this PC"
+msgstr "Для всех пользователей этого компьютера"
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid "No reduced color"
 msgstr "Без ограничения цветов"
 
@@ -6072,12 +6080,20 @@ msgid "Run compatibility troubleshooter"
 msgstr "Запустить средство устранения проблем с совместимостью"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "There are settings for all users as well, which also apply."
+msgstr "Есть также параметры для всех пользователей, и они тоже действуют."
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid ""
-"There are settings for all users as well, which also apply. Only the "
-"compatibility settings of Windows can change those."
+"These apply to everyone who uses this PC. An administrator has to agree when "
+"they are saved."
 msgstr ""
-"Есть также параметры для всех пользователей, и они тоже действуют. Изменить "
-"их можно только в параметрах совместимости Windows."
+"Они действуют для всех, кто пользуется этим компьютером. При сохранении "
+"нужно согласие администратора."
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Settings for"
+msgstr "Эти параметры действуют"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Compatibility mode"
@@ -6099,6 +6115,10 @@ msgstr "Переопределить масштабирование при вы�
 #: crates/fg-views/src/properties/window.rs
 msgid "Compatibility"
 msgstr "Совместимость"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Compatibility for all users"
+msgstr "Совместимость для всех пользователей"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
@@ -7914,6 +7934,13 @@ msgstr "Всё остальное"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Есть всегда"
+
+#~ msgid ""
+#~ "There are settings for all users as well, which also apply. Only the "
+#~ "compatibility settings of Windows can change those."
+#~ msgstr ""
+#~ "Есть также параметры для всех пользователей, и они тоже действуют. "
+#~ "Изменить их можно только в параметрах совместимости Windows."
 
 #~ msgid "Repair"
 #~ msgstr "Восстановить"

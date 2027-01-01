@@ -1,8 +1,8 @@
 # Roadmap
 
-As of 31 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools and the parts 6a to 6d of
+As of 1 January 2027. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools and the parts 6a to 6d of
 [stage 6](#stage-6-faster-copying-and-more) came with 0.3.0. The parts 6e to 6h came with 0.4.0, and 6i came with
-0.5.0. The parts 6j to 6l came with 0.6.0.
+0.5.0. The parts 6j to 6l came with 0.6.0. 6m comes with the next version.
 
 ## What works
 
@@ -186,25 +186,40 @@ Showing the copies and deletes of other programs in GFiles depends on
 - Tabs at the side, as a setting. ✅
 - Previews in windows of their own, several at once. ✅
 
+**6m, the properties window** ([checklist](stage-6m-check.md))
+
+- Compatibility settings for all users. ✅
+- Switch the inheritance of permissions off and on.
+
 ### What stays as it is
 
-- Icon files with a path longer than 259 characters can't be read, and a picture's title becomes its subject too. Both
-  are how Windows does it.
-- The Recycle Bin and phones open Windows' properties, because their items have no path.
-- An item without any list of permissions gets no entries, because the first one would shut everyone else out.
-- Compatibility settings "for all users" are Windows' own to change.
-- Permissions: the inheritance can't be switched off, those of subfolders can't be reset, and only the owner can be changed as
-  an administrator, for one item and not for all in a folder. One wrong click would lock whole trees of folders. Windows' own
-  dialog does all of it, and the properties window opens it.
-- WMA, MKV, WebM and MOV files get no album cover. Each would need a writer of its own, and a mistake in one costs the file.
-- A song with several names on the drive (hard links) gets a new cover under one of them, because GFiles writes a copy and
-  puts it in the song's place. Nothing is half written that way.
-- A click on a label with a comma in its name finds the items that have it as their label, not those that have it as a tag. The
-  service for instant search takes the comma for the end of the name, and Glint uses the same service.
-- The files under a tag need instant search. Without its index, GFiles would have to read every drive.
-- GFiles and Glint share the service for instant search, so that no drive is indexed twice.
-- The import reads the edition of Files used last, and the others through an export. It leaves out a moved item if Files
-  didn't note its number.
+We went through this list on 1 January 2027. Each entry says why it stays.
+
+- **Icon files with a path longer than 259 characters can't be read.** GFiles could read them by itself. But Windows has to find
+  the icon again whenever it draws the folder or shortcut, and the call it has for that stops at this length.
+- **A picture's title becomes its subject too.** Windows writes both when it is given one. To keep them apart, GFiles would need
+  its own writer for every picture format.
+- **The Recycle Bin and phones open Windows' properties.** Nearly every page of our window reads a file by its path, and these
+  items have none. Little more than name, size and date would be left, and Windows shows those.
+- **An item without any list of permissions gets no entries.** Everyone may do everything with it, and the first entry would shut
+  all others out. Windows hardly ever makes such items.
+- **Permissions:** those of subfolders can't be reset, and only the owner can be changed as an administrator, for one item and not
+  for all in a folder. One wrong click would lock whole trees of folders. Windows' own dialog does all of it, and the properties
+  window opens it.
+- **WMA, MKV, WebM and MOV files get no album cover.** The library that writes our tags doesn't know WMA, MKV and WebM. Each
+  format would need a writer of its own, and a mistake in one costs the file.
+- **A song with several names on the drive (hard links) gets a new cover under one of them.** GFiles writes a copy and puts it in
+  the song's place, so nothing is ever half written. The other names often belong to another program, such as one that still
+  shares the song as a torrent, and that needs the file as it was.
+- **A click on a label with a comma in its name finds the items that have it as their label, not those that have it as a tag.**
+  The service for instant search takes the comma for the end of the name. Glint uses the same service and may have installed
+  its own version of it, so a change here would work on some PCs and not on others.
+- **The files under a tag need instant search.** Without its index, GFiles would have to read every drive.
+- **GFiles and Glint share the service for instant search.** Otherwise every drive would be indexed twice.
+- **The import reads the edition of Files used last.** You can still bring in the others through an
+  export, and you need that only once.
+- **The import leaves out a moved item if Files didn't note its number.** Only the number says which file it was. GFiles would
+  have to guess by the name, and could put a tag on the wrong file.
 
 ## Stages
 

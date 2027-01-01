@@ -11,6 +11,8 @@
 //! `GFiles --cli …` is how `gfiles` in a terminal runs it (crates/fg-console): it prints and shows no window.
 //! `GFiles --set-owner <sid> <item> <path>` is how it runs itself as an administrator: it gives the item to that account,
 //! shows nothing, and ends with 0 or the code of Windows' error (`fg_properties::owner_worker`).
+//! `GFiles --set-compatibility <words> <program>` is the other: it sets how that program runs for all users
+//! (`fg_properties::compatibility_worker`).
 #![forbid(unsafe_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -58,6 +60,9 @@ fn main() {
     }
     // Started once more as an administrator, for this alone.
     if let Some(code) = fg_properties::owner_worker(std::env::args_os().skip(1)) {
+        std::process::exit(code);
+    }
+    if let Some(code) = fg_properties::compatibility_worker(std::env::args_os().skip(1)) {
         std::process::exit(code);
     }
     if fg_shell::is_helper(std::env::args_os().skip(1)) {

@@ -1,5 +1,9 @@
 use super::Dir;
-use crate::{Colors, DpiBy, DpiFrom, Flag, Layers, Mode, about, copy_layers, layers, parse, set_layers};
+use crate::compatibility::{SET_COMPATIBILITY, worker_under};
+use crate::{
+    Colors, DpiBy, DpiFrom, Flag, Layers, Mode, about, compatibility_worker, copy_layers, layers, parse, set_layers,
+};
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use windows_registry::{CURRENT_USER, Key};
 
@@ -145,4 +149,92 @@ fn a_renamed_program_runs_as_it_did_and_so_it_does_under_its_old_name() {
     // Windows doesn't tell these two names apart.
     copy_layers(&own.1, from, Path::new(r"C:\Apps\OLD.exe")).unwrap();
     assert_eq!(layers(&own.1, from).unwrap(), kept);
+}
+
+/// `ERROR_INVALID_PARAMETER`.
+const WRONG: Option<i32> = Some(87);
+
+/// What the start for all users comes to with `args`, where those are kept under a key of the test's own.
+fn started(own: &Own, args: &[&str]) -> Option<i32> {
+    worker_under(&own.1, args.iter().map(OsString::from))
+}
+
+#[test]
+fn the_worker_for_all_users_sets_and_removes() {
+    let own = Own::new("worker");
+    let (path, program) = (r"C:\Old games\ä b.exe", Path::new(r"C:\Old games\ä b.exe"));
+    let set = |text: &str| started(&own, &[SET_COMPATIBILITY, text, path]);
+    assert_eq!(set("~ WIN7RTM RUNASADMIN"), Some(0));
+    let kept = layers(&own.1, program).unwrap();
+    assert_eq!((kept.mode, kept.has(Flag::Admin)), (Mode::Seven, true));
+    assert_eq!(set(""), Some(0));
+    assert_eq!(layers(&own.1, program).unwrap(), Layers::default());
+}
+
+#[test]
+fn the_worker_for_all_users_takes_only_its_own_arguments() {
+    let own = Own::new("worker-args");
+    let (set, text, path) = (SET_COMPATIBILITY, "~ WIN7RTM", r"C:\a.exe");
+    for other in [&[][..], &[path], &[path, set, text], &["--set-owner", text, path]] {
+        assert_eq!(started(&own, other), None, "{other:?}");
+    }
+    for broken in [
+        &[set][..],
+        &[set, text],
+        &[set, text, path, path],
+        // Which folder is the current one is nothing an administrator's start goes by.
+        &[set, text, "a.exe"],
+        &[set, text, r"\a.exe"],
+        &[set, text, r"C:\a.txt"],
+        &[set, text, ""],
+        // Not as this app writes it.
+        &[set, "WIN7RTM", path],
+        &[set, "~  WIN7RTM", path],
+        &[set, "~", path],
+    ] {
+        assert_eq!(started(&own, broken), WRONG, "{broken:?}");
+    }
+    assert_eq!(layers(&own.1, Path::new(path)).unwrap(), Layers::default());
+    // The real one leaves what isn't its own alone as well.
+    assert_eq!(compatibility_worker([OsString::from(path)]), None);
+}
+
+#[test]
+fn a_word_nobody_knows_stays_for_all_users_and_never_comes_in() {
+    let own = Own::new("worker-words");
+    let (path, program) = (r"C:\a.exe", Path::new(r"C:\a.exe"));
+    let set = |text: &str| started(&own, &[SET_COMPATIBILITY, text, path]);
+    assert_eq!(set("~ IGNOREFREELIBRARY WIN7RTM"), WRONG);
+    assert_eq!(set("~ WINXPSP3"), WRONG);
+    assert_eq!(layers(&own.1, program).unwrap(), Layers::default());
+    set_layers(&own.1, program, &parse("# WINXPSP3 IgnoreFreeLibrary")).unwrap();
+    assert_eq!(set("# WINXPSP3 IgnoreFreeLibrary RUNASADMIN"), Some(0));
+    assert_eq!(set("# IgnoreFreeLibrary WIN8RTM"), Some(0));
+    assert_eq!(
+        layers(&own.1, program).unwrap().to_string(),
+        "# IgnoreFreeLibrary WIN8RTM"
+    );
+}
+
+/// The worker takes only what this app writes, so that has to be read back as the same.
+#[test]
+fn what_is_written_is_read_back_word_for_word() {
+    for text in [
+        "",
+        "~",
+        "WIN7RTM",
+        "$ ~ RUNASADMIN RUNASADMIN",
+        "~ VISTARTM WIN7RTM WINXPSP3",
+        "~  FOO\tfoo FOO",
+        "~ GDIDPISCALING HIGHDPIAWARE DPIUNAWARE",
+        "# win8rtm 256color 16BITCOLOR",
+    ] {
+        let written = parse(text).to_string();
+        assert_eq!(parse(&written).to_string(), written, "{text}");
+        let mut changed = parse(text);
+        changed.set(Flag::Restart, true);
+        changed.mode = Mode::Eight;
+        let written = changed.to_string();
+        assert_eq!(parse(&written).to_string(), written, "{text}");
+    }
 }

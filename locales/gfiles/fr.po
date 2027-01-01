@@ -6043,6 +6043,14 @@ msgid "Open beside this window"
 msgstr "Ouvrir à côté de cette fenêtre"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "Only me"
+msgstr "Moi uniquement"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "All users of this PC"
+msgstr "Tous les utilisateurs de ce PC"
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid "No reduced color"
 msgstr "Pas de couleurs réduites"
 
@@ -6096,13 +6104,22 @@ msgid "Run compatibility troubleshooter"
 msgstr "Exécuter l'utilitaire de résolution des problèmes de compatibilité"
 
 #: crates/fg-views/src/properties/compatibility.rs
-msgid ""
-"There are settings for all users as well, which also apply. Only the "
-"compatibility settings of Windows can change those."
+msgid "There are settings for all users as well, which also apply."
 msgstr ""
-"Des paramètres pour tous les utilisateurs existent aussi et s'appliquent "
-"également. Seuls les paramètres de compatibilité de Windows peuvent les "
-"modifier."
+"Il existe aussi des paramètres pour tous les utilisateurs, qui s'appliquent "
+"également."
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"These apply to everyone who uses this PC. An administrator has to agree when "
+"they are saved."
+msgstr ""
+"Ils s'appliquent à toutes les personnes qui utilisent ce PC. Un "
+"administrateur doit donner son accord lors de l'enregistrement."
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Settings for"
+msgstr "Paramètres pour"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Compatibility mode"
@@ -6124,6 +6141,10 @@ msgstr "Remplacer le comportement de mise à l'échelle PPP élevé"
 #: crates/fg-views/src/properties/window.rs
 msgid "Compatibility"
 msgstr "Compatibilité"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Compatibility for all users"
+msgstr "Compatibilité pour tous les utilisateurs"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
@@ -7950,6 +7971,14 @@ msgstr "Tout le reste"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Toujours présents"
+
+#~ msgid ""
+#~ "There are settings for all users as well, which also apply. Only the "
+#~ "compatibility settings of Windows can change those."
+#~ msgstr ""
+#~ "Des paramètres pour tous les utilisateurs existent aussi et s'appliquent "
+#~ "également. Seuls les paramètres de compatibilité de Windows peuvent les "
+#~ "modifier."
 
 #~ msgid "Repair"
 #~ msgstr "Réparer"
