@@ -36,6 +36,8 @@ fn the_empty_text_is_this_pc_and_places_go_by_name_in_any_case() {
         ("shell:RECENT", Place::Recent),
         (paths::GALLERY, Place::Gallery),
         ("Shell:gallery", Place::Gallery),
+        (paths::NETWORK, Place::Network),
+        ("shell:networkplacesfolder", Place::Network),
     ] {
         let location = Location::parse(text);
         assert_eq!(location, Location::Place(place), "{text}");

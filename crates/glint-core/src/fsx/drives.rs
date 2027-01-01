@@ -325,6 +325,12 @@ fn kind_of_silent(letter: char) -> DriveKind {
     }
 }
 
+/// Whether the WSL distribution `name` has files for people. Docker Desktop's own system has, as File Explorer shows it too;
+/// the second one that older versions of Docker made holds its images and nothing else.
+pub(super) fn has_files(name: &str) -> bool {
+    !name.is_empty() && !name.eq_ignore_ascii_case("docker-desktop-data")
+}
+
 /// Installed WSL Linux distributions (`\\wsl.localhost\<name>`), read directly from the registry in
 /// sub-millisecond time without waking the WSL2 VM.
 fn wsl_distros() -> Vec<Drive> {
@@ -341,7 +347,7 @@ fn wsl_distros() -> Vec<Drive> {
         }
         if let Some(name) = glint_win::registry::get_string(&format!(r"{lxss}\{sub}"), "DistributionName") {
             let trimmed = name.trim();
-            if !trimmed.is_empty() && !trimmed.to_ascii_lowercase().starts_with("docker-desktop") {
+            if has_files(trimmed) {
                 distros.push(Drive {
                     path: format!(r"\\wsl.localhost\{trimmed}"),
                     label: trimmed.to_string(),

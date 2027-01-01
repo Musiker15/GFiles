@@ -270,7 +270,8 @@ impl Summary {
                     && !tab.is_recycle_bin()
                     && !tab.location.is_on_device()
                     && !tab.location.is_recent()
-                    && !tab.location.is_gallery(),
+                    && !tab.location.is_gallery()
+                    && !tab.location.is_network(),
             },
             listing_entries: tab.entries().len(),
             read_ms: None,

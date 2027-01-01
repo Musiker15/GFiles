@@ -17,6 +17,7 @@ impl AddressBar {
             Location::Place(Place::RecycleBin) => "Recycle Bin".to_string(),
             Location::Place(Place::Recent) => "Recent".to_string(),
             Location::Place(Place::Gallery) => "Gallery".to_string(),
+            Location::Place(Place::Network) => "Network".to_string(),
             Location::Disk(_) | Location::Device(_) | Location::Archive { .. } => location.text().into_owned(),
         }
     }

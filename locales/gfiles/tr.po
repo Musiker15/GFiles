@@ -3646,7 +3646,8 @@ msgstr "Pil"
 msgid "energy saver charge"
 msgstr "enerji tasarrufu şarj"
 
-#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/properties/details.rs
+#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/network/page.rs
+#: crates/fg-views/src/properties/details.rs
 msgid "Storage"
 msgstr "Depolama"
 
@@ -5835,6 +5836,83 @@ msgstr "Gezinme"
 msgid "Nothing is being copied, moved or deleted"
 msgstr "Kopyalanan, taşınan veya silinen bir şey yok"
 
+#: crates/fg-views/src/network/page.rs
+msgid "Shared folders"
+msgstr "Paylaşılan klasörler"
+
+#. under the name of a printer or a router that has a page for its settings.
+#: crates/fg-views/src/network/page.rs
+msgid "Opens in the browser"
+msgstr "Tarayıcıda açılır"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Computers"
+msgstr "Bilgisayarlar"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Media devices"
+msgstr "Medya aygıtları"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Printers"
+msgstr "Yazıcılar"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Scanners"
+msgstr "Tarayıcılar"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Multifunction devices"
+msgstr "Çok işlevli aygıtlar"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Cameras"
+msgstr "Kameralar"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Displays"
+msgstr "Ekranlar"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network infrastructure"
+msgstr "Ağ altyapısı"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Other devices"
+msgstr "Diğer aygıtlar"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Looking for devices on the network…"
+msgstr "Ağdaki aygıtlar aranıyor…"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/network/page.rs
+msgid "{n} device"
+msgstr "{n} aygıt"
+
+#. a count other than one: {n} is the number
+#: crates/fg-views/src/network/page.rs
+msgid "{n} devices"
+msgstr "{n} aygıt"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Search again"
+msgstr "Yeniden ara"
+
+#: crates/fg-views/src/network/page.rs
+msgid "The network couldn't be searched: {error}"
+msgstr "Ağda arama yapılamadı: {error}"
+
+#: crates/fg-views/src/network/page.rs
+msgid ""
+"No devices found. Windows only finds them while network discovery is turned "
+"on."
+msgstr "Aygıt bulunamadı. Windows bunları yalnızca ağ bulma açıkken bulur."
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network settings"
+msgstr "Ağ ayarları"
+
 #: crates/fg-views/src/pin_groups.rs
 msgid "New group"
 msgstr "Yeni grup"
@@ -7589,6 +7667,11 @@ msgstr "Kilidi açık"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Not signed in"
 msgstr "Oturum açılmadı"
+
+#. the row of the sidebar that opens the page with every computer, printer and so on that is in the same network.
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Devices on the network"
+msgstr "Ağdaki aygıtlar"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Used before in this program"

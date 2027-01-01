@@ -133,7 +133,10 @@ pub(crate) fn crumbs_of(explorer: &Explorer, tab: Option<&explorer::Tab>) -> Vec
         .enumerate()
         .map(|(i, crumb)| {
             let place = i == 0
-                && (crumb.location.is_recycle_bin() || crumb.location.is_recent() || crumb.location.is_gallery());
+                && (crumb.location.is_recycle_bin()
+                    || crumb.location.is_recent()
+                    || crumb.location.is_gallery()
+                    || crumb.location.is_network());
             let drive = (i == 0)
                 .then(|| explorer::drive_at(explorer.drives(), &crumb.location))
                 .flatten();
@@ -262,6 +265,7 @@ fn place_name(name: &str) -> String {
         "Recycle Bin" => t!("Recycle Bin").to_string(),
         "Recent" => t!("Recent").to_string(),
         "Gallery" => t!("Gallery").to_string(),
+        "Network" => t!("Network").to_string(),
         other => other.to_string(),
     }
 }

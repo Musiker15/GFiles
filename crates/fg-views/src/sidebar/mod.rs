@@ -11,6 +11,7 @@ use crate::connections::{self, Connections, State};
 use crate::drops::{self, Held, OPENS_ROW};
 use crate::eject;
 use crate::locked::{self, Locked};
+use crate::network::{self, Network};
 use crate::pin_groups;
 use crate::pins::{self, Pins};
 use crate::place::{self, Glyph};
@@ -31,7 +32,7 @@ use glint_kit::{actions, i18n, t, theme};
 use glint_model::entries::{FileEntry, LeftOut};
 use glint_model::file_dialog::Offered;
 use glint_model::file_types::{folder_icons, is_marked_folder, kind_of};
-use glint_model::location::Location;
+use glint_model::location::{Location, Place};
 use glint_model::marks::Label;
 use glint_model::paths::into_text;
 use glint_model::store::{SavedSearch, Settings};
@@ -382,6 +383,7 @@ impl FilesSidebar {
         let explorer = explorer::explorer(cx);
         let tags = tags::hub(cx);
         clouds::init(sources.clone(), cx);
+        network::init(sources.clone(), cx);
         let subscriptions = vec![
             cx.observe(&explorer, |_, _, cx| cx.notify()),
             cx.subscribe(&tags, |_, _, _: &TagsChanged, cx| cx.notify()),
@@ -395,6 +397,7 @@ impl FilesSidebar {
             // A search was saved, or one taken out.
             cx.observe_global::<Persistence>(Self::follow_searches),
             cx.observe_global::<Clouds>(|_, cx| cx.notify()),
+            cx.observe_global::<Network>(|_, cx| cx.notify()),
             // One was connected, or none any more.
             cx.observe_global::<Connections>(|_, cx| cx.notify()),
             cx.observe_global::<Locked>(|_, cx| cx.notify()),
@@ -590,6 +593,21 @@ impl FilesSidebar {
             Item { name, ..own }
         });
         pinned.extend(groups);
+        // The page with all there is. The computers on it that share folders are here too, once they were found.
+        let devices = Item {
+            // For translators: the row of the sidebar that opens the page with every computer, printer and so on that is
+            // in the same network.
+            name: t!("Devices on the network").to_string(),
+            ..place(&Location::Place(Place::Network), false)
+        };
+        let found = network::found(cx);
+        let computers = found.iter().filter_map(|device| {
+            let server = Location::from_path(device.server.as_ref()?);
+            Some(Item {
+                name: network::name_of(device, found).to_owned(),
+                ..place(&server, true)
+            })
+        });
         let offered = |folders: &[Location]| folders.iter().map(|folder| place(folder, false)).collect();
         Shown {
             open: offered(&self.offered.open),
@@ -615,9 +633,10 @@ impl FilesSidebar {
                 .map(|folder| item_of_cloud(folder, cx))
                 .chain(connections(true))
                 .collect(),
-            network: drives(|kind| kind == DriveKind::Network)
-                .into_iter()
+            network: std::iter::once(devices)
+                .chain(drives(|kind| kind == DriveKind::Network))
                 .chain(connections(false))
+                .chain(computers)
                 .collect(),
             wsl: drives(|kind| kind == DriveKind::Wsl),
             tags: labels.chain(tags).collect(),

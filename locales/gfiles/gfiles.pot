@@ -3480,7 +3480,8 @@ msgstr ""
 msgid "energy saver charge"
 msgstr ""
 
-#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/properties/details.rs
+#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/network/page.rs
+#: crates/fg-views/src/properties/details.rs
 msgid "Storage"
 msgstr ""
 
@@ -5554,6 +5555,83 @@ msgstr ""
 msgid "Nothing is being copied, moved or deleted"
 msgstr ""
 
+#: crates/fg-views/src/network/page.rs
+msgid "Shared folders"
+msgstr ""
+
+#. under the name of a printer or a router that has a page for its settings.
+#: crates/fg-views/src/network/page.rs
+msgid "Opens in the browser"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Computers"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Media devices"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Printers"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Scanners"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Multifunction devices"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Cameras"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Displays"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network infrastructure"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Other devices"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Looking for devices on the network…"
+msgstr ""
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/network/page.rs
+msgid "{n} device"
+msgstr ""
+
+#. a count other than one: {n} is the number
+#: crates/fg-views/src/network/page.rs
+msgid "{n} devices"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Search again"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "The network couldn't be searched: {error}"
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid ""
+"No devices found. Windows only finds them while network discovery is turned "
+"on."
+msgstr ""
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network settings"
+msgstr ""
+
 #: crates/fg-views/src/pin_groups.rs
 msgid "New group"
 msgstr ""
@@ -7221,6 +7299,11 @@ msgstr ""
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Not signed in"
+msgstr ""
+
+#. the row of the sidebar that opens the page with every computer, printer and so on that is in the same network.
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Devices on the network"
 msgstr ""
 
 #: crates/fg-views/src/sidebar/mod.rs

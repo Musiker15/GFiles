@@ -289,6 +289,14 @@ pub fn folder_menu(place: &Location, current: bool, c: &FolderCtx) -> Vec<Node> 
         ];
         return visible_items(rows.into_iter().flatten().collect());
     }
+    // What is there is on a page, not in a folder.
+    if place.is_network() {
+        let rows = [
+            when(!current, || Node::Item(open_entry(place))),
+            when(!current, || Node::Item(open_in_new_tab_entry(place))),
+        ];
+        return visible_items(rows.into_iter().flatten().collect());
+    }
     // The Recycle Bin: its items go back, or for good.
     // The rows name the folder by its text.
     let folder = place.text();

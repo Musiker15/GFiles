@@ -1,5 +1,5 @@
 #![expect(clippy::disallowed_methods, reason = "tests check their own paths as text")]
-use super::drives::{Asked, Late, WAITS, ask_each, devices};
+use super::drives::{Asked, Late, WAITS, ask_each, devices, has_files};
 use super::listing::{link_target, read_listing};
 use super::lossy::resolve;
 use super::network::shares;
@@ -14,6 +14,30 @@ use glint_win::volumes::{DriveType, drive_type};
 use std::cmp::Ordering;
 use std::ffi::OsStr;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
+
+#[test]
+fn docker_desktops_system_is_there_and_what_it_keeps_its_images_in_is_not() {
+    for name in ["Ubuntu", "docker-desktop", "Docker-Desktop", "docker-desktop-data2"] {
+        assert!(has_files(name), "{name}");
+    }
+    for name in ["", "docker-desktop-data", "Docker-Desktop-Data"] {
+        assert!(!has_files(name), "{name}");
+    }
+}
+
+/// The window draws the network's page: nothing is listed, and nothing is asked of any computer.
+#[test]
+fn the_network_lists_nothing() {
+    for path in [glint_model::paths::NETWORK, "shell:networkplacesfolder"] {
+        match read_listing(path).expect("it opens") {
+            Listing::Folder { path, entries, .. } => {
+                assert_eq!(path, glint_model::paths::NETWORK);
+                assert!(entries.is_empty());
+            }
+            Listing::Items { .. } => panic!("{path} is no folder"),
+        }
+    }
+}
 
 fn names(list: &[&str]) -> Vec<String> {
     let mut entries: Vec<Entry> = list

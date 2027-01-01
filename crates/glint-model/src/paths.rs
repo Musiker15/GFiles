@@ -75,6 +75,15 @@ pub fn is_gallery(path: &str) -> bool {
     path.eq_ignore_ascii_case("shell:gallery")
 }
 
+/// The network: the computers and devices in reach of this PC, by the shell's own name for it. Nothing is listed there; the
+/// window shows a page of its own, as it does for This PC.
+pub const NETWORK: &str = "shell:NetworkPlacesFolder";
+/// Whether `path` is the network (any case).
+#[must_use]
+pub fn is_network(path: &str) -> bool {
+    path.eq_ignore_ascii_case(NETWORK)
+}
+
 /// What the path of a phone, a camera or a player begins with, and that of everything on it
 /// (`shell:Devices\Pixel 8\DCIM`): Windows gives them no drive letter, and only Glint reads such a path.
 pub use glint_win::shell::device::DEVICES;
@@ -335,11 +344,11 @@ pub fn shadow_name(path: &str) -> String {
     })
 }
 
-/// A folder on this PC (on disk, or in an archive) rather than This PC, the Recycle Bin, Recent or the Gallery:
+/// A folder on this PC (on disk, or in an archive) rather than This PC, the Recycle Bin, Recent, the Gallery or the network:
 /// what's in it has its path, for other tools too.
 #[must_use]
 pub fn is_folder_path(path: &str) -> bool {
-    path != THIS_PC && !is_recycle_bin(path) && !is_recent(path) && !is_gallery(path)
+    path != THIS_PC && !is_recycle_bin(path) && !is_recent(path) && !is_gallery(path) && !is_network(path)
 }
 
 fn is_separator(c: char) -> bool {
@@ -365,7 +374,7 @@ fn is_bare_drive(path: &str) -> bool {
 }
 
 /// "C:\", "C:", "\\server\share", "\\server" (its shares) and "/" are roots, and so are a phone, the Recycle Bin,
-/// Recent and the Gallery (This PC is above them).
+/// Recent, the Gallery and the network (This PC is above them).
 pub fn is_root(path: &str) -> bool {
     // C:, C:\ or C:/
     let drive = path.strip_suffix(is_separator).unwrap_or(path);
@@ -392,7 +401,7 @@ pub fn is_root(path: &str) -> bool {
             return true;
         }
     }
-    path == "/" || is_recycle_bin(path) || is_recent(path) || is_gallery(path)
+    path == "/" || is_recycle_bin(path) || is_recent(path) || is_gallery(path) || is_network(path)
 }
 
 /// Joins a folder and a name with the folder's own kind of separator (a `/` folder keeps `/`).
@@ -727,6 +736,9 @@ pub(crate) fn crumbs_with(path: &str, name_of_shadow: impl Fn(&str) -> String) -
     }
     if is_gallery(path) {
         return vec![crumb("Gallery", GALLERY)];
+    }
+    if is_network(path) {
+        return vec![crumb("Network", NETWORK)];
     }
     // A shadow copy's top is named for its drive and when it was taken.
     let shadow = shadow_root_of(path);
@@ -1154,6 +1166,14 @@ mod tests {
         assert!(is_root(RECYCLE_BIN) && parent_path(RECYCLE_BIN) == THIS_PC);
         assert!(!is_folder_path(RECYCLE_BIN) && !is_folder_path(THIS_PC));
         assert!(is_folder_path("C:\\") && is_folder_path("C:\\a.zip\\b"));
+    }
+
+    #[test]
+    fn the_network_is_a_place_below_this_pc_and_no_folder() {
+        assert!(is_network("SHELL:networkplacesfolder") && !is_network(r"\\nas"));
+        assert!(is_root(NETWORK) && parent_path(NETWORK) == THIS_PC);
+        assert!(!is_folder_path(NETWORK), "nothing is dropped into it");
+        assert_eq!(crumbs_with(NETWORK, |_| String::new()), vec![crumb("Network", NETWORK)]);
     }
 
     #[test]

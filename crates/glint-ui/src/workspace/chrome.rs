@@ -45,7 +45,7 @@ impl Workspace {
             return accent;
         };
         let place = match &tab.location {
-            Location::Place(Place::ThisPc) => return accent,
+            Location::Place(Place::ThisPc | Place::Network) => return accent,
             Location::Place(Place::RecycleBin) => theme::Place::RecycleBin,
             Location::Place(Place::Recent) => theme::Place::Recent,
             Location::Place(Place::Gallery) => theme::Place::Gallery,

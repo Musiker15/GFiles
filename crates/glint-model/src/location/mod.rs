@@ -60,6 +60,8 @@ pub enum Place {
     Recent,
     /// The photos and videos in the gallery's folders ([`paths::GALLERY`]).
     Gallery,
+    /// The computers and devices in reach ([`paths::NETWORK`]).
+    Network,
 }
 
 /// One step of a breadcrumb trail.
@@ -80,6 +82,7 @@ impl Place {
             Place::RecycleBin => paths::RECYCLE_BIN,
             Place::Recent => paths::RECENT,
             Place::Gallery => paths::GALLERY,
+            Place::Network => paths::NETWORK,
         }
     }
 
@@ -93,6 +96,8 @@ impl Place {
             Some(Place::Recent)
         } else if paths::is_gallery(text) {
             Some(Place::Gallery)
+        } else if paths::is_network(text) {
+            Some(Place::Network)
         } else {
             None
         }
@@ -100,8 +105,8 @@ impl Place {
 }
 
 impl Location {
-    /// The location `text` names, by these rules in this order. The empty text is This PC. The Recycle Bin, Recent and
-    /// the Gallery are named in any ASCII case. What is on a phone is told by [`paths::is_device_path`]. A path with a name that has an archive's extension is in the archive
+    /// The location `text` names, by these rules in this order. The empty text is This PC. The Recycle Bin, Recent,
+    /// the Gallery and the network are named in any ASCII case. What is on a phone is told by [`paths::is_device_path`]. A path with a name that has an archive's extension is in the archive
     /// that the first such name ends ([`archives::archive_in_path`]), and is the archive's top when only separators
     /// follow that name. Any other text is a disk path, taken as it is written.
     #[must_use]
@@ -176,6 +181,12 @@ impl Location {
     #[must_use]
     pub fn is_gallery(&self) -> bool {
         matches!(self, Location::Place(Place::Gallery))
+    }
+
+    /// Whether this is the network, as [`paths::is_network`] tells.
+    #[must_use]
+    pub fn is_network(&self) -> bool {
+        matches!(self, Location::Place(Place::Network))
     }
 
     /// Whether this is a folder, on a disk, on a phone or in an archive, rather than a place, as [`paths::is_folder_path`] tells.

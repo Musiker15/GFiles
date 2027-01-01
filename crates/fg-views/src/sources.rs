@@ -2,6 +2,7 @@
 //! providers' folders, the libraries, the folders in a folder, the files used lately and those with a tag. All of it is
 //! read off the UI thread; a source that never answers leaves its part of the view empty and holds nothing up.
 
+use async_channel::Receiver;
 use fg_properties::LibraryFile;
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_core::shell::in_sta;
@@ -15,8 +16,11 @@ use glint_kit::t;
 use glint_model::entries::{FileEntry, LeftOut, shows};
 use glint_model::file_dialog::Wants;
 use glint_model::location::{Location, Place};
+use glint_win::com::Sta;
 use glint_win::shell::home::{self, Pin, pinned};
+use glint_win::shell::network::{self, Device};
 use std::collections::HashMap;
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -117,6 +121,9 @@ pub trait Sources {
     /// The `most` latest of what `query` finds on every drive, hidden files with `hidden` only. The search ends when
     /// the answer isn't waited for any more. Nothing comes from below a folder that `exclude` names.
     fn marked(&self, query: &str, most: usize, hidden: bool, exclude: Vec<String>) -> Fut<Marked>;
+    /// Looks for the computers and devices on the network, and gives each as it answers, or why it can't look. It is done
+    /// when nothing more can come, and stops with the next one once nobody listens.
+    fn devices(&self) -> Receiver<Result<Device, String>>;
 }
 
 /// This PC's own.
@@ -253,6 +260,33 @@ impl Sources for PcSources {
             let _until = until;
             asking.await.unwrap_or_default()
         })
+    }
+
+    fn devices(&self) -> Receiver<Result<Device, String>> {
+        let (tell, heard) = async_channel::unbounded();
+        let failed = tell.clone();
+        let look = move || -> Result<(), String> {
+            let _apartment = Sta::enter().map_err(|error| error.to_string())?;
+            network::devices(|device| match tell.try_send(Ok(device)) {
+                Ok(()) => ControlFlow::Continue(()),
+                Err(_) => ControlFlow::Break(()),
+            })
+            .map_err(|error| error.to_string())
+        };
+        // A thread of its own: it waits for half a minute, and the shell wants one it can have for itself.
+        let started = std::thread::Builder::new().name("network".into()).spawn({
+            let failed = failed.clone();
+            move || {
+                if let Err(error) = look() {
+                    glint_core::crash::note(format_args!("couldn't look through the network: {error}"));
+                    failed.try_send(Err(error)).ok();
+                }
+            }
+        });
+        if let Err(error) = started {
+            failed.try_send(Err(error.to_string())).ok();
+        }
+        heard
     }
 }
 

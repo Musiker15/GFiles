@@ -387,6 +387,10 @@ impl Explorer {
             cx.emit(ExplorerEvent::Find(FindNotice::NothingBelowRecycleBin));
             return Task::ready(());
         }
+        // Devices aren't in folders either, and the box filters them as it's typed too.
+        if scope.is_network() {
+            return Task::ready(());
+        }
         self.searching.seq += 1;
         let id = self.searching.seq;
         let roots: Vec<String> = if scope.is_this_pc() {

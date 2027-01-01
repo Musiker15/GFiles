@@ -40,7 +40,8 @@ impl Workspace {
             Some(Shown::TimeMachine) => views.time_machine.clone().into_any_element(),
             Some(Shown::Columns) => views.columns.clone().into_any_element(),
             Some(Shown::Grid) => views.grid.clone().into_any_element(),
-            Some(Shown::List) | None => views.list.clone().into_any_element(),
+            // Glint's own window has no page for the network, and nothing leads there.
+            Some(Shown::List | Shown::Network) | None => views.list.clone().into_any_element(),
         };
         let (recent, gallery) = {
             let explorer = explorer::explorer(cx);

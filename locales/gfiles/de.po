@@ -3674,7 +3674,8 @@ msgstr "Akku"
 msgid "energy saver charge"
 msgstr "Stromsparmodus Ladung Batterie"
 
-#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/properties/details.rs
+#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/network/page.rs
+#: crates/fg-views/src/properties/details.rs
 msgid "Storage"
 msgstr "Speicher"
 
@@ -5894,6 +5895,85 @@ msgstr "Navigation"
 msgid "Nothing is being copied, moved or deleted"
 msgstr "Gerade wird nichts kopiert, verschoben oder gelöscht"
 
+#: crates/fg-views/src/network/page.rs
+msgid "Shared folders"
+msgstr "Freigegebene Ordner"
+
+#. under the name of a printer or a router that has a page for its settings.
+#: crates/fg-views/src/network/page.rs
+msgid "Opens in the browser"
+msgstr "Öffnet sich im Browser"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Computers"
+msgstr "Computer"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Media devices"
+msgstr "Multimediageräte"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Printers"
+msgstr "Drucker"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Scanners"
+msgstr "Scanner"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Multifunction devices"
+msgstr "Multifunktionsgeräte"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Cameras"
+msgstr "Kameras"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Displays"
+msgstr "Bildschirme"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network infrastructure"
+msgstr "Netzwerkinfrastruktur"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Other devices"
+msgstr "Andere Geräte"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Looking for devices on the network…"
+msgstr "Geräte im Netzwerk werden gesucht …"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/network/page.rs
+msgid "{n} device"
+msgstr "{n} Gerät"
+
+#. a count other than one: {n} is the number
+#: crates/fg-views/src/network/page.rs
+msgid "{n} devices"
+msgstr "{n} Geräte"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Search again"
+msgstr "Erneut suchen"
+
+#: crates/fg-views/src/network/page.rs
+msgid "The network couldn't be searched: {error}"
+msgstr "Das Netzwerk konnte nicht durchsucht werden: {error}"
+
+#: crates/fg-views/src/network/page.rs
+msgid ""
+"No devices found. Windows only finds them while network discovery is turned "
+"on."
+msgstr ""
+"Keine Geräte gefunden. Windows findet sie nur, solange die Netzwerkerkennung "
+"eingeschaltet ist."
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network settings"
+msgstr "Netzwerkeinstellungen"
+
 #: crates/fg-views/src/pin_groups.rs
 msgid "New group"
 msgstr "Neue Gruppe"
@@ -7672,6 +7752,11 @@ msgstr "Entsperrt"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Not signed in"
 msgstr "Nicht angemeldet"
+
+#. the row of the sidebar that opens the page with every computer, printer and so on that is in the same network.
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Devices on the network"
+msgstr "Geräte im Netzwerk"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Used before in this program"

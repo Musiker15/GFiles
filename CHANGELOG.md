@@ -4,6 +4,10 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 
 ## Next version
 
+- **GFiles finds the devices on your network.** **Network → Devices on the network** in the sidebar shows computers, printers,
+  scanners, media players, routers and whatever else answers, in groups as in File Explorer. A click on a computer opens its
+  shared folders, one on a printer or a router opens its page in the browser. Computers that were found are in the sidebar too.
+- **The Linux system of Docker Desktop** is in the sidebar under **WSL**, beside the other distributions.
 - **Compatibility settings for all users**: the page **Compatibility** in the properties of a program now has them beside your
   own. Windows asks for an administrator when you save them.
 - **Switch the inheritance of permissions off and on** under **Security → Advanced permissions** in the properties. Switched off,

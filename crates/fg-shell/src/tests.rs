@@ -22,6 +22,7 @@ use glint_views::components::address_bar::AddressBar;
 use glint_views::components::copy_queue::{Command, CopyQueue, SendError, Service};
 use glint_views::components::file_grid::thumbnail::{self, ThumbSource};
 use glint_views::testing;
+use glint_win::shell::network::Device;
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::path::Path;
@@ -52,6 +53,7 @@ mod launches;
 mod locked;
 mod look;
 mod menu;
+mod network;
 mod own_index;
 mod pairs;
 mod pdf;
@@ -89,6 +91,10 @@ thread_local! {
     static GIT: std::cell::RefCell<Option<Arc<dyn crate::git::Backend>>> = const { std::cell::RefCell::new(None) };
     /// The cloud folders of the next window opened.
     static CLOUD: std::cell::RefCell<Vec<CloudFolder>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// What is on the network.
+    static DEVICES: std::cell::RefCell<Vec<Device>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// How often it was looked for.
+    static NETWORK_LOOKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// How often `OneDrive` was started.
     static ONE_DRIVE_STARTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// How often the recent files were asked for.
@@ -127,6 +133,14 @@ impl Sources for NoSources {
     }
     fn marked(&self, _: &str, _: usize, _: bool, _: Vec<String>) -> Fut<Marked> {
         Box::pin(std::future::ready(MARKED.with_borrow(Clone::clone)))
+    }
+    fn devices(&self) -> async_channel::Receiver<Result<Device, String>> {
+        NETWORK_LOOKS.with(|looks| looks.set(looks.get() + 1));
+        let (tell, heard) = async_channel::unbounded();
+        for device in DEVICES.with_borrow(Clone::clone) {
+            tell.try_send(Ok(device)).expect("the channel is open");
+        }
+        heard
     }
 }
 

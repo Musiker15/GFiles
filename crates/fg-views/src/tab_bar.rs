@@ -271,11 +271,12 @@ pub fn close_beside(id: Option<TabId>, before: bool, explorer: &mut Explorer, cx
 
 /// How a window is asked to begin on a place that isn't a folder: the home page, whose own name is empty, by Windows' for
 /// This PC.
-const PLACES: [(Place, &str); 4] = [
+const PLACES: [(Place, &str); 5] = [
     (Place::ThisPc, "shell:MyComputerFolder"),
     (Place::RecycleBin, "shell:RecycleBinFolder"),
     (Place::Recent, "shell:Recent"),
     (Place::Gallery, "shell:Gallery"),
+    (Place::Network, "shell:NetworkPlacesFolder"),
 ];
 
 /// What a window is asked for that is to show `location`.

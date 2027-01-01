@@ -683,7 +683,9 @@ impl Workspace {
             return false;
         };
         match shown {
-            Some(Shown::List | Shown::Columns) => views.list.focus_handle(cx).contains_focused(window, cx),
+            Some(Shown::List | Shown::Columns | Shown::Network) => {
+                views.list.focus_handle(cx).contains_focused(window, cx)
+            }
             Some(Shown::Grid) => views.grid.read(cx).focus_handle().contains_focused(window, cx),
             Some(Shown::DiskUsage) => views.usage.read(cx).focus_handle().contains_focused(window, cx),
             Some(Shown::TimeMachine) => views.time_machine.read(cx).focus_handle().contains_focused(window, cx),
@@ -758,7 +760,9 @@ impl Workspace {
                 window.focus(&handle, cx);
             }
             Some(Shown::Grid) => views.grid.update(cx, |grid, cx| grid.focus(window, cx)),
-            Some(Shown::List | Shown::Columns) => views.list.update(cx, |list, cx| list.focus(window, cx)),
+            Some(Shown::List | Shown::Columns | Shown::Network) => {
+                views.list.update(cx, |list, cx| list.focus(window, cx));
+            }
             // This PC's tiles take the keyboard when clicked or tabbed to; the window keeps it meanwhile.
             Some(Shown::ThisPc) | None => window.focus(&self.focus, cx),
         }

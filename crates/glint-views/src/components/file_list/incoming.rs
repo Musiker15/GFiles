@@ -103,6 +103,7 @@ impl FileList {
                 && tab.archive().is_none_or(InArchive::changeable)
                 && tab.no_access().is_none()
                 && !tab.location.is_gallery()
+                && !tab.location.is_network()
                 && !tab.location.is_recent();
             if !plain {
                 return None;

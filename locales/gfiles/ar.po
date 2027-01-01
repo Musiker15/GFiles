@@ -3821,7 +3821,8 @@ msgstr "البطارية"
 msgid "energy saver charge"
 msgstr "موفر الطاقة توفير شحن"
 
-#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/properties/details.rs
+#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/network/page.rs
+#: crates/fg-views/src/properties/details.rs
 msgid "Storage"
 msgstr "التخزين"
 
@@ -6000,6 +6001,104 @@ msgstr "التنقل"
 msgid "Nothing is being copied, moved or deleted"
 msgstr "لا يجري نسخ شيء أو نقله أو حذفه"
 
+#: crates/fg-views/src/network/page.rs
+msgid "Shared folders"
+msgstr "المجلدات المشتركة"
+
+#. under the name of a printer or a router that has a page for its settings.
+#: crates/fg-views/src/network/page.rs
+msgid "Opens in the browser"
+msgstr "يُفتح في المتصفح"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Computers"
+msgstr "أجهزة الكمبيوتر"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Media devices"
+msgstr "أجهزة الوسائط"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Printers"
+msgstr "الطابعات"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Scanners"
+msgstr "الماسحات الضوئية"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Multifunction devices"
+msgstr "الأجهزة متعددة الوظائف"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Cameras"
+msgstr "الكاميرات"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Displays"
+msgstr "الشاشات"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network infrastructure"
+msgstr "البنية الأساسية للشبكة"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Other devices"
+msgstr "أجهزة أخرى"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Looking for devices on the network…"
+msgstr "جارٍ البحث عن الأجهزة على الشبكة…"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/network/page.rs
+msgid "{n} device"
+msgstr "جهاز واحد"
+
+#. a count other than one: {n} is the number
+#. and in this language 100 to 102, 200 to 202…, and any of the next 4 forms left empty
+#: crates/fg-views/src/network/page.rs
+msgid "{n} devices"
+msgstr "{n} جهاز"
+
+#. the count is 0: {n} may be left out
+msgctxt "zero"
+msgid "{n} devices"
+msgstr "لا توجد أجهزة"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} devices"
+msgstr "جهازان"
+
+#. the count is 3 to 10, or 103 to 110…
+msgctxt "few"
+msgid "{n} devices"
+msgstr "{n} أجهزة"
+
+#. the count is 11 to 99, or 111 to 199…
+msgctxt "many"
+msgid "{n} devices"
+msgstr "{n} جهازًا"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Search again"
+msgstr "البحث مرة أخرى"
+
+#: crates/fg-views/src/network/page.rs
+msgid "The network couldn't be searched: {error}"
+msgstr "تعذّر البحث في الشبكة: {error}"
+
+#: crates/fg-views/src/network/page.rs
+msgid ""
+"No devices found. Windows only finds them while network discovery is turned "
+"on."
+msgstr "لم يُعثر على أجهزة. لا يعثر عليها Windows إلا عند تشغيل اكتشاف الشبكة."
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network settings"
+msgstr "إعدادات الشبكة"
+
 #: crates/fg-views/src/pin_groups.rs
 msgid "New group"
 msgstr "مجموعة جديدة"
@@ -7787,6 +7886,11 @@ msgstr "غير مقفل"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Not signed in"
 msgstr "لم يتم تسجيل الدخول"
+
+#. the row of the sidebar that opens the page with every computer, printer and so on that is in the same network.
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Devices on the network"
+msgstr "الأجهزة على الشبكة"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Used before in this program"

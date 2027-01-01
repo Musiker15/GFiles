@@ -2,7 +2,7 @@
 
 As of 1 January 2027. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools and the parts 6a to 6d of
 [stage 6](#stage-6-faster-copying-and-more) came with 0.3.0. The parts 6e to 6h came with 0.4.0, and 6i came with
-0.5.0. The parts 6j to 6l came with 0.6.0. 6m comes with the next version.
+0.5.0. The parts 6j to 6l came with 0.6.0. 6m and 6n come with the next version.
 
 ## What works
 
@@ -190,6 +190,11 @@ Showing the copies and deletes of other programs in GFiles depends on
 
 - Compatibility settings for all users. ✅
 - Switch the inheritance of permissions off and on. ✅
+
+**6n, the network** ([checklist](stage-6n-check.md))
+
+- A page with the computers and devices on the network, in groups as in File Explorer. ✅
+- The Linux system of Docker Desktop beside the other WSL distributions. ✅
 
 ### What stays as it is
 
