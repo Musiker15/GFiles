@@ -555,6 +555,11 @@ fn an_owner_locked_out_gets_what_is_given_above() {
     assert_eq!(std::fs::read(&path).unwrap(), b"a");
 }
 
+/// Lets this user into the folder of `path` again, for it to be deleted.
+fn let_in(path: &Path) {
+    set_list(path.parent().unwrap(), &format!("D:(A;OICI;FA;;;{})", me()));
+}
+
 /// Nobody the folder above names is this user, so that Windows doesn't even say that the file is one.
 const STRANGERS: &str = "D:(A;CI;FA;;;BG)(A;OI;FR;;;PU)";
 
@@ -572,6 +577,7 @@ fn an_owner_locked_out_from_above_keeps_what_is_for_files() {
     assert_eq!(entries(&after)[0], mine);
     assert_eq!(entries(&after)[1..], wanted);
     assert_eq!(std::fs::read(&path).unwrap(), b"a");
+    let_in(&path);
 }
 
 /// What lets the user see the file in between is gone in the end.
@@ -592,6 +598,7 @@ fn an_owner_locked_out_from_above_can_switch_inheritance_on() {
     let after = rights(&path).unwrap();
     assert!(!after.protected && entries(&after)[0].verdict == Verdict::Deny);
     assert_eq!(Some(entries(&after)[1..].to_vec()), wanted);
+    let_in(&path);
 }
 
 /// Windows calls it protected, where only the sign that the list goes by the folder above is missing.

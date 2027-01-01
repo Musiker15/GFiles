@@ -39,6 +39,8 @@ To look at by hand:
 - GFiles also asks if nobody would have any permission after saving, or only those who get one from the folder above.
 - Nothing is written before you save, and nothing at all if the permissions or the inheritance have been changed somewhere else
   since the window read them. GFiles says so and reads them again.
+- If you own a file but have no rights to it or its folder, GFiles first gives you enough to see the file and then writes the
+  permissions you chose. If that second step fails, the file has its old permissions again, but inheritance is off.
 - In a folder, whatever inherits from it gets the change too, as with every other change of its permissions. That can take a while
   if there is much in it. A file that was moved there on the same drive may still have the inherited entries of its old folder.
   It gets those of this folder then. Windows does that whenever the permissions of the folder change.
@@ -49,5 +51,5 @@ To look at by hand:
       permission in the folder above and see that it doesn't come.
 - [ ] Switch it on again and answer the question. Look for entries that are there twice and remove your own ones.
 - [ ] A folder with many thousands of files.
-- [ ] A folder on a network share.
+- [ ] A folder on a network share, also one you opened with another account.
 - [ ] An item that belongs to someone else: the switch is gray.
