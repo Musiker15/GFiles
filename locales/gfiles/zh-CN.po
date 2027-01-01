@@ -6269,9 +6269,9 @@ msgstr "那里的更改也会在这里生效。"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
-"The inherited entries become the item's own. Nobody's access changes, but "
-"what is changed above doesn't come here any more."
-msgstr "继承的条目会变成该项目自己的条目。任何人的访问权限都不变，但上级的更改不再影响这里。"
+"The inherited entries become the item's own. Nobody's access to the item "
+"changes, but what is changed above doesn't come here any more."
+msgstr "继承的条目会变成该项目自己的条目。任何人对该项目的访问权限都不变，但上级的更改不再影响这里。"
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "The item has only its own entries."
@@ -6351,6 +6351,12 @@ msgstr "你拒绝了某项权限。拒绝优先于所有允许的权限，对组
 #: crates/fg-views/src/properties/security.rs
 msgid "Nobody has any permission then. Only the owner can give some again."
 msgstr "之后任何人都没有权限。只有所有者可以重新授予权限。"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"No entry of its own allows anything. Who has access then depends on the "
+"folder above alone."
+msgstr "该项目自己的条目不允许任何操作。届时谁能访问只取决于上级文件夹。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
@@ -7475,6 +7481,11 @@ msgstr "其他所有内容"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "始终存在"
+
+#~ msgid ""
+#~ "The inherited entries become the item's own. Nobody's access changes, but "
+#~ "what is changed above doesn't come here any more."
+#~ msgstr "继承的条目会变成该项目自己的条目。任何人的访问权限都不变，但上级的更改不再影响这里。"
 
 #~ msgid ""
 #~ "There are settings for all users as well, which also apply. Only the "

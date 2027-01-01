@@ -226,9 +226,12 @@ pub fn rights(path: &Path) -> io::Result<Rights> {
     };
     Ok(Rights {
         owner,
-        entries: list
-            .as_deref()
-            .map(|list| entries_of(list).into_iter().map(|(entry, _)| entry).collect()),
+        entries: list.as_deref().map(|list| {
+            let all = entries_of(list).into_iter().map(|(entry, _)| entry);
+            // Some programs leave the sign that an entry comes from above where nothing does.
+            all.map(|entry| if protected { entry.into_own() } else { entry })
+                .collect()
+        }),
         protected,
         may_change,
         list,
@@ -260,13 +263,10 @@ pub fn write_rights(path: &Path, before: &Rights, entries: &[Entry], protected: 
     if now.list != before.list || now.protected != before.protected {
         return Err(RightsError::Changed);
     }
-    let above = match (before.protected, protected) {
-        (false, true) => Above::Own,
-        (true, false) => Above::Anew,
-        _ => Above::Stays,
-    };
+    // Nothing comes from above into a list that is protected, whatever its entries say of themselves.
+    let stays = !before.protected && !protected;
     let list =
-        list_of(before.list.as_deref(), entries, above).ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+        list_of(before.list.as_deref(), entries, stays).ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
     // Windows wants it where a number of four bytes could begin.
     let mut aligned = vec![0u32; list.len().div_ceil(4)];
     for (to, from) in aligned.iter_mut().zip(list.chunks(4)) {
@@ -286,11 +286,11 @@ pub fn write_rights(path: &Path, before: &Rights, entries: &[Entry], protected: 
             HANDLE(file.as_raw_handle()),
             SE_FILE_OBJECT,
             DACL_SECURITY_INFORMATION
-                | match above {
-                    Above::Own => PROTECTED_DACL_SECURITY_INFORMATION,
-                    Above::Anew => UNPROTECTED_DACL_SECURITY_INFORMATION,
-                    // Nothing is said of it.
-                    Above::Stays => OBJECT_SECURITY_INFORMATION(0),
+                | match (before.protected, protected) {
+                    (false, true) => PROTECTED_DACL_SECURITY_INFORMATION,
+                    (true, false) => UNPROTECTED_DACL_SECURITY_INFORMATION,
+                    // Nothing is said of it: that stays.
+                    _ => OBJECT_SECURITY_INFORMATION(0),
                 },
             None,
             None,
@@ -337,17 +337,25 @@ pub(crate) fn own(file: &File, owner: &Sid) -> io::Result<()> {
 /// The item at `path` itself, opened for its rights alone. Nothing of it is read or downloaded.
 ///
 /// As `CreateFileW`, this asks for a bit more than `access`, by which Windows finds the folder above and with it what is
-/// inherited. An owner without any rights hasn't got that, and gets the item without: they can still give themselves
-/// some.
+/// inherited. An owner without any rights hasn't got all of that. They get the item with what tells Windows whether it is
+/// a folder, or it would take a file for one and inherit what is meant for folders alone; and without that too if need
+/// be: they can still give themselves some.
 ///
 /// # Errors
 ///
 /// When there is no such item, or this user may not.
 pub(crate) fn open(path: &Path, access: FILE_ACCESS_RIGHTS) -> io::Result<File> {
-    match open_exactly(path, access | FILE_READ_ATTRIBUTES | FILE_ACCESS_RIGHTS(SYNCHRONIZE)) {
-        Err(error) if is_denied(&error) => open_exactly(path, access),
-        opened => opened,
+    let wishes = [
+        access | FILE_READ_ATTRIBUTES | FILE_ACCESS_RIGHTS(SYNCHRONIZE),
+        access | FILE_READ_ATTRIBUTES,
+    ];
+    for wish in wishes {
+        match open_exactly(path, wish) {
+            Err(error) if is_denied(&error) => {}
+            opened => return opened,
+        }
     }
+    open_exactly(path, access)
 }
 
 /// Whether Windows says that this user may not.
@@ -561,30 +569,24 @@ fn for_files(mask: u32) -> u32 {
         .fold(plain, |sum, (_, rights)| sum | rights)
 }
 
-/// What becomes of the entries that came from the folders above.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Above {
-    /// They stay, and go on coming from there.
-    Stays,
-    /// They are the item's own from now on.
-    Own,
-    /// Windows gets them from there anew.
-    Anew,
-}
-
 /// The list of `entries` as Windows keeps it, `before` being the one there was: what denies, what allows, and what came
-/// from folders `above`, which is that of `before` where it stays. None where they don't fit in one.
-fn list_of(before: Option<&[u8]>, entries: &[Entry], above: Above) -> Option<Vec<u8>> {
+/// from folders above, which is that of `before` where it `stays`. Where it doesn't, all there is counts as the item's
+/// own. None where they don't fit in one.
+fn list_of(before: Option<&[u8]>, entries: &[Entry], stays: bool) -> Option<Vec<u8>> {
     let known: Vec<(Entry, Vec<u8>)> = entries_of(before.unwrap_or_default())
         .into_iter()
-        .map(|(entry, bytes)| match above {
-            Above::Own if entry.inherited => (entry.into_own(), own_bytes(bytes.to_vec())),
-            _ => (entry, bytes.to_vec()),
+        .map(|(entry, bytes)| {
+            if stays {
+                (entry, bytes.to_vec())
+            } else {
+                (entry.into_own(), own_bytes(bytes.to_vec()))
+            }
         })
         .collect();
-    let entries: Vec<Entry> = match above {
-        Above::Own => entries.iter().cloned().map(Entry::into_own).collect(),
-        Above::Stays | Above::Anew => entries.iter().filter(|entry| !entry.inherited).cloned().collect(),
+    let entries: Vec<Entry> = if stays {
+        entries.iter().filter(|entry| !entry.inherited).cloned().collect()
+    } else {
+        entries.iter().cloned().map(Entry::into_own).collect()
     };
     let mut own: Vec<&(Entry, Vec<u8>)> = known.iter().filter(|(entry, _)| !entry.inherited).collect();
     let (mut denying, mut allowing) = (Vec::new(), Vec::new());
@@ -603,9 +605,7 @@ fn list_of(before: Option<&[u8]>, entries: &[Entry], above: Above) -> Option<Vec
             Verdict::Allow => allowing.push(bytes),
         }
     }
-    let inherited = known
-        .iter()
-        .filter(|(entry, _)| entry.inherited && above == Above::Stays);
+    let inherited = known.iter().filter(|(entry, _)| entry.inherited);
     let all: Vec<Vec<u8>> = denying
         .into_iter()
         .chain(allowing)

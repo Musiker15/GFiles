@@ -555,6 +555,8 @@ pub(crate) struct Doubts {
     pub(crate) denied: bool,
     /// Nobody is given anything any more.
     pub(crate) emptied: bool,
+    /// The item's own entries give nobody anything any more, and the folders above may.
+    pub(crate) relies: bool,
     /// What the folders above give comes to the item.
     pub(crate) let_in: bool,
     /// What denies and came from above goes before what the item itself allows.
@@ -572,6 +574,7 @@ pub(crate) fn doubts(doubts: Doubts) -> Option<SharedString> {
     let Doubts {
         denied,
         emptied,
+        relies,
         let_in,
         hardened,
         drive,
@@ -586,6 +589,10 @@ pub(crate) fn doubts(doubts: Doubts) -> Option<SharedString> {
         (
             emptied,
             t!("Nobody has any permission then. Only the owner can give some again."),
+        ),
+        (
+            relies,
+            t!("No entry of its own allows anything. Who has access then depends on the folder above alone."),
         ),
         (
             let_in,
@@ -693,7 +700,8 @@ impl PageView for SecurityPage {
         let windows = std::env::var_os("SystemRoot").is_some_and(|root| is_in(&self.item.path, Path::new(&root)));
         let says = doubts(Doubts {
             denied: edited.denies_more(),
-            emptied: edited.empties(),
+            emptied: edited.empties() && !edited.lets_in(),
+            relies: edited.empties() && edited.lets_in(),
             let_in: edited.lets_in(),
             hardened: edited.hardens(),
             drive: self.item.drive,

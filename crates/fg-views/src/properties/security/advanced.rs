@@ -488,7 +488,7 @@ impl SecurityPage {
             (false, false) => t!("What is changed there changes here too."),
             (false, true) => {
                 t!(
-                    "The inherited entries become the item's own. Nobody's access changes, but what is changed above doesn't come here any more."
+                    "The inherited entries become the item's own. Nobody's access to the item changes, but what is changed above doesn't come here any more."
                 )
             }
             (true, true) => t!("The item has only its own entries."),

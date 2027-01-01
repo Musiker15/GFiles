@@ -29,18 +29,19 @@ To look at by hand:
 
 - **Security → Advanced permissions** has a switch for it: **Inherit permissions from the folder above**. A whole drive has none,
   because there is no folder above it.
-- Switched off, the inherited entries become the item's own, and nobody's access changes. What is changed in the folder above
+- Switched off, the inherited entries become the item's own, and nobody's access to it changes. What is changed in the folder above
   later doesn't come here any more. You can now change or remove these entries like any other.
 - There is one exception, and GFiles asks before it saves: if a folder above denies something and the item itself allows something,
   the denial goes first from then on. That is the order Windows wants for an item's own entries.
 - Switched on, the entries of the folder above are added and the item's own stay. GFiles asks first, because more people may get
   access. Nothing is taken out, so an entry can be there twice, once as the item's own and once inherited.
 - Off and on again before you save is no change.
-- GFiles also asks if nobody would have any permission after saving.
+- GFiles also asks if nobody would have any permission after saving, or only those who get one from the folder above.
 - Nothing is written before you save, and nothing at all if the permissions or the inheritance have been changed somewhere else
   since the window read them. GFiles says so and reads them again.
 - In a folder, whatever inherits from it gets the change too, as with every other change of its permissions. That can take a while
-  if there is much in it.
+  if there is much in it. A file that was moved there on the same drive may still have the inherited entries of its old folder.
+  It gets those of this folder then. Windows does that whenever the permissions of the folder change.
 
 To look at by hand:
 

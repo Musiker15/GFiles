@@ -6773,11 +6773,11 @@ msgstr "كل ما يتغيّر هناك يتغيّر هنا أيضًا."
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
-"The inherited entries become the item's own. Nobody's access changes, but "
-"what is changed above doesn't come here any more."
+"The inherited entries become the item's own. Nobody's access to the item "
+"changes, but what is changed above doesn't come here any more."
 msgstr ""
-"تصبح الإدخالات الموروثة خاصة بالعنصر نفسه. لا يتغيّر وصول أحد، لكن ما يتغيّر "
-"في الأعلى لن يصل إلى هنا بعد الآن."
+"تصبح الإدخالات الموروثة خاصة بالعنصر نفسه. لا يتغيّر وصول أحد إلى العنصر، "
+"لكن ما يتغيّر في الأعلى لن يصل إلى هنا بعد الآن."
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "The item has only its own entries."
@@ -6865,6 +6865,14 @@ msgstr ""
 #: crates/fg-views/src/properties/security.rs
 msgid "Nobody has any permission then. Only the owner can give some again."
 msgstr "لن يملك أحد أي إذن عندئذ. ولا يمكن إلا للمالك منح الأذونات من جديد."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"No entry of its own allows anything. Who has access then depends on the "
+"folder above alone."
+msgstr ""
+"لا يسمح أي إدخال خاص بالعنصر بشيء. ويتوقف الوصول عندئذ على المجلد الأعلى "
+"وحده."
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
@@ -8029,6 +8037,13 @@ msgstr "كل ما عدا ذلك"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "دائمًا"
+
+#~ msgid ""
+#~ "The inherited entries become the item's own. Nobody's access changes, but "
+#~ "what is changed above doesn't come here any more."
+#~ msgstr ""
+#~ "تصبح الإدخالات الموروثة خاصة بالعنصر نفسه. لا يتغيّر وصول أحد، لكن ما "
+#~ "يتغيّر في الأعلى لن يصل إلى هنا بعد الآن."
 
 #~ msgid ""
 #~ "There are settings for all users as well, which also apply. Only the "

@@ -6702,11 +6702,11 @@ msgstr "Что меняется там, меняется и здесь."
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
-"The inherited entries become the item's own. Nobody's access changes, but "
-"what is changed above doesn't come here any more."
+"The inherited entries become the item's own. Nobody's access to the item "
+"changes, but what is changed above doesn't come here any more."
 msgstr ""
-"Унаследованные записи становятся собственными. Доступ ни для кого не "
-"меняется, но изменения в папках выше сюда больше не попадают."
+"Унаследованные записи становятся собственными. Доступ к элементу ни для кого "
+"не меняется, но изменения в папках выше сюда больше не попадают."
 
 #: crates/fg-views/src/properties/security/advanced.rs
 msgid "The item has only its own entries."
@@ -6799,6 +6799,14 @@ msgid "Nobody has any permission then. Only the owner can give some again."
 msgstr ""
 "После этого ни у кого не будет разрешений. Выдать их снова сможет только "
 "владелец."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"No entry of its own allows anything. Who has access then depends on the "
+"folder above alone."
+msgstr ""
+"Ни одна собственная запись ничего не разрешает. Доступ тогда зависит только "
+"от родительской папки."
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
@@ -7988,6 +7996,13 @@ msgstr "Всё остальное"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Есть всегда"
+
+#~ msgid ""
+#~ "The inherited entries become the item's own. Nobody's access changes, but "
+#~ "what is changed above doesn't come here any more."
+#~ msgstr ""
+#~ "Унаследованные записи становятся собственными. Доступ ни для кого не "
+#~ "меняется, но изменения в папках выше сюда больше не попадают."
 
 #~ msgid ""
 #~ "There are settings for all users as well, which also apply. Only the "

@@ -146,13 +146,14 @@ impl Edited {
             && others.any(|entry| entry.inherited && entry.verdict == Verdict::Deny)
     }
 
-    /// Whether nobody is given anything any more, and somebody was.
+    /// Whether the entries give nobody anything here any more, and did. Where what the folders above give
+    /// [comes to the item](Self::lets_in), it is all there is then.
     pub(crate) fn empties(&self) -> bool {
-        let gives = |entries: &[Entry]| {
-            let gives = |entry: &Entry| entry.verdict == Verdict::Allow && (entry.mask != 0 || entry.raw.is_some());
-            entries.iter().any(gives)
+        let gives = |entry: &Entry| {
+            entry.verdict == Verdict::Allow && !entry.reach.only_below && (entry.mask != 0 || entry.raw.is_some())
         };
-        !self.lets_in() && !gives(&self.entries) && gives(self.before.entries.as_deref().unwrap_or_default())
+        let before = self.before.entries.as_deref().unwrap_or_default();
+        !self.entries.iter().any(gives) && before.iter().any(gives)
     }
 
     /// Whether anything may be changed. Where there is no list, everyone may do everything, and the first entry would

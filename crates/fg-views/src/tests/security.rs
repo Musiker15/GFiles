@@ -426,6 +426,7 @@ fn every_doubt_is_in_one_question() {
     let all = doubts(Doubts {
         denied: true,
         emptied: true,
+        relies: true,
         let_in: true,
         hardened: true,
         drive: true,
@@ -436,6 +437,7 @@ fn every_doubt_is_in_one_question() {
     for word in [
         "deny",
         "Nobody",
+        "alone",
         "added",
         "denied in a folder",
         "drive",
@@ -974,7 +976,21 @@ fn inheritance_has_its_own_reasons_to_ask() {
     edited.inherit(true);
     assert!(edited.lets_in() && edited.is_changed());
     edited.remove();
-    assert!(!edited.empties(), "what is given above comes");
+    assert!(edited.empties() && edited.lets_in(), "only what is given above is left");
+
+    // What is only for what is below gives nobody the folder.
+    let below = Entry {
+        reach: Reach {
+            folders: true,
+            files: true,
+            only_below: true,
+            one_level: false,
+        },
+        ..allowed.clone()
+    };
+    let mut edited = editable(&[&allowed, &below], true);
+    edited.remove();
+    assert!(edited.empties());
 }
 
 const INHERIT: &str = "fg-properties-inherit";
@@ -999,7 +1015,7 @@ fn inheritance_is_switched_off_without_a_question(cx: &mut TestAppContext) {
     assert_eq!(glint::by_id(&mut visual, INHERIT).checked(), Some(true));
     glint::click(&mut visual, INHERIT);
     frame(&mut visual);
-    assert!(label(&mut visual, "fg-properties-inherit-note").contains("Nobody's access changes"));
+    assert!(label(&mut visual, "fg-properties-inherit-note").contains("Nobody's access to the item changes"));
     assert!(!rights(&path).expect("read").protected, "nothing is written yet");
     save(&mut visual);
     let weak = view.downgrade();
@@ -1043,4 +1059,102 @@ fn a_drive_has_no_switch_for_inheritance(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, _view) = below(cx, PathBuf::from("C:\\"));
     assert!(is_down(&mut visual) && !glint::has_id(&mut visual, INHERIT));
+}
+
+/// What the window about `path` asks before it saves, once `change` was made.
+fn asked(cx: &mut TestAppContext, path: PathBuf, change: impl FnOnce(&mut VisualTestContext)) -> String {
+    let (mut visual, view) = below(cx, path);
+    change(&mut visual);
+    frame(&mut visual);
+    let asks = visual.update(|_, cx| view.read(cx).questions(cx));
+    asks.iter().map(|asks| asks.says.to_string()).collect()
+}
+
+#[gpui_kit::test]
+fn a_denial_from_above_that_goes_first_now_is_asked_about(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    let above = rights(&folder.path()).expect("read");
+    let mut all = above.entries.clone().expect("a list");
+    let everywhere = Reach {
+        folders: true,
+        files: true,
+        ..Reach::default()
+    };
+    all.insert(
+        0,
+        Entry {
+            reach: everywhere,
+            ..entry(sid(GUESTS), Verdict::Deny, mask::WRITE)
+        },
+    );
+    write_entries(&folder.path(), &above, &all).expect("written");
+    let before = rights(&path).expect("read");
+    let mut all = before.entries.clone().expect("a list");
+    all.insert(0, entry(sid(USERS), Verdict::Allow, mask::READ));
+    write_entries(&path, &before, &all).expect("written");
+    let says = asked(cx, path, |visual| glint::click(visual, INHERIT));
+    assert!(says.contains("denied in a folder above"), "{says}");
+}
+
+#[gpui_kit::test]
+fn nobody_left_is_asked_about(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    let before = rights(&path).expect("read");
+    let own = [entry(me(), Verdict::Allow, mask::FULL)];
+    write_rights(&path, &before, &own, true).expect("written");
+    let says = asked(cx, path.clone(), |visual| {
+        glint::click(visual, "fg-properties-security-remove");
+    });
+    assert!(says.contains("Nobody has any permission then"), "{says}");
+}
+
+#[gpui_kit::test]
+fn relying_on_the_folder_above_is_asked_about(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    let before = rights(&path).expect("read");
+    let own = [entry(me(), Verdict::Allow, mask::FULL)];
+    write_rights(&path, &before, &own, true).expect("written");
+    let says = asked(cx, path, |visual| {
+        glint::click(visual, INHERIT);
+        frame(visual);
+        glint::click(visual, "fg-properties-security-remove");
+    });
+    assert!(
+        says.contains("folder above alone") && !says.contains("Nobody has"),
+        "{says}"
+    );
+}
+
+#[gpui_kit::test]
+fn inheritance_goes_with_a_new_name_and_title_in_one_save(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = picture(&folder, "a.jpg");
+    let before = rights(&path).expect("read");
+    let (mut visual, view) = details(cx, &Rc::default(), vec![path]);
+    visual.simulate_resize(size(px(800.), px(1000.)));
+    type_title(&mut visual, &view, "New");
+    open(&mut visual, "security");
+    settle_rights(&mut visual, &view);
+    down(&mut visual);
+    glint::click(&mut visual, INHERIT);
+    frame(&mut visual);
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "b.jpg");
+    let weak = view.downgrade();
+    drop(view);
+    save(&mut visual);
+    settle_saved(cx, &mut visual, &weak);
+    let path = folder.path().join("b.jpg");
+    assert_eq!(title(&path), one("New"));
+    let after = rights(&path).expect("read");
+    let own = before.entries.expect("a list").into_iter().map(Entry::into_own);
+    assert!(after.protected);
+    assert_eq!(after.entries, Some(own.collect()));
 }

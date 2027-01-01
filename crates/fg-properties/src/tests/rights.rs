@@ -11,7 +11,7 @@ use windows::Win32::Security::Authorization::{
 };
 use windows::Win32::Security::{
     ACL, DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, PROTECTED_DACL_SECURITY_INFORMATION,
-    PSECURITY_DESCRIPTOR,
+    PSECURITY_DESCRIPTOR, SetFileSecurityW,
 };
 use windows::core::{BOOL, HSTRING};
 
@@ -535,21 +535,134 @@ fn inheritance_changed_meanwhile_is_noticed() {
     assert!(matches!(wrote, Err(RightsError::Changed)), "{wrote:?}");
 }
 
-/// Windows opens it with less then, and finds the folder above all the same.
+/// Windows opens it with less then, and still has to see that it is no folder: what is given to folders alone is none of
+/// its business, and what is given to files is for the file itself.
 #[test]
 fn an_owner_locked_out_gets_what_is_given_above() {
     let dir = Dir::new("rights-on-locked");
-    let path = dir.file("a.txt", "a");
-    let had = rights(&path).unwrap();
+    let (path, other) = (dir.file("folder/a.txt", "a"), dir.file("folder/b.txt", "b"));
+    set_list(
+        path.parent().unwrap(),
+        &format!("D:(A;OICI;FA;;;{})(A;CI;FA;;;BG)(A;OI;FR;;;BU)", me()),
+    );
+    let wanted = rights(&other).unwrap().entries;
     set_list(&path, "D:");
     assert!(std::fs::read(&path).is_err());
     inherit(&path, true);
+    assert_eq!(rights(&path).unwrap().entries, wanted);
+    assert_eq!(of(&path, GUESTS), []);
+    assert!(matches!(&of(&path, USERS)[..], [one] if one.reach == Reach::default()));
     assert_eq!(std::fs::read(&path).unwrap(), b"a");
-    // Windows can't see then that it is no folder, and keeps with each entry what it is for below. A file goes by none of it.
-    let says = |rights: &Rights| -> Vec<_> {
-        let all = entries(rights).iter().cloned();
-        all.map(|entry| (entry.who, entry.verdict, entry.mask, entry.inherited))
-            .collect()
-    };
-    assert_eq!(says(&rights(&path).unwrap()), says(&had));
+}
+
+/// The same way leads there without the switch: the owner gives themselves a right, and the rest comes from above.
+#[test]
+fn an_owner_locked_out_from_above_keeps_what_is_for_files() {
+    let dir = Dir::new("rights-locked-above");
+    let path = dir.file("folder/a.txt", "a");
+    set_list(path.parent().unwrap(), "D:(A;CI;FA;;;BG)(A;OI;FR;;;BU)");
+    let above = rights(&path).unwrap().entries.unwrap();
+    add(&path, entry(me().as_str(), Verdict::Allow, mask::FULL));
+    let after = rights(&path).unwrap();
+    let inherited: Vec<_> = entries(&after)
+        .iter()
+        .filter(|entry| entry.inherited)
+        .cloned()
+        .collect();
+    assert_eq!(inherited, above);
+    assert_eq!(of(&path, GUESTS), []);
+}
+
+/// Each kind of reach, and what Windows makes of them for the one who makes something in there.
+#[test]
+fn what_is_only_for_below_stays_so_without_inheritance() {
+    let dir = Dir::new("rights-off-reach");
+    let file = dir.file("top/folder/below/a.txt", "a");
+    let (top, folder) = (dir.join("top"), dir.join("top/folder"));
+    set_list(
+        &top,
+        &format!(
+            "D:(A;OICI;FA;;;{})(A;OICIIO;GA;;;CO)(A;CI;FR;;;BU)(A;OICINP;FR;;;BG)(A;OIIO;FW;;;BU)",
+            me()
+        ),
+    );
+    let below = dir.join("top/folder/below");
+    let [had, had_below, had_file] = [&folder, &below, &file].map(|path| rights(path).unwrap());
+    assert!(entries(&had).iter().any(|entry| entry.reach.only_below), "{had:?}");
+    inherit(&folder, false);
+    assert_eq!(entries(&rights(&folder).unwrap()), own(entries(&had)));
+    assert_eq!(rights(&below).unwrap().entries, had_below.entries);
+    assert_eq!(rights(&file).unwrap().entries, had_file.entries);
+}
+
+#[test]
+fn what_came_from_above_can_be_changed_as_it_becomes_the_items_own() {
+    let dir = Dir::new("rights-off-change");
+    let path = dir.file("folder/a.txt", "a");
+    icacls(
+        path.parent().unwrap(),
+        &["/grant", "*S-1-5-32-545:(OI)(CI)(F)", "*S-1-5-32-546:(OI)(CI)(R)"],
+    );
+    let before = rights(&path).unwrap();
+    let mut all = own(entries(&before));
+    all.retain(|entry| entry.who.as_str() != GUESTS);
+    for entry in all.iter_mut().filter(|entry| entry.who.as_str() == USERS) {
+        entry.mask = mask::READ;
+    }
+    write_rights(&path, &before, &all, true).unwrap();
+    assert_eq!(of(&path, GUESTS), []);
+    assert_eq!(of(&path, USERS), [entry(USERS, Verdict::Allow, mask::READ)]);
+}
+
+#[test]
+fn a_folder_above_that_gives_nothing_adds_nothing() {
+    let dir = Dir::new("rights-on-nothing");
+    let path = dir.file("folder/a.txt", "a");
+    set_list(path.parent().unwrap(), &format!("D:(A;;FA;;;{})", me()));
+    set_list(&path, &format!("D:(A;;FA;;;{})", me()));
+    let before = rights(&path).unwrap();
+    inherit(&path, true);
+    let after = rights(&path).unwrap();
+    assert!(!after.protected);
+    assert_eq!(after.entries, before.entries);
+}
+
+/// Gives `path` the list `sddl` as it is, with the signs of its entries.
+fn set_raw_list(path: &Path, sddl: &str) {
+    let mut whole = PSECURITY_DESCRIPTOR::default();
+    // SAFETY: the texts end in a zero, the call writes to a local, and what it gives is freed after its last use.
+    unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            &HSTRING::from(sddl),
+            SDDL_REVISION_1,
+            &raw mut whole,
+            None,
+        )
+        .unwrap();
+        SetFileSecurityW(&HSTRING::from(path), DACL_SECURITY_INFORMATION, whole)
+            .ok()
+            .unwrap();
+        LocalFree(Some(HLOCAL(whole.0)));
+    }
+}
+
+/// Some programs write such lists. Nothing comes from above there, so all entries are the item's own.
+#[test]
+fn a_protected_list_has_no_entries_from_above() {
+    let dir = Dir::new("rights-signs");
+    let path = dir.file("a.txt", "a");
+    let list = format!("D:P(A;;FA;;;{})(A;ID;FR;;;BU)", me());
+    let users = entry(USERS, Verdict::Allow, mask::READ);
+    set_raw_list(&path, &list);
+    let before = rights(&path).unwrap();
+    assert!(before.protected);
+    assert_eq!(of(&path, USERS), std::slice::from_ref(&users));
+    // It can go, where it would have stayed as one from above.
+    let mine = [entries(&before)[0].clone()];
+    write_entries(&path, &before, &mine).unwrap();
+    assert_eq!(rights(&path).unwrap().entries, Some(mine.to_vec()));
+    // And it stays when what is given above comes.
+    set_raw_list(&path, &list);
+    inherit(&path, true);
+    assert!(of(&path, USERS).contains(&users));
 }
