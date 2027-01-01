@@ -6000,6 +6000,11 @@ msgstr "Uyumluluk"
 msgid "Compatibility for all users"
 msgstr "Tüm kullanıcılar için uyumluluk"
 
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"The settings have changed in the meantime. Check them and change them again."
+msgstr "Ayarlar bu arada değişti. Kontrol edip yeniden değiştirin."
+
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
 msgstr "Bu dosyada simge yok"

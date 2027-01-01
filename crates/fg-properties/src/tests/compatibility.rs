@@ -1,9 +1,11 @@
 use super::Dir;
-use crate::compatibility::{SET_COMPATIBILITY, worker_under};
+use crate::compatibility::{SET_COMPATIBILITY, worker_args, worker_under};
 use crate::{
-    Colors, DpiBy, DpiFrom, Flag, Layers, Mode, about, compatibility_worker, copy_layers, layers, parse, set_layers,
+    Colors, DpiBy, DpiFrom, Flag, Layers, Mode, about, compatibility_worker, copy_layers, is_outdated, layers, parse,
+    set_layers,
 };
 use std::ffi::OsString;
+use std::io;
 use std::path::{Path, PathBuf};
 use windows_registry::{CURRENT_USER, Key};
 
@@ -162,35 +164,60 @@ fn started(own: &Own, args: &[&str]) -> Option<i32> {
 #[test]
 fn the_worker_for_all_users_sets_and_removes() {
     let own = Own::new("worker");
-    let (path, program) = (r"C:\Old games\ä b.exe", Path::new(r"C:\Old games\ä b.exe"));
-    let set = |text: &str| started(&own, &[SET_COMPATIBILITY, text, path]);
-    assert_eq!(set("~ WIN7RTM RUNASADMIN"), Some(0));
+    let program = Path::new(r"C:\Old games\ä b.exe");
+    // As it is started, and with what was there.
+    let set = |before: &str, after: &str| {
+        let args = worker_args(program, &parse(before), &parse(after));
+        worker_under(&own.1, args)
+    };
+    assert_eq!(set("", "~ WIN7RTM RUNASADMIN"), Some(0));
     let kept = layers(&own.1, program).unwrap();
     assert_eq!((kept.mode, kept.has(Flag::Admin)), (Mode::Seven, true));
-    assert_eq!(set(""), Some(0));
+    assert_eq!(set("~ WIN7RTM RUNASADMIN", ""), Some(0));
     assert_eq!(layers(&own.1, program).unwrap(), Layers::default());
+}
+
+/// Windows' own dialog may be open beside ours, and the prompt may wait for long.
+#[test]
+fn the_worker_for_all_users_leaves_what_has_changed_meanwhile() {
+    let own = Own::new("worker-changed");
+    let (path, program) = (r"C:\a.exe", Path::new(r"C:\a.exe"));
+    set_layers(&own.1, program, &parse("~ WIN8RTM")).unwrap();
+    let set = |before: &str| started(&own, &[SET_COMPATIBILITY, before, "~ RUNASADMIN", path]).unwrap();
+    for before in ["", "~ WIN7RTM", "~ WIN8RTM 256COLOR"] {
+        assert!(is_outdated(&io::Error::from_raw_os_error(set(before))), "{before}");
+    }
+    assert_eq!(layers(&own.1, program).unwrap().to_string(), "~ WIN8RTM");
+    assert_eq!(set("~ WIN8RTM"), 0);
+    assert!(!is_outdated(&io::Error::from_raw_os_error(5)));
 }
 
 #[test]
 fn the_worker_for_all_users_takes_only_its_own_arguments() {
     let own = Own::new("worker-args");
     let (set, text, path) = (SET_COMPATIBILITY, "~ WIN7RTM", r"C:\a.exe");
-    for other in [&[][..], &[path], &[path, set, text], &["--set-owner", text, path]] {
+    for other in [
+        &[][..],
+        &[path],
+        &[path, set, "", text],
+        &["--set-owner", "", text, path],
+    ] {
         assert_eq!(started(&own, other), None, "{other:?}");
     }
     for broken in [
         &[set][..],
         &[set, text],
-        &[set, text, path, path],
+        &[set, text, path],
+        &[set, "", text, path, path],
         // Which folder is the current one is nothing an administrator's start goes by.
-        &[set, text, "a.exe"],
-        &[set, text, r"\a.exe"],
-        &[set, text, r"C:\a.txt"],
-        &[set, text, ""],
+        &[set, "", text, "a.exe"],
+        &[set, "", text, r"\a.exe"],
+        &[set, "", text, r"C:\a.txt"],
+        &[set, "", text, ""],
         // Not as this app writes it.
-        &[set, "WIN7RTM", path],
-        &[set, "~  WIN7RTM", path],
-        &[set, "~", path],
+        &[set, "", "WIN7RTM", path],
+        &[set, "", "~  WIN7RTM", path],
+        &[set, "", "~", path],
     ] {
         assert_eq!(started(&own, broken), WRONG, "{broken:?}");
     }
@@ -203,17 +230,34 @@ fn the_worker_for_all_users_takes_only_its_own_arguments() {
 fn a_word_nobody_knows_stays_for_all_users_and_never_comes_in() {
     let own = Own::new("worker-words");
     let (path, program) = (r"C:\a.exe", Path::new(r"C:\a.exe"));
-    let set = |text: &str| started(&own, &[SET_COMPATIBILITY, text, path]);
-    assert_eq!(set("~ IGNOREFREELIBRARY WIN7RTM"), WRONG);
-    assert_eq!(set("~ WINXPSP3"), WRONG);
+    let set = |before: &str, text: &str| started(&own, &[SET_COMPATIBILITY, before, text, path]);
+    for new in ["~ IGNOREFREELIBRARY WIN7RTM", "~ WINXPSP3", "# WIN7RTM", "~ !! WIN7RTM"] {
+        assert_eq!(set("", new), WRONG, "{new}");
+    }
+    // Nor does it by saying that it is there.
+    let said = set("~ WINXPSP3", "~ WINXPSP3").unwrap();
+    assert!(is_outdated(&io::Error::from_raw_os_error(said)));
     assert_eq!(layers(&own.1, program).unwrap(), Layers::default());
-    set_layers(&own.1, program, &parse("# WINXPSP3 IgnoreFreeLibrary")).unwrap();
-    assert_eq!(set("# WINXPSP3 IgnoreFreeLibrary RUNASADMIN"), Some(0));
-    assert_eq!(set("# IgnoreFreeLibrary WIN8RTM"), Some(0));
+
+    let old = "# WINXPSP3 IgnoreFreeLibrary";
+    set_layers(&own.1, program, &parse(old)).unwrap();
+    assert_eq!(set(old, "# WINXPSP3 IgnoreFreeLibrary RUNASADMIN"), Some(0));
+    assert_eq!(
+        set("# WINXPSP3 IgnoreFreeLibrary RUNASADMIN", "# IgnoreFreeLibrary WIN8RTM"),
+        Some(0)
+    );
     assert_eq!(
         layers(&own.1, program).unwrap().to_string(),
         "# IgnoreFreeLibrary WIN8RTM"
     );
+}
+
+#[test]
+fn another_program_gets_only_the_words_that_are_known() {
+    let known = |text: &str| parse(text).known_only().to_string();
+    assert_eq!(known("# WIN7RTM IGNOREFREELIBRARY RUNASADMIN"), "~ WIN7RTM RUNASADMIN");
+    assert_eq!(known("~ WINXPSP3 256COLOR"), "~ 256COLOR");
+    assert_eq!(known("~ IGNOREFREELIBRARY"), "");
 }
 
 /// The worker takes only what this app writes, so that has to be read back as the same.

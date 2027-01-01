@@ -6061,6 +6061,13 @@ msgstr "Kompatibilität"
 msgid "Compatibility for all users"
 msgstr "Kompatibilität für alle Benutzer"
 
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"The settings have changed in the meantime. Check them and change them again."
+msgstr ""
+"Die Einstellungen wurden in der Zwischenzeit geändert. Prüfe sie und ändere "
+"sie noch einmal."
+
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
 msgstr "Diese Datei enthält keine Symbole"

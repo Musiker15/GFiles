@@ -329,13 +329,14 @@ impl Host for Shell {
     fn set_layers_for_everyone(
         &self,
         program: &Path,
+        before: &Layers,
         layers: &Layers,
         window: &mut Window,
         cx: &mut App,
     ) -> Task<io::Result<()>> {
-        let (program, layers) = (program.to_path_buf(), layers.clone());
+        let (program, before, layers) = (program.to_path_buf(), before.clone(), layers.clone());
         asks_for_administrator("compatibility", window, cx, move |over| {
-            fg_properties::set_layers_for_everyone(over, &program, &layers)
+            fg_properties::set_layers_for_everyone(over, &program, &before, &layers)
         })
     }
 

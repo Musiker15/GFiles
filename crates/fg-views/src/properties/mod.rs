@@ -58,11 +58,12 @@ pub trait Host {
     fn compatibility(&self, program: &Path, cx: &mut App) -> Task<io::Result<Compatibility>>;
     /// Has the program at `program` run as `layers` say.
     fn set_layers(&self, program: &Path, layers: &Layers, cx: &mut App) -> Task<io::Result<()>>;
-    /// Has the program at `program` run as `layers` say, for all users. Where only an administrator may, Windows asks for
-    /// one over `window`; a no is `ERROR_CANCELLED`.
+    /// Has the program at `program` run as `layers` say, for all users, where it ran as `before` says. Where only an
+    /// administrator may, Windows asks for one over `window`; a no is `ERROR_CANCELLED`.
     fn set_layers_for_everyone(
         &self,
         program: &Path,
+        before: &Layers,
         layers: &Layers,
         window: &mut Window,
         cx: &mut App,

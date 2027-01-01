@@ -979,12 +979,74 @@ fn settings_for_all_users_that_cannot_be_read_are_not_offered(cx: &mut TestAppCo
     assert!(!glint::has_id(&mut visual, setting("whose")));
 }
 
-/// Windows keeps what is for all users by the path, and a rename leaves it there.
+/// What protects the file is written last, and not at all where something else of it wasn't. This isn't of the file.
 #[gpui_kit::test]
-fn after_a_rename_the_settings_for_all_users_are_read_again(cx: &mut TestAppContext) {
+fn a_declined_prompt_holds_nothing_else_back(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let folder = Folder::new();
     let host = Rc::new(FakeHost::default());
+    *host.no_administrator.borrow_mut() = Some(1223);
+    let (mut visual, _view) = for_all(cx, &host, &folder);
+    glint::click(&mut visual, id_of("fg-properties-compatibility", "admin"));
+    frame(&mut visual);
+    open(&mut visual, "general");
+    glint::click(&mut visual, id_of("fg-properties-flag", "read-only"));
+    frame(&mut visual);
+    save(&mut visual);
+    glint::settle(&mut visual, "the file is read-only", |_| {
+        let about = fs::metadata(folder.path().join("a.exe")).expect("there");
+        about.permissions().readonly()
+    });
+}
+
+#[gpui_kit::test]
+fn settings_for_all_users_that_others_changed_are_kept_and_told(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, _view) = for_all(cx, &host, &folder);
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    glint::click(&mut visual, setting("admin"));
+    frame(&mut visual);
+    host.layers.borrow_mut().1 = "~ 256COLOR".into();
+    save(&mut visual);
+    frame(&mut visual);
+    assert_eq!(host.layers.borrow().1, "~ 256COLOR");
+    let failed = label(&mut visual, ("fg-properties-failure", 0_usize));
+    assert!(failed.contains("changed in the meantime"), "{failed}");
+    // They are shown as they are now.
+    glint::settle(&mut visual, "they are read again", |visual| {
+        label(visual, setting("mode")) == "Compatibility mode: None"
+    });
+    assert_eq!(
+        label(&mut visual, setting("colors")),
+        "Reduced color mode: 8-bit (256) color"
+    );
+}
+
+/// Windows keeps what is for all users by the path, and a rename leaves it there.
+#[gpui_kit::test]
+fn a_renamed_program_gets_what_was_changed_for_all_users(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = for_all(cx, &host, &folder);
+    glint::click(&mut visual, id_of("fg-properties-compatibility", "admin"));
+    frame(&mut visual);
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "b.exe");
+    save(&mut visual);
+    // Without the word nobody knows, which the start as an administrator wouldn't take.
+    assert_eq!(host.layers.borrow().1, "~ WIN8RTM RUNASADMIN");
+    assert_eq!(*host.for_all.borrow(), Some(folder.path().join("b.exe")));
+}
+
+#[gpui_kit::test]
+fn after_a_rename_nothing_is_shown_for_all_users(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    // `ERROR_ACCESS_DENIED`, for the window to stay.
     *host.no_administrator.borrow_mut() = Some(5);
     let (mut visual, view) = for_all(cx, &host, &folder);
     let setting = |key: &str| id_of("fg-properties-compatibility", key);
@@ -997,21 +1059,13 @@ fn after_a_rename_the_settings_for_all_users_are_read_again(cx: &mut TestAppCont
     open(&mut visual, "compatibility");
     // What couldn't be saved stays to be saved.
     assert_eq!(glint::by_id(&mut visual, setting("admin")).checked(), Some(true));
-    host.layers.borrow_mut().1 = String::new();
+    assert!(!greyed(&mut visual, "fg-properties-save"));
     glint::click(&mut visual, setting("admin"));
-    frame(&mut visual);
-    choose(&mut visual, "whose", 0);
-    glint::click(&mut visual, setting("restart"));
-    frame(&mut visual);
-    // Something else of it fails, so the window stays.
-    *host.refuses.borrow_mut() = Some("no".into());
-    open(&mut visual, "general");
-    type_name(&mut visual, &view, "c.exe");
-    save(&mut visual);
-    frame(&mut visual);
-    open(&mut visual, "compatibility");
-    choose(&mut visual, "whose", 1);
-    assert_eq!(label(&mut visual, setting("mode")), "Compatibility mode: None");
+    choose(&mut visual, "mode", 0);
+    assert!(
+        greyed(&mut visual, "fg-properties-save"),
+        "nothing is set for the new name"
+    );
 }
 
 /// A library in `folder` that shows `folders`.

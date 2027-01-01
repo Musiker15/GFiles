@@ -34,7 +34,7 @@ pub use com::{in_sta, os_error};
 pub use combined::{Combined, combine};
 pub use compatibility::{
     Colors, Compatibility, DpiBy, DpiFrom, Flag, Layers, Mode, compatibility, compatibility_worker, copy_layers,
-    is_program, layers, parse, set_layers, set_layers_for_everyone, troubleshooter,
+    is_outdated, is_program, layers, parse, set_layers, set_layers_for_everyone, troubleshooter,
 };
 pub use count::{Totals, count};
 pub use cover::{Cover, CoverKind, picture, set_cover, takes_cover};

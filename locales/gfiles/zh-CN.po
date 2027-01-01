@@ -5724,6 +5724,11 @@ msgstr "兼容性"
 msgid "Compatibility for all users"
 msgstr "针对所有用户的兼容性"
 
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"The settings have changed in the meantime. Check them and change them again."
+msgstr "设置在此期间已更改。请检查后重新修改。"
+
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
 msgstr "此文件中没有图标"

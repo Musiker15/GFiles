@@ -3,7 +3,7 @@
 use super::parts::{self, card};
 use super::{Failure, PageView, Saved, SharedHost, reason};
 use crate::sidebar::id_of;
-use fg_properties::{Colors, Compatibility, DpiBy, DpiFrom, Flag, Layers, Mode};
+use fg_properties::{Colors, Compatibility, DpiBy, DpiFrom, Flag, Layers, Mode, is_outdated};
 use fg_theme::{FilesPalette, palette};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -47,8 +47,6 @@ pub(super) struct CompatibilityPage {
     itself: bool,
     state: State,
     whose: Whose,
-    /// The program has another path since they were read, where Windows keeps nothing for all users yet.
-    renamed: bool,
     host: SharedHost,
     /// The window this is in, over which Windows asks for an administrator.
     over: AnyWindowHandle,
@@ -129,7 +127,6 @@ impl CompatibilityPage {
             itself,
             state: State::Closed,
             whose: Whose::Mine,
-            renamed: false,
             host,
             over,
         }
@@ -137,11 +134,13 @@ impl CompatibilityPage {
 
     fn read(&mut self, cx: &mut Context<Self>) {
         self.state = State::Reading;
-        self.renamed = false;
         let read = self.host.compatibility(&self.program, cx);
         cx.spawn(async move |this, cx| {
             let read = read.await;
             this.update(cx, |this, cx| {
+                if read.as_ref().is_ok_and(|read| read.for_everyone.is_none()) {
+                    this.whose = Whose::Mine;
+                }
                 this.state = match read {
                     Ok(before) => State::Read {
                         after: before.layers.clone(),
@@ -355,27 +354,26 @@ impl PageView for CompatibilityPage {
 
     fn save(&mut self, cx: &mut Context<Self>) -> Task<Saved> {
         let [mine, everyones] = self.changed();
+        let before = match &self.state {
+            State::Read { before, .. } => before.for_everyone.clone().unwrap_or_default(),
+            _ => Layers::default(),
+        };
         let (host, program, over) = (self.host.clone(), self.program.clone(), self.over);
         cx.spawn(async move |this, cx| {
             let mut failures = Vec::new();
-            let mut failed = |what, error: &io::Error| {
-                failures.push(Failure {
-                    what,
-                    reason: reason(error),
-                });
-            };
+            let mut failed = |what, reason| failures.push(Failure { what, reason });
             if let Some(mine) = mine {
                 match cx.update(|cx| host.set_layers(&program, &mine, cx)).await {
                     Ok(()) => this
                         .update(cx, |this, cx| this.kept(Whose::Mine, mine, cx))
                         .unwrap_or(()),
-                    Err(error) => failed(t!("Compatibility"), &error),
+                    Err(error) => failed(t!("Compatibility"), reason(&error)),
                 }
             }
             // Last, as Windows asks for an administrator, which may take a while.
             if let Some(everyones) = everyones {
                 let setting = over.update(cx, |_, window, cx| {
-                    host.set_layers_for_everyone(&program, &everyones, window, cx)
+                    host.set_layers_for_everyone(&program, &before, &everyones, window, cx)
                 });
                 let set = match setting {
                     Ok(setting) => setting.await,
@@ -385,16 +383,32 @@ impl PageView for CompatibilityPage {
                     Ok(()) => this
                         .update(cx, |this, cx| this.kept(Whose::Everyones, everyones, cx))
                         .unwrap_or(()),
-                    Err(error) => failed(t!("Compatibility for all users"), &error),
+                    Err(error) if is_outdated(&error) => {
+                        this.update(cx, |this, cx| {
+                            this.state = State::Closed;
+                            cx.notify();
+                        })
+                        .unwrap_or(());
+                        failed(
+                            t!("Compatibility for all users"),
+                            t!("The settings have changed in the meantime. Check them and change them again."),
+                        );
+                    }
+                    Err(error) => failed(t!("Compatibility for all users"), reason(&error)),
                 }
             }
             if failures.is_empty() { Ok(()) } else { Err(failures) }
         })
     }
 
+    /// Nothing of this is written to the program, so what protects that can be saved all the same.
+    fn is_unwritten(&self, _: &App) -> bool {
+        false
+    }
+
     fn written(&mut self, cx: &mut Context<Self>) {
         // What wasn't saved stays to be saved.
-        if self.renamed && !self.is_changed(cx) {
+        if !self.is_changed(cx) {
             self.state = State::Closed;
             cx.notify();
         }
@@ -405,10 +419,15 @@ impl PageView for CompatibilityPage {
             && self.itself
         {
             // Windows knows a program by its path: under another name nothing is set for it yet.
-            if self.is_changed(cx) {
-                self.renamed = true;
-            } else {
+            let [_, everyones] = self.changed();
+            if !self.is_changed(cx) {
                 self.state = State::Closed;
+            } else if let State::Read { before, everyone, .. } = &mut self.state
+                && everyone.is_some()
+            {
+                // The user's own come along. For all users there is nothing yet but what was changed here.
+                before.for_everyone = Some(Layers::default());
+                *everyone = Some(everyones.map(|layers| layers.known_only()).unwrap_or_default());
             }
             self.program.clone_from(path);
             cx.notify();
