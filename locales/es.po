@@ -191,7 +191,9 @@ msgstr "Compartir…"
 msgid "Delete"
 msgstr "Eliminar"
 
-#: crates/fg-shell/src/commands.rs crates/glint-views/src/dialogs/in_archive.rs
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/menu.rs
+#: crates/glint-ui/src/workspace/commands/menu.rs
+#: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Delete permanently"
 msgstr "Eliminar permanentemente"
 
@@ -1532,13 +1534,6 @@ msgid ""
 msgstr ""
 "¿Eliminar de forma permanente todo lo que hay en la Papelera de reciclaje? "
 "No se podrá restaurar después."
-
-#: crates/fg-shell/src/menu.rs crates/glint-model/src/groups.rs
-#: crates/glint-ui/src/workspace/commands/menu.rs
-#: crates/glint-views/src/components/pane_head/head.rs
-#: crates/glint-views/src/components/preview/cards.rs
-msgid "Empty"
-msgstr "Vacío"
 
 #: crates/fg-shell/src/menu.rs crates/glint-ui/src/workspace/commands/menu.rs
 msgid "That command is no longer in Settings"
@@ -5858,6 +5853,12 @@ msgstr "El mes pasado"
 #: crates/glint-model/src/groups.rs
 msgid "Earlier this year"
 msgstr "A principios de este año"
+
+#: crates/glint-model/src/groups.rs
+#: crates/glint-views/src/components/pane_head/head.rs
+#: crates/glint-views/src/components/preview/cards.rs
+msgid "Empty"
+msgstr "Vacío"
 
 #: crates/glint-model/src/groups.rs
 msgid "Tiny (under 16 KB)"

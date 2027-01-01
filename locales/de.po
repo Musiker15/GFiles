@@ -190,7 +190,9 @@ msgstr "Teilen…"
 msgid "Delete"
 msgstr "Löschen"
 
-#: crates/fg-shell/src/commands.rs crates/glint-views/src/dialogs/in_archive.rs
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/menu.rs
+#: crates/glint-ui/src/workspace/commands/menu.rs
+#: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Delete permanently"
 msgstr "Endgültig löschen"
 
@@ -1531,13 +1533,6 @@ msgid ""
 msgstr ""
 "Alles im Papierkorb endgültig löschen? Danach lässt es sich nicht "
 "wiederherstellen."
-
-#: crates/fg-shell/src/menu.rs crates/glint-model/src/groups.rs
-#: crates/glint-ui/src/workspace/commands/menu.rs
-#: crates/glint-views/src/components/pane_head/head.rs
-#: crates/glint-views/src/components/preview/cards.rs
-msgid "Empty"
-msgstr "Leer"
 
 #: crates/fg-shell/src/menu.rs crates/glint-ui/src/workspace/commands/menu.rs
 msgid "That command is no longer in Settings"
@@ -5889,6 +5884,12 @@ msgstr "Letzter Monat"
 #: crates/glint-model/src/groups.rs
 msgid "Earlier this year"
 msgstr "Früher in diesem Jahr"
+
+#: crates/glint-model/src/groups.rs
+#: crates/glint-views/src/components/pane_head/head.rs
+#: crates/glint-views/src/components/preview/cards.rs
+msgid "Empty"
+msgstr "Leer"
 
 #: crates/glint-model/src/groups.rs
 msgid "Tiny (under 16 KB)"

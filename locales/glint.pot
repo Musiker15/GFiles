@@ -189,7 +189,9 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: crates/fg-shell/src/commands.rs crates/glint-views/src/dialogs/in_archive.rs
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/menu.rs
+#: crates/glint-ui/src/workspace/commands/menu.rs
+#: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Delete permanently"
 msgstr ""
 
@@ -1525,13 +1527,6 @@ msgstr ""
 msgid ""
 "Delete everything in the Recycle Bin for good? It can't be restored "
 "afterwards."
-msgstr ""
-
-#: crates/fg-shell/src/menu.rs crates/glint-model/src/groups.rs
-#: crates/glint-ui/src/workspace/commands/menu.rs
-#: crates/glint-views/src/components/pane_head/head.rs
-#: crates/glint-views/src/components/preview/cards.rs
-msgid "Empty"
 msgstr ""
 
 #: crates/fg-shell/src/menu.rs crates/glint-ui/src/workspace/commands/menu.rs
@@ -5598,6 +5593,12 @@ msgstr ""
 
 #: crates/glint-model/src/groups.rs
 msgid "Earlier this year"
+msgstr ""
+
+#: crates/glint-model/src/groups.rs
+#: crates/glint-views/src/components/pane_head/head.rs
+#: crates/glint-views/src/components/preview/cards.rs
+msgid "Empty"
 msgstr ""
 
 #: crates/glint-model/src/groups.rs

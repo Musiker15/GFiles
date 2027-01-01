@@ -277,6 +277,7 @@ merged, everything on this list has to be carried forward.
 | 266 | glint-views | `components/menus/view.rs`, `components/menus/view/{draw,side}.rs` | A click counts in a submenu of Windows' menu that lies over ours | Our row under it closed Windows' menu before the button was let go | from Glint 1.3, `48859ff46` |
 | 267 | glint-views | `components/file_list/rename.rs` | A right-click in the box that renames is the box's own | The row's menu opened and closed the box | from Glint 1.3, `a08ea64cd` |
 | 268 | glint-views | `components/{pane_head/tiled,tab_strip/draw,preview/details/card,preview/markdown/copy}.rs`, `dialogs/history/rows.rs` | Buttons that come with the pointer come with Tab too | The keyboard was on something that nobody could see | from Glint 1.3, `f7246660f` |
+| 269 | glint-ui | `workspace/commands/menu.rs` (`confirm_empty_recycle_bin`), `locales/fr.po`, `locales/it.po` | The button that empties the Recycle Bin says "Delete permanently" | "Empty" is also what an empty folder is called, and the two share one translation: in most languages the button said that the bin was empty, and in French and Italian an empty folder said "Empty it" | no |
 
 Our own texts aren't in Glint's catalogs. They are in `locales/gfiles/`, one file for each language, so `locales/*.po` can
 be taken over from Glint and brought up to date with `node scripts/i18n.mjs update`. The languages in `locales/` have
