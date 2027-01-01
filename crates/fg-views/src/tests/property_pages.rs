@@ -1,6 +1,6 @@
 //! The pages of the properties window after the first: checksums, shortcuts, details and icons.
 
-use super::properties::{FakeHost, Folder, about, label, page, save, value};
+use super::properties::{FakeHost, Folder, about, label, page, save, type_name, value};
 use crate::properties::PropertiesWindow;
 use crate::sidebar::id_of;
 use crate::testing::{frame, greyed};
@@ -842,10 +842,12 @@ fn the_page_saves_what_was_chosen(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let folder = Folder::new();
     let host = Rc::new(FakeHost::default());
-    *host.layers.borrow_mut() = ("~ WINXPSP3 RUNASADMIN IGNOREFREELIBRARY".into(), false);
+    *host.layers.borrow_mut() = ("~ WINXPSP3 RUNASADMIN IGNOREFREELIBRARY".into(), String::new());
     let program = folder.file("Old game.exe", 1);
     let (mut visual, view) = about(cx, &host, vec![program.clone()]);
     drop(view);
+    // High enough for all of them at once.
+    visual.simulate_resize(size(px(800.), px(1000.)));
     open(&mut visual, "compatibility");
     let setting = |key: &str| id_of("fg-properties-compatibility", key);
     assert_eq!(label(&mut visual, setting("mode")), "Compatibility mode: WINXPSP3");
@@ -874,7 +876,7 @@ fn the_page_saves_what_was_chosen(cx: &mut TestAppContext) {
     save(&mut visual);
     let text = "~ IGNOREFREELIBRARY WIN7RTM 256COLOR PERPROCESSSYSTEMDPIFORCEON GDIDPISCALING DPIUNAWARE \
                 REGISTERAPPRESTART";
-    assert_eq!(host.layers.borrow().0, text);
+    assert_eq!(*host.layers.borrow(), (text.to_owned(), String::new()));
 }
 
 #[gpui_kit::test]
@@ -882,10 +884,251 @@ fn settings_for_all_users_are_told_of(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let folder = Folder::new();
     let host = Rc::new(FakeHost::default());
-    host.layers.borrow_mut().1 = true;
+    host.layers.borrow_mut().1 = "~ WIN8RTM".into();
     let (mut visual, _view) = about(cx, &host, vec![folder.file("a.exe", 1)]);
     open(&mut visual, "compatibility");
-    assert!(glint::has_id(&mut visual, "fg-properties-compatibility-everyone"));
+    let said = label(&mut visual, "fg-properties-compatibility-everyone");
+    assert_eq!(said, "There are settings for all users as well, which also apply.");
+    // What is shown is the user's own all the same.
+    let mode = id_of("fg-properties-compatibility", "mode");
+    assert_eq!(label(&mut visual, mode), "Compatibility mode: None");
+}
+
+/// A program with something set for the user and for all, with the page that shows the latter.
+fn for_all(
+    cx: &mut TestAppContext,
+    host: &Rc<FakeHost>,
+    folder: &Folder,
+) -> (VisualTestContext, Entity<PropertiesWindow>) {
+    *host.layers.borrow_mut() = ("~ WIN7RTM".into(), "~ WIN8RTM IGNOREFREELIBRARY".into());
+    let (mut visual, view) = about(cx, host, vec![folder.file("a.exe", 1)]);
+    open(&mut visual, "compatibility");
+    choose(&mut visual, "whose", 1);
+    (visual, view)
+}
+
+#[gpui_kit::test]
+fn settings_for_all_users_are_changed_on_their_own(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, _view) = for_all(cx, &host, &folder);
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    assert_eq!(
+        label(&mut visual, setting("whose")),
+        "Settings for: All users of this PC"
+    );
+    assert_eq!(label(&mut visual, setting("mode")), "Compatibility mode: Windows 8");
+    assert!(label(&mut visual, "fg-properties-compatibility-everyone").contains("administrator"));
+    // Looking at them is no change.
+    assert!(greyed(&mut visual, "fg-properties-save"));
+    glint::click(&mut visual, setting("admin"));
+    frame(&mut visual);
+    choose(&mut visual, "whose", 0);
+    assert_eq!(label(&mut visual, setting("mode")), "Compatibility mode: Windows 7");
+    assert_eq!(glint::by_id(&mut visual, setting("admin")).checked(), Some(false));
+    assert!(!greyed(&mut visual, "fg-properties-save"));
+    save(&mut visual);
+    let all = "~ WIN8RTM IGNOREFREELIBRARY RUNASADMIN";
+    assert_eq!(*host.layers.borrow(), ("~ WIN7RTM".to_owned(), all.to_owned()));
+}
+
+#[gpui_kit::test]
+fn without_an_administrator_only_the_users_own_settings_are_saved(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    // `ERROR_CANCELLED`: the user said no.
+    *host.no_administrator.borrow_mut() = Some(1223);
+    let (mut visual, _view) = for_all(cx, &host, &folder);
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    glint::click(&mut visual, setting("admin"));
+    frame(&mut visual);
+    choose(&mut visual, "whose", 0);
+    glint::click(&mut visual, setting("restart"));
+    frame(&mut visual);
+    save(&mut visual);
+    frame(&mut visual);
+    let kept = (
+        "~ WIN7RTM REGISTERAPPRESTART".to_owned(),
+        "~ WIN8RTM IGNOREFREELIBRARY".to_owned(),
+    );
+    assert_eq!(*host.layers.borrow(), kept);
+    let failed = label(&mut visual, ("fg-properties-failure", 0_usize));
+    assert!(failed.contains("Compatibility for all users"), "{failed}");
+    // The user's own are saved, and the others still to be.
+    *host.no_administrator.borrow_mut() = None;
+    host.layers.borrow_mut().0 = "nothing writes here again".into();
+    assert!(!greyed(&mut visual, "fg-properties-save"));
+    save(&mut visual);
+    let all = "~ WIN8RTM IGNOREFREELIBRARY RUNASADMIN";
+    let kept = ("nothing writes here again".to_owned(), all.to_owned());
+    assert_eq!(*host.layers.borrow(), kept);
+}
+
+#[gpui_kit::test]
+fn settings_for_all_users_that_cannot_be_read_are_not_offered(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    host.layers.borrow_mut().1 = "?".into();
+    let (mut visual, _view) = about(cx, &host, vec![folder.file("a.exe", 1)]);
+    open(&mut visual, "compatibility");
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    assert!(glint::has_id(&mut visual, setting("mode")));
+    assert!(!glint::has_id(&mut visual, setting("whose")));
+}
+
+/// What protects the file is written last, and not at all where something else of it wasn't. This isn't of the file.
+#[gpui_kit::test]
+fn a_declined_prompt_holds_nothing_else_back(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    *host.no_administrator.borrow_mut() = Some(1223);
+    let (mut visual, _view) = for_all(cx, &host, &folder);
+    glint::click(&mut visual, id_of("fg-properties-compatibility", "admin"));
+    frame(&mut visual);
+    open(&mut visual, "general");
+    glint::click(&mut visual, id_of("fg-properties-flag", "read-only"));
+    frame(&mut visual);
+    save(&mut visual);
+    glint::settle(&mut visual, "the file is read-only", |_| {
+        let about = fs::metadata(folder.path().join("a.exe")).expect("there");
+        about.permissions().readonly()
+    });
+}
+
+#[gpui_kit::test]
+fn settings_for_all_users_that_others_changed_are_kept_and_told(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, _view) = for_all(cx, &host, &folder);
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    glint::click(&mut visual, setting("admin"));
+    frame(&mut visual);
+    host.layers.borrow_mut().1 = "~ 256COLOR".into();
+    save(&mut visual);
+    frame(&mut visual);
+    assert_eq!(host.layers.borrow().1, "~ 256COLOR");
+    let failed = label(&mut visual, ("fg-properties-failure", 0_usize));
+    assert!(failed.contains("changed in the meantime"), "{failed}");
+    // They are shown as they are now.
+    glint::settle(&mut visual, "they are read again", |visual| {
+        label(visual, setting("mode")) == "Compatibility mode: None"
+    });
+    assert_eq!(
+        label(&mut visual, setting("colors")),
+        "Reduced color mode: 8-bit (256) color"
+    );
+}
+
+/// Windows keeps what is for all users by the path, and a rename leaves it there.
+#[gpui_kit::test]
+fn a_renamed_program_gets_what_was_changed_for_all_users(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = for_all(cx, &host, &folder);
+    glint::click(&mut visual, id_of("fg-properties-compatibility", "admin"));
+    frame(&mut visual);
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "b.exe");
+    save(&mut visual);
+    // Without the word nobody knows, which the start as an administrator wouldn't take.
+    assert_eq!(host.layers.borrow().1, "~ WIN8RTM RUNASADMIN");
+    assert_eq!(*host.for_all.borrow(), Some(folder.path().join("b.exe")));
+}
+
+/// That is the same name to the registry.
+#[gpui_kit::test]
+fn a_program_with_other_capitals_keeps_what_all_users_have(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = for_all(cx, &host, &folder);
+    glint::click(&mut visual, id_of("fg-properties-compatibility", "admin"));
+    frame(&mut visual);
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "A.exe");
+    save(&mut visual);
+    assert_eq!(host.layers.borrow().1, "~ WIN8RTM IGNOREFREELIBRARY RUNASADMIN");
+}
+
+#[gpui_kit::test]
+fn what_was_replaced_for_all_users_is_gone_at_the_next_save(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, _view) = for_all(cx, &host, &folder);
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    choose(&mut visual, "mode", 4);
+    // The user's own can't be saved, so the window stays and the page isn't read again.
+    host.no_registry.set(true);
+    choose(&mut visual, "whose", 0);
+    glint::click(&mut visual, setting("restart"));
+    frame(&mut visual);
+    save(&mut visual);
+    frame(&mut visual);
+    assert_eq!(host.layers.borrow().1, "~ IGNOREFREELIBRARY WIN7RTM");
+    choose(&mut visual, "whose", 1);
+    glint::click(&mut visual, setting("admin"));
+    frame(&mut visual);
+    save(&mut visual);
+    assert_eq!(host.layers.borrow().1, "~ IGNOREFREELIBRARY WIN7RTM RUNASADMIN");
+}
+
+#[gpui_kit::test]
+fn a_window_that_stays_reads_the_settings_again(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = for_all(cx, &host, &folder);
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    choose(&mut visual, "whose", 0);
+    glint::click(&mut visual, setting("restart"));
+    frame(&mut visual);
+    *host.refuses.borrow_mut() = Some("no".into());
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "b.exe");
+    // Nobody changed those for all users here, so that others did is nothing to tell.
+    host.layers.borrow_mut().1 = "~ 256COLOR".into();
+    save(&mut visual);
+    frame(&mut visual);
+    open(&mut visual, "compatibility");
+    choose(&mut visual, "whose", 1);
+    assert_eq!(
+        label(&mut visual, setting("colors")),
+        "Reduced color mode: 8-bit (256) color"
+    );
+}
+
+#[gpui_kit::test]
+fn after_a_rename_nothing_is_shown_for_all_users(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    // `ERROR_ACCESS_DENIED`, for the window to stay.
+    *host.no_administrator.borrow_mut() = Some(5);
+    let (mut visual, view) = for_all(cx, &host, &folder);
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    glint::click(&mut visual, setting("admin"));
+    frame(&mut visual);
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "b.exe");
+    save(&mut visual);
+    frame(&mut visual);
+    open(&mut visual, "compatibility");
+    // What couldn't be saved stays to be saved.
+    assert_eq!(glint::by_id(&mut visual, setting("admin")).checked(), Some(true));
+    assert!(!greyed(&mut visual, "fg-properties-save"));
+    glint::click(&mut visual, setting("admin"));
+    choose(&mut visual, "mode", 0);
+    assert!(
+        greyed(&mut visual, "fg-properties-save"),
+        "nothing is set for the new name"
+    );
 }
 
 /// A library in `folder` that shows `folders`.

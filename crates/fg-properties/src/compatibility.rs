@@ -1,15 +1,20 @@
 //! How Windows runs an older program: the words it keeps for a program's path in the registry
 //! (`Data/Items/WindowsCompatibilityOptions.cs`).
 
+use crate::elevated::{as_administrator, code_of, failure, needs_administrator};
+use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
-use windows::Win32::Foundation::ERROR_FILE_NOT_FOUND;
+use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_INVALID_PARAMETER, ERROR_REVISION_MISMATCH, WIN32_ERROR};
 use windows::Win32::System::Registry::{KEY_QUERY_VALUE, KEY_SET_VALUE};
 use windows_registry::{Key, LOCAL_MACHINE};
 
 /// The key that has a value for each program, named by its path.
 const LAYERS: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers";
+
+/// What a start that only sets how a program runs for all users begins with.
+pub(crate) const SET_COMPATIBILITY: &str = "--set-compatibility";
 
 /// The Windows that a program is to find (`WindowsCompatModeKind`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -202,6 +207,19 @@ impl Layers {
         self.words.iter().map(String::as_str).find(|word| is_other_mode(word))
     }
 
+    /// These for a program that has none yet: what isn't known here doesn't come along.
+    #[must_use]
+    pub fn known_only(&self) -> Self {
+        let mut known_only = Self {
+            words: Vec::new(),
+            ..self.clone()
+        };
+        if known_only.mode == Mode::Other {
+            known_only.mode = Mode::None;
+        }
+        known_only
+    }
+
     /// The words that say what is chosen, in the order of Files.
     fn wanted(&self) -> Vec<&'static str> {
         let one = [self.mode.word(), self.colors.word(), self.dpi_from.word()];
@@ -327,7 +345,7 @@ pub fn layers(root: &Key, program: &Path) -> io::Result<Layers> {
 pub fn compatibility(root: &Key, program: &Path) -> io::Result<Compatibility> {
     Ok(Compatibility {
         layers: layers(root, program)?,
-        for_everyone: for_everyone(program),
+        for_everyone: layers(LOCAL_MACHINE, program).ok(),
         troubleshooter: troubleshooter().is_some(),
     })
 }
@@ -376,10 +394,101 @@ pub fn copy_layers(root: &Key, from: &Path, to: &Path) -> io::Result<()> {
     set_layers(root, to, &kept)
 }
 
-/// Whether something is set for `program` for all users, which counts as well.
+/// The code of [`is_outdated`]'s errors: `ERROR_REVISION_MISMATCH`, which the registry never gives.
+const OUTDATED: WIN32_ERROR = ERROR_REVISION_MISMATCH;
+
+/// Whether [`set_layers_for_everyone`] failed because something else is set by now than what was read before.
 #[must_use]
-pub fn for_everyone(program: &Path) -> bool {
-    layers(LOCAL_MACHINE, program).is_ok_and(|layers| layers != Layers::default())
+pub fn is_outdated(error: &io::Error) -> bool {
+    error.raw_os_error() == Some(OUTDATED.0.cast_signed())
+}
+
+/// Has `program` run as `layers` say, for all users, where it ran as `before` says. That takes an administrator, whom
+/// Windows asks for over the window `owner_window`, and this waits for the answer. To be called on a thread that may
+/// wait.
+///
+/// # Errors
+///
+/// When something else than `before` is set by now ([`is_outdated`]), and nothing is written then; or when the registry
+/// can't be written, with `ERROR_CANCELLED` when the user says no.
+pub fn set_layers_for_everyone(
+    owner_window: isize,
+    program: &Path,
+    before: &Layers,
+    layers: &Layers,
+) -> io::Result<()> {
+    match set_where_same(LOCAL_MACHINE, program, before, layers) {
+        Err(error) if needs_administrator(&error) => {
+            let args = worker_args(program, before, layers);
+            as_administrator(owner_window, &args.each_ref().map(OsString::as_os_str))
+        }
+        done => done,
+    }
+}
+
+/// What the start as an administrator is told.
+pub(crate) fn worker_args(program: &Path, before: &Layers, layers: &Layers) -> [OsString; 4] {
+    [
+        SET_COMPATIBILITY.into(),
+        before.words.join(" ").into(),
+        layers.to_string().into(),
+        program.into(),
+    ]
+}
+
+/// [`set_layers`], where `before` is what is set under `root`.
+///
+/// # Errors
+///
+/// As [`set_layers_for_everyone`].
+fn set_where_same(root: &Key, program: &Path, before: &Layers, layers: &Layers) -> io::Result<()> {
+    if self::layers(root, program)? != *before {
+        return Err(failure(OUTDATED));
+    }
+    set_layers(root, program, layers)
+}
+
+/// Sets how a program runs for all users, if that is what this app was started for with `args`, which are without its
+/// own name. Gives the code to end with then: 0, or that of Windows' error. None for any other start.
+pub fn compatibility_worker(args: impl IntoIterator<Item = OsString>) -> Option<i32> {
+    worker_under(LOCAL_MACHINE, args)
+}
+
+/// [`compatibility_worker`], with what is kept for all users under `root`.
+pub(crate) fn worker_under(root: &Key, args: impl IntoIterator<Item = OsString>) -> Option<i32> {
+    let mut args = args.into_iter();
+    if args.next()? != SET_COMPATIBILITY {
+        return None;
+    }
+    // One more than there may be is enough to know.
+    let args: Vec<OsString> = args.take(4).collect();
+    Some(code_of(match args.as_slice() {
+        [before, text, program] => set_as_told(root, before, text, Path::new(program)),
+        _ => Err(failure(ERROR_INVALID_PARAMETER)),
+    }))
+}
+
+/// Has `program` run as the words `text` say, if they are ones this app writes and the words `before` are set.
+///
+/// # Errors
+///
+/// `ERROR_INVALID_PARAMETER` when something isn't what it is to be; or as [`set_where_same`].
+fn set_as_told(root: &Key, before: &OsStr, text: &OsStr, program: &Path) -> io::Result<()> {
+    let wrong = || failure(ERROR_INVALID_PARAMETER);
+    let text = text.to_str().ok_or_else(wrong)?;
+    let (before, wanted) = (parse(before.to_str().ok_or_else(wrong)?), parse(text));
+    if !program.is_absolute() || !is_program(program) || wanted.to_string() != text {
+        return Err(wrong());
+    }
+    // A word this app doesn't know can only stay, and never come in. That `before` is what is there is seen to below.
+    let may = |word: &String| {
+        let is = |other: &str| word.eq_ignore_ascii_case(other);
+        word == "~" || known().any(is) || before.words.iter().any(|other| is(other))
+    };
+    if !wanted.words.iter().all(may) {
+        return Err(wrong());
+    }
+    set_where_same(root, program, &before, &wanted)
 }
 
 /// What the page of a program shows.
@@ -387,8 +496,8 @@ pub fn for_everyone(program: &Path) -> bool {
 pub struct Compatibility {
     /// What the user has set.
     pub layers: Layers,
-    /// Whether something is set for all users, which counts as well.
-    pub for_everyone: bool,
+    /// What is set for all users, which counts as well. None where that can't be read.
+    pub for_everyone: Option<Layers>,
     /// Whether there is a [`troubleshooter`].
     pub troubleshooter: bool,
 }

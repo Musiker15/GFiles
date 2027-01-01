@@ -5899,6 +5899,14 @@ msgid "Open beside this window"
 msgstr "Bu pencerenin yanında aç"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "Only me"
+msgstr "Yalnızca ben"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "All users of this PC"
+msgstr "Bu bilgisayarın tüm kullanıcıları"
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid "No reduced color"
 msgstr "Azaltılmış renk yok"
 
@@ -5952,12 +5960,20 @@ msgid "Run compatibility troubleshooter"
 msgstr "Uyumluluk sorun gidericisini çalıştır"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "There are settings for all users as well, which also apply."
+msgstr "Tüm kullanıcılar için de ayarlar var ve onlar da geçerli."
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid ""
-"There are settings for all users as well, which also apply. Only the "
-"compatibility settings of Windows can change those."
+"These apply to everyone who uses this PC. An administrator has to agree when "
+"they are saved."
 msgstr ""
-"Tüm kullanıcılar için de geçerli olan ayarlar var. Bunları yalnızca "
-"Windows'un uyumluluk ayarları değiştirebilir."
+"Bu bilgisayarı kullanan herkes için geçerlidir. Kaydederken bir yöneticinin "
+"onaylaması gerekir."
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Settings for"
+msgstr "Ayarlar kimin için"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Compatibility mode"
@@ -5979,6 +5995,15 @@ msgstr "Yüksek DPI ölçekleme davranışını geçersiz kıl"
 #: crates/fg-views/src/properties/window.rs
 msgid "Compatibility"
 msgstr "Uyumluluk"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Compatibility for all users"
+msgstr "Tüm kullanıcılar için uyumluluk"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"The settings have changed in the meantime. Check them and change them again."
+msgstr "Ayarlar bu arada değişti. Kontrol edip yeniden değiştirin."
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
@@ -7760,6 +7785,13 @@ msgstr "Diğer her şey"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Her zaman var"
+
+#~ msgid ""
+#~ "There are settings for all users as well, which also apply. Only the "
+#~ "compatibility settings of Windows can change those."
+#~ msgstr ""
+#~ "Tüm kullanıcılar için de geçerli olan ayarlar var. Bunları yalnızca "
+#~ "Windows'un uyumluluk ayarları değiştirebilir."
 
 #~ msgid "Repair"
 #~ msgstr "Onar"

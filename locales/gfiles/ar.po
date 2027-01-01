@@ -6062,6 +6062,14 @@ msgid "Open beside this window"
 msgstr "فتح بجانب هذه النافذة"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "Only me"
+msgstr "أنا فقط"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "All users of this PC"
+msgstr "كل مستخدمي هذا الكمبيوتر"
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid "No reduced color"
 msgstr "دون تقليل الألوان"
 
@@ -6115,12 +6123,20 @@ msgid "Run compatibility troubleshooter"
 msgstr "تشغيل مستكشف مشكلات التوافق ومصلحها"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "There are settings for all users as well, which also apply."
+msgstr "توجد أيضًا إعدادات لكل المستخدمين، وهي سارية كذلك."
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid ""
-"There are settings for all users as well, which also apply. Only the "
-"compatibility settings of Windows can change those."
+"These apply to everyone who uses this PC. An administrator has to agree when "
+"they are saved."
 msgstr ""
-"توجد أيضًا إعدادات لكل المستخدمين، وهي سارية كذلك. لا يمكن تغييرها إلا من "
-"إعدادات التوافق في Windows."
+"تسري هذه الإعدادات على كل من يستخدم هذا الكمبيوتر. ويلزم أن يوافق مسؤول عند "
+"حفظها."
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Settings for"
+msgstr "تسري هذه الإعدادات على"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Compatibility mode"
@@ -6142,6 +6158,15 @@ msgstr "تجاوز سلوك تغيير الحجم لقيم DPI المرتفعة"
 #: crates/fg-views/src/properties/window.rs
 msgid "Compatibility"
 msgstr "التوافق"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Compatibility for all users"
+msgstr "التوافق لكل المستخدمين"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"The settings have changed in the meantime. Check them and change them again."
+msgstr "تغيّرت الإعدادات في هذه الأثناء. تحقق منها وغيّرها مرة أخرى."
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
@@ -7959,6 +7984,13 @@ msgstr "كل ما عدا ذلك"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "دائمًا"
+
+#~ msgid ""
+#~ "There are settings for all users as well, which also apply. Only the "
+#~ "compatibility settings of Windows can change those."
+#~ msgstr ""
+#~ "توجد أيضًا إعدادات لكل المستخدمين، وهي سارية كذلك. لا يمكن تغييرها إلا من "
+#~ "إعدادات التوافق في Windows."
 
 #~ msgid "Repair"
 #~ msgstr "إصلاح"

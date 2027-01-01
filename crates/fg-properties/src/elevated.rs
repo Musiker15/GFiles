@@ -1,7 +1,6 @@
-//! Giving an item to another owner, which mostly takes an administrator: this app is started once more as one then, for
-//! that alone.
+//! What takes an administrator: this app is started once more as one then, for that alone.
 //!
-//! The second start is told which file it is by its number, too: whatever is at the path by then, no other one changes.
+//! Here is how that is done, and giving an item to another owner, which mostly takes one. That second start is told which file it is by its number, too: whatever is at the path by then, no other one changes.
 
 use crate::accounts::Sid;
 use crate::com::{in_sta, os_error};
@@ -51,7 +50,7 @@ pub fn change_owner(owner_window: isize, path: &Path, owner: &Sid) -> io::Result
 }
 
 /// Whether an administrator may do what failed with `error`.
-fn needs_administrator(error: &io::Error) -> bool {
+pub(crate) fn needs_administrator(error: &io::Error) -> bool {
     [ERROR_ACCESS_DENIED, ERROR_INVALID_OWNER, ERROR_PRIVILEGE_NOT_HELD]
         .iter()
         .any(|code| error.raw_os_error() == Some(code.0.cast_signed()))
@@ -63,7 +62,6 @@ fn needs_administrator(error: &io::Error) -> bool {
 ///
 /// As [`change_owner`].
 fn own_elevated(owner_window: isize, path: &Path, owner: &Sid) -> io::Result<()> {
-    let exe = std::env::current_exe()?;
     // The administrator hasn't got the drives this user mapped, or made of a folder.
     let path = &real_path(path).unwrap_or_else(|| on_its_share(path, mapped_share));
     let item = item_number(path)?;
@@ -73,7 +71,18 @@ fn own_elevated(owner_window: isize, path: &Path, owner: &Sid) -> io::Result<()>
         item.as_ref(),
         path.as_os_str(),
     ];
-    let code = in_sta(|| run_elevated(owner_window, &exe, &args))?;
+    as_administrator(owner_window, &args)
+}
+
+/// Starts this app with `args` as an administrator, and waits until it is done. Windows asks over the window
+/// `owner_window`.
+///
+/// # Errors
+///
+/// When it can't be started, with `ERROR_CANCELLED` when the user won't have it, or what it ended with.
+pub(crate) fn as_administrator(owner_window: isize, args: &[&OsStr]) -> io::Result<()> {
+    let exe = std::env::current_exe()?;
+    let code = in_sta(|| run_elevated(owner_window, &exe, args))?;
     if code == 0 {
         Ok(())
     } else {
@@ -155,11 +164,16 @@ pub fn owner_worker(args: impl IntoIterator<Item = OsString>) -> Option<i32> {
         [owner, item, path] => own_as_told(owner, item, Path::new(path)),
         _ => Err(failure(ERROR_INVALID_PARAMETER)),
     };
+    Some(code_of(set))
+}
+
+/// The code that a start for one thing alone ends with, by what came of it: 0, or that of Windows' error.
+pub(crate) fn code_of(done: io::Result<()>) -> i32 {
     let unknown = ERROR_GEN_FAILURE.0.cast_signed();
-    Some(match set {
+    match done {
         Ok(()) => 0,
         Err(error) => error.raw_os_error().filter(|code| *code != 0).unwrap_or(unknown),
-    })
+    }
 }
 
 /// Gives the item at `path` to `owner`, if it is the one with the number `item`.
@@ -286,6 +300,6 @@ pub fn command_line(args: &[&OsStr]) -> Vec<u16> {
     line
 }
 
-fn failure(code: WIN32_ERROR) -> io::Error {
+pub(crate) fn failure(code: WIN32_ERROR) -> io::Error {
     io::Error::from_raw_os_error(code.0.cast_signed())
 }

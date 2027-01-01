@@ -302,19 +302,9 @@ impl Host for Shell {
     }
 
     fn set_owner(&self, path: &Path, owner: &Sid, window: &mut Window, cx: &mut App) -> Task<io::Result<()>> {
-        let over = core_bridge::hwnd_of(window).map_or(0, glint_win::window::Hwnd::raw);
         let (path, owner) = (path.to_path_buf(), owner.clone());
-        let (set, waits) = async_channel::bounded(1);
-        // As in `format`: Windows may ask for an administrator, for as long as the user takes to answer.
-        let started = std::thread::Builder::new().name("owner".into()).spawn(move || {
-            set.try_send(fg_properties::change_owner(over, &path, &owner)).ok();
-        });
-        if let Err(error) = started {
-            return Task::ready(Err(error));
-        }
-        cx.background_spawn(async move {
-            let gone = || Err(io::Error::other("the thread that sets the owner is gone"));
-            waits.recv().await.unwrap_or_else(|_| gone())
+        asks_for_administrator("owner", window, cx, move |over| {
+            fg_properties::change_owner(over, &path, &owner)
         })
     }
 
@@ -334,6 +324,20 @@ impl Host for Shell {
     fn set_layers(&self, program: &Path, layers: &Layers, cx: &mut App) -> Task<io::Result<()>> {
         let (program, layers) = (program.to_path_buf(), layers.clone());
         cx.background_spawn(async move { fg_properties::set_layers(CURRENT_USER, &program, &layers) })
+    }
+
+    fn set_layers_for_everyone(
+        &self,
+        program: &Path,
+        before: &Layers,
+        layers: &Layers,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Task<io::Result<()>> {
+        let (program, before, layers) = (program.to_path_buf(), before.clone(), layers.clone());
+        asks_for_administrator("compatibility", window, cx, move |over| {
+            fg_properties::set_layers_for_everyone(over, &program, &before, &layers)
+        })
     }
 
     fn troubleshoot(&self, program: &Path, _: &mut App) {
@@ -359,6 +363,29 @@ impl Host for Shell {
     fn clean_up(&self, cx: &mut App) {
         crate::drives::clean_up(cx);
     }
+}
+
+/// Does what Windows may ask for an administrator for, over `window`, on a thread of its own called `name`: that takes as
+/// long as the user does to answer.
+fn asks_for_administrator(
+    name: &str,
+    window: &mut Window,
+    cx: &App,
+    what: impl FnOnce(isize) -> io::Result<()> + Send + 'static,
+) -> Task<io::Result<()>> {
+    let over = core_bridge::hwnd_of(window).map_or(0, glint_win::window::Hwnd::raw);
+    let (done, waits) = async_channel::bounded(1);
+    // As in `format`.
+    let started = std::thread::Builder::new().name(name.into()).spawn(move || {
+        done.try_send(what(over)).ok();
+    });
+    if let Err(error) = started {
+        return Task::ready(Err(error));
+    }
+    cx.background_spawn(async move {
+        let gone = || Err(io::Error::other("the thread that asks for an administrator is gone"));
+        waits.recv().await.unwrap_or_else(|_| gone())
+    })
 }
 
 #[cfg(test)]

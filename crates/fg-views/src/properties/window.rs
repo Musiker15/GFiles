@@ -297,7 +297,8 @@ impl PropertiesWindow {
                     Page::Compatibility => {
                         let program = first.program.clone().unwrap_or_else(|| first.path.clone());
                         let (itself, host) = (program == first.path, self.host.clone());
-                        let compatibility = cx.new(|_| CompatibilityPage::new(program, itself, host));
+                        let over = window.window_handle();
+                        let compatibility = cx.new(|_| CompatibilityPage::new(program, itself, host, over));
                         cx.observe(&compatibility, |_, _, cx| cx.notify()).detach();
                         (page, Rc::new(compatibility))
                     }

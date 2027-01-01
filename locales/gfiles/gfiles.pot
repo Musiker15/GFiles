@@ -5615,6 +5615,14 @@ msgid "Open beside this window"
 msgstr ""
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "Only me"
+msgstr ""
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "All users of this PC"
+msgstr ""
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid "No reduced color"
 msgstr ""
 
@@ -5668,9 +5676,17 @@ msgid "Run compatibility troubleshooter"
 msgstr ""
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "There are settings for all users as well, which also apply."
+msgstr ""
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid ""
-"There are settings for all users as well, which also apply. Only the "
-"compatibility settings of Windows can change those."
+"These apply to everyone who uses this PC. An administrator has to agree when "
+"they are saved."
+msgstr ""
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Settings for"
 msgstr ""
 
 #: crates/fg-views/src/properties/compatibility.rs
@@ -5692,6 +5708,15 @@ msgstr ""
 #: crates/fg-views/src/properties/compatibility.rs
 #: crates/fg-views/src/properties/window.rs
 msgid "Compatibility"
+msgstr ""
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Compatibility for all users"
+msgstr ""
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"The settings have changed in the meantime. Check them and change them again."
 msgstr ""
 
 #: crates/fg-views/src/properties/customize.rs

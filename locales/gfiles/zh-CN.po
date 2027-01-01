@@ -5625,6 +5625,14 @@ msgid "Open beside this window"
 msgstr "在此窗口旁打开"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "Only me"
+msgstr "仅限我"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "All users of this PC"
+msgstr "这台电脑的所有用户"
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid "No reduced color"
 msgstr "无简化颜色"
 
@@ -5678,10 +5686,18 @@ msgid "Run compatibility troubleshooter"
 msgstr "运行兼容性疑难解答"
 
 #: crates/fg-views/src/properties/compatibility.rs
+msgid "There are settings for all users as well, which also apply."
+msgstr "还有针对所有用户的设置，它们同样生效。"
+
+#: crates/fg-views/src/properties/compatibility.rs
 msgid ""
-"There are settings for all users as well, which also apply. Only the "
-"compatibility settings of Windows can change those."
-msgstr "还有适用于所有用户的设置。只有 Windows 的兼容性设置才能更改它们。"
+"These apply to everyone who uses this PC. An administrator has to agree when "
+"they are saved."
+msgstr "它们对使用这台电脑的所有人生效。保存时需要管理员同意。"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Settings for"
+msgstr "设置适用于"
 
 #: crates/fg-views/src/properties/compatibility.rs
 msgid "Compatibility mode"
@@ -5703,6 +5719,15 @@ msgstr "替代高 DPI 缩放行为"
 #: crates/fg-views/src/properties/window.rs
 msgid "Compatibility"
 msgstr "兼容性"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid "Compatibility for all users"
+msgstr "针对所有用户的兼容性"
+
+#: crates/fg-views/src/properties/compatibility.rs
+msgid ""
+"The settings have changed in the meantime. Check them and change them again."
+msgstr "设置在此期间已更改。请检查后重新修改。"
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
@@ -7411,6 +7436,11 @@ msgstr "其他所有内容"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "始终存在"
+
+#~ msgid ""
+#~ "There are settings for all users as well, which also apply. Only the "
+#~ "compatibility settings of Windows can change those."
+#~ msgstr "还有适用于所有用户的设置。只有 Windows 的兼容性设置才能更改它们。"
 
 #~ msgid "Repair"
 #~ msgstr "修复"

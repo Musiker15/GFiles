@@ -2,6 +2,12 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
+## Next version
+
+- **Compatibility settings for all users**: the page **Compatibility** in the properties of a program now has them beside your
+  own. Windows asks for an administrator when you save them.
+- The home page uses the whole width of the small window you get with `F12`.
+
 ## 0.6.0
 
 - **A window for SQLite databases**: **Edit database** in the right-click menu, or the pencil in the preview. It shows every row

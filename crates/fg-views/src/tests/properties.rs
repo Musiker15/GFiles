@@ -81,12 +81,32 @@ pub(super) struct FakeHost {
     pub(super) owning: RefCell<Option<async_channel::Receiver<i32>>>,
     /// The folder that is picked.
     pub(super) folder: RefCell<Option<PathBuf>>,
-    /// What Windows keeps for a program, and whether there is something for all users.
-    pub(super) layers: RefCell<(String, bool)>,
+    /// What Windows keeps for a program, for the user and for all users.
+    pub(super) layers: RefCell<(String, String)>,
+    /// Whether the user's own can't be written.
+    pub(super) no_registry: Cell<bool>,
+    /// The program that those for all users are for. That is the first one they are read of.
+    pub(super) for_all: RefCell<Option<PathBuf>>,
+    /// The code of Windows' error that setting those for all users comes to, if it fails.
+    pub(super) no_administrator: RefCell<Option<i32>>,
     /// The programs settings were looked for.
     pub(super) troubled: RefCell<Vec<PathBuf>>,
     /// Why renaming fails.
     pub(super) refuses: RefCell<Option<String>>,
+}
+
+impl FakeHost {
+    /// What is set for `program` for all users.
+    fn for_all_of(&self, program: &Path) -> String {
+        let mut of = self.for_all.borrow_mut();
+        // As the registry, which doesn't tell capitals from small letters.
+        let of = of.get_or_insert_with(|| program.to_path_buf());
+        if of.as_os_str().eq_ignore_ascii_case(program) {
+            self.layers.borrow().1.clone()
+        } else {
+            String::new()
+        }
+    }
 }
 
 impl Host for FakeHost {
@@ -161,17 +181,40 @@ impl Host for FakeHost {
         Task::ready(self.folder.borrow().clone())
     }
 
-    fn compatibility(&self, _: &Path, _: &mut App) -> Task<io::Result<Compatibility>> {
-        let (text, for_everyone) = &*self.layers.borrow();
+    fn compatibility(&self, program: &Path, _: &mut App) -> Task<io::Result<Compatibility>> {
+        let for_everyone = self.for_all_of(program);
         Task::ready(Ok(Compatibility {
-            layers: fg_properties::parse(text),
-            for_everyone: *for_everyone,
+            layers: fg_properties::parse(&self.layers.borrow().0),
+            for_everyone: (for_everyone != "?").then(|| fg_properties::parse(&for_everyone)),
             troubleshooter: true,
         }))
     }
 
     fn set_layers(&self, _: &Path, layers: &Layers, _: &mut App) -> Task<io::Result<()>> {
+        if self.no_registry.get() {
+            return Task::ready(Err(io::Error::from_raw_os_error(5)));
+        }
         self.layers.borrow_mut().0 = layers.to_string();
+        Task::ready(Ok(()))
+    }
+
+    fn set_layers_for_everyone(
+        &self,
+        program: &Path,
+        before: &Layers,
+        layers: &Layers,
+        _: &mut Window,
+        _: &mut App,
+    ) -> Task<io::Result<()>> {
+        if let Some(code) = *self.no_administrator.borrow() {
+            return Task::ready(Err(io::Error::from_raw_os_error(code)));
+        }
+        if fg_properties::parse(&self.for_all_of(program)) != *before {
+            // `ERROR_REVISION_MISMATCH`, as from the real one.
+            return Task::ready(Err(io::Error::from_raw_os_error(1306)));
+        }
+        self.layers.borrow_mut().1 = layers.to_string();
+        *self.for_all.borrow_mut() = Some(program.to_path_buf());
         Task::ready(Ok(()))
     }
 
