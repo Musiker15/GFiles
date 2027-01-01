@@ -6693,6 +6693,33 @@ msgid "Principal"
 msgstr "Субъект"
 
 #: crates/fg-views/src/properties/security/advanced.rs
+msgid "Inherit permissions from the folder above"
+msgstr "Наследовать разрешения от родительской папки"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "What is changed there changes here too."
+msgstr "Что меняется там, меняется и здесь."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The inherited entries become the item's own. Nobody's access changes, but "
+"what is changed above doesn't come here any more."
+msgstr ""
+"Унаследованные записи становятся собственными. Доступ ни для кого не "
+"меняется, но изменения в папках выше сюда больше не попадают."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The item has only its own entries."
+msgstr "У элемента есть только собственные записи."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The entries of the folder above are added when you save. The item's own stay."
+msgstr ""
+"При сохранении добавятся записи родительской папки. Собственные записи "
+"останутся."
+
+#: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
 "You can't see the permissions of this item. If you become its owner, you "
 "can: click Change above."
@@ -6766,6 +6793,28 @@ msgid ""
 msgstr ""
 "Вы что-то запрещаете. Запрет важнее всех разрешений, в том числе для "
 "участников группы."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Nobody has any permission then. Only the owner can give some again."
+msgstr ""
+"После этого ни у кого не будет разрешений. Выдать их снова сможет только "
+"владелец."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions of the folder above are added to the item's own. More people "
+"may get access."
+msgstr ""
+"К собственным разрешениям добавятся разрешения родительской папки. Доступ "
+"может получить больше людей."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"Something was denied in a folder above. As the item's own entry, that goes "
+"before everything that is allowed here."
+msgstr ""
+"В одной из папок выше что-то запрещено. Как собственная запись этот запрет "
+"важнее всего, что разрешено здесь."
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""

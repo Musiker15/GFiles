@@ -189,7 +189,7 @@ Showing the copies and deletes of other programs in GFiles depends on
 **6m, the properties window** ([checklist](stage-6m-check.md))
 
 - Compatibility settings for all users. ✅
-- Switch the inheritance of permissions off and on.
+- Switch the inheritance of permissions off and on. ✅
 
 ### What stays as it is
 
@@ -203,9 +203,12 @@ We went through this list on 1 January 2027. Each entry says why it stays.
   items have none. Little more than name, size and date would be left, and Windows shows those.
 - **An item without any list of permissions gets no entries.** Everyone may do everything with it, and the first entry would shut
   all others out. Windows hardly ever makes such items.
-- **Permissions:** those of subfolders can't be reset, and only the owner can be changed as an administrator, for one item and not
-  for all in a folder. One wrong click would lock whole trees of folders. Windows' own dialog does all of it, and the properties
-  window opens it.
+- **The inherited permissions can't be thrown away when inheritance is switched off.** GFiles always keeps them as the item's own.
+  Without them, one wrong click could lock you out of a whole tree of folders. You can still remove them one by one.
+- **The permissions of subfolders can't be reset.** That would wipe what was set by hand in every folder below, and there is no way
+  back. Windows' own dialog does it, and the properties window opens that.
+- **Only the owner can be changed as an administrator, and only for one item at a time.** A new owner for everything in a folder
+  can't be undone either. Once the item is yours, you can change its permissions without an administrator.
 - **WMA, MKV, WebM and MOV files get no album cover.** The library that writes our tags doesn't know WMA, MKV and WebM. Each
   format would need a writer of its own, and a mistake in one costs the file.
 - **A song with several names on the drive (hard links) gets a new cover under one of them.** GFiles writes a copy and puts it in

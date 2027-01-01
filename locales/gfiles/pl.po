@@ -6632,6 +6632,32 @@ msgid "Principal"
 msgstr "Podmiot zabezpieczeń"
 
 #: crates/fg-views/src/properties/security/advanced.rs
+msgid "Inherit permissions from the folder above"
+msgstr "Dziedzicz uprawnienia z folderu nadrzędnego"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "What is changed there changes here too."
+msgstr "Co zmieni się tam, zmieni się też tutaj."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The inherited entries become the item's own. Nobody's access changes, but "
+"what is changed above doesn't come here any more."
+msgstr ""
+"Odziedziczone wpisy stają się własnymi wpisami elementu. Dostęp nie zmienia "
+"się dla nikogo, ale zmiany wprowadzane wyżej już tu nie docierają."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The item has only its own entries."
+msgstr "Element ma tylko własne wpisy."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The entries of the folder above are added when you save. The item's own stay."
+msgstr ""
+"Przy zapisywaniu dochodzą wpisy folderu nadrzędnego. Własne wpisy pozostają."
+
+#: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
 "You can't see the permissions of this item. If you become its owner, you "
 "can: click Change above."
@@ -6706,6 +6732,28 @@ msgid ""
 msgstr ""
 "Ustawiasz odmowę. Ma ona pierwszeństwo przed wszystkim, na co zezwolono, "
 "także dla członków grupy."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Nobody has any permission then. Only the owner can give some again."
+msgstr ""
+"Nikt nie będzie miał wtedy uprawnień. Tylko właściciel może je ponownie "
+"nadać."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions of the folder above are added to the item's own. More people "
+"may get access."
+msgstr ""
+"Do własnych uprawnień dochodzą uprawnienia folderu nadrzędnego. Dostęp może "
+"uzyskać więcej osób."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"Something was denied in a folder above. As the item's own entry, that goes "
+"before everything that is allowed here."
+msgstr ""
+"W folderze nadrzędnym czegoś odmówiono. Jako własny wpis ma to pierwszeństwo "
+"przed wszystkim, co jest tu dozwolone."
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""

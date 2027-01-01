@@ -6505,6 +6505,32 @@ msgid "Principal"
 msgstr "מנהל אבטחה"
 
 #: crates/fg-views/src/properties/security/advanced.rs
+msgid "Inherit permissions from the folder above"
+msgstr "ירושת הרשאות מהתיקייה שמעל"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "What is changed there changes here too."
+msgstr "מה שמשתנה שם משתנה גם כאן."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The inherited entries become the item's own. Nobody's access changes, but "
+"what is changed above doesn't come here any more."
+msgstr ""
+"הרשומות שעברו בירושה הופכות לרשומות של הפריט עצמו. הגישה לא משתנה לאיש, אבל "
+"מה שמשתנה למעלה כבר לא מגיע לכאן."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The item has only its own entries."
+msgstr "לפריט יש רק רשומות משלו."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The entries of the folder above are added when you save. The item's own stay."
+msgstr ""
+"בעת השמירה נוספות הרשומות של התיקייה שמעל. הרשומות של הפריט עצמו נשארות."
+
+#: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
 "You can't see the permissions of this item. If you become its owner, you "
 "can: click Change above."
@@ -6576,6 +6602,25 @@ msgid ""
 "the members of a group."
 msgstr ""
 "אתה דוחה משהו. לדחייה יש קדימות על פני כל מה שמותר, גם עבור חברי קבוצה."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Nobody has any permission then. Only the owner can give some again."
+msgstr "לאחר מכן לא תהיה לאיש הרשאה. רק הבעלים יוכל לתת הרשאות שוב."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions of the folder above are added to the item's own. More people "
+"may get access."
+msgstr ""
+"להרשאות של הפריט נוספות ההרשאות של התיקייה שמעל. ייתכן שאנשים נוספים יקבלו "
+"גישה."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"Something was denied in a folder above. As the item's own entry, that goes "
+"before everything that is allowed here."
+msgstr ""
+"משהו נדחה בתיקייה שמעל. כרשומה של הפריט עצמו, זה קודם לכל מה שמותר כאן."
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""

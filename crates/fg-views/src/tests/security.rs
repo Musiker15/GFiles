@@ -2,10 +2,10 @@
 
 use super::properties::{FakeHost, Folder, about, label, save, settle_windows, type_name};
 use super::property_pages::{details, one, open, picture, title, type_title};
-use crate::properties::{Basic, Edited, PropertiesWindow, access_name, doubts};
+use crate::properties::{Basic, Doubts, Edited, PropertiesWindow, access_name, doubts};
 use crate::sidebar::id_of;
 use crate::testing::{frame, greyed};
-use fg_properties::{Entry, Reach, Rights, Sid, Verdict, holds, mask, rights, write_entries};
+use fg_properties::{Entry, Reach, Rights, Sid, Verdict, holds, mask, rights, write_entries, write_rights};
 use glint_kit::kit::prelude::*;
 use glint_views::testing as glint;
 use gpui_kit::test::TestEventExt as _;
@@ -422,13 +422,34 @@ fn only_more_denied_is_a_reason_to_ask() {
 #[test]
 fn every_doubt_is_in_one_question() {
     let _guard = glint::lock();
-    assert_eq!(doubts([false; 4]), None);
-    let all = doubts([true; 4]).expect("asked").to_string();
-    for word in ["deny", "drive", "Windows", "order"] {
+    assert_eq!(doubts(Doubts::default()), None);
+    let all = doubts(Doubts {
+        denied: true,
+        emptied: true,
+        let_in: true,
+        hardened: true,
+        drive: true,
+        windows: true,
+        sorted: true,
+    });
+    let all = all.expect("asked").to_string();
+    for word in [
+        "deny",
+        "Nobody",
+        "added",
+        "denied in a folder",
+        "drive",
+        "Windows",
+        "order",
+    ] {
         assert!(all.contains(word), "{all}");
         assert_eq!(all.matches("Do you want").count(), 1);
     }
-    assert!(!doubts([true, false, false, false]).expect("asked").contains("drive"));
+    let one = Doubts {
+        denied: true,
+        ..Doubts::default()
+    };
+    assert!(!doubts(one).expect("asked").contains("drive"));
 }
 
 fn down(visual: &mut VisualTestContext) {
@@ -853,4 +874,173 @@ fn what_two_pages_ask_is_asked_at_once(cx: &mut TestAppContext) {
     assert!(glint::has_id(&mut visual, "fg-properties-sure"));
     glint::click(&mut visual, "fg-properties-not-yet");
     drop(view);
+}
+
+/// Rights with these `entries`, which may be changed.
+fn editable(entries: &[&Entry], protected: bool) -> Edited {
+    let mut rights = Rights::default();
+    rights.may_change = true;
+    rights.protected = protected;
+    rights.entries = Some(entries.iter().copied().cloned().collect());
+    Edited::new(rights)
+}
+
+fn from_above(who: &str, verdict: Verdict, mask: u32) -> Entry {
+    Entry {
+        inherited: true,
+        ..entry(sid(who), verdict, mask)
+    }
+}
+
+#[test]
+fn inheritance_off_and_on_again_is_no_change() {
+    let own = entry(sid(GUESTS), Verdict::Allow, mask::READ);
+    let (one, two) = (
+        from_above(USERS, Verdict::Allow, mask::READ),
+        from_above(GUESTS, Verdict::Allow, mask::READ),
+    );
+    let mut edited = editable(&[&own, &one, &two], false);
+    edited.chosen = Some(2);
+    edited.inherit(false);
+    assert!(edited.is_changed() && edited.entries.iter().all(|entry| !entry.inherited));
+    assert!(edited.may_edit(1) && edited.may_remove(1));
+    assert!(!edited.denies_more() && !edited.hardens() && !edited.empties() && !edited.lets_in());
+    edited.inherit(true);
+    assert!(!edited.is_changed());
+    assert_eq!(edited.chosen, Some(2));
+    // Twice the same is once.
+    edited.inherit(true);
+    assert!(!edited.is_changed());
+}
+
+#[test]
+fn what_was_changed_without_inheritance_stays_beside_what_comes_again() {
+    let (one, two) = (
+        from_above(USERS, Verdict::Allow, mask::READ),
+        from_above(GUESTS, Verdict::Allow, mask::READ),
+    );
+    let mut edited = editable(&[&one, &two], false);
+    edited.inherit(false);
+    edited.press(0, Basic::Write, true);
+    edited.chosen = Some(1);
+    edited.remove();
+    edited.inherit(true);
+    let changed = entry(sid(USERS), Verdict::Allow, mask::READ | mask::WRITE);
+    assert_eq!(edited.entries, [changed, one, two]);
+    assert!(edited.chosen.is_some_and(|at| at < edited.entries.len()));
+}
+
+#[test]
+fn inheritance_is_fixed_where_nothing_may_be_changed() {
+    let above = from_above(USERS, Verdict::Allow, mask::READ);
+    let mut edited = editable(&[&above], false);
+    edited.before.may_change = false;
+    edited.inherit(false);
+    assert!(!edited.is_changed());
+    let mut without = Edited::new(Rights::default());
+    without.before.may_change = true;
+    without.inherit(false);
+    assert!(!without.is_changed(), "without a list everyone may do everything");
+}
+
+#[test]
+fn inheritance_has_its_own_reasons_to_ask() {
+    let allowed = entry(sid(GUESTS), Verdict::Allow, mask::READ);
+    let (gives, denies) = (
+        from_above(USERS, Verdict::Allow, mask::READ),
+        from_above(USERS, Verdict::Deny, mask::WRITE),
+    );
+    let off = |entries: &[&Entry]| {
+        let mut edited = editable(entries, false);
+        edited.inherit(false);
+        edited
+    };
+    assert!(off(&[&allowed, &denies, &gives]).hardens());
+    assert!(!off(&[&denies, &gives]).hardens(), "nothing is allowed before it");
+    assert!(
+        !editable(&[&allowed, &denies], false).hardens(),
+        "it goes on coming from above"
+    );
+    // One further up may allow what one still further up denies.
+    assert!(off(&[&gives, &denies]).hardens());
+
+    let mut edited = off(&[&gives]);
+    edited.remove();
+    assert!(edited.empties());
+    edited.inherit(true);
+    assert!(!edited.empties() && !edited.is_changed());
+
+    let mut edited = editable(&[&allowed], true);
+    edited.inherit(true);
+    assert!(edited.lets_in() && edited.is_changed());
+    edited.remove();
+    assert!(!edited.empties(), "what is given above comes");
+}
+
+const INHERIT: &str = "fg-properties-inherit";
+
+/// The page below that of the rights of the item at `path`.
+fn below(cx: &mut TestAppContext, path: PathBuf) -> (VisualTestContext, Entity<PropertiesWindow>) {
+    let (mut visual, view) = security(cx, &Rc::default(), path);
+    // High enough for the way down below a long list.
+    visual.simulate_resize(size(px(800.), px(1000.)));
+    frame(&mut visual);
+    down(&mut visual);
+    (visual, view)
+}
+
+#[gpui_kit::test]
+fn inheritance_is_switched_off_without_a_question(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    let before = rights(&path).expect("read");
+    let (mut visual, view) = below(cx, path.clone());
+    assert_eq!(glint::by_id(&mut visual, INHERIT).checked(), Some(true));
+    glint::click(&mut visual, INHERIT);
+    frame(&mut visual);
+    assert!(label(&mut visual, "fg-properties-inherit-note").contains("Nobody's access changes"));
+    assert!(!rights(&path).expect("read").protected, "nothing is written yet");
+    save(&mut visual);
+    let weak = view.downgrade();
+    drop(view);
+    settle_saved(cx, &mut visual, &weak);
+    let after = rights(&path).expect("read");
+    assert!(after.protected);
+    let own = before.entries.expect("a list").into_iter().map(Entry::into_own);
+    assert_eq!(after.entries, Some(own.collect()));
+}
+
+#[gpui_kit::test]
+fn inheritance_is_switched_on_after_a_question(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    let before = rights(&path).expect("read");
+    let own = [entry(me(), Verdict::Allow, mask::FULL)];
+    write_rights(&path, &before, &own, true).expect("written");
+    let (mut visual, view) = below(cx, path.clone());
+    assert_eq!(edited(&mut visual, &view).expect("read").entries, own);
+    assert_eq!(glint::by_id(&mut visual, INHERIT).checked(), Some(false));
+    glint::click(&mut visual, INHERIT);
+    frame(&mut visual);
+    save(&mut visual);
+    assert!(glint::has_id(&mut visual, "fg-properties-sure"));
+    assert!(rights(&path).expect("read").protected);
+    glint::click(&mut visual, "fg-properties-sure");
+    let weak = view.downgrade();
+    drop(view);
+    settle_saved(cx, &mut visual, &weak);
+    let after = rights(&path).expect("read");
+    let entries = after.entries.expect("a list");
+    assert!(!after.protected && entries.contains(&own[0]));
+    assert!(entries.iter().any(|entry| entry.inherited));
+}
+
+/// There is no folder above it.
+#[gpui_kit::test]
+fn a_drive_has_no_switch_for_inheritance(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _view) = below(cx, PathBuf::from("C:\\"));
+    assert!(is_down(&mut visual) && !glint::has_id(&mut visual, INHERIT));
 }

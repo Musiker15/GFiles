@@ -1,7 +1,7 @@
 use super::Dir;
 use crate::{
     Entry, Reach, Rights, RightsError, Sid, Verdict, about, drive, holds, is_special, mask, press, rights, set_owner,
-    write_details, write_entries,
+    write_details, write_entries, write_rights,
 };
 use std::path::Path;
 use std::process::Command;
@@ -410,4 +410,146 @@ fn only_a_second_one_of_an_inherited_entry_says_nothing_new() {
     assert!(!before.say_the_same_as(&list(&[&own, &above])), "the own one is gone");
     let both = list(&[&own, &above]);
     assert!(both.say_the_same_as(&both));
+}
+
+/// Turns what comes to `path` from above `on` or off, and leaves the entries to what that does.
+fn inherit(path: &Path, on: bool) {
+    let before = rights(path).unwrap();
+    write_rights(path, &before, entries(&before), !on).unwrap();
+}
+
+fn own(all: &[Entry]) -> Vec<Entry> {
+    all.iter().cloned().map(Entry::into_own).collect()
+}
+
+#[test]
+fn without_inheritance_everyone_keeps_what_they_had() {
+    let dir = Dir::new("rights-off");
+    let path = dir.file("folder/a.txt", "a");
+    add(&path, entry(GUESTS, Verdict::Allow, mask::READ));
+    let before = rights(&path).unwrap();
+    assert!(!before.protected && entries(&before).iter().any(|entry| entry.inherited));
+    inherit(&path, false);
+    let after = rights(&path).unwrap();
+    assert!(after.protected);
+    assert_eq!(entries(&after), own(entries(&before)));
+    assert_eq!(std::fs::read(&path).unwrap(), b"a");
+    // What is given above doesn't come any more.
+    icacls(path.parent().unwrap(), &["/grant", "*S-1-5-32-545:(OI)(CI)(R)"]);
+    assert_eq!(of(&path, USERS), []);
+}
+
+#[test]
+fn with_inheritance_again_the_own_entries_stay_and_those_above_come() {
+    let dir = Dir::new("rights-on");
+    let path = dir.file("folder/a.txt", "a");
+    let mine = entry(me().as_str(), Verdict::Allow, mask::FULL);
+    set_list(&path, &format!("D:(A;;FA;;;{})", me()));
+    let before = rights(&path).unwrap();
+    assert!(before.protected);
+    icacls(path.parent().unwrap(), &["/grant", "*S-1-5-32-545:(OI)(CI)(R)"]);
+    assert_eq!(of(&path, USERS), []);
+    inherit(&path, true);
+    let after = rights(&path).unwrap();
+    assert!(!after.protected);
+    assert!(entries(&after).contains(&mine), "{after:?}");
+    let came = of(&path, USERS);
+    assert!(came.len() == 1 && came[0].inherited, "{came:?}");
+}
+
+/// A folder gives on what it had from above, and nobody in it notices.
+#[test]
+fn a_folder_without_inheritance_gives_on_what_it_had() {
+    let dir = Dir::new("rights-off-folder");
+    let file = dir.file("top/folder/below/a.txt", "a");
+    let (top, folder) = (dir.join("top"), dir.join("top/folder"));
+    icacls(&top, &["/grant", "*S-1-5-32-546:(OI)(CI)(R)"]);
+    let before = rights(&file).unwrap();
+    inherit(&folder, false);
+    assert!(rights(&folder).unwrap().protected);
+    let after = rights(&file).unwrap();
+    assert!(!after.protected);
+    assert_eq!(after.entries, before.entries);
+    icacls(&top, &["/grant", "*S-1-5-32-545:(OI)(CI)(R)"]);
+    assert_eq!(of(&file, USERS), []);
+    inherit(&folder, true);
+    assert_eq!(of(&file, USERS).len(), 1);
+}
+
+#[test]
+fn what_denied_from_above_denies_as_the_items_own() {
+    let dir = Dir::new("rights-off-deny");
+    let path = dir.file("folder/a.txt", "a");
+    icacls(path.parent().unwrap(), &["/deny", "*S-1-5-32-546:(OI)(CI)(W)"]);
+    add(&path, entry(USERS, Verdict::Allow, mask::READ));
+    let before = rights(&path).unwrap();
+    assert_eq!(entries(&before)[0].verdict, Verdict::Allow);
+    inherit(&path, false);
+    let after = rights(&path).unwrap();
+    assert_eq!(entries(&after)[0].verdict, Verdict::Deny);
+    assert!(after.say_the_same_as(&{
+        let mut wanted = before.clone();
+        wanted.protected = true;
+        wanted.entries = Some(own(entries(&before)));
+        wanted
+    }));
+}
+
+/// Such an entry is kept as its bytes, and they say where it is from too.
+#[test]
+fn an_entry_of_another_kind_from_above_becomes_the_items_own() {
+    let dir = Dir::new("rights-off-kinds");
+    let path = dir.file("folder/a.txt", "a");
+    set_list(
+        path.parent().unwrap(),
+        &format!("D:(A;OICI;FA;;;{})(XA;OICI;FR;;;WD;(Member_of {{SID(BA)}}))", me()),
+    );
+    let before = rights(&path).unwrap();
+    let special = |rights: &Rights| {
+        let all = entries(rights).iter();
+        let found: Vec<_> = all.filter(|entry| entry.raw.is_some()).cloned().collect();
+        found
+    };
+    assert!(matches!(&special(&before)[..], [one] if one.inherited), "{before:?}");
+    inherit(&path, false);
+    let after = rights(&path).unwrap();
+    assert_eq!(special(&after), own(&special(&before)));
+    assert!(entries(&after).iter().all(|entry| !entry.inherited));
+}
+
+/// The list alone can be the same with it and without.
+#[test]
+fn inheritance_changed_meanwhile_is_noticed() {
+    let dir = Dir::new("rights-off-changed");
+    let path = dir.file("folder/a.txt", "a");
+    // For the folder alone, so that nothing comes from it.
+    set_list(path.parent().unwrap(), &format!("D:(A;;FA;;;{})", me()));
+    add(&path, entry(me().as_str(), Verdict::Allow, mask::FULL));
+    let before = rights(&path).unwrap();
+    assert!(!before.protected);
+    inherit(&path, false);
+    let now = rights(&path).unwrap();
+    assert_eq!(now.entries, before.entries);
+    assert!(!now.has_the_list_of(&before) && !now.say_the_same_as(&before));
+    let wrote = write_entries(&path, &before, &[]);
+    assert!(matches!(wrote, Err(RightsError::Changed)), "{wrote:?}");
+}
+
+/// Windows opens it with less then, and finds the folder above all the same.
+#[test]
+fn an_owner_locked_out_gets_what_is_given_above() {
+    let dir = Dir::new("rights-on-locked");
+    let path = dir.file("a.txt", "a");
+    let had = rights(&path).unwrap();
+    set_list(&path, "D:");
+    assert!(std::fs::read(&path).is_err());
+    inherit(&path, true);
+    assert_eq!(std::fs::read(&path).unwrap(), b"a");
+    // Windows can't see then that it is no folder, and keeps with each entry what it is for below. A file goes by none of it.
+    let says = |rights: &Rights| -> Vec<_> {
+        let all = entries(rights).iter().cloned();
+        all.map(|entry| (entry.who, entry.verdict, entry.mask, entry.inherited))
+            .collect()
+    };
+    assert_eq!(says(&rights(&path).unwrap()), says(&had));
 }

@@ -6260,6 +6260,29 @@ msgid "Principal"
 msgstr "主体"
 
 #: crates/fg-views/src/properties/security/advanced.rs
+msgid "Inherit permissions from the folder above"
+msgstr "从上级文件夹继承权限"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "What is changed there changes here too."
+msgstr "那里的更改也会在这里生效。"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The inherited entries become the item's own. Nobody's access changes, but "
+"what is changed above doesn't come here any more."
+msgstr "继承的条目会变成该项目自己的条目。任何人的访问权限都不变，但上级的更改不再影响这里。"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The item has only its own entries."
+msgstr "该项目只有自己的条目。"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The entries of the folder above are added when you save. The item's own stay."
+msgstr "保存时会添加上级文件夹的条目。该项目自己的条目保留。"
+
+#: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
 "You can't see the permissions of this item. If you become its owner, you "
 "can: click Change above."
@@ -6324,6 +6347,22 @@ msgid ""
 "You deny something. That goes before everything that is allowed, also for "
 "the members of a group."
 msgstr "你拒绝了某项权限。拒绝优先于所有允许的权限，对组的成员也是如此。"
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Nobody has any permission then. Only the owner can give some again."
+msgstr "之后任何人都没有权限。只有所有者可以重新授予权限。"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions of the folder above are added to the item's own. More people "
+"may get access."
+msgstr "上级文件夹的权限会添加到该项目自己的权限中。可能会有更多人获得访问权限。"
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"Something was denied in a folder above. As the item's own entry, that goes "
+"before everything that is allowed here."
+msgstr "上级文件夹中拒绝了某些权限。作为该项目自己的条目，它优先于这里允许的一切。"
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""

@@ -11,6 +11,7 @@ use fg_theme::{FilesPalette, palette};
 use glint_kit::kit::one_line;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_kit::theme::size;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::popover::Popover;
 use std::io;
@@ -477,6 +478,53 @@ impl SecurityPage {
             .into_any_element()
     }
 
+    /// The card that says whether what the folders above give comes here, and changes it. A drive has none above.
+    fn inheritance(&self, edited: &Edited, p: &FilesPalette, cx: &Context<Self>) -> Option<AnyElement> {
+        if self.item.drive || self.item.path.parent().is_none() || edited.before.entries.is_none() {
+            return None;
+        }
+        let name = t!("Inherit permissions from the folder above");
+        let said = match (edited.before.protected, edited.protected) {
+            (false, false) => t!("What is changed there changes here too."),
+            (false, true) => {
+                t!(
+                    "The inherited entries become the item's own. Nobody's access changes, but what is changed above doesn't come here any more."
+                )
+            }
+            (true, true) => t!("The item has only its own entries."),
+            (true, false) => t!("The entries of the folder above are added when you save. The item's own stay."),
+        };
+        let switch = Switch::new("fg-properties-inherit")
+            .accessibility_label(name.clone())
+            .checked(!edited.protected)
+            .disabled(!edited.may_change())
+            .on_click(cx.listener(|this, on: &bool, _, cx| {
+                this.edit(cx, |edited| edited.inherit(*on));
+                this.show_chosen();
+            }));
+        let card = card(p).child(
+            row_start()
+                .min_h(px(48.))
+                .px(px(16.))
+                .py(px(8.))
+                .gap(px(12.))
+                .child(
+                    col()
+                        .flex_1()
+                        .min_w_0()
+                        .gap(px(2.))
+                        .child(div().text_start().child(name))
+                        .child(
+                            told("fg-properties-inherit-note", said)
+                                .text_size(size::XS)
+                                .text_color(p.text_secondary),
+                        ),
+                )
+                .child(switch),
+        );
+        Some(card.into_any_element())
+    }
+
     /// The cards of this page.
     pub(super) fn advanced(&self, p: &FilesPalette, cx: &Context<Self>) -> Vec<AnyElement> {
         let mut cards: Vec<AnyElement> = self.in_trouble(p, cx).into_iter().collect();
@@ -502,6 +550,7 @@ impl SecurityPage {
             ),
             State::Read(edited) => {
                 cards.extend(Self::fixed(edited, p));
+                cards.extend(self.inheritance(edited, p, cx));
                 cards.push(self.table(edited, p, cx));
             }
         }

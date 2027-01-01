@@ -18,7 +18,7 @@ mod window;
 
 pub(crate) use details::title_of;
 #[cfg(test)]
-pub(crate) use security::{Basic, Edited, access_name, doubts};
+pub(crate) use security::{Basic, Doubts, Edited, access_name, doubts};
 pub use window::PropertiesWindow;
 
 use fg_properties::{Compatibility, Layers, Sid, SignedIn};

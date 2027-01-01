@@ -6562,6 +6562,33 @@ msgid "Principal"
 msgstr "Entità"
 
 #: crates/fg-views/src/properties/security/advanced.rs
+msgid "Inherit permissions from the folder above"
+msgstr "Eredita le autorizzazioni dalla cartella superiore"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "What is changed there changes here too."
+msgstr "Ciò che cambia lì cambia anche qui."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The inherited entries become the item's own. Nobody's access changes, but "
+"what is changed above doesn't come here any more."
+msgstr ""
+"Le voci ereditate diventano proprie dell'elemento. L'accesso non cambia per "
+"nessuno, ma ciò che cambia più in alto non arriva più qui."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The item has only its own entries."
+msgstr "L'elemento ha solo voci proprie."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The entries of the folder above are added when you save. The item's own stay."
+msgstr ""
+"Al salvataggio si aggiungono le voci della cartella superiore. Quelle "
+"proprie restano."
+
+#: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
 "You can't see the permissions of this item. If you become its owner, you "
 "can: click Change above."
@@ -6639,6 +6666,28 @@ msgid ""
 msgstr ""
 "Stai negando qualcosa. Il divieto prevale su tutto ciò che è consentito, "
 "anche per i membri di un gruppo."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Nobody has any permission then. Only the owner can give some again."
+msgstr ""
+"Dopo, nessuno avrà più autorizzazioni. Solo il proprietario potrà concederne "
+"di nuovo."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions of the folder above are added to the item's own. More people "
+"may get access."
+msgstr ""
+"Alle autorizzazioni proprie si aggiungono quelle della cartella superiore. "
+"Più persone potrebbero ottenere l'accesso."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"Something was denied in a folder above. As the item's own entry, that goes "
+"before everything that is allowed here."
+msgstr ""
+"In una cartella superiore è stato negato qualcosa. Come voce propria, questo "
+"prevale su tutto ciò che qui è consentito."
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
