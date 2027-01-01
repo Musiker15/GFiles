@@ -489,6 +489,7 @@ fn do_at_random(cx: &mut TestAppContext, mut seed: u32) {
 
 #[gpui_kit::test]
 fn an_app_can_say_how_many_panes_it_draws(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let h = harness(cx, 1);
     let tile = |h: &Harness, cx: &mut TestAppContext, path: &str| {
         h.explorer.update(cx, |e, cx| {

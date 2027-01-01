@@ -68,6 +68,10 @@ pub(super) const LEFTOVERS: &[(Name, &str)] = &[
 /// What a file a program left behind is, by its name.
 pub(super) fn leftover(name: &str) -> Option<&'static str> {
     let name = name.to_lowercase();
+    // A person's own file, left in the middle of a rename.
+    if name.starts_with(crate::batch_rename::BETWEEN) {
+        return None;
+    }
     LEFTOVERS.iter().find(|(n, _)| n.fits(&name)).map(|(_, what)| *what)
 }
 

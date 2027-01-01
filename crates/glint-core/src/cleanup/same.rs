@@ -6,8 +6,8 @@
 use super::programs::{self, Programs};
 use super::search::{fd_paths, index_search};
 use super::{
-    Engines, Error, Found, JoinError, Phase, Report, Reporter, Run, ScanOptions, is_junk_folder, keep_key, kept,
-    now_ms, off_limits, spawn_blocking, unix_ms,
+    Engines, Error, Found, JoinError, Phase, Report, Reporter, Run, ScanOptions, junk, keep_key, kept, now_ms,
+    off_limits, spawn_blocking, unix_ms,
 };
 use crate::aware::twins::{Hashed, NOT_ON_DISK, Sampled, hash_file, sample_edges};
 use crate::fsx::{in_remote_folder, lowercase, ms_since};
@@ -141,13 +141,13 @@ impl Closed {
     }
 
     /// Whether `folder` or one it is in has a password, or below the root is build output or a package cache: a project
-    /// needs all of that, and Developer junk has it as a whole.
+    /// or a program needs all of that, and Developer junk has it as a whole.
     pub(super) fn has(&mut self, folder: &Path) -> bool {
         if let Some(&known) = self.known.get(folder) {
             return known;
         }
         let closed = LOCKED_FOLDERS_HOLD.iter().any(|name| folder.join(name).is_file())
-            || (is_junk_folder(folder) && self.is_below(folder))
+            || (junk::is_made(folder) && self.is_below(folder))
             || folder.parent().is_some_and(|above| self.has(above));
         self.known.insert(folder.to_path_buf(), closed);
         closed

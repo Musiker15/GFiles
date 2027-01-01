@@ -16,9 +16,10 @@ use glint_model::paths::into_text;
 use glint_win::files::move_no_replace;
 use glint_win::text::exact_path;
 use std::collections::HashSet;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::io;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
@@ -414,12 +415,29 @@ fn check(active: &[(PathBuf, PathBuf)]) -> Result<(), Error> {
     Ok(())
 }
 
-/// A name in `folder` that nothing has, which begins with `start`.
-fn free_name(folder: &Path, start: &str) -> PathBuf {
+/// What the names begin with that items have for the moment between two renames. One is left with it when the PC goes off
+/// then, or the stick is pulled out, and it is still the person's own file.
+pub(crate) const BETWEEN: &str = ".glint-ren-";
+
+/// A name in the folder of `path` that nothing has, for the moment between two renames. It ends with the name that the item
+/// has, or with as much of its end as there is room for, so one that is left with it can be told and still opens.
+fn free_name(path: &Path, folder: &Path, number: &str) -> PathBuf {
+    /// The most UTF-16 units that Windows lets a name have.
+    const LONGEST: usize = 255;
+    let name: Vec<u16> = path.file_name().unwrap_or_default().encode_wide().collect();
+    let pid = std::process::id();
     let mut attempt = 0u32;
     loop {
-        let candidate = folder.join(format!("{start}-{attempt}.tmp"));
-        if !candidate.exists() {
+        let start = format!("{BETWEEN}{pid}-{number}-{attempt} ");
+        let mut end = &name[name.len().saturating_sub(LONGEST - start.len())..];
+        if let [0xDC00..=0xDFFF, rest @ ..] = end {
+            // Half a letter.
+            end = rest;
+        }
+        let mut free = OsString::from(start);
+        free.push(OsString::from_wide(end));
+        let candidate = folder.join(free);
+        if !exact_path(&candidate).exists() {
             return candidate;
         }
         attempt += 1;
@@ -430,14 +448,17 @@ fn free_name(folder: &Path, start: &str) -> PathBuf {
 ///
 /// # Errors
 ///
-/// When it has no folder, or Windows won't rename it. It has the name that it had then.
-pub(crate) fn by_way_of_another_name(path: &Path, to: &Path) -> io::Result<()> {
-    let folder = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
-    let (pid, batch_id) = (std::process::id(), BATCH_COUNTER.fetch_add(1, Ordering::Relaxed));
-    let between = free_name(folder, &format!(".glint-ren-{pid}-{batch_id}"));
-    move_no_replace(path, &between)?;
-    move_no_replace(&between, to).inspect_err(|_| {
-        fsx::tidy(move_no_replace(&between, path));
+/// When it has no folder, or Windows won't rename it, with where the item is then: under the name that it had, or, if Windows
+/// doesn't give it that one back either, under the one between.
+pub(crate) fn by_way_of_another_name(path: &Path, to: &Path) -> Result<(), (PathBuf, io::Error)> {
+    let stays = |error| (path.to_path_buf(), error);
+    let folder = path.parent().ok_or_else(|| stays(io::ErrorKind::InvalidInput.into()))?;
+    let number = BATCH_COUNTER.fetch_add(1, Ordering::Relaxed).to_string();
+    let between = free_name(path, folder, &number);
+    move_no_replace(path, &between).map_err(stays)?;
+    move_no_replace(&between, to).map_err(|error| match move_no_replace(&between, path) {
+        Ok(()) => stays(error),
+        Err(_) => (between, error),
     })
 }
 
@@ -450,14 +471,13 @@ pub(crate) fn by_way_of_another_name(path: &Path, to: &Path) -> io::Result<()> {
 /// moved is put back.
 fn stage(active: &[(PathBuf, PathBuf)]) -> Result<Vec<(PathBuf, PathBuf, PathBuf)>, Error> {
     let batch_id = BATCH_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let pid = std::process::id();
     let mut staged: Vec<(PathBuf, PathBuf, PathBuf)> = Vec::with_capacity(active.len());
 
     for (idx, (from_path, to_path)) in active.iter().enumerate() {
         let parent = from_path
             .parent()
             .ok_or_else(|| Error::NoFolder(into_text(from_path.as_os_str())))?;
-        let temp_path = free_name(parent, &format!(".glint-ren-{pid}-{batch_id}-{idx}"));
+        let temp_path = free_name(from_path, parent, &format!("{batch_id}-{idx}"));
         if let Err(error) = move_no_replace(from_path, &temp_path) {
             // Roll back all Phase 1 moves completed so far.
             let left = put_back(&staged, 0);
@@ -746,7 +766,32 @@ mod tests {
         assert!(by_way_of_another_name(&dir.join("img.jpg"), &dir.join("IMG.jpg")).is_err());
         drop(held);
         assert_eq!(names(), ["album", "img.jpg"]);
+        // Another item has the new name: both stay as they are.
+        fs::write(dir.join("other.jpg"), "another").unwrap();
+        let (now, _) = by_way_of_another_name(&dir.join("img.jpg"), &dir.join("other.jpg")).unwrap_err();
+        assert_eq!(now, dir.join("img.jpg"));
+        assert_eq!(names(), ["album", "img.jpg", "other.jpg"]);
+        assert_eq!(fs::read_to_string(dir.join("img.jpg")).unwrap(), "picture");
+        assert_eq!(fs::read_to_string(dir.join("other.jpg")).unwrap(), "another");
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Bug: the name between said nothing of the item, and Clean up took one that was left with it for a temporary file.
+    #[test]
+    fn the_name_between_says_whose_it_is() {
+        let folder = Path::new("C:\\x");
+        let between = |name: &str| into_text(free_name(&folder.join(name), folder, "7").file_name().unwrap());
+        assert!(between("IMG.JPG").starts_with(BETWEEN));
+        assert!(between("IMG.JPG").ends_with(" IMG.JPG"));
+        for letter in ["a", "\u{1f600}"] {
+            let long = format!("{}.jpg", letter.repeat(251 / letter.encode_utf16().count()));
+            let name = between(&long);
+            assert!(
+                name.encode_utf16().count() <= 255 && name.ends_with(&format!("{letter}.jpg")),
+                "{name}"
+            );
+            assert!(!name.contains('\u{fffd}'), "{name}");
+        }
     }
 
     #[test]

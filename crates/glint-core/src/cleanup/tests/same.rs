@@ -139,6 +139,10 @@ fn doubles_in_a_programs_own_folder_arent_offered() {
     // Looking in the program's folder itself was asked for.
     let inside = Scratch(dir.at("games/chess"));
     assert_eq!(inside.same(), [["de/board.png", "en/board.png"]]);
+    // What the program was built into stays as a whole there too.
+    inside.write("web/package.json", b"{}");
+    inside.write("web/dist/board.png", b"a board");
+    assert_eq!(inside.same(), [["de/board.png", "en/board.png"]]);
 }
 
 #[test]

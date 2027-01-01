@@ -322,8 +322,8 @@ fn rename(owner: isize, path: PathBuf, name: OsString) -> Result<Performed, Erro
     if !(has_other_case && performed.completed && is_called(&path)) {
         return Ok(performed);
     }
-    crate::batch_rename::by_way_of_another_name(&path, &to).map_err(|error| Error::Item {
-        path: text(&path),
+    crate::batch_rename::by_way_of_another_name(&path, &to).map_err(|(now, error)| Error::Item {
+        path: text(&now),
         error: windows::core::Error::from(error).into(),
     })?;
     Ok(Performed {

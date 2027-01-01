@@ -20,6 +20,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - With instant search on, folders show their sizes right away and not only after the first search.
 - Moving the pointer over videos no longer fills the processor and the memory.
 - A name can be changed from capital to small letters on USB sticks too.
+- A file whose rename was cut off, as when the stick was pulled out, keeps its name within the temporary one. **Clean up** no
+  longer offers it as a temporary file.
+- `Alt+Enter` in the sidebar opens the properties of the folder, where it opened the folder itself.
 - A phone that Windows takes a while to set up shows by itself.
 - A right-click works in the box that renames, and in Windows' submenus that lie over the menu of GFiles.
 - Buttons that come with the pointer can be seen when you get to them with `Tab`.

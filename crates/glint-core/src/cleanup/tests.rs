@@ -209,6 +209,9 @@ fn knows_what_programs_leave_behind() {
     assert_eq!(leftover(".~lock.budget.ods#"), Some("LibreOffice lock files"));
     assert_eq!(leftover(".DS_Store"), Some("macOS folder settings"));
     assert_eq!(leftover("._IMG_0001.JPG"), Some("macOS resource forks"));
+    // A person's own file whose rename was cut off, as it is called now and as it was until 0.6.0.
+    assert_eq!(leftover(".glint-ren-4711-0-0 notes.tmp"), None);
+    assert_eq!(leftover(".glint-ren-4711-0-0.tmp"), None);
     // Only the name: not a file called just that, nor one that only contains it.
     for name in [
         ".tmp",
@@ -621,6 +624,10 @@ fn a_program_in_any_other_place_is_told_by_a_file_of_its_own() {
     dir.mk("xampp/phpMyAdmin/vendor");
     dir.put("xampp/htdocs/shop/composer.json", 1);
     dir.mk("xampp/htdocs/shop/vendor");
+    // Further down in a program, a folder of that name is its own.
+    dir.put("Reader/uninstall.exe", 1);
+    dir.put("Reader/resources/www/package.json", 1);
+    dir.mk("Reader/resources/www/dist");
     // A checkout in a program's folder is someone's project.
     dir.put("Engine/unins000.exe", 1);
     dir.put("Engine/plugins/mine/.git/HEAD", 1);
@@ -636,6 +643,7 @@ fn a_program_in_any_other_place_is_told_by_a_file_of_its_own() {
         "extensions/tool/dist",
         "xampp/phpMyAdmin/vendor",
         "xampp/htdocs/shop/vendor",
+        "Reader/resources/www/dist",
         "Engine/plugins/mine/dist",
         "Downloads/web/node_modules",
     ]

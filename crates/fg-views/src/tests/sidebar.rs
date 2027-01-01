@@ -474,6 +474,41 @@ fn a_librarys_menu_opens_its_properties(cx: &mut TestAppContext) {
     assert_eq!(ASKED.take(), [papers().file]);
 }
 
+/// It opened the folder, as Enter alone does.
+#[gpui_kit::test]
+fn alt_and_enter_open_the_properties_of_a_row(cx: &mut TestAppContext) {
+    thread_local! {
+        static ASKED: RefCell<Vec<Vec<PathBuf>>> = const { RefCell::new(Vec::new()) };
+    }
+    let _guard = glint::lock();
+    let (mut visual, _) = with_library(cx, &[]);
+    visual.update(|_, cx| {
+        glint_views::components::menus::use_properties(
+            cx,
+            Rc::new(|paths, _, _| ASKED.with_borrow_mut(|asked| asked.push(paths))),
+        );
+    });
+    visual.update(|window, cx| window.click("fg-side-tree", cx));
+    glint::press(&mut visual, "home");
+    // The home page and the titles of the sections have none.
+    for _ in 0..40 {
+        glint::press(&mut visual, "alt-enter");
+        glint::press(&mut visual, "down");
+    }
+    let asked = ASKED.take();
+    assert!(asked.contains(&vec![papers().file]), "{asked:?}");
+    assert!(asked.contains(&vec![PathBuf::from("C:\\")]), "{asked:?}");
+    assert!(
+        asked.iter().flatten().all(|path| path.is_absolute()),
+        "only files and folders: {asked:?}"
+    );
+    assert_eq!(
+        visual.update(|_, cx| explorer(cx).read(cx).current_location().text().into_owned()),
+        "C:\\Users",
+        "nothing opened"
+    );
+}
+
 #[gpui_kit::test]
 fn the_menu_of_a_tag_opens_all_that_has_it(cx: &mut TestAppContext) {
     let _guard = glint::lock();

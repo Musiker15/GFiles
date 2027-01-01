@@ -248,6 +248,11 @@ fn rule_for(path: &Path) -> Option<&'static Rule> {
         .find(|r| r.names.iter().any(|n| name.eq_ignore_ascii_case(n)) && holds(r.marker, path))
 }
 
+/// Whether the folder at `path` is build output or a package cache by the rules above, a project's or a program's.
+pub(super) fn is_made(path: &Path) -> bool {
+    rule_for(path).is_some()
+}
+
 /// Whether the folder at `path` is developer junk by the rules above, and not part of an installed program. Aware
 /// counts a folder's junk with it, so a folder's menu and Clean up agree on which folders are junk.
 pub(crate) fn is_junk_folder(path: &Path) -> bool {

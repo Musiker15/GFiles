@@ -8,7 +8,7 @@
 
 use crate::fsx::lowercase;
 use std::collections::HashMap;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
 /// Folders that programs are installed in or keep their data in. By name, as each drive can have its own.
@@ -36,18 +36,29 @@ const MARKS: &[&str] = &[
     "icudtl.dat",
     // An extension of VS Code, or of an editor made from it.
     ".vsixmanifest",
-    // Databases: PostgreSQL's, and MySQL's and MariaDB's, where an empty folder is a database with no tables yet.
+    // Databases: PostgreSQL's, MongoDB's, and MySQL's and MariaDB's, where an empty folder is a database with no tables yet.
     "PG_VERSION",
     "ibdata1",
+    "WiredTiger",
     // MinIO's storage, where an empty folder is a bucket.
     ".minio.sys",
+    // Games of Epic and of Battle.net.
+    ".egstore",
+    ".build.info",
     // A git repository without a checkout. Its `refs` is empty once they are packed, and git needs it.
     "packed-refs",
 ];
 
-/// Folders where many things lie side by side: a stray uninstaller in one says nothing of the rest. The sites in the
-/// last two are a person's own, though the web server around them (XAMPP, Laragon) is a program.
-const SHARED: &[&str] = &["Desktop", "Documents", "Downloads", "Temp", "htdocs", "www"];
+/// Those of [`MARKS`] that tell a whole drive, as one is given to a database or a storage. The others lie at a drive's top
+/// by chance.
+const MARKS_OF_DRIVES: &[&str] = &["PG_VERSION", "ibdata1", "WiredTiger", ".minio.sys"];
+
+/// Folders where many things lie side by side: a stray uninstaller in one says nothing of the rest.
+const SHARED: &[&str] = &["Desktop", "Documents", "Downloads", "Temp"];
+
+/// Folders of a web server (XAMPP, Laragon) with the sites in them: those are a person's own, though the server is a
+/// program. Further down in a program, a folder of this name is the program's.
+const SITES: &[&str] = &["htdocs", "www"];
 
 /// Whether the lowercase `path` is in a place that is only programs': where they are [`installed`], or [`in_app_data`].
 pub(super) fn own(path: &str) -> bool {
@@ -132,12 +143,18 @@ impl Programs {
 /// Whether what is in `folder` is a program's. None when `folder` doesn't tell, and the one above it is to be asked.
 fn is_programs(folder: &Path) -> Option<bool> {
     // A drive and a profile hold everything there is, each program in a folder of its own.
-    let name = folder.file_name();
+    let Some(name) = folder.file_name() else {
+        return Some(MARKS_OF_DRIVES.iter().any(|mark| folder.join(mark).exists()));
+    };
+    let is_one_of = |names: &[&str]| names.iter().any(|one| name.eq_ignore_ascii_case(one));
     let in_users = folder
         .parent()
         .and_then(Path::file_name)
         .is_some_and(|above| above.eq_ignore_ascii_case("Users"));
-    if in_users || name.is_none_or(|name| SHARED.iter().any(|shared| name.eq_ignore_ascii_case(shared))) {
+    if in_users || is_one_of(SHARED) {
+        return Some(false);
+    }
+    if is_one_of(SITES) && folder.parent().is_some_and(is_marked) {
         return Some(false);
     }
     let mut marked = false;
@@ -147,11 +164,19 @@ fn is_programs(folder: &Path) -> Option<bool> {
         if name.eq_ignore_ascii_case(".git") {
             return Some(false);
         }
-        marked = marked
-            || MARKS.iter().any(|mark| name.eq_ignore_ascii_case(mark))
-            || name.to_str().is_some_and(is_uninstaller);
+        marked = marked || is_mark(&name);
     }
     marked.then_some(true)
+}
+
+/// Whether `folder` has one of [`MARKS`] or an uninstaller in it.
+fn is_marked(folder: &Path) -> bool {
+    std::fs::read_dir(folder).is_ok_and(|entries| entries.flatten().any(|entry| is_mark(&entry.file_name())))
+}
+
+/// Whether only programs have a file or folder of this name.
+fn is_mark(name: &OsStr) -> bool {
+    MARKS.iter().any(|mark| name.eq_ignore_ascii_case(mark)) || name.to_str().is_some_and(is_uninstaller)
 }
 
 /// Whether a file of this name uninstalls the program in its folder: `unins000.exe`, `uninstall.exe`, `uninst.exe`, or
