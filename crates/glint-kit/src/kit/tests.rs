@@ -975,3 +975,108 @@ fn a_press_on_a_button_leaves_the_keyboard_where_it_is(cx: &mut gpui_kit::TestAp
         }
     }
 }
+
+/// A box for a line of text takes the keyboard wherever it is pressed.
+mod boxes {
+    use crate::kit::prelude::*;
+    use crate::testing;
+    use gpui_kit::component::input::{InputContextMenuCapabilities, set_context_menu};
+    use gpui_kit::component::native_menu::NativeMenu;
+    use gpui_kit::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
+    use std::cell::RefCell;
+
+    /// A box with an icon before its text.
+    struct LineBox(Entity<InputState>);
+
+    impl Render for LineBox {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let line = Input::new(&self.0).prefix(icon(IconName::Search));
+            let around = div().id("around").w(px(200.)).child(line).test_support();
+            div().size_full().child(around)
+        }
+    }
+
+    /// A place in the box, by its name.
+    type Spot = (&'static str, Point<Pixels>);
+
+    /// A window with a box, and the places in the box that are beside its text.
+    fn open(cx: &mut TestAppContext) -> (VisualTestContext, Entity<LineBox>, [Spot; 5]) {
+        let (mut visual, text) = testing::open_window(cx, |window, cx| {
+            let state = cx.new(|cx| InputState::new(window, cx));
+            cx.new(|_| LineBox(state))
+        });
+        testing::frames(&mut visual);
+        let around = testing::bounds_of(&mut visual, "around");
+        let line = text.read_with(&visual, |text, cx| text.0.read(cx).input_bounds());
+        let (across, down) = (line.center().x, around.center().y);
+        let beside = [
+            ("over the text", point(across, around.top() + px(2.))),
+            ("under it", point(across, around.bottom() - px(2.))),
+            ("before the icon", point(around.left() + px(3.), down)),
+            ("on the icon", point((around.left() + line.left()) / 2., down)),
+            ("after the text", point(around.right() - px(3.), down)),
+        ];
+        for (place, at) in beside {
+            assert!(
+                around.contains(&at) && !line.contains(&at),
+                "{place}: {at:?} in {around:?}, {line:?}"
+            );
+        }
+        (visual, text, beside)
+    }
+
+    /// Bug: a press there drew the box as the one that has the keyboard, and what was typed then went nowhere.
+    #[gpui_kit::test]
+    fn a_press_beside_the_text_of_a_box_gives_it_the_keyboard(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        cx.update(testing::init);
+        let (mut visual, text, beside) = open(cx);
+        for (place, at) in beside {
+            visual.update(|window, cx| {
+                text.read(cx).0.clone().update(cx, |line, cx| line.clean(window, cx));
+                window.blur(cx);
+            });
+            testing::press_at(&mut visual, at, 1);
+            visual.simulate_input("typed");
+            let typed = text.read_with(&visual, |text, cx| text.0.read(cx).value());
+            assert_eq!(typed, "typed", "{place}");
+        }
+    }
+
+    thread_local! {
+        /// Whether Copy was on, for each menu that a box asked for.
+        static ASKED: RefCell<Vec<bool>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// Issue #186: with the right button a press there took the keyboard from the text, and no menu opened.
+    #[gpui_kit::test]
+    fn a_right_click_beside_the_text_of_a_box_opens_its_menu(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        cx.update(|cx| {
+            testing::init(cx);
+            let asked = |can: InputContextMenuCapabilities| {
+                ASKED.with_borrow_mut(|asked| asked.push(can.is_copyable()));
+                NativeMenu::new()
+            };
+            set_context_menu(asked, cx);
+        });
+        let (mut visual, text, beside) = open(cx);
+        for (place, at) in beside {
+            visual.update(|window, cx| {
+                text.read(cx).0.clone().update(cx, |line, cx| {
+                    line.set_value("name", window, cx);
+                    line.set_selected_range(0..4, cx);
+                    line.focus(window, cx);
+                });
+            });
+            visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+            visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+            visual.run_until_parked();
+            assert_eq!(ASKED.take(), [true], "{place}: one menu, with Copy");
+            // The name is still selected, and has the keyboard.
+            visual.simulate_input("typed");
+            let typed = text.read_with(&visual, |text, cx| text.0.read(cx).value());
+            assert_eq!(typed, "typed", "{place}");
+        }
+    }
+}
