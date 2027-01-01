@@ -6920,6 +6920,11 @@ msgid ""
 msgstr "تغيّرت الأذونات في هذه الأثناء. راجعها ثم غيّرها مجددًا."
 
 #: crates/fg-views/src/properties/security.rs
+msgid ""
+"Nothing has changed. This drive doesn't keep any permissions of its own."
+msgstr "لم يتغيّر شيء. لا يحتفظ محرك الأقراص هذا بأذونات خاصة به."
+
+#: crates/fg-views/src/properties/security.rs
 msgid "You must have Read permissions to view the properties of this item."
 msgstr "يجب أن يكون لديك إذن القراءة لعرض خصائص هذا العنصر."
 

@@ -6774,6 +6774,12 @@ msgstr ""
 "erneut."
 
 #: crates/fg-views/src/properties/security.rs
+msgid ""
+"Nothing has changed. This drive doesn't keep any permissions of its own."
+msgstr ""
+"Es hat sich nichts geändert. Dieses Laufwerk speichert keine eigenen Rechte."
+
+#: crates/fg-views/src/properties/security.rs
 msgid "You must have Read permissions to view the properties of this item."
 msgstr ""
 "Um die Eigenschaften dieses Objekts anzuzeigen, benötigen Sie die "

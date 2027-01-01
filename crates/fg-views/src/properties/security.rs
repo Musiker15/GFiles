@@ -686,6 +686,9 @@ impl PageView for SecurityPage {
                 Err(RightsError::Changed) => {
                     t!("The permissions have changed in the meantime. Check them and change them again.")
                 }
+                Err(RightsError::Ignored) => {
+                    t!("Nothing has changed. This drive doesn't keep any permissions of its own.")
+                }
                 Err(RightsError::Windows(error)) => reason(&error),
             };
             Err(vec![Failure {

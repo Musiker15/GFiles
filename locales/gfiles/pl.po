@@ -6795,6 +6795,11 @@ msgid ""
 msgstr "W międzyczasie uprawnienia się zmieniły. Sprawdź je i zmień ponownie."
 
 #: crates/fg-views/src/properties/security.rs
+msgid ""
+"Nothing has changed. This drive doesn't keep any permissions of its own."
+msgstr "Nic się nie zmieniło. Ten dysk nie przechowuje własnych uprawnień."
+
+#: crates/fg-views/src/properties/security.rs
 msgid "You must have Read permissions to view the properties of this item."
 msgstr ""
 "Aby wyświetlić właściwości tego elementu, trzeba mieć uprawnienia do odczytu."
