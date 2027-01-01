@@ -2781,6 +2781,31 @@ fn a_folder_read_ahead_says_what_it_holds_in_its_row(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn hidden_items_count_in_a_folders_row_only_while_they_are_shown(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    disk.folder("C:\\x", vec![folder("C:\\x", "docs"), file("C:\\x", "a.txt", 5, 0)]);
+    disk.folder("C:\\x\\docs", vec![hidden("C:\\x\\docs", "desktop.ini")]);
+    let mut ui = open(cx, &disk, "C:\\x");
+    let said = |ui: &mut Ui| -> Option<String> {
+        ui.visual.update(|window, cx| {
+            window.render_frame(cx);
+            let peek = window.try_find(("file-list-peek", 0_usize))?;
+            peek.label().map(str::to_string)
+        })
+    };
+    ui.press("down");
+    ui.visual.executor().advance_clock(Duration::from_millis(300));
+    ui.frame();
+    assert_eq!(said(&mut ui).as_deref(), Some("Empty"));
+    ui.visual
+        .update(|_, cx| state::update(cx, |settings| settings.show_hidden = true));
+    ui.settle();
+    let words = said(&mut ui).expect("the folder's row says what it holds");
+    assert!(words.starts_with("1 file"), "{words}");
+}
+
+#[gpui_kit::test]
 fn a_folder_being_renamed_gives_its_names_whole_cell_to_the_box(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let disk = small_disk();
@@ -3082,13 +3107,13 @@ fn eight_folders_read_ahead_cost_a_frame_nothing_while_they_stay_as_they_are(cx:
     ui.settle();
     let mut peeks = Peeks::default();
     let ((walked_ns, walked_allocs), (steady_ns, steady_allocs)) = ui.explorer.read_with(&ui.visual, |e, _| {
-        assert_eq!(peeks.read(e).len(), 8);
+        assert_eq!(peeks.read(e, (false, LeftOut::default())).len(), 8);
         let walked = a_frame(|| {
-            peeks.generation = None;
-            std::hint::black_box(peeks.read(e));
+            peeks.made_of = None;
+            std::hint::black_box(peeks.read(e, (false, LeftOut::default())));
         });
         let steady = a_frame(|| {
-            std::hint::black_box(peeks.read(e));
+            std::hint::black_box(peeks.read(e, (false, LeftOut::default())));
         });
         (walked, steady)
     });
