@@ -6065,8 +6065,8 @@ msgstr "Kompatibilität für alle Benutzer"
 msgid ""
 "The settings have changed in the meantime. Check them and change them again."
 msgstr ""
-"Die Einstellungen wurden in der Zwischenzeit geändert. Prüfe sie und ändere "
-"sie noch einmal."
+"Die Einstellungen haben sich inzwischen geändert. Prüfen Sie sie und ändern "
+"Sie sie erneut."
 
 #: crates/fg-views/src/properties/customize.rs
 msgid "There are no icons in this file"
