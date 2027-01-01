@@ -939,3 +939,40 @@ mod names_have_no_direction_controls {
         });
     }
 }
+/// A right-click for a button's menu took the keyboard from the files, and so did a press on a button that is off.
+#[gpui_kit::test]
+fn a_press_on_a_button_leaves_the_keyboard_where_it_is(cx: &mut gpui_kit::TestAppContext) {
+    use gpui_kit::{Modifiers, MouseButton};
+
+    struct Beside {
+        files: FocusHandle,
+    }
+    impl Render for Beside {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            col()
+                .size_full()
+                .child(div().id("files").track_focus(&self.files).h(px(100.)).w_full())
+                .child(Button::new("on").label("On").on_click(|_, _, _| {}))
+                .child(Button::new("off").label("Off").disabled(true))
+        }
+    }
+
+    let _guard = crate::testing::lock();
+    cx.update(crate::testing::init);
+    let (mut visual, view) = crate::testing::open_window(cx, |_, cx| {
+        cx.new(|cx| Beside {
+            files: cx.focus_handle(),
+        })
+    });
+    visual.update(|window, cx| view.read(cx).files.clone().focus(window, cx));
+    for id in ["on", "off"] {
+        let at = crate::testing::bounds_of(&mut visual, id).center();
+        for button in [MouseButton::Left, MouseButton::Middle, MouseButton::Right] {
+            visual.simulate_mouse_down(at, button, Modifiers::default());
+            visual.simulate_mouse_up(at, button, Modifiers::default());
+            let has_it = visual.update(|window, cx| view.read(cx).files.is_focused(window));
+            assert!(has_it, "{button:?} on the button that is {id}");
+        }
+    }
+}
+
