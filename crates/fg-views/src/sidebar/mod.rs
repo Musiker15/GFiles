@@ -149,10 +149,26 @@ pub fn width(cx: &App) -> Pixels {
     state(cx).own
 }
 
+/// Says when no window of this app has it, whether it is hidden or not, as the small one in front.
+struct Never(fn(&App) -> bool);
+
+impl Global for Never {}
+
+/// Leaves it out of every window while `when` is true.
+pub fn never_while(cx: &mut App, when: fn(&App) -> bool) {
+    cx.set_global(Never(when));
+}
+
+/// Whether the windows are without it for now, whatever was chosen.
+#[must_use]
+pub fn is_left_out(cx: &App) -> bool {
+    cx.try_global::<Never>().is_some_and(|never| (never.0)(cx))
+}
+
 /// How much of its window it takes.
 pub(crate) fn taken(cx: &App) -> Pixels {
     let Width { own, is_hidden } = state(cx);
-    if is_hidden { px(0.) } else { own }
+    if is_hidden || is_left_out(cx) { px(0.) } else { own }
 }
 
 /// Says whether it is shown.

@@ -360,4 +360,13 @@ fn the_tabs_have_the_room_of_a_hidden_sidebar(cx: &mut TestAppContext) {
     assert_eq!(width(&mut visual), px(400.));
     press(&mut visual, "ctrl-b");
     assert_eq!(width(&mut visual), px(245.));
+    // Left out of the window it takes no room either.
+    visual.update(|window, cx| {
+        fg_views::sidebar::never_while(cx, |_| true);
+        window.refresh();
+    });
+    frame(&mut visual);
+    assert_eq!(width(&mut visual), px(400.));
+    let page = testing::by_id(&mut visual, ("fg-page", 0usize)).bounds();
+    assert!(page.size.width >= px(380.), "{page:?}");
 }

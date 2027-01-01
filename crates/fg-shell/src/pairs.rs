@@ -7,7 +7,7 @@
 
 use crate::compact;
 use fg_views::split::{SeamEvent, fits};
-use fg_views::tab_column;
+use fg_views::{sidebar, tab_column};
 use glint_explorer::explorer::{self, Explorer};
 use glint_explorer::platform::file_dialog;
 use glint_kit::kit::prelude::*;
@@ -18,9 +18,10 @@ const ONE_PANE_UP_TO: Pixels = px(750.);
 /// More in one tab are too small to work in, even on a big screen.
 pub(crate) const MOST: usize = 6;
 
-/// The small window in front and that of a program's dialog have their tabs at the top.
+/// The small window in front and that of a program's dialog have their tabs at the top. The small one has no sidebar.
 pub(crate) fn init(cx: &mut App) {
     tab_column::never_while(cx, |cx| compact::is_on() || file_dialog::is_one(cx));
+    sidebar::never_while(cx, |_| compact::is_on());
 }
 
 /// How wide the window is without the tabs at its side.

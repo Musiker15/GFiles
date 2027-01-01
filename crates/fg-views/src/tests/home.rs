@@ -3,7 +3,7 @@
 
 use crate::choices;
 use crate::home::{HomeEvent, HomePage};
-use crate::sidebar::id_of;
+use crate::sidebar::{self, id_of};
 use crate::sources::Marked;
 use crate::testing::{Asked, FakeSources, choose, drive, frame, on_explorer, open};
 use glint_core::fsx::{Drive, DriveKind};
@@ -11,7 +11,7 @@ use glint_explorer::explorer::explorer;
 use glint_explorer::explorer::fake::{FakeDisk, file};
 use glint_explorer::explorer::tags::{self, TagsChanged};
 use glint_explorer::state;
-use glint_kit::kit::prelude::{Context, ElementId, Entity, MouseButton, Pixels, Point, Window, point, px, size};
+use glint_kit::kit::prelude::{App, Context, ElementId, Entity, MouseButton, Pixels, Point, Window, point, px, size};
 use glint_model::location::Location;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
@@ -100,6 +100,25 @@ fn fewer_tiles_stand_beside_each_other_with_the_tabs_at_the_side(cx: &mut TestAp
     let (above, aside) = (width(false), width(true));
     assert!(aside > above, "{aside:?} {above:?}");
     width(false);
+}
+
+/// The small window in front has no sidebar, so its tiles have that room as well.
+#[gpui_kit::test]
+fn tiles_have_the_room_of_a_sidebar_that_isnt_there(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut visual = home(cx, &disk(), false, false);
+    visual.simulate_resize(size(px(520.), px(360.)));
+    let mut beside = |left_out: fn(&App) -> bool| {
+        visual.update(|window, cx| {
+            sidebar::never_while(cx, left_out);
+            window.refresh();
+        });
+        frame(&mut visual);
+        let [first, second] = ["C:\\x", "D:\\"].map(|path| glint::by_id(&mut visual, tile("pin", path)).bounds().top());
+        first == second
+    };
+    assert!(!beside(|_| false), "there is room for one beside the sidebar");
+    assert!(beside(|_| true));
 }
 
 #[gpui_kit::test]

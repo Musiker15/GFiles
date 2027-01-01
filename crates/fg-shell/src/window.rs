@@ -439,7 +439,7 @@ impl FilesWindow {
 
     fn page(&self, p: &FilesPalette, wide: bool, cx: &App) -> impl IntoElement {
         let home = Self::shows_home(cx);
-        let beside = if self.sidebar_shown && !compact::is_on() {
+        let beside = if self.sidebar_shown && !sidebar::is_left_out(cx) {
             BY_SIDEBAR
         } else {
             BY_WINDOW
@@ -531,7 +531,7 @@ impl Render for FilesWindow {
                     .items_stretch()
                     .bg(p.mica_layer)
                     .child(self.column.clone())
-                    .when(self.sidebar_shown && !compact::is_on(), |body| {
+                    .when(self.sidebar_shown && !sidebar::is_left_out(cx), |body| {
                         body.child(self.sidebar.clone())
                     })
                     .child(self.page(&p, pairs::has_room(window, cx), cx)),
