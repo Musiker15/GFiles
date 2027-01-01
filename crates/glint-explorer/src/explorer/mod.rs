@@ -225,9 +225,9 @@ pub use compare::{Alike, Comparison};
 pub use core_source::CoreSource;
 pub(crate) use core_source::known_folders;
 pub use create::PlaceForNew;
-pub use find_types::{FindEngine, FindNotice, Wider};
 #[cfg(any(test, feature = "test-support"))]
-pub use find_types::{Found, SearchIndex};
+pub use find_types::Found;
+pub use find_types::{FindEngine, FindNotice, SearchIndex, Wider};
 pub use freeze::FrozenInfo;
 pub use history::Visit;
 pub use memory::Memory;

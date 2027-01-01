@@ -32,6 +32,7 @@ use glint_views::components::hop::HopOverlay;
 use glint_views::components::menus::MenuHost;
 use glint_views::components::preview::{PreviewPane, picture};
 use glint_views::components::shown::{Shown, shown_in};
+use glint_views::components::status_bar::index::{IndexModel, shared_model};
 use glint_views::components::wallpaper;
 use glint_views::components::{disk_usage, time_machine};
 use glint_views::drops;
@@ -100,6 +101,8 @@ fn activation_changed(window: &mut Window, cx: &mut Context<FilesWindow>) {
         theme::sync_scrollbars_with_windows(cx);
         fg_theme::follow_windows(cx);
         crate::profiles::in_front(cx);
+        // Another GFiles may have turned instant search on meanwhile.
+        shared_model(cx).update(cx, IndexModel::look_again);
         // Files below a folder shown may have changed, which nothing tells.
         cx.defer(git::columns::refresh);
     } else {

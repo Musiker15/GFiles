@@ -975,4 +975,3 @@ fn a_press_on_a_button_leaves_the_keyboard_where_it_is(cx: &mut gpui_kit::TestAp
         }
     }
 }
-
