@@ -1041,6 +1041,69 @@ fn a_renamed_program_gets_what_was_changed_for_all_users(cx: &mut TestAppContext
     assert_eq!(*host.for_all.borrow(), Some(folder.path().join("b.exe")));
 }
 
+/// That is the same name to the registry.
+#[gpui_kit::test]
+fn a_program_with_other_capitals_keeps_what_all_users_have(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = for_all(cx, &host, &folder);
+    glint::click(&mut visual, id_of("fg-properties-compatibility", "admin"));
+    frame(&mut visual);
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "A.exe");
+    save(&mut visual);
+    assert_eq!(host.layers.borrow().1, "~ WIN8RTM IGNOREFREELIBRARY RUNASADMIN");
+}
+
+#[gpui_kit::test]
+fn what_was_replaced_for_all_users_is_gone_at_the_next_save(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, _view) = for_all(cx, &host, &folder);
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    choose(&mut visual, "mode", 4);
+    // The user's own can't be saved, so the window stays and the page isn't read again.
+    host.no_registry.set(true);
+    choose(&mut visual, "whose", 0);
+    glint::click(&mut visual, setting("restart"));
+    frame(&mut visual);
+    save(&mut visual);
+    frame(&mut visual);
+    assert_eq!(host.layers.borrow().1, "~ IGNOREFREELIBRARY WIN7RTM");
+    choose(&mut visual, "whose", 1);
+    glint::click(&mut visual, setting("admin"));
+    frame(&mut visual);
+    save(&mut visual);
+    assert_eq!(host.layers.borrow().1, "~ IGNOREFREELIBRARY WIN7RTM RUNASADMIN");
+}
+
+#[gpui_kit::test]
+fn a_window_that_stays_reads_the_settings_again(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = for_all(cx, &host, &folder);
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    choose(&mut visual, "whose", 0);
+    glint::click(&mut visual, setting("restart"));
+    frame(&mut visual);
+    *host.refuses.borrow_mut() = Some("no".into());
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "b.exe");
+    // Nobody changed those for all users here, so that others did is nothing to tell.
+    host.layers.borrow_mut().1 = "~ 256COLOR".into();
+    save(&mut visual);
+    frame(&mut visual);
+    open(&mut visual, "compatibility");
+    choose(&mut visual, "whose", 1);
+    assert_eq!(
+        label(&mut visual, setting("colors")),
+        "Reduced color mode: 8-bit (256) color"
+    );
+}
+
 #[gpui_kit::test]
 fn after_a_rename_nothing_is_shown_for_all_users(cx: &mut TestAppContext) {
     let _guard = glint::lock();

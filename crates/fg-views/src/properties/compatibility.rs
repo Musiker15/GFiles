@@ -3,14 +3,14 @@
 use super::parts::{self, card};
 use super::{Failure, PageView, Saved, SharedHost, reason};
 use crate::sidebar::id_of;
-use fg_properties::{Colors, Compatibility, DpiBy, DpiFrom, Flag, Layers, Mode, is_outdated};
+use fg_properties::{Colors, Compatibility, DpiBy, DpiFrom, Flag, Layers, Mode, is_outdated, parse};
 use fg_theme::{FilesPalette, palette};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use gpui_kit::AnyWindowHandle;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 enum State {
     /// Nobody has opened the page yet.
@@ -187,11 +187,28 @@ impl CompatibilityPage {
     }
 
     /// `layers` were saved.
-    fn kept(&mut self, whose: Whose, layers: Layers, cx: &mut Context<Self>) {
-        if let State::Read { before, .. } = &mut self.state {
+    fn kept(&mut self, whose: Whose, layers: &Layers, cx: &mut Context<Self>) {
+        // As they would be read now: what was replaced is gone.
+        let read = parse(&layers.to_string());
+        if let State::Read {
+            before,
+            after,
+            everyone,
+        } = &mut self.state
+        {
             match whose {
-                Whose::Mine => before.layers = layers,
-                Whose::Everyones => before.for_everyone = Some(layers),
+                Whose::Mine => {
+                    if after == layers {
+                        after.clone_from(&read);
+                    }
+                    before.layers = read;
+                }
+                Whose::Everyones => {
+                    if everyone.as_ref() == Some(layers) {
+                        *everyone = Some(read.clone());
+                    }
+                    before.for_everyone = Some(read);
+                }
             }
             cx.notify();
         }
@@ -365,7 +382,7 @@ impl PageView for CompatibilityPage {
             if let Some(mine) = mine {
                 match cx.update(|cx| host.set_layers(&program, &mine, cx)).await {
                     Ok(()) => this
-                        .update(cx, |this, cx| this.kept(Whose::Mine, mine, cx))
+                        .update(cx, |this, cx| this.kept(Whose::Mine, &mine, cx))
                         .unwrap_or(()),
                     Err(error) => failed(t!("Compatibility"), reason(&error)),
                 }
@@ -381,7 +398,7 @@ impl PageView for CompatibilityPage {
                 };
                 match set {
                     Ok(()) => this
-                        .update(cx, |this, cx| this.kept(Whose::Everyones, everyones, cx))
+                        .update(cx, |this, cx| this.kept(Whose::Everyones, &everyones, cx))
                         .unwrap_or(()),
                     Err(error) if is_outdated(&error) => {
                         this.update(cx, |this, cx| {
@@ -420,10 +437,14 @@ impl PageView for CompatibilityPage {
         {
             // Windows knows a program by its path: under another name nothing is set for it yet.
             let [_, everyones] = self.changed();
+            // To the registry it is the same name then.
+            let named = |path: &Path| path.to_str().map(str::to_lowercase);
+            let same = named(path) == named(&self.program);
             if !self.is_changed(cx) {
                 self.state = State::Closed;
             } else if let State::Read { before, everyone, .. } = &mut self.state
                 && everyone.is_some()
+                && !same
             {
                 // The user's own come along. For all users there is nothing yet but what was changed here.
                 before.for_everyone = Some(Layers::default());

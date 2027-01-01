@@ -83,6 +83,8 @@ pub(super) struct FakeHost {
     pub(super) folder: RefCell<Option<PathBuf>>,
     /// What Windows keeps for a program, for the user and for all users.
     pub(super) layers: RefCell<(String, String)>,
+    /// Whether the user's own can't be written.
+    pub(super) no_registry: Cell<bool>,
     /// The program that those for all users are for. That is the first one they are read of.
     pub(super) for_all: RefCell<Option<PathBuf>>,
     /// The code of Windows' error that setting those for all users comes to, if it fails.
@@ -97,7 +99,9 @@ impl FakeHost {
     /// What is set for `program` for all users.
     fn for_all_of(&self, program: &Path) -> String {
         let mut of = self.for_all.borrow_mut();
-        if of.get_or_insert_with(|| program.to_path_buf()) == program {
+        // As the registry, which doesn't tell capitals from small letters.
+        let of = of.get_or_insert_with(|| program.to_path_buf());
+        if of.as_os_str().eq_ignore_ascii_case(program) {
             self.layers.borrow().1.clone()
         } else {
             String::new()
@@ -187,6 +191,9 @@ impl Host for FakeHost {
     }
 
     fn set_layers(&self, _: &Path, layers: &Layers, _: &mut App) -> Task<io::Result<()>> {
+        if self.no_registry.get() {
+            return Task::ready(Err(io::Error::from_raw_os_error(5)));
+        }
         self.layers.borrow_mut().0 = layers.to_string();
         Task::ready(Ok(()))
     }
