@@ -183,7 +183,7 @@ impl GeneralPage {
             .inset_0()
             .opacity(0.)
             .group_hover(GROUP, |over| over.opacity(1.))
-            .in_focus(|over| over.opacity(1.))
+            .focus_within(|over| over.opacity(1.))
             .child(button)
             .into_any_element()
     }
