@@ -44,7 +44,7 @@ folders with a password, profiles and extensions are its own.
 
 > [!NOTE]
 > This is an early version. It can stand in for File Explorer already, but expect rough edges.
-> [docs/roadmap.md](docs/roadmap.md) says what works and what comes next.
+> [docs/features.md](docs/features.md) says what works, and [docs/roadmap.md](docs/roadmap.md) what is open.
 
 ## Install
 
@@ -89,7 +89,8 @@ Microsoft store will have it once Microsoft has accepted the package.
 
 | What | Where |
 | :--- | :--- |
-| What works, what's missing, what's planned | [docs/roadmap.md](docs/roadmap.md) |
+| What is open, and what stays as it is | [docs/roadmap.md](docs/roadmap.md) |
+| What was built, stage by stage, with a check page for each | [docs/stages.md](docs/stages.md) |
 | Every action of Files, and whether GFiles has it | [docs/feature-parity.md](docs/feature-parity.md) |
 | Speed compared with Glint, and known gaps | [docs/stage-2d-check.md](docs/stage-2d-check.md), [docs/roadmap.md](docs/roadmap.md) |
 | Taking over tags and settings from Files | [docs/import-from-files.md](docs/import-from-files.md) |

@@ -47,4 +47,4 @@ A review of the whole stage by someone who hadn't written it found thirteen thin
 - The service for instant search trusts only Glint's key. GFiles can't update it silently and asks for approval.
 - A copy that `scripts/install.ps1` built doesn't update itself. The setup program takes it over if it is in the usual
   folder.
-- What is left of the first release is in the [roadmap](roadmap.md#before-the-first-release).
+- What is left of the first release is in the [roadmap](roadmap.md#what-is-open).

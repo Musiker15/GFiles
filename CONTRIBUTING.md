@@ -90,7 +90,7 @@ If a change reads foreign data, talks to a server or asks for more rights, updat
 
 ### Risky changes
 
-From stage 6 of the [roadmap](docs/roadmap.md) on, a risky change gets one more review before it is merged. A change is
+A risky change gets one more review before it is merged. A change is
 risky if it
 
 - copies, moves, overwrites or deletes files, or changes archives,
