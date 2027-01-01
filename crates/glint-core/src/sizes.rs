@@ -13,7 +13,7 @@ use glint_model::num::nearest_f32;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::io::{self, Read};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::time::Instant;
 
@@ -111,6 +111,7 @@ pub fn worker() -> Option<i32> {
         eprint!("usage: Glint.exe {WORKER_ARG} <max depth> <min ratio> -- <path>...");
         return Some(2);
     };
+    spare_hard_disks(&paths);
     let tree = measure_tree(paths, max_depth, min_ratio);
     let mut out = io::BufWriter::new(io::stdout().lock());
     let output = Output {
@@ -136,6 +137,23 @@ fn worker_args(mut args: impl Iterator<Item = std::ffi::OsString>) -> Option<(u6
     }
     let paths: Vec<PathBuf> = args.map(PathBuf::from).collect();
     (!paths.is_empty()).then_some((max_depth, min_ratio, paths))
+}
+
+/// Has this process read with one thread where something of `paths` is on a hard disk, as pdu's command line does. Several
+/// would send the disk back and forth between folders, which takes longer and leaves it to nobody else.
+fn spare_hard_disks(paths: &[PathBuf]) {
+    // A folder on a network and most drives on USB can't tell. They are read as an SSD is.
+    let seeks = |root: &Path| glint_win::volumes::seeks(root).unwrap_or(false);
+    if any_drive(paths, seeks) {
+        // It fails only where the threads were made already, and nothing ran before.
+        let _ = rayon::ThreadPoolBuilder::new().num_threads(1).build_global();
+    }
+}
+
+/// Whether `is` holds of the drive that any of `paths` is on.
+fn any_drive(paths: &[PathBuf], is: impl Fn(&Path) -> bool) -> bool {
+    let mut roots = paths.iter().filter_map(|path| path.ancestors().last());
+    roots.any(is)
 }
 
 /// What pdu's command line does with these options, as its `app/sub.rs` does it: each path's tree built in
@@ -435,6 +453,14 @@ mod tests {
         let gone = measure_tree(vec![dir.join("gone")], 2, 0.0);
         assert_eq!((gone.size, gone.children.len()), (0, 0));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn one_folder_on_a_hard_disk_is_enough_for_it_to_be_spared() {
+        let is_disk = |root: &Path| root == Path::new(r"D:\");
+        let is_spared = |paths: &[&str]| any_drive(&Vec::from_iter(paths.iter().map(PathBuf::from)), is_disk);
+        assert!(is_spared(&[r"C:\Users", r"D:\Films\2024"]) && is_spared(&[r"D:\"]));
+        assert!(!is_spared(&[r"C:\Users"]) && !is_spared(&[r"\\server\share\D"]) && !is_spared(&[]));
     }
 
     #[test]
