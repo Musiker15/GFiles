@@ -41,6 +41,8 @@ To look at by hand:
   since the window read them. GFiles says so and reads them again.
 - If you own a file but have no rights to it or its folder, GFiles first gives you enough to see the file and then writes the
   permissions you chose. If that second step fails, the file has its old permissions again, but inheritance is off.
+- Some network drives say yes to new permissions and keep none, such as the servers GFiles shows as a drive. GFiles reads the
+  permissions once more after saving and tells you if nothing has changed.
 - In a folder, whatever inherits from it gets the change too, as with every other change of its permissions. That can take a while
   if there is much in it. A file that was moved there on the same drive may still have the inherited entries of its old folder.
   It gets those of this folder then. Windows does that whenever the permissions of the folder change.

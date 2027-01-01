@@ -6657,6 +6657,11 @@ msgid ""
 msgstr "ההרשאות השתנו בינתיים. בדוק אותן ושנה אותן שוב."
 
 #: crates/fg-views/src/properties/security.rs
+msgid ""
+"Nothing has changed. This drive doesn't keep any permissions of its own."
+msgstr "דבר לא השתנה. כונן זה אינו שומר הרשאות משלו."
+
+#: crates/fg-views/src/properties/security.rs
 msgid "You must have Read permissions to view the properties of this item."
 msgstr "דרושה לך הרשאת קריאה כדי להציג את המאפיינים של פריט זה."
 

@@ -6397,6 +6397,11 @@ msgid ""
 msgstr "其间权限已更改。请检查并重新更改。"
 
 #: crates/fg-views/src/properties/security.rs
+msgid ""
+"Nothing has changed. This drive doesn't keep any permissions of its own."
+msgstr "没有任何更改。此驱动器不保存自己的权限。"
+
+#: crates/fg-views/src/properties/security.rs
 msgid "You must have Read permissions to view the properties of this item."
 msgstr "你必须有读取权限才能查看此项目的属性。"
 

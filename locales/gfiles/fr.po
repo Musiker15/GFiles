@@ -6877,6 +6877,11 @@ msgstr ""
 "nouveau."
 
 #: crates/fg-views/src/properties/security.rs
+msgid ""
+"Nothing has changed. This drive doesn't keep any permissions of its own."
+msgstr "Rien n'a changé. Ce lecteur ne conserve pas d'autorisations propres."
+
+#: crates/fg-views/src/properties/security.rs
 msgid "You must have Read permissions to view the properties of this item."
 msgstr ""
 "Vous devez disposer des autorisations de lecture pour afficher les "

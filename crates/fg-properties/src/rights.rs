@@ -203,6 +203,8 @@ impl Rights {
 pub enum RightsError {
     /// They are others than those that were shown: someone else has changed them.
     Changed,
+    /// Windows said yes, and they are what they were: some network drives keep none.
+    Ignored,
     /// Windows wouldn't.
     Windows(io::Error),
 }
@@ -259,20 +261,39 @@ pub fn write_entries(path: &Path, before: &Rights, entries: &[Entry]) -> Result<
 ///
 /// As [`write_entries`].
 pub fn write_rights(path: &Path, before: &Rights, entries: &[Entry], protected: bool) -> Result<(), RightsError> {
-    let access = READ_CONTROL | WRITE_DAC;
-    let file = open(path, access)?;
+    let file = open(path, READ_CONTROL | WRITE_DAC)?;
     let now = read(&file)?;
     if now.list != before.list || now.protected != before.protected {
         return Err(RightsError::Changed);
     }
+    write_over(path, &file, before, entries, protected)?;
+    match read(&file) {
+        Ok(now) if came_to_nothing(before, entries, protected, &now) => Err(RightsError::Ignored),
+        _ => Ok(()),
+    }
+}
+
+/// Whether an item that had the rights `before` has them still, and was to have others: the `entries`, and nothing from
+/// above where it is to be `protected`.
+fn came_to_nothing(before: &Rights, entries: &[Entry], protected: bool, now: &Kept) -> bool {
+    let others = protected != before.protected || before.entries.as_deref() != Some(entries);
+    others && now.protected == before.protected && now.list == before.list
+}
+
+/// [`write_rights`] of the item that is open as `file`, once it is known to have the rights `before`.
+///
+/// # Errors
+///
+/// When Windows won't.
+fn write_over(path: &Path, file: &File, before: &Rights, entries: &[Entry], protected: bool) -> io::Result<()> {
+    let access = READ_CONTROL | WRITE_DAC;
     let listed = |stays: bool| {
         let list = list_of(before.list.as_deref(), entries, stays);
         list.ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))
     };
     if protected {
         // Said again where it was already: Windows calls a list protected, too, that only looks like one.
-        put(&file, &listed(false)?, PROTECTED_DACL_SECURITY_INFORMATION)?;
-        return Ok(());
+        return put(file, &listed(false)?, PROTECTED_DACL_SECURITY_INFORMATION);
     }
     // Nothing comes from above into a list that was protected, whatever its entries say of themselves.
     let list = listed(!before.protected)?;
@@ -283,8 +304,7 @@ pub fn write_rights(path: &Path, before: &Rights, entries: &[Entry], protected: 
         OBJECT_SECURITY_INFORMATION(0)
     };
     if open_exactly(path, access | FILE_READ_ATTRIBUTES).is_ok() || !is_file(path) {
-        put(&file, &list, from_above)?;
-        return Ok(());
+        return put(file, &list, from_above);
     }
     // Windows would take the file for a folder, and have it inherit what is meant for folders alone. So this user gets to
     // see it first, beside the entries it is to have, and nothing comes from above until they do.
@@ -297,16 +317,16 @@ pub fn write_rights(path: &Path, before: &Rights, entries: &[Entry], protected: 
         raw: None,
     };
     let seen = with_first(&mine, &listed(false)?).ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
-    put(&file, &seen, PROTECTED_DACL_SECURITY_INFORMATION)?;
+    put(file, &seen, PROTECTED_DACL_SECURITY_INFORMATION)?;
     let written = open_exactly(path, access | FILE_READ_ATTRIBUTES)
         .and_then(|file| put(&file, &list, UNPROTECTED_DACL_SECURITY_INFORMATION));
     if written.is_err()
         && let Some(old) = &before.list
     {
         // What it had, with nothing more from above: that would be wrong here.
-        put(&file, old, PROTECTED_DACL_SECURITY_INFORMATION).ok();
+        put(file, old, PROTECTED_DACL_SECURITY_INFORMATION).ok();
     }
-    Ok(written?)
+    written
 }
 
 /// Who runs this app.
@@ -732,4 +752,42 @@ fn bytes_of(entry: &Entry) -> Option<Vec<u8>> {
     bytes.extend(mask.to_le_bytes());
     bytes.extend(who);
     Some(bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Entry, Kept, Reach, Rights, Verdict, came_to_nothing};
+    use crate::Sid;
+
+    /// What Windows gives back decides, and only where something else was asked for.
+    #[test]
+    fn a_drive_that_keeps_no_rights_is_found_out() {
+        let entry = |mask| Entry {
+            who: Sid::parse("S-1-5-32-545").expect("a SID"),
+            verdict: Verdict::Allow,
+            mask,
+            reach: Reach::default(),
+            inherited: false,
+            raw: None,
+        };
+        let kept = |list: &[u8], protected| Kept {
+            owner: None,
+            list: Some(list.to_vec()),
+            protected,
+        };
+        let before = Rights {
+            entries: Some(vec![entry(1)]),
+            list: Some(vec![1]),
+            ..Rights::default()
+        };
+        let same = kept(&[1], false);
+        assert!(came_to_nothing(&before, &[entry(2)], false, &same), "another entry");
+        assert!(came_to_nothing(&before, &[entry(1)], true, &same), "the switch");
+        assert!(
+            !came_to_nothing(&before, &[entry(1)], false, &same),
+            "nothing was asked for"
+        );
+        assert!(!came_to_nothing(&before, &[entry(2)], false, &kept(&[2], false)));
+        assert!(!came_to_nothing(&before, &[entry(1)], true, &kept(&[1], true)));
+    }
 }

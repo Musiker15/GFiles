@@ -8,6 +8,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   own. Windows asks for an administrator when you save them.
 - **Switch the inheritance of permissions off and on** under **Security → Advanced permissions** in the properties. Switched off,
   the inherited entries stay as the item's own, so nobody's access to it changes.
+- If a drive doesn't keep permissions, such as a server that GFiles shows as a drive, the properties window says so when you save
+  them. It used to close as if they had been saved.
 - The home page uses the whole width of the small window you get with `F12`.
 
 ## 0.6.0

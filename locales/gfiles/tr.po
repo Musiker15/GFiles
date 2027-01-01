@@ -6698,6 +6698,11 @@ msgid ""
 msgstr "İzinler bu sırada değişti. Denetleyip yeniden değiştirin."
 
 #: crates/fg-views/src/properties/security.rs
+msgid ""
+"Nothing has changed. This drive doesn't keep any permissions of its own."
+msgstr "Hiçbir şey değişmedi. Bu sürücü kendi izinlerini saklamıyor."
+
+#: crates/fg-views/src/properties/security.rs
 msgid "You must have Read permissions to view the properties of this item."
 msgstr "Bu öğenin özelliklerini görüntülemek için Okuma izniniz olmalı."
 
