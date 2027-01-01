@@ -3750,7 +3750,8 @@ msgstr "Батарея"
 msgid "energy saver charge"
 msgstr "экономия энергии заряд"
 
-#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/properties/details.rs
+#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/network/page.rs
+#: crates/fg-views/src/properties/details.rs
 msgid "Storage"
 msgstr "Память"
 
@@ -5957,6 +5958,96 @@ msgstr "Навигация"
 msgid "Nothing is being copied, moved or deleted"
 msgstr "Ничего не копируется, не перемещается и не удаляется"
 
+#: crates/fg-views/src/network/page.rs
+msgid "Shared folders"
+msgstr "Общие папки"
+
+#. under the name of a printer or a router that has a page for its settings.
+#: crates/fg-views/src/network/page.rs
+msgid "Opens in the browser"
+msgstr "Открывается в браузере"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Computers"
+msgstr "Компьютеры"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Media devices"
+msgstr "Мультимедийные устройства"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Printers"
+msgstr "Принтеры"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Scanners"
+msgstr "Сканеры"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Multifunction devices"
+msgstr "Многофункциональные устройства"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Cameras"
+msgstr "Камеры"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Displays"
+msgstr "Экраны"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network infrastructure"
+msgstr "Сетевая инфраструктура"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Other devices"
+msgstr "Другие устройства"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Looking for devices on the network…"
+msgstr "Поиск устройств в сети…"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/network/page.rs
+msgid "{n} device"
+msgstr "{n} устройство"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 5 to 20, 25 to 30…, and any of the next 2 forms left empty
+#: crates/fg-views/src/network/page.rs
+msgid "{n} devices"
+msgstr "{n} устройств"
+
+#. the count is 21, 31, 101…: past 1, it ends in 1, but not in 11
+msgctxt "one"
+msgid "{n} devices"
+msgstr "{n} устройство"
+
+#. the count is 2 to 4, 22 to 24…: it ends in 2, 3 or 4, but not in 12, 13 or 14
+msgctxt "few"
+msgid "{n} devices"
+msgstr "{n} устройства"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Search again"
+msgstr "Искать снова"
+
+#: crates/fg-views/src/network/page.rs
+msgid "The network couldn't be searched: {error}"
+msgstr "Не удалось выполнить поиск в сети: {error}"
+
+#: crates/fg-views/src/network/page.rs
+msgid ""
+"No devices found. Windows only finds them while network discovery is turned "
+"on."
+msgstr ""
+"Устройства не найдены. Windows находит их, только когда включено сетевое "
+"обнаружение."
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network settings"
+msgstr "Параметры сети"
+
 #: crates/fg-views/src/pin_groups.rs
 msgid "New group"
 msgstr "Новая группа"
@@ -7745,6 +7836,11 @@ msgstr "Разблокировано"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Not signed in"
 msgstr "Вход не выполнен"
+
+#. the row of the sidebar that opens the page with every computer, printer and so on that is in the same network.
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Devices on the network"
+msgstr "Устройства в сети"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Used before in this program"

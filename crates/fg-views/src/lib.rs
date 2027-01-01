@@ -24,6 +24,7 @@ pub mod keys;
 pub mod layout_menu;
 pub mod locked;
 pub mod nav_toolbar;
+pub mod network;
 pub mod pin_groups;
 pub mod pins;
 pub mod place;

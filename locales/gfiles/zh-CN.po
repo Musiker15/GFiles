@@ -3487,7 +3487,8 @@ msgstr "电池"
 msgid "energy saver charge"
 msgstr "节能 充电"
 
-#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/properties/details.rs
+#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/network/page.rs
+#: crates/fg-views/src/properties/details.rs
 msgid "Storage"
 msgstr "存储"
 
@@ -5564,6 +5565,83 @@ msgstr "导航"
 msgid "Nothing is being copied, moved or deleted"
 msgstr "没有正在复制、移动或删除的内容"
 
+#: crates/fg-views/src/network/page.rs
+msgid "Shared folders"
+msgstr "共享文件夹"
+
+#. under the name of a printer or a router that has a page for its settings.
+#: crates/fg-views/src/network/page.rs
+msgid "Opens in the browser"
+msgstr "在浏览器中打开"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Computers"
+msgstr "计算机"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Media devices"
+msgstr "媒体设备"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Printers"
+msgstr "打印机"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Scanners"
+msgstr "扫描仪"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Multifunction devices"
+msgstr "多功能设备"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Cameras"
+msgstr "相机"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Displays"
+msgstr "显示器"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network infrastructure"
+msgstr "网络基础结构"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Other devices"
+msgstr "其他设备"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Looking for devices on the network…"
+msgstr "正在查找网络上的设备…"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/network/page.rs
+msgid "{n} device"
+msgstr "{n} 台设备"
+
+#. a count other than one: {n} is the number
+#: crates/fg-views/src/network/page.rs
+msgid "{n} devices"
+msgstr "{n} 台设备"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Search again"
+msgstr "重新搜索"
+
+#: crates/fg-views/src/network/page.rs
+msgid "The network couldn't be searched: {error}"
+msgstr "无法搜索网络：{error}"
+
+#: crates/fg-views/src/network/page.rs
+msgid ""
+"No devices found. Windows only finds them while network discovery is turned "
+"on."
+msgstr "未找到设备。只有启用网络发现时，Windows 才能找到它们。"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network settings"
+msgstr "网络设置"
+
 #: crates/fg-views/src/pin_groups.rs
 msgid "New group"
 msgstr "新建分组"
@@ -7232,6 +7310,11 @@ msgstr "已解锁"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Not signed in"
 msgstr "未登录"
+
+#. the row of the sidebar that opens the page with every computer, printer and so on that is in the same network.
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Devices on the network"
+msgstr "网络上的设备"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Used before in this program"

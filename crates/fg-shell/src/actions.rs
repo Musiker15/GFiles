@@ -10,6 +10,7 @@ use crate::{
 use fg_views::choose_columns;
 use fg_views::kept_tabs;
 use fg_views::layout_menu::{LayoutAdaptive, can_map, choose_view, resize, toggle_adaptive, toggle_disk_usage};
+use fg_views::network::NetworkPage;
 use fg_views::settings;
 use fg_views::sidebar::{self, Ask};
 use fg_views::sort_menu::Pick;
@@ -549,6 +550,8 @@ impl FilesWindow {
                 home.update(cx, fg_views::home::HomePage::read);
             }
             explorer(cx, |e, cx| e.refresh_drives(cx).detach());
+        } else if Self::shows_a_page(cx) {
+            NetworkPage::refresh(cx);
         } else {
             self.address(cx).update(cx, AddressBar::refresh);
         }

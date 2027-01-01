@@ -52,6 +52,10 @@ pub enum Glyph {
     Recent,
     /// Glint's own Gallery page.
     Gallery,
+    /// The network's page.
+    Network,
+    /// Another computer, with the folders it shares.
+    Computer,
     /// The settings.
     Settings,
 }
@@ -74,8 +78,10 @@ pub fn glyph(explorer: &Explorer, location: &Location) -> Glyph {
         Location::Place(Place::RecycleBin) => Glyph::RecycleBin,
         Location::Place(Place::Recent) => Glyph::Recent,
         Location::Place(Place::Gallery) => Glyph::Gallery,
+        Location::Place(Place::Network) => Glyph::Network,
         Location::Disk(path) => match drive_at(explorer.drives(), location) {
             Some(drive) => drive_glyph(drive),
+            None if location.keeper().is_some() => Glyph::Computer,
             None => explorer.known_id_of(path).map_or(Glyph::Folder, Glyph::Known),
         },
         // One that was unplugged is no drive any more.
@@ -113,6 +119,8 @@ pub fn picture(glyph: Glyph, across: Pixels, cx: &App) -> AnyElement {
         Glyph::Folder => art::folder(across, theme::folder_tone(cx), None, cx).into_any_element(),
         Glyph::RecycleBin => sign(IconName::Trash, theme::place_tone(theme::Place::RecycleBin, cx)),
         Glyph::Recent => sign(IconName::Clock, theme::place_tone(theme::Place::Recent, cx)),
+        Glyph::Network => sign(IconName::Network, theme::tokens(cx).muted_foreground),
+        Glyph::Computer => sign(IconName::Monitor, theme::tokens(cx).muted_foreground),
         Glyph::Settings => sign(IconName::Settings, theme::tokens(cx).muted_foreground),
         Glyph::Gallery => sign(IconName::Images, theme::place_tone(theme::Place::Gallery, cx)),
     }

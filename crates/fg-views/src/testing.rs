@@ -85,12 +85,23 @@ pub(crate) struct FakeSources {
     /// Instant search doesn't run.
     pub(crate) no_index: bool,
     pub(crate) asked: Asked,
+    /// What the looks through the network give, one after the other. One without a channel finds nothing.
+    pub(crate) network: std::rc::Rc<std::cell::RefCell<std::collections::VecDeque<Looked>>>,
 }
+
+/// What a look through the network gives.
+pub(crate) type Looked = async_channel::Receiver<Result<glint_win::shell::network::Device, String>>;
 
 /// What a page asked its sources for, in order.
 pub(crate) type Asked = std::rc::Rc<std::cell::RefCell<Vec<String>>>;
 
 impl crate::sources::Sources for FakeSources {
+    fn devices(&self) -> Looked {
+        self.asked.borrow_mut().push("devices".into());
+        let next = self.network.borrow_mut().pop_front();
+        next.unwrap_or_else(|| async_channel::unbounded().1)
+    }
+
     fn pin(&self, place: &Location, on: bool) -> explorer::Fut<Result<(), String>> {
         let text = place.text();
         self.asked

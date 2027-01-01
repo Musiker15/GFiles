@@ -31,6 +31,7 @@ use glint_views::components::copy_queue::{CopyQueue, CopyQueueEvent};
 use glint_views::components::hop::HopOverlay;
 use glint_views::components::menus::MenuHost;
 use glint_views::components::preview::{PreviewPane, picture};
+use glint_views::components::shown::{Shown, shown_in};
 use glint_views::components::wallpaper;
 use glint_views::components::{disk_usage, time_machine};
 use glint_views::drops;
@@ -250,6 +251,15 @@ impl FilesWindow {
             .is_none_or(|tab| tab.location.is_this_pc() && tab.find.is_none())
     }
 
+    /// Whether the active pane shows a page instead of files: the home page or the network's.
+    pub(crate) fn shows_a_page(cx: &App) -> bool {
+        Self::shows_a_page_in(explorer::explorer(cx).read(cx).active_pane(), cx)
+    }
+
+    fn shows_a_page_in(pane: usize, cx: &App) -> bool {
+        Self::shows_home_in(pane, cx) || shown_in(pane, cx) == Some(Shown::Network)
+    }
+
     /// Whether pane `pane`'s card is the bright one: the one with the keyboard
     /// (`ModernShellPage.xaml`, `ShellBorderFocusOnState`), and a pane on its own always.
     pub(crate) fn bright(pane: usize, cx: &App) -> bool {
@@ -337,7 +347,7 @@ impl FilesWindow {
     /// Shows the bar that filters the list, with the keyboard in it, or takes it away with what it filtered by.
     pub(crate) fn toggle_filter_bar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         choices::change(cx, |choices| choices.filter_bar = !choices.filter_bar);
-        if choices(cx).filter_bar && !Self::shows_home(cx) {
+        if choices(cx).filter_bar && !Self::shows_a_page(cx) {
             self.filter.update(cx, |bar, cx| bar.focus(window, cx));
         } else {
             actions::explorer(cx, |e, cx| e.set_filter("", None, cx));
@@ -434,7 +444,7 @@ impl FilesWindow {
 
     /// Whether pane `pane` has its status line. A window that answers a dialog has the dialog's strip instead.
     fn has_status_line(&self, pane: usize, cx: &App) -> bool {
-        !Self::shows_home_in(pane, cx) && choices(cx).status_bar && self.answers.is_none()
+        !Self::shows_a_page_in(pane, cx) && choices(cx).status_bar && self.answers.is_none()
     }
 
     fn page(&self, p: &FilesPalette, wide: bool, cx: &App) -> impl IntoElement {

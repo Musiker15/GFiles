@@ -249,6 +249,7 @@ pub(crate) fn name_of(explorer: &Explorer, tab: Option<&Tab>) -> String {
         Location::Place(Place::RecycleBin) => t!("Recycle Bin").to_string(),
         Location::Place(Place::Recent) => t!("Recent").to_string(),
         Location::Place(Place::Gallery) => t!("Gallery").to_string(),
+        Location::Place(Place::Network) => t!("Network").to_string(),
         // A shadow copy is told by its text, and a root no drive has is named by its path.
         _ if location.is_root() && !is_shadow_path(&location.text()) => {
             explorer::drive_at(explorer.drives(), location).map_or_else(|| location.text().into_owned(), drive_title)
@@ -273,6 +274,11 @@ pub(crate) fn glyph_at(explorer: &Explorer, location: &Location) -> Glyph {
         Location::Place(Place::RecycleBin) => Glyph::RecycleBin,
         Location::Place(Place::Recent) => Glyph::Recent,
         Location::Place(Place::Gallery) => Glyph::Gallery,
+        Location::Place(Place::Network) => Glyph::Drive {
+            kind: DriveKind::Network,
+            letter: None,
+            nearly_full: false,
+        },
         Location::Device(_) if !location.is_root() => Glyph::Folder,
         // One that was unplugged is no drive any more.
         Location::Device(_) => Glyph::Drive {
@@ -379,6 +385,7 @@ fn tab_data(explorer: &Explorer, id: TabId, cx: &App) -> TabData {
         Location::Place(Place::RecycleBin) => t!("Recycle Bin").to_string(),
         Location::Place(Place::Recent) => t!("Recent: the files opened lately").to_string(),
         Location::Place(Place::Gallery) => t!("Gallery: your photos and videos").to_string(),
+        Location::Place(Place::Network) => t!("Network").to_string(),
         // The tooltip shows a folder's path as text.
         _ => location.text().into_owned(),
     };
@@ -404,6 +411,7 @@ fn tab_data(explorer: &Explorer, id: TabId, cx: &App) -> TabData {
                     && !t.location.in_archive_path()
                     && !t.location.is_recent()
                     && !t.location.is_gallery()
+                    && !t.location.is_network()
             })
             .map(|t| t.location.to_path_buf()),
         peek: tab
@@ -413,6 +421,7 @@ fn tab_data(explorer: &Explorer, id: TabId, cx: &App) -> TabData {
                     && !t.is_recycle_bin()
                     && !t.location.is_recent()
                     && !t.location.is_gallery()
+                    && !t.location.is_network()
             })
             .map(|t| t.location.clone()),
     }

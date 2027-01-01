@@ -6,7 +6,7 @@
 
 use crate::archives::archive_in_path;
 use crate::paths::{
-    base_name, into_text, is_gallery, is_recent, is_recycle_bin, is_shadow_path, parent_path, same_path,
+    base_name, into_text, is_gallery, is_network, is_recent, is_recycle_bin, is_shadow_path, parent_path, same_path,
 };
 use std::path::{Path, PathBuf};
 
@@ -131,6 +131,7 @@ fn is_virtual_or_readonly_location(path: &Path) -> bool {
     let text = into_text(path);
     is_recycle_bin(&text)
         || is_gallery(&text)
+        || is_network(&text)
         || is_recent(&text)
         || is_shadow_path(&text)
         || archive_in_path(&parent_path(&text))

@@ -9,6 +9,7 @@ use crate::window::FilesWindow;
 use fg_views::choices::choices;
 use fg_views::clouds::CloudBar;
 use fg_views::home::HomePage;
+use fg_views::network::NetworkPage;
 use fg_views::settings;
 use glint_explorer::explorer::{self, TabId};
 use glint_explorer::platform::file_dialog;
@@ -83,6 +84,7 @@ type Looked = (Weak<[FileEntry]>, Option<FileEntry>);
 pub(crate) struct PaneViews {
     pane: usize,
     pub(crate) home: Entity<HomePage>,
+    network: Option<Entity<NetworkPage>>,
     pub(crate) list: Entity<FileList>,
     /// Shared with the pane's spotter, which must not read the window: it is asked while the window works.
     pub(crate) grid: Rc<OnceCell<Entity<FileGrid>>>,
@@ -140,6 +142,7 @@ impl PaneViews {
         Self {
             pane,
             home,
+            network: None,
             list,
             grid,
             columns: None,
@@ -193,6 +196,14 @@ impl PaneViews {
                     }));
                 self.grid.set(grid).ok();
             }
+            Shown::Network if self.network.is_none() => {
+                let network = cx.new(|cx| NetworkPage::new(pane, cx));
+                self.subscriptions
+                    .push(cx.subscribe_in(&network, window, |this, _, event, window, cx| {
+                        this.on_home(event, window, cx);
+                    }));
+                self.network = Some(network);
+            }
             Shown::Columns if self.columns.is_none() => {
                 let columns = cx.new(|cx| ColumnsView::new(pane, window, cx));
                 // The columns draw the pane's own list between the folder above and the one selected.
@@ -237,6 +248,9 @@ impl PaneViews {
         let had_keyboard = was.is_some_and(|was| self.has_keyboard(was, window, cx));
         if let Some(is) = is {
             self.make(is, window, cx);
+        }
+        if is == Some(View::Place(Shown::Network)) {
+            NetworkPage::shown(cx);
         }
         let zoomed = self.anchor.take();
         let same_place = matches!((&before, &now), (Some(a), Some(b)) if a.tab == b.tab && a.key == b.key);
@@ -305,6 +319,7 @@ impl PaneViews {
                 .as_ref()
                 .map(|view| view.read(cx).focus_handle().clone()),
             Shown::ThisPc => Some(self.home.read(cx).focus_handle().clone()),
+            Shown::Network => self.network.as_ref().map(|page| page.read(cx).focus_handle().clone()),
         };
         handle.is_some_and(|handle| handle.contains_focused(window, cx))
     }
@@ -341,6 +356,7 @@ impl PaneViews {
                 .as_ref()
                 .map(|view| view.read(cx).focus_handle().clone()),
             Some(Shown::ThisPc) => Some(self.home.read(cx).focus_handle().clone()),
+            Some(Shown::Network) => self.network.as_ref().map(|page| page.read(cx).focus_handle().clone()),
             None => None,
         };
         if let Some(handle) = &handle {
@@ -369,6 +385,7 @@ impl PaneViews {
             Some(Shown::Columns) => self.columns.as_ref().map(|columns| columns.clone().into_any_element()),
             Some(Shown::DiskUsage) => self.usage.as_ref().map(|usage| usage.clone().into_any_element()),
             Some(Shown::TimeMachine) => self.time_machine.as_ref().map(|view| view.clone().into_any_element()),
+            Some(Shown::Network) => self.network.as_ref().map(|page| page.clone().into_any_element()),
             Some(Shown::ThisPc) | None => Some(self.home.clone().into_any_element()),
             Some(Shown::List) => None,
         };

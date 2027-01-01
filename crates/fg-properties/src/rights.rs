@@ -563,8 +563,10 @@ fn read(file: &File) -> io::Result<Kept> {
             let numbers = usize::from(*bytes.add(1));
             std::slice::from_raw_parts(bytes, 8 + 4 * numbers)
         });
-        let list = (!list.is_null())
-            .then(|| std::slice::from_raw_parts(list.cast::<u8>(), usize::from((*list).AclSize)).to_vec());
+        // None for an item without a list, where the pointer is null.
+        let list = list
+            .as_ref()
+            .map(|head| std::slice::from_raw_parts(list.cast::<u8>(), usize::from(head.AclSize)).to_vec());
         Ok(Kept {
             owner: owner.and_then(Sid::read),
             list,

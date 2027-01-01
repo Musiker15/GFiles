@@ -51,12 +51,13 @@ impl FileGrid {
         let (dest, over) = match over {
             Some(path) => (path.to_path_buf(), DropOver::Tile(path.to_path_buf())),
             // Nothing can be dropped into an archive that can't be changed, into a folder Windows keeps closed, or
-            // into This PC, a search's results, the Gallery or Recent, which are no folder.
+            // into This PC, a search's results, the Gallery, Recent or the network, which are no folder.
             None if !tab.is_this_pc()
                 && tab.find.is_none()
                 && tab.archive().is_none_or(InArchive::changeable)
                 && !tab.is_closed()
                 && !tab.location.is_gallery()
+                && !tab.location.is_network()
                 && !tab.location.is_recent() =>
             {
                 (tab.location.to_path_buf(), DropOver::Pane)

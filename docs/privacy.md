@@ -14,6 +14,7 @@ What it knows about your files stays on your PC.
 | You run a command of an extension that may talk to servers | the servers that were listed when you installed it | what the extension sends |
 | You use a [connection](remote.md#servers-and-clouds) to a server or a cloud, or one connects at the start as you chose | that server, or Google, Microsoft or Dropbox | the sign-in, and the files and folders you open and change |
 | You install WinFsp for the first of these connections or for a [folder with a password](locked-folders.md) | GitHub | a request for that download |
+| You open **Devices on the network**, or search there again | the devices in your own network | the question Windows sends to all of them about what they are, as for **Network** in File Explorer |
 | You open a network folder or a [remote connection](remote.md) | that server | what Windows sends to open it, with the user name and password you gave |
 
 **Settings → Info** turns the search for new versions off. A link, such as the one from a photo's place to

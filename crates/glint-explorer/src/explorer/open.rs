@@ -20,7 +20,9 @@ use glint_model::entries::{
 use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
 use glint_model::merged;
-use glint_model::paths::{Keeper, device_name, into_text, is_gallery, is_recent, is_recycle_bin, is_shadow_path};
+use glint_model::paths::{
+    Keeper, device_name, into_text, is_gallery, is_network, is_recent, is_recycle_bin, is_shadow_path,
+};
 use glint_win::shell::device::is_from_explorer;
 use gpui_kit::{App, AsyncApp, Context, Global, Task, WeakEntity};
 use std::fmt::Display;
@@ -309,6 +311,9 @@ impl Explorer {
         }
         if value.eq_ignore_ascii_case("gallery") || is_gallery(value) {
             return self.navigate_task(Location::Place(Place::Gallery), NavOptions::default(), cx);
+        }
+        if value.eq_ignore_ascii_case("network") || is_network(value) {
+            return self.navigate_task(Location::Place(Place::Network), NavOptions::default(), cx);
         }
         let id = self.active_tab_id();
         let aliased = glint_model::aliases::resolve(value);

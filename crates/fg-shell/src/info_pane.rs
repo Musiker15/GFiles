@@ -54,7 +54,7 @@ impl FilesWindow {
     pub(crate) fn follow_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let dual = pairs::shown(pairs::has_room(window, cx), cx).count() > 1;
         let room = size(pairs::width_of(window, cx), window.viewport_size().height);
-        let fits = fits(room, Self::shows_home(cx), dual);
+        let fits = fits(room, Self::shows_a_page(cx), dual);
         self.commands.update(cx, |bar, cx| bar.set_info_fits(fits, cx));
         let shows = fits && state::settings(cx).preview.show_preview_pane;
         if shows != self.info.is_some() {

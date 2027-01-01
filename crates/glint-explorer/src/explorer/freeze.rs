@@ -166,6 +166,7 @@ impl Explorer {
                 && !tab.is_recycle_bin()
                 && !tab.location.is_recent()
                 && !tab.location.is_gallery()
+                && !tab.location.is_network()
         })
     }
 

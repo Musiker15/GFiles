@@ -2138,8 +2138,12 @@ msgstr "Quitar de Recientes"
 msgid "Quick access"
 msgstr "Acceso rápido"
 
-#: crates/fg-views/src/home/mod.rs crates/fg-views/src/sidebar/mod.rs
+#: crates/fg-views/src/home/mod.rs crates/fg-views/src/network/page.rs
+#: crates/fg-views/src/sidebar/mod.rs
+#: crates/glint-explorer/src/explorer/types.rs
 #: crates/glint-model/src/sidebar.rs
+#: crates/glint-views/src/components/address_bar/mod.rs
+#: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Network"
 msgstr "Red"
 

@@ -165,6 +165,16 @@ pub(super) fn read_listing(path: &str) -> Result<Listing, ListError> {
     if crate::gallery::is_place(path.trim()) {
         return Ok(crate::gallery::listing(started));
     }
+    // What is in reach has no folder's entries: the window looks for it and draws it.
+    if glint_model::paths::is_network(path.trim()) {
+        return Ok(Listing::Folder {
+            path: glint_model::paths::NETWORK.into(),
+            entries: Vec::new(),
+            elapsed: ms_since(started),
+            from_index: false,
+            archive: None,
+        });
+    }
     let path = normalize_exact(path).map_err(|e| ListError::other(path, e.to_string()))?;
     if is_device_path(&path) {
         return crate::device::listing(&path, started);

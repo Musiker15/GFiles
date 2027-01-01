@@ -3648,7 +3648,8 @@ msgstr "סוללה"
 msgid "energy saver charge"
 msgstr "חיסכון באנרגיה טעינה"
 
-#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/properties/details.rs
+#: crates/fg-shell/src/quick/pages.rs crates/fg-views/src/network/page.rs
+#: crates/fg-views/src/properties/details.rs
 msgid "Storage"
 msgstr "אחסון"
 
@@ -5789,6 +5790,89 @@ msgstr "ניווט"
 msgid "Nothing is being copied, moved or deleted"
 msgstr "שום דבר אינו מועתק, מועבר או נמחק"
 
+#: crates/fg-views/src/network/page.rs
+msgid "Shared folders"
+msgstr "תיקיות משותפות"
+
+#. under the name of a printer or a router that has a page for its settings.
+#: crates/fg-views/src/network/page.rs
+msgid "Opens in the browser"
+msgstr "נפתח בדפדפן"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Computers"
+msgstr "מחשבים"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Media devices"
+msgstr "התקני מדיה"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Printers"
+msgstr "מדפסות"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Scanners"
+msgstr "סורקים"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Multifunction devices"
+msgstr "התקנים רב-תכליתיים"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Cameras"
+msgstr "מצלמות"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Displays"
+msgstr "מסכים"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network infrastructure"
+msgstr "תשתית רשת"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Other devices"
+msgstr "התקנים אחרים"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Looking for devices on the network…"
+msgstr "מתבצע חיפוש התקנים ברשת…"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/network/page.rs
+msgid "{n} device"
+msgstr "התקן אחד"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-views/src/network/page.rs
+msgid "{n} devices"
+msgstr "{n} התקנים"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} devices"
+msgstr "שני התקנים"
+
+#: crates/fg-views/src/network/page.rs
+msgid "Search again"
+msgstr "חיפוש חוזר"
+
+#: crates/fg-views/src/network/page.rs
+msgid "The network couldn't be searched: {error}"
+msgstr "לא ניתן היה לחפש ברשת: {error}"
+
+#: crates/fg-views/src/network/page.rs
+msgid ""
+"No devices found. Windows only finds them while network discovery is turned "
+"on."
+msgstr "לא נמצאו התקנים. Windows מוצא אותם רק כאשר גילוי רשת מופעל."
+
+#: crates/fg-views/src/network/page.rs
+msgid "Network settings"
+msgstr "הגדרות רשת"
+
 #: crates/fg-views/src/pin_groups.rs
 msgid "New group"
 msgstr "קבוצה חדשה"
@@ -7522,6 +7606,11 @@ msgstr "לא נעולה"
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Not signed in"
 msgstr "לא מחובר לחשבון"
+
+#. the row of the sidebar that opens the page with every computer, printer and so on that is in the same network.
+#: crates/fg-views/src/sidebar/mod.rs
+msgid "Devices on the network"
+msgstr "התקנים ברשת"
 
 #: crates/fg-views/src/sidebar/mod.rs
 msgid "Used before in this program"

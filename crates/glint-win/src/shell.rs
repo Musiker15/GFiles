@@ -1,5 +1,5 @@
 //! The shell: items in its namespace, their properties and right-click menu, the catalog of all properties, opening
-//! items, shortcuts, the copy engine, the Recycle Bin, File Explorer's Home, phones and cameras, dragging items out, news of changes it doesn't watch for, what each
+//! items, shortcuts, the copy engine, the Recycle Bin, File Explorer's Home, phones and cameras, the network's devices, dragging items out, news of changes it doesn't watch for, what each
 //! file type has registered, the thumbnail cache, known folders, and indirect strings.
 
 pub mod associations;
@@ -14,6 +14,7 @@ mod indirect_string;
 mod item;
 mod items;
 mod known_folder;
+pub mod network;
 mod notify;
 pub mod open;
 mod properties;
