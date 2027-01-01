@@ -6540,6 +6540,32 @@ msgid "Principal"
 msgstr "Sorumlu"
 
 #: crates/fg-views/src/properties/security/advanced.rs
+msgid "Inherit permissions from the folder above"
+msgstr "İzinleri üst klasörden devral"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "What is changed there changes here too."
+msgstr "Orada değişen burada da değişir."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The inherited entries become the item's own. Nobody's access to the item "
+"changes, but what is changed above doesn't come here any more."
+msgstr ""
+"Devralınan girişler öğenin kendi girişleri olur. Kimsenin öğeye erişimi "
+"değişmez, ancak yukarıda yapılan değişiklikler artık buraya gelmez."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The item has only its own entries."
+msgstr "Öğenin yalnızca kendi girişleri var."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The entries of the folder above are added when you save. The item's own stay."
+msgstr ""
+"Kaydettiğinizde üst klasörün girişleri eklenir. Öğenin kendi girişleri kalır."
+
+#: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
 "You can't see the permissions of this item. If you become its owner, you "
 "can: click Change above."
@@ -6613,6 +6639,35 @@ msgid ""
 msgstr ""
 "Bir şeyi reddediyorsunuz. Bu, bir grubun üyeleri için de izin verilen her "
 "şeyden önce gelir."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Nobody has any permission then. Only the owner can give some again."
+msgstr ""
+"Bundan sonra kimsenin izni kalmaz. Yalnızca sahibi yeniden izin verebilir."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"No entry of its own allows anything. Who has access then depends on the "
+"folder above alone."
+msgstr ""
+"Öğenin kendi girişlerinden hiçbiri bir şeye izin vermiyor. Erişim o zaman "
+"yalnızca üst klasöre bağlıdır."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions of the folder above are added to the item's own. More people "
+"may get access."
+msgstr ""
+"Öğenin kendi izinlerine üst klasörün izinleri eklenir. Daha fazla kişi "
+"erişim kazanabilir."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"Something was denied in a folder above. As the item's own entry, that goes "
+"before everything that is allowed here."
+msgstr ""
+"Üstteki bir klasörde bir şey reddedilmiş. Öğenin kendi girişi olarak bu, "
+"burada izin verilen her şeyden önce gelir."
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
@@ -7785,6 +7840,13 @@ msgstr "Diğer her şey"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Her zaman var"
+
+#~ msgid ""
+#~ "The inherited entries become the item's own. Nobody's access changes, but "
+#~ "what is changed above doesn't come here any more."
+#~ msgstr ""
+#~ "Devralınan girişler öğenin kendi girişleri olur. Kimsenin erişimi "
+#~ "değişmez, ancak yukarıda yapılan değişiklikler artık buraya gelmez."
 
 #~ msgid ""
 #~ "There are settings for all users as well, which also apply. Only the "

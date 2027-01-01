@@ -92,8 +92,8 @@ Not looked at yet, because it takes the screen or a prompt for an administrator:
 
 ## 4. Known gaps
 
-- Inheritance can't be switched off, and the permissions of subfolders can't be reset. Files doesn't offer it either;
-  Windows' dialog does.
+- Inheritance can be switched off and on since [stage 6m](stage-6m-check.md). The permissions of subfolders can't be reset. Files
+  doesn't offer it either; Windows' dialog does.
 - An item without any list of permissions gets no entries here, because the first one would shut everyone else out.
 - Only the owner can be changed as an administrator. To change the permissions of someone else's file, become its owner
   first. A new owner is set for the item alone, not for what is in it.

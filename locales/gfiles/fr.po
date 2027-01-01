@@ -6708,6 +6708,33 @@ msgid "Principal"
 msgstr "Principal"
 
 #: crates/fg-views/src/properties/security/advanced.rs
+msgid "Inherit permissions from the folder above"
+msgstr "Hériter des autorisations du dossier parent"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "What is changed there changes here too."
+msgstr "Ce qui est modifié là-bas change aussi ici."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The inherited entries become the item's own. Nobody's access to the item "
+"changes, but what is changed above doesn't come here any more."
+msgstr ""
+"Les entrées héritées deviennent propres à l'élément. L'accès à l'élément ne "
+"change pour personne, mais ce qui est modifié plus haut n'arrive plus ici."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The item has only its own entries."
+msgstr "L'élément n'a que ses propres entrées."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The entries of the folder above are added when you save. The item's own stay."
+msgstr ""
+"Les entrées du dossier parent s'ajoutent à l'enregistrement. Celles de "
+"l'élément restent."
+
+#: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
 "You can't see the permissions of this item. If you become its owner, you "
 "can: click Change above."
@@ -6785,6 +6812,36 @@ msgid ""
 msgstr ""
 "Vous refusez quelque chose. Un refus l'emporte sur tout ce qui est autorisé, "
 "y compris pour les membres d'un groupe."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Nobody has any permission then. Only the owner can give some again."
+msgstr ""
+"Plus personne n'aura alors d'autorisation. Seul le propriétaire pourra en "
+"accorder à nouveau."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"No entry of its own allows anything. Who has access then depends on the "
+"folder above alone."
+msgstr ""
+"Aucune entrée propre n'autorise quoi que ce soit. L'accès dépend alors "
+"uniquement du dossier parent."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions of the folder above are added to the item's own. More people "
+"may get access."
+msgstr ""
+"Les autorisations du dossier parent s'ajoutent à celles de l'élément. "
+"Davantage de personnes peuvent alors y avoir accès."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"Something was denied in a folder above. As the item's own entry, that goes "
+"before everything that is allowed here."
+msgstr ""
+"Quelque chose a été refusé dans un dossier parent. En tant qu'entrée propre, "
+"ce refus l'emporte sur tout ce qui est autorisé ici."
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
@@ -7978,6 +8035,13 @@ msgstr "Tout le reste"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Toujours présents"
+
+#~ msgid ""
+#~ "The inherited entries become the item's own. Nobody's access changes, but "
+#~ "what is changed above doesn't come here any more."
+#~ msgstr ""
+#~ "Les entrées héritées deviennent propres à l'élément. L'accès ne change "
+#~ "pour personne, mais ce qui est modifié plus haut n'arrive plus ici."
 
 #~ msgid ""
 #~ "There are settings for all users as well, which also apply. Only the "

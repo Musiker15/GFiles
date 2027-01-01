@@ -6552,6 +6552,33 @@ msgid "Principal"
 msgstr "Entidade de segurança"
 
 #: crates/fg-views/src/properties/security/advanced.rs
+msgid "Inherit permissions from the folder above"
+msgstr "Herdar as permissões da pasta superior"
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "What is changed there changes here too."
+msgstr "O que muda lá muda aqui também."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The inherited entries become the item's own. Nobody's access to the item "
+"changes, but what is changed above doesn't come here any more."
+msgstr ""
+"As entradas herdadas passam a ser do próprio item. O acesso ao item não muda "
+"para ninguém, mas o que mudar acima não chega mais aqui."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid "The item has only its own entries."
+msgstr "O item só tem entradas próprias."
+
+#: crates/fg-views/src/properties/security/advanced.rs
+msgid ""
+"The entries of the folder above are added when you save. The item's own stay."
+msgstr ""
+"Ao salvar, as entradas da pasta superior são acrescentadas. As do próprio "
+"item ficam."
+
+#: crates/fg-views/src/properties/security/advanced.rs
 msgid ""
 "You can't see the permissions of this item. If you become its owner, you "
 "can: click Change above."
@@ -6626,6 +6653,36 @@ msgid ""
 msgstr ""
 "Você está negando algo. Isso prevalece sobre tudo o que é permitido, "
 "inclusive para os membros de um grupo."
+
+#: crates/fg-views/src/properties/security.rs
+msgid "Nobody has any permission then. Only the owner can give some again."
+msgstr ""
+"Depois disso, ninguém terá permissão alguma. Só o proprietário poderá "
+"conceder permissões de novo."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"No entry of its own allows anything. Who has access then depends on the "
+"folder above alone."
+msgstr ""
+"Nenhuma entrada própria permite algo. Quem terá acesso dependerá apenas da "
+"pasta superior."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"The permissions of the folder above are added to the item's own. More people "
+"may get access."
+msgstr ""
+"Às permissões do próprio item somam-se as da pasta superior. Mais pessoas "
+"podem passar a ter acesso."
+
+#: crates/fg-views/src/properties/security.rs
+msgid ""
+"Something was denied in a folder above. As the item's own entry, that goes "
+"before everything that is allowed here."
+msgstr ""
+"Algo foi negado em uma pasta superior. Como entrada própria, isso prevalece "
+"sobre tudo o que é permitido aqui."
 
 #: crates/fg-views/src/properties/security.rs
 msgid ""
@@ -7801,6 +7858,13 @@ msgstr "Todo o restante"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Sempre visíveis"
+
+#~ msgid ""
+#~ "The inherited entries become the item's own. Nobody's access changes, but "
+#~ "what is changed above doesn't come here any more."
+#~ msgstr ""
+#~ "As entradas herdadas passam a ser do próprio item. O acesso não muda para "
+#~ "ninguém, mas o que mudar acima não chega mais aqui."
 
 #~ msgid ""
 #~ "There are settings for all users as well, which also apply. Only the "

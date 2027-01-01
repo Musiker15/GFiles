@@ -48,7 +48,7 @@ pub use link::{Link, Show, read_link, read_web_link, target_path, web_address, w
 pub use overview::{About, COMPRESSED, DriveAbout, LinkKind, about, drive, has_windows};
 pub use rights::{
     Entry, Reach, Rights, RightsError, Verdict, holds, is_special, mask, press, press_single, rights, set_owner,
-    write_entries,
+    write_entries, write_rights,
 };
 pub use signatures::{Signature, SignedIn, show_certificate, signatures};
 pub use subject::{Page, Subject, pages, subject};

@@ -24,3 +24,32 @@ To look at by hand:
 - [ ] Change something for yourself and something for all users, and save both at once.
 - [ ] The same from an account that isn't an administrator, where Windows asks for a password.
 - [ ] A program on a mapped network drive.
+
+## 2. Inheritance of permissions
+
+- **Security → Advanced permissions** has a switch for it: **Inherit permissions from the folder above**. A whole drive has none,
+  because there is no folder above it.
+- Switched off, the inherited entries become the item's own, and nobody's access to it changes. What is changed in the folder above
+  later doesn't come here any more. You can now change or remove these entries like any other.
+- There is one exception, and GFiles asks before it saves: if a folder above denies something and the item itself allows something,
+  the denial goes first from then on. That is the order Windows wants for an item's own entries.
+- Switched on, the entries of the folder above are added and the item's own stay. GFiles asks first, because more people may get
+  access. Nothing is taken out, so an entry can be there twice, once as the item's own and once inherited.
+- Off and on again before you save is no change.
+- GFiles also asks if nobody would have any permission after saving, or only those who get one from the folder above.
+- Nothing is written before you save, and nothing at all if the permissions or the inheritance have been changed somewhere else
+  since the window read them. GFiles says so and reads them again.
+- If you own a file but have no rights to it or its folder, GFiles first gives you enough to see the file and then writes the
+  permissions you chose. If that second step fails, the file has its old permissions again, but inheritance is off.
+- In a folder, whatever inherits from it gets the change too, as with every other change of its permissions. That can take a while
+  if there is much in it. A file that was moved there on the same drive may still have the inherited entries of its old folder.
+  It gets those of this folder then. Windows does that whenever the permissions of the folder change.
+
+To look at by hand:
+
+- [ ] A folder with files: switch it off, save, and compare with **Advanced** in Windows' own dialog. Then give someone a
+      permission in the folder above and see that it doesn't come.
+- [ ] Switch it on again and answer the question. Look for entries that are there twice and remove your own ones.
+- [ ] A folder with many thousands of files.
+- [ ] A folder on a network share, also one you opened with another account.
+- [ ] An item that belongs to someone else: the switch is gray.

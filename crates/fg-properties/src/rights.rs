@@ -12,15 +12,18 @@ use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _};
 use std::path::Path;
 use windows::Wdk::Foundation::OBJECT_ATTRIBUTES;
 use windows::Wdk::Storage::FileSystem::{
-    FILE_OPEN_FOR_BACKUP_INTENT, FILE_OPEN_NO_RECALL, FILE_OPEN_REPARSE_POINT, NtOpenFile,
+    FILE_NON_DIRECTORY_FILE, FILE_OPEN_FOR_BACKUP_INTENT, FILE_OPEN_NO_RECALL, FILE_OPEN_REPARSE_POINT,
+    NTCREATEFILE_CREATE_OPTIONS, NtOpenFile,
 };
 use windows::Win32::Foundation::{
     ERROR_ACCESS_DENIED, HANDLE, HLOCAL, LocalFree, OBJ_CASE_INSENSITIVE, RtlNtStatusToDosError, UNICODE_STRING,
 };
 use windows::Win32::Security::Authorization::{GetSecurityInfo, SE_FILE_OBJECT, SetSecurityInfo};
 use windows::Win32::Security::{
-    ACL, CONTAINER_INHERIT_ACE, DACL_SECURITY_INFORMATION, INHERIT_ONLY_ACE, INHERITED_ACE, IsValidAcl,
-    NO_PROPAGATE_INHERIT_ACE, OBJECT_INHERIT_ACE, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
+    ACL, CONTAINER_INHERIT_ACE, DACL_SECURITY_INFORMATION, GetSecurityDescriptorControl, INHERIT_ONLY_ACE,
+    INHERITED_ACE, IsValidAcl, NO_PROPAGATE_INHERIT_ACE, OBJECT_INHERIT_ACE, OBJECT_SECURITY_INFORMATION,
+    OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SE_DACL_PROTECTED,
+    UNPROTECTED_DACL_SECURITY_INFORMATION,
 };
 use windows::Win32::Storage::FileSystem::{
     FILE_ACCESS_RIGHTS, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, READ_CONTROL,
@@ -131,6 +134,24 @@ pub struct Entry {
     pub raw: Option<Vec<u8>>,
 }
 
+impl Entry {
+    /// This entry as one of the item's own, which doesn't come from above any more.
+    #[must_use]
+    pub fn into_own(mut self) -> Self {
+        self.inherited = false;
+        self.raw = self.raw.map(own_bytes);
+        self
+    }
+}
+
+/// The `bytes` of an entry, without the sign that it comes from a folder above.
+fn own_bytes(mut bytes: Vec<u8>) -> Vec<u8> {
+    if let Some(flags) = bytes.get_mut(1) {
+        *flags &= !u8::try_from(INHERITED_ACE.0).unwrap_or(0);
+    }
+    bytes
+}
+
 /// Who may do what with an item.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Rights {
@@ -138,6 +159,8 @@ pub struct Rights {
     pub owner: Option<Sid>,
     /// The list. None where there is no list at all, and everyone may do everything.
     pub entries: Option<Vec<Entry>>,
+    /// Whether nothing comes from the folders above.
+    pub protected: bool,
     /// Whether this user may change them.
     pub may_change: bool,
     /// The list as Windows keeps it.
@@ -148,13 +171,16 @@ impl Rights {
     /// Whether these have the same list as `others`, whoever the owner is.
     #[must_use]
     pub fn has_the_list_of(&self, others: &Self) -> bool {
-        self.list == others.list
+        self.list == others.list && self.protected == others.protected
     }
 
     /// Whether these say the same as `before`, what the item had until Windows replaced its file. It writes the list anew
     /// then, in an order of its own, and some versions of it add each inherited entry once more as one of the item's own.
     #[must_use]
     pub fn say_the_same_as(&self, before: &Self) -> bool {
+        if self.protected != before.protected {
+            return false;
+        }
         let (Some(now), Some(before)) = (&self.entries, &before.entries) else {
             return self.entries.is_none() && before.entries.is_none();
         };
@@ -193,7 +219,7 @@ impl From<io::Error> for RightsError {
 ///
 /// When there is no such item, or this user may not even see its rights.
 pub fn rights(path: &Path) -> io::Result<Rights> {
-    let (owner, list) = read(&open(path, READ_CONTROL)?)?;
+    let Kept { owner, list, protected } = read(&open(path, READ_CONTROL)?)?;
     let may_change = match open(path, WRITE_DAC) {
         Ok(_) => true,
         // Anything else, such as a file that is in use, may be over by the time they are written.
@@ -201,9 +227,13 @@ pub fn rights(path: &Path) -> io::Result<Rights> {
     };
     Ok(Rights {
         owner,
-        entries: list
-            .as_deref()
-            .map(|list| entries_of(list).into_iter().map(|(entry, _)| entry).collect()),
+        entries: list.as_deref().map(|list| {
+            let all = entries_of(list).into_iter().map(|(entry, _)| entry);
+            // Some programs leave the sign that an entry comes from above where nothing does.
+            all.map(|entry| if protected { entry.into_own() } else { entry })
+                .collect()
+        }),
+        protected,
         may_change,
         list,
     })
@@ -217,12 +247,85 @@ pub fn rights(path: &Path) -> io::Result<Rights> {
 ///
 /// When the rights are others than `before` by now, and nothing is written then; or when Windows won't.
 pub fn write_entries(path: &Path, before: &Rights, entries: &[Entry]) -> Result<(), RightsError> {
-    let file = open(path, READ_CONTROL | WRITE_DAC)?;
-    let (_, now) = read(&file)?;
-    if now != before.list {
+    write_rights(path, before, entries, before.protected)
+}
+
+/// [`write_entries`], and whether the item is `protected` from what the folders above give.
+///
+/// Where it wasn't and is to be, all that came from above stays as entries of its own, so that nobody has more or less
+/// than before. Where it was and isn't to be any more, Windows adds what comes from above to `entries`.
+///
+/// # Errors
+///
+/// As [`write_entries`].
+pub fn write_rights(path: &Path, before: &Rights, entries: &[Entry], protected: bool) -> Result<(), RightsError> {
+    let access = READ_CONTROL | WRITE_DAC;
+    let file = open(path, access)?;
+    let now = read(&file)?;
+    if now.list != before.list || now.protected != before.protected {
         return Err(RightsError::Changed);
     }
-    let list = list_of(before.list.as_deref(), entries).ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+    let listed = |stays: bool| {
+        let list = list_of(before.list.as_deref(), entries, stays);
+        list.ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))
+    };
+    if protected {
+        // Said again where it was already: Windows calls a list protected, too, that only looks like one.
+        put(&file, &listed(false)?, PROTECTED_DACL_SECURITY_INFORMATION)?;
+        return Ok(());
+    }
+    // Nothing comes from above into a list that was protected, whatever its entries say of themselves.
+    let list = listed(!before.protected)?;
+    let from_above = if before.protected {
+        UNPROTECTED_DACL_SECURITY_INFORMATION
+    } else {
+        // Nothing is said of it: that stays.
+        OBJECT_SECURITY_INFORMATION(0)
+    };
+    if open_exactly(path, access | FILE_READ_ATTRIBUTES).is_ok() || !is_file(path) {
+        put(&file, &list, from_above)?;
+        return Ok(());
+    }
+    // Windows would take the file for a folder, and have it inherit what is meant for folders alone. So this user gets to
+    // see it first, beside the entries it is to have, and nothing comes from above until they do.
+    let mine = Entry {
+        who: user()?,
+        verdict: Verdict::Allow,
+        mask: access.0 | FILE_READ_ATTRIBUTES.0,
+        reach: Reach::default(),
+        inherited: false,
+        raw: None,
+    };
+    let seen = with_first(&mine, &listed(false)?).ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+    put(&file, &seen, PROTECTED_DACL_SECURITY_INFORMATION)?;
+    let written = open_exactly(path, access | FILE_READ_ATTRIBUTES)
+        .and_then(|file| put(&file, &list, UNPROTECTED_DACL_SECURITY_INFORMATION));
+    if written.is_err()
+        && let Some(old) = &before.list
+    {
+        // What it had, with nothing more from above: that would be wrong here.
+        put(&file, old, PROTECTED_DACL_SECURITY_INFORMATION).ok();
+    }
+    Ok(written?)
+}
+
+/// Who runs this app.
+///
+/// # Errors
+///
+/// When Windows won't say.
+fn user() -> io::Result<Sid> {
+    let sid = glint_win::security::user_sid().map_err(io::Error::other)?;
+    Sid::parse(&sid).ok_or_else(|| io::ErrorKind::InvalidData.into())
+}
+
+/// Writes `list` to what is open as `file`, with `WRITE_DAC`, and says `from_above` what the folders above have to do with
+/// it.
+///
+/// # Errors
+///
+/// When it is no list, or Windows won't.
+fn put(file: &File, list: &[u8], from_above: OBJECT_SECURITY_INFORMATION) -> io::Result<()> {
     // Windows wants it where a number of four bytes could begin.
     let mut aligned = vec![0u32; list.len().div_ceil(4)];
     for (to, from) in aligned.iter_mut().zip(list.chunks(4)) {
@@ -236,13 +339,12 @@ pub fn write_entries(path: &Path, before: &Rights, entries: &[Entry]) -> Result<
     // SAFETY: `list` is as long as it says itself and outlives the calls, and the handle is open.
     unsafe {
         if !IsValidAcl(list).as_bool() {
-            return Err(io::Error::from(io::ErrorKind::InvalidInput).into());
+            return Err(io::ErrorKind::InvalidInput.into());
         }
         SetSecurityInfo(
             HANDLE(file.as_raw_handle()),
             SE_FILE_OBJECT,
-            // Nothing is said of what comes from the folders above: that stays.
-            DACL_SECURITY_INFORMATION,
+            DACL_SECURITY_INFORMATION | from_above,
             None,
             None,
             Some(list),
@@ -250,7 +352,7 @@ pub fn write_entries(path: &Path, before: &Rights, entries: &[Entry]) -> Result<
         )
     }
     .ok()
-    .map_err(|error| crate::com::os_error(error).into())
+    .map_err(crate::com::os_error)
 }
 
 /// Gives the item at `path` to `owner`.
@@ -288,17 +390,24 @@ pub(crate) fn own(file: &File, owner: &Sid) -> io::Result<()> {
 /// The item at `path` itself, opened for its rights alone. Nothing of it is read or downloaded.
 ///
 /// As `CreateFileW`, this asks for a bit more than `access`, by which Windows finds the folder above and with it what is
-/// inherited. An owner without any rights hasn't got that, and gets the item without: they can still give themselves
-/// some.
+/// inherited. An owner without any rights hasn't got all of that. They get the item with what tells Windows whether it is
+/// a folder ([`write_rights`]), and without that too if need be: they can still give themselves some.
 ///
 /// # Errors
 ///
 /// When there is no such item, or this user may not.
 pub(crate) fn open(path: &Path, access: FILE_ACCESS_RIGHTS) -> io::Result<File> {
-    match open_exactly(path, access | FILE_READ_ATTRIBUTES | FILE_ACCESS_RIGHTS(SYNCHRONIZE)) {
-        Err(error) if is_denied(&error) => open_exactly(path, access),
-        opened => opened,
+    let wishes = [
+        access | FILE_READ_ATTRIBUTES | FILE_ACCESS_RIGHTS(SYNCHRONIZE),
+        access | FILE_READ_ATTRIBUTES,
+    ];
+    for wish in wishes {
+        match open_exactly(path, wish) {
+            Err(error) if is_denied(&error) => {}
+            opened => return opened,
+        }
     }
+    open_exactly(path, access)
 }
 
 /// Whether Windows says that this user may not.
@@ -312,6 +421,20 @@ fn is_denied(error: &io::Error) -> bool {
 ///
 /// As [`open`].
 fn open_exactly(path: &Path, access: FILE_ACCESS_RIGHTS) -> io::Result<File> {
+    open_as(path, access, FILE_OPEN_FOR_BACKUP_INTENT)
+}
+
+/// Whether the item at `path` is a file, where nothing of it can be read but its rights.
+fn is_file(path: &Path) -> bool {
+    open_as(path, READ_CONTROL, FILE_NON_DIRECTORY_FILE).is_ok()
+}
+
+/// [`open_exactly`], the `way` that is said.
+///
+/// # Errors
+///
+/// As [`open`], or when it can't be opened that way.
+fn open_as(path: &Path, access: FILE_ACCESS_RIGHTS, way: NTCREATEFILE_CREATE_OPTIONS) -> io::Result<File> {
     let mut units = object_path(path)?;
     let bytes = u16::try_from(units.len() * 2).map_err(|_| io::ErrorKind::InvalidFilename)?;
     let name = UNICODE_STRING {
@@ -335,7 +458,7 @@ fn open_exactly(path: &Path, access: FILE_ACCESS_RIGHTS) -> io::Result<File> {
             &raw const object,
             &raw mut status,
             (FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE).0,
-            (FILE_OPEN_FOR_BACKUP_INTENT | FILE_OPEN_REPARSE_POINT | FILE_OPEN_NO_RECALL).0,
+            (way | FILE_OPEN_REPARSE_POINT | FILE_OPEN_NO_RECALL).0,
         )
     };
     if answer.is_err() {
@@ -366,12 +489,20 @@ fn object_path(path: &Path) -> io::Result<Vec<u16>> {
     Ok(start.encode_utf16().chain(rest.iter().copied()).collect())
 }
 
-/// The owner and the list of what is open as `file`.
+/// What Windows keeps of an item's rights.
+struct Kept {
+    owner: Option<Sid>,
+    list: Option<Vec<u8>>,
+    /// Whether nothing comes from the folders above.
+    protected: bool,
+}
+
+/// What Windows keeps for what is open as `file`.
 ///
 /// # Errors
 ///
 /// When Windows won't say.
-fn read(file: &File) -> io::Result<(Option<Sid>, Option<Vec<u8>>)> {
+fn read(file: &File) -> io::Result<Kept> {
     /// What Windows gave, let go of in the end.
     struct Given(PSECURITY_DESCRIPTOR);
     impl Drop for Given {
@@ -399,6 +530,11 @@ fn read(file: &File) -> io::Result<(Option<Sid>, Option<Vec<u8>>)> {
     .ok()
     .map_err(crate::com::os_error)?;
     let _given = Given(whole);
+    let (mut control, mut revision) = (0, 0);
+    // SAFETY: `whole` is what Windows gave and is held, and the call writes to locals.
+    unsafe { GetSecurityDescriptorControl(whole, &raw mut control, &raw mut revision) }
+        .map_err(crate::com::os_error)?;
+    let protected = control & SE_DACL_PROTECTED.0 != 0;
     // SAFETY: both point into `whole`, which is held, or nowhere. A SID says how many numbers it has, and a list how long
     // it is, and Windows gives only whole ones.
     unsafe {
@@ -409,7 +545,11 @@ fn read(file: &File) -> io::Result<(Option<Sid>, Option<Vec<u8>>)> {
         });
         let list = (!list.is_null())
             .then(|| std::slice::from_raw_parts(list.cast::<u8>(), usize::from((*list).AclSize)).to_vec());
-        Ok((owner.and_then(Sid::read), list))
+        Ok(Kept {
+            owner: owner.and_then(Sid::read),
+            list,
+            protected,
+        })
     }
 }
 
@@ -496,18 +636,33 @@ fn for_files(mask: u32) -> u32 {
 }
 
 /// The list of `entries` as Windows keeps it, `before` being the one there was: what denies, what allows, and what came
-/// from folders above, which is that of `before`. None where they don't fit in one.
-fn list_of(before: Option<&[u8]>, entries: &[Entry]) -> Option<Vec<u8>> {
-    let known = entries_of(before.unwrap_or_default());
-    let mut own: Vec<&(Entry, &[u8])> = known.iter().filter(|(entry, _)| !entry.inherited).collect();
+/// from folders above, which is that of `before` where it `stays`. Where it doesn't, all there is counts as the item's
+/// own. None where they don't fit in one.
+fn list_of(before: Option<&[u8]>, entries: &[Entry], stays: bool) -> Option<Vec<u8>> {
+    let known: Vec<(Entry, Vec<u8>)> = entries_of(before.unwrap_or_default())
+        .into_iter()
+        .map(|(entry, bytes)| {
+            if stays {
+                (entry, bytes.to_vec())
+            } else {
+                (entry.into_own(), own_bytes(bytes.to_vec()))
+            }
+        })
+        .collect();
+    let entries: Vec<Entry> = if stays {
+        entries.iter().filter(|entry| !entry.inherited).cloned().collect()
+    } else {
+        entries.iter().cloned().map(Entry::into_own).collect()
+    };
+    let mut own: Vec<&(Entry, Vec<u8>)> = known.iter().filter(|(entry, _)| !entry.inherited).collect();
     let (mut denying, mut allowing) = (Vec::new(), Vec::new());
-    for entry in entries.iter().filter(|entry| !entry.inherited) {
+    for entry in &entries {
         let bytes = if let Some(raw) = &entry.raw {
             raw.clone()
         } else if entry.mask == 0 {
             continue;
         } else if let Some(at) = own.iter().position(|(same, _)| same == entry) {
-            own.remove(at).1.to_vec()
+            own.remove(at).1.clone()
         } else {
             bytes_of(entry)?
         };
@@ -520,7 +675,7 @@ fn list_of(before: Option<&[u8]>, entries: &[Entry]) -> Option<Vec<u8>> {
     let all: Vec<Vec<u8>> = denying
         .into_iter()
         .chain(allowing)
-        .chain(inherited.map(|(_, bytes)| bytes.to_vec()))
+        .chain(inherited.map(|(_, bytes)| bytes.clone()))
         .collect();
     let size = all.iter().map(Vec::len).sum::<usize>().checked_add(LIST_HEAD)?;
     // The entries of some kinds need a higher revision than the usual one.
@@ -533,6 +688,24 @@ fn list_of(before: Option<&[u8]>, entries: &[Entry]) -> Option<Vec<u8>> {
     list.extend([0, 0]);
     list.extend(all.into_iter().flatten());
     Some(list)
+}
+
+/// `list` with `first` before all its entries, which go by the order they are in.
+fn with_first(first: &Entry, list: &[u8]) -> Option<Vec<u8>> {
+    let first = bytes_of(first)?;
+    let (head, rest) = list.split_at_checked(LIST_HEAD)?;
+    let &[revision, pad, _, _, low, high, ..] = head else {
+        return None;
+    };
+    let size = u16::try_from(list.len() + first.len()).ok()?;
+    let count = u16::from_le_bytes([low, high]).checked_add(1)?;
+    let mut all = vec![revision, pad];
+    all.extend(size.to_le_bytes());
+    all.extend(count.to_le_bytes());
+    all.extend([0, 0]);
+    all.extend(first);
+    all.extend(rest);
+    Some(all)
 }
 
 /// An entry as Windows keeps it.

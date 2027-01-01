@@ -77,6 +77,8 @@ pub(crate) struct Edited {
     /// As they were read.
     pub(crate) before: Rights,
     pub(crate) entries: Vec<Entry>,
+    /// Whether nothing is to come from the folders above.
+    pub(crate) protected: bool,
     /// Those whose name is known.
     pub(crate) accounts: HashMap<Sid, Account>,
     /// The entry whose rights are shown, by its place.
@@ -88,6 +90,7 @@ impl Edited {
         let entries = before.entries.clone().unwrap_or_default();
         Self {
             chosen: (!entries.is_empty()).then_some(0),
+            protected: before.protected,
             before,
             entries,
             accounts: HashMap::new(),
@@ -96,7 +99,61 @@ impl Edited {
 
     /// Whether there is something to save.
     pub(crate) fn is_changed(&self) -> bool {
-        self.entries != self.before.entries.as_deref().unwrap_or_default()
+        self.protected != self.before.protected || self.entries != self.before.entries.as_deref().unwrap_or_default()
+    }
+
+    /// Has what the folders above give come to the item, or not any more. All that came stays then, as entries of its
+    /// own.
+    pub(crate) fn inherit(&mut self, on: bool) {
+        if !self.may_change() || on != self.protected {
+            return;
+        }
+        self.protected = !on;
+        let before = self.before.entries.as_deref().unwrap_or_default();
+        let owned = || before.iter().cloned().map(Entry::into_own);
+        if !on {
+            self.entries = self.entries.drain(..).map(Entry::into_own).collect();
+        } else if self.entries.iter().cloned().eq(owned()) {
+            self.entries = before.to_vec();
+        } else {
+            // Those that came from above do so again, in place of what was made of them.
+            for above in before.iter().filter(|entry| entry.inherited) {
+                let own = above.clone().into_own();
+                if let Some(at) = self.entries.iter().rposition(|entry| *entry == own) {
+                    self.entries.remove(at);
+                }
+                self.entries.push(above.clone());
+            }
+            self.chosen = self
+                .entries
+                .len()
+                .checked_sub(1)
+                .map(|last| self.chosen.unwrap_or(0).min(last));
+        }
+    }
+
+    /// Whether what the folders above give is to come to the item, which it didn't.
+    pub(crate) fn lets_in(&self) -> bool {
+        self.before.protected && !self.protected
+    }
+
+    /// Whether an entry that denies goes before one that allows now, and didn't as long as it came from above.
+    pub(crate) fn hardens(&self) -> bool {
+        let before = self.before.entries.as_deref().unwrap_or_default();
+        let mut others = before.iter().skip_while(|entry| entry.verdict == Verdict::Deny);
+        self.protected
+            && !self.before.protected
+            && others.any(|entry| entry.inherited && entry.verdict == Verdict::Deny)
+    }
+
+    /// Whether the entries give nobody anything here any more, and did. Where what the folders above give
+    /// [comes to the item](Self::lets_in), it is all there is then.
+    pub(crate) fn empties(&self) -> bool {
+        let gives = |entry: &Entry| {
+            entry.verdict == Verdict::Allow && !entry.reach.only_below && (entry.mask != 0 || entry.raw.is_some())
+        };
+        let before = self.before.entries.as_deref().unwrap_or_default();
+        !self.entries.iter().any(gives) && before.iter().any(gives)
     }
 
     /// Whether anything may be changed. Where there is no list, everyone may do everything, and the first entry would

@@ -14,7 +14,7 @@ use super::parts::{self, RowKey, Rows, card};
 use super::{Asks, Failure, PageView, Saved, SharedHost, reason};
 use crate::check_box::check_box;
 use crate::sidebar::id_of;
-use fg_properties::{AccountKind, Entry, RightsError, Verdict, account, rights, write_entries};
+use fg_properties::{AccountKind, Entry, RightsError, Verdict, account, rights, write_rights};
 use fg_theme::{FilesPalette, palette};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -547,13 +547,62 @@ pub(super) fn is_in(path: &Path, folder: &Path) -> bool {
     })
 }
 
-/// Why it is asked before rights are saved: something more is `denied`, they are a whole `drive`'s, those of something
-/// `windows` needs, or were in an order that saving `sorts`. None where there is no reason.
-pub(crate) fn doubts([denied, drive, windows, sorts]: [bool; 4]) -> Option<SharedString> {
+/// What saving rights may come to that whoever changed them should know before.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[expect(clippy::struct_excessive_bools, reason = "each is a reason of its own to ask")]
+pub(crate) struct Doubts {
+    /// Something more is denied.
+    pub(crate) denied: bool,
+    /// Nobody is given anything any more.
+    pub(crate) emptied: bool,
+    /// The item's own entries give nobody anything any more, and the folders above may.
+    pub(crate) relies: bool,
+    /// What the folders above give comes to the item.
+    pub(crate) let_in: bool,
+    /// What denies and came from above goes before what the item itself allows.
+    pub(crate) hardened: bool,
+    /// They are those of a whole drive.
+    pub(crate) drive: bool,
+    /// They are those of something Windows needs.
+    pub(crate) windows: bool,
+    /// They were in an order that saving changes.
+    pub(crate) sorted: bool,
+}
+
+/// What is asked before rights are saved, for the reasons there are. None where there is none.
+pub(crate) fn doubts(doubts: Doubts) -> Option<SharedString> {
+    let Doubts {
+        denied,
+        emptied,
+        relies,
+        let_in,
+        hardened,
+        drive,
+        windows,
+        sorted,
+    } = doubts;
     let reasons = [
         (
             denied,
             t!("You deny something. That goes before everything that is allowed, also for the members of a group."),
+        ),
+        (
+            emptied,
+            t!("Nobody has any permission then. Only the owner can give some again."),
+        ),
+        (
+            relies,
+            t!("No entry of its own allows anything. Who has access then depends on the folder above alone."),
+        ),
+        (
+            let_in,
+            t!("The permissions of the folder above are added to the item's own. More people may get access."),
+        ),
+        (
+            hardened,
+            t!(
+                "Something was denied in a folder above. As the item's own entry, that goes before everything that is allowed here."
+            ),
         ),
         (
             drive,
@@ -564,7 +613,7 @@ pub(crate) fn doubts([denied, drive, windows, sorts]: [bool; 4]) -> Option<Share
             t!("The item belongs to Windows, which may stop working with other permissions."),
         ),
         (
-            sorts,
+            sorted,
             t!(
                 "The entries are in an unusual order. Saving puts them into the usual one, which may change who has access."
             ),
@@ -608,6 +657,7 @@ impl PageView for SecurityPage {
             return Task::ready(Ok(()));
         };
         let (path, before, entries) = (self.item.path.clone(), edited.before.clone(), edited.entries.clone());
+        let protected = edited.protected;
         let only_ours = std::mem::take(&mut self.only_ours);
         let written = cx.background_spawn(async move {
             // Windows may have written the list anew while the other pages were saved. What another program changed
@@ -618,7 +668,7 @@ impl PageView for SecurityPage {
             } else {
                 before
             };
-            write_entries(&path, &before, &entries)
+            write_rights(&path, &before, &entries, protected)
         });
         cx.spawn(async move |this, cx| {
             let written = written.await;
@@ -648,7 +698,16 @@ impl PageView for SecurityPage {
     fn question(&self, _: &App) -> Option<Asks> {
         let edited = self.edited().filter(|edited| edited.is_changed())?;
         let windows = std::env::var_os("SystemRoot").is_some_and(|root| is_in(&self.item.path, Path::new(&root)));
-        let says = doubts([edited.denies_more(), self.item.drive, windows, edited.sorts()])?;
+        let says = doubts(Doubts {
+            denied: edited.denies_more(),
+            emptied: edited.empties() && !edited.lets_in(),
+            relies: edited.empties() && edited.lets_in(),
+            let_in: edited.lets_in(),
+            hardened: edited.hardens(),
+            drive: self.item.drive,
+            windows,
+            sorted: edited.sorts(),
+        })?;
         Some(Asks {
             about: t!("Security"),
             says,

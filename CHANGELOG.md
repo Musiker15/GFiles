@@ -6,6 +6,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 
 - **Compatibility settings for all users**: the page **Compatibility** in the properties of a program now has them beside your
   own. Windows asks for an administrator when you save them.
+- **Switch the inheritance of permissions off and on** under **Security → Advanced permissions** in the properties. Switched off,
+  the inherited entries stay as the item's own, so nobody's access to it changes.
 - The home page uses the whole width of the small window you get with `F12`.
 
 ## 0.6.0
