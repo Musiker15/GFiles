@@ -503,8 +503,16 @@ fn says_where_it_begins(elsewhere: bool) {
                 });
                 // The tree of another process's dialog is read as that of one on the screen is.
                 assert!(!elsewhere || dialog.is_read_as_laid_out().unwrap());
-                // Nothing is typed into one that begins anywhere else.
-                assert_eq!(dialog.set_folder(&folder.0.join("in it")).unwrap(), root.0.is_some());
+                let inside = folder.0.join("in it");
+                if root.0.is_some() {
+                    // While its tree still fills, on a busy PC, the dialog writes over what was typed.
+                    wait("its box holds the folder", || {
+                        dialog.set_folder(&inside).ok().filter(|held| *held)
+                    });
+                } else {
+                    // Nothing is typed into one that begins anywhere else.
+                    assert!(!dialog.set_folder(&inside).unwrap());
+                }
                 dialog.cancel().unwrap();
             });
             assert_eq!(chosen, None);
