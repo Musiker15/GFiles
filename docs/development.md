@@ -2,7 +2,7 @@
 
 A guide to the code for people who work on GFiles. [CONTRIBUTING.md](../CONTRIBUTING.md) says how to set up, build and send a change, and which checks every pull request needs.
 
-GFiles is built on Glint: files, search and most views come from its crates, and the window is our own. What works so far is in [roadmap.md](roadmap.md).
+GFiles is built on Glint: files, search and most views come from its crates, and the window is our own. What works so far is in [features.md](features.md).
 
 ## Where things are
 

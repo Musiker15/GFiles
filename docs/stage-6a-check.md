@@ -63,5 +63,5 @@ Not checked yet:
 ## 5. Known gaps
 
 - After a crash, or if another program holds on to it, a file that ends in `.copying` may stay behind. It can be
-  deleted. Going on with such a copy is planned for [6c](roadmap.md#stage-6-faster-copying-and-more).
+  deleted. Going on with such a copy came with [6c](stage-6c-check.md).
 - A power cut can still damage a file that was copied just before it, as with every copy that Windows hasn't written out yet.

@@ -65,9 +65,6 @@ imported. A keyboard shortcut or a toolbar button for something GFiles can't do 
 dialog says so. Files keeps its language where only Windows gets at it, so you choose that under
 Settings, General.
 
-These settings of Files are planned for [stage 3](roadmap.md#stages): folder aliases, two panes in every new tab, and
-the buttons for tabs and running operations.
-
 A few won't come, because GFiles works differently there:
 
 | Setting in Files | In GFiles |

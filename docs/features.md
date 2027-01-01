@@ -1,7 +1,8 @@
 # Feature by feature
 
-What GFiles does, in detail. What is still missing is in the [roadmap](roadmap.md).
+What GFiles does, in detail. What is still open is in the [roadmap](roadmap.md).
 
+-   [At a glance](#at-a-glance)
 -   [Browsing](#browsing)
 -   [The right-click menu](#the-right-click-menu)
 -   [Tabs and two panes](#tabs-and-two-panes)
@@ -15,6 +16,69 @@ What GFiles does, in detail. What is still missing is in the [roadmap](roadmap.m
 -   [Files in other places](#files-in-other-places)
 -   [For developers](#for-developers)
 -   [At home on Windows](#at-home-on-windows)
+
+## At a glance
+
+-   The window, laid out like Files v4.4: tabs in the title bar, the navigation toolbar with the address bar and search, the command bar, the
+    sidebar with its folder tree and the status line.
+-   The home page: pinned folders, drives, network shares, tags with their files, and recent files. Each can be switched
+    off.
+-   The six layouts of Files: details, list, cards, columns, grid and adaptive, in the light and the dark theme. Each has
+    sizes of its own, every one but the columns shows groups, and you choose in which one folders open
+    ([check](stage-3a-check.md)).
+-   A tree as a seventh layout, with folders that open in place ([check](stage-5a-check.md)).
+-   Pictures, sound, videos and documents become other kinds of files on your own PC, and nothing is uploaded
+    ([check](stage-5b-check.md)).
+-   SFTP, FTP and WebDAV servers, Google Drive, OneDrive and Dropbox open like a drive or a folder
+    ([how](remote.md#servers-and-clouds), [check](stage-5c-check.md)).
+-   Folders with a password, whose files and names are encrypted (post-quantum-encryption) on the disk
+    ([how](locked-folders.md), [check](stage-5d-check.md)).
+-   Profiles, each with its own settings, tabs, pinned folders, tags and connections, and a button to switch between them
+    ([how](profiles.md), [check](stage-5e-check.md)).
+-   Photos in their own shape as one more layout ([check](stage-6e-check.md)).
+-   Copying that suits itself to the drives and goes on where it stopped ([check](stage-6a-check.md)), and archives you can
+    change without unpacking them ([check](stage-6b-check.md)).
+-   Phones and cameras ([check](stage-6g-check.md)), and a page with the devices on the network
+    ([check](stage-6n-check.md)).
+-   SQLite databases to look at and to edit ([check](stage-6j-check.md)).
+-   `gfiles`, a command for the terminal and for scripts ([how](command-line.md)).
+-   Extensions, which add commands and previews and may only do what they said before they were installed
+    ([how](extensions.md), [check](stage-5f-check.md)).
+-   Tools for PDFs, once a setting turns them on: combine, split, turn and move pages, make smaller, set or remove a password
+    ([check](stage-5g-check.md)).
+-   Every column of Files and every property Windows knows, in any order. A list can be sorted and grouped by each of
+    them, by day, month or year for dates, with folders first, files first or both mixed
+    ([check](stage-3b-check.md)).
+-   Up to six panes per tab, beside or over each other.
+-   Tabs that go into a window of their own when you drag them out, and a small window that stays in front
+    ([check](stage-3f-check.md)).
+-   Context menus on files, folders, the sidebar and the home page.
+-   Dragging files between panes, tabs, the sidebar and other apps.
+-   The info pane with a preview of pictures, PDFs, text and more.
+-   The command palette, the Shelf, hop mode, labels and tags.
+-   Short names for folders, libraries that open as one folder, and a sidebar you can rearrange
+    ([check](stage-3g-check.md)).
+-   Themes you can make and pass on, a picture behind the window, and Windows 11's materials
+    ([check](stage-3h-check.md)).
+-   Saved searches, quick search from any program, and GFiles in the Open and Save dialogs of other programs, the last two
+    once you switch them on ([check](stage-3i-check.md)).
+-   Keys and buttons of the toolbar that you can change, and a bar that filters the list ([check](stage-3e-check.md)).
+-   New folder, cut, copy, paste, rename and delete, with undo and an optional copy queue.
+-   Your tabs, split ones included, the window's place and the sidebar's width come back at the next start.
+-   One GFiles runs. Starting it again, `Win+E` and folders from other programs go to the window that is open.
+-   `Win+E`, opening folders by default and "Open in GFiles" in File Explorer's menu, each a switch in the settings
+    ([how it works](explorer-integration.md)).
+-   Running on in the notification area when the window is closed, and starting with Windows.
+-   More windows with Ctrl+N. Each is a process of its own that ends with the first one, and only the first one's tabs
+    and settings are kept.
+-   A script that installs GFiles for you and takes it off again.
+-   A properties window for one item or many, with details, hashes, shortcuts and icons ([check](stage-2a-check.md)), and
+    with security, signatures, compatibility, libraries and album covers ([check](stage-2b-check.md)).
+-   The habits of Files, each a switch in the settings: opening with one click, check boxes, a double click on empty space
+    to go up, extensions, files starting with a dot, formats of dates and sizes, what the context menu shows, and the
+    language ([check](stage-2d-check.md)).
+-   Taking over tags and settings from Files, with a look at what changes first and an Undo
+    ([what comes along](import-from-files.md)).
 
 ## Browsing
 

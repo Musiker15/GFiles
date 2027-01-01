@@ -66,7 +66,7 @@ Not checked yet:
 - Where there isn't room for every column, the last ones go. The list doesn't scroll sideways.
 - The name stays the first column.
 - Groups by date begin with the newest until you choose another order.
-- Files has columns for Git. They come with [stage 3d](roadmap.md#stages).
+- Files has columns for Git. They came with [stage 3d](stage-3d-check.md).
 
 ## 4. Known gaps
 
