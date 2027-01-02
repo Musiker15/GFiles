@@ -314,6 +314,7 @@ mod tests {
             Language::He,
             Language::Fr,
             Language::It,
+            Language::Vi,
         ] {
             let said = speaking(language, || brief(&entry));
             let place = said.place.expect("it is in a folder");
@@ -386,6 +387,7 @@ mod tests {
             Language::He,
             Language::Fr,
             Language::It,
+            Language::Vi,
         ] {
             let rows = speaking(language, || rows(&photo, Some(&media)));
             let keys: Vec<_> = rows.iter().map(|row| row.key).collect();
@@ -443,13 +445,14 @@ mod tests {
             Language::He,
             Language::Fr,
             Language::It,
+            Language::Vi,
         ] {
             for label in labels {
                 // Some are the same word as in English.
                 let same = match language {
                     Language::De => matches!(label, "Album" | "Genre"),
                     Language::Fr => matches!(label, "Album" | "Genre" | "Dimensions"),
-                    Language::Pl | Language::It => label == "Album",
+                    Language::Pl | Language::It | Language::Vi => label == "Album",
                     _ => false,
                 };
                 assert!(

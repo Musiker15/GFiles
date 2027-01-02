@@ -17,6 +17,7 @@ one in [`locales/`](../locales) with the texts GFiles took over from Glint, and 
 | `he.po` | Hebrew, from Glint, written right to left |
 | `fr.po` | French |
 | `it.po` | Italian |
+| `vi.po` | Vietnamese, from Glint |
 
 GFiles shows a language when Windows' display language is that language, or when it is chosen in Settings, General.
 Any text a catalog hasn't translated yet shows in English, so a catalog can be finished a piece at a time.
@@ -151,7 +152,7 @@ GFiles in it and tell us what sounds wrong. One wrong word in an
   the new texts.
 - `GLINT_LANGUAGE=qps-ploc` shows every text accented, a third longer and in brackets: `[Ďéĺéťé ··]`. A text that
   stays plain skips the catalog. A text that lost its `]` is cut off where a longer language would be.
-- `GLINT_LANGUAGE=en` (or `zh-CN`, `de`, `ar`, `ru`, `es`, `tr`, `pl`, `pt-BR`, `he`, `fr`, `it`) picks a language whatever Windows speaks. The e2e run pins
+- `GLINT_LANGUAGE=en` (or `zh-CN`, `de`, `ar`, `ru`, `es`, `tr`, `pl`, `pt-BR`, `he`, `fr`, `it`, `vi`) picks a language whatever Windows speaks. The e2e run pins
   `en`, because its checks find controls by their English names.
 - Arabic and Hebrew mirror the window: views lay out with the kit's start/end helpers and ask `i18n::is_rtl()` where they
   must. The view tests check them mirrored (`testing::set_rtl`).

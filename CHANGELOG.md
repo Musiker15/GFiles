@@ -24,6 +24,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Names and folder sizes from Everything.** If Everything 1.5 or later runs on your PC, **Settings → Search → Search with
   Everything** uses its index for the drives that instant search doesn't have. That needs no administrator and works in a
   portable GFiles too.
+- **GFiles speaks Vietnamese.** It comes up by itself if Windows is in Vietnamese, or choose it in **Settings → General**. The
+  setup stays in English. Much of it is a first draft: [tell us what sounds wrong](docs/translating.md).
 - **Move left** and **Move right** in the menu of a column's header put the column somewhere else, as dragging it does.
 - The menu of the list's header can be used with the keyboard. Until now the keys went to the list behind it.
 - **Size on disk** in the properties counts a file with several names in a folder once.

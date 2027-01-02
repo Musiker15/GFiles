@@ -109,6 +109,7 @@ fn a_title_quotes_its_one_item_as_it_quotes_where_it_goes() {
                 Language::He,
                 Language::Fr,
                 Language::It,
+                Language::Vi,
             ] {
                 let title = speaking(language, || job_title(&j));
                 assert_eq!(around(&title, "trip.jpg"), around(&title, "Backup"), "{title}");

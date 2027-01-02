@@ -244,6 +244,7 @@ mod tests {
             Language::He,
             Language::Fr,
             Language::It,
+            Language::Vi,
             Language::Pseudo,
         ] {
             for separator in [Separator::Comma, Separator::Dot, Separator::Sentence, Separator::Slash] {
