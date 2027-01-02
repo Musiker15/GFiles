@@ -13,7 +13,6 @@ use crate::explorer;
 use crate::kit::prelude::*;
 use crate::{core_bridge, i18n, t};
 use fg_import::by_number;
-use glint_core::host::async_runtime::spawn_blocking;
 use glint_core::text_edit::{self, Edited, NotSaved, Saving};
 use glint_model::entries::FileEntry;
 use glint_model::location::Location;
@@ -42,6 +41,8 @@ pub(super) struct Left {
     pub(super) saving: bool,
     /// The window that the preview was in.
     pub(super) window: AnyWindowHandle,
+    /// The folder that the file was moved to since.
+    pub(super) moved_to: Option<String>,
 }
 
 #[derive(Default)]
@@ -50,6 +51,8 @@ struct Texts {
     main: Option<AnyWindowHandle>,
     /// Brings that window back where it is hidden: nobody would see the question.
     reveal: Option<fn(&mut App)>,
+    /// The previews that went, each with the one that goes on with its text. A question can be open about the old one.
+    taken: Vec<(EntityId, EntityId)>,
     /// How often a text couldn't be saved.
     refused: usize,
     shown: Vec<WeakEntity<TextPreview>>,
@@ -70,6 +73,17 @@ pub fn ask_in(window: AnyWindowHandle, reveal: fn(&mut App), cx: &mut App) {
 pub(super) struct Held(pub(super) Vec<(AnyWindowHandle, SharedString)>);
 
 impl Global for Held {}
+
+/// The windows that hold a shutdown up, for the tests.
+#[cfg(any(test, feature = "test-support"))]
+#[must_use]
+pub fn held_by(cx: &App) -> Vec<AnyWindowHandle> {
+    let held = cx.try_global::<Held>();
+    held.iter()
+        .flat_map(|held| &held.0)
+        .map(|(window, _)| *window)
+        .collect()
+}
 
 /// Has Windows ask before it shuts down or signs out while something is unsaved, and say what: a session that ends asks
 /// nobody in Glint. It is held up by the window that the text is in, as Windows doesn't wait for one that is hidden.
@@ -114,10 +128,23 @@ pub(super) fn hold_shutdown(cx: &mut App) {
 pub(super) fn begin(entry: &FileEntry, preview: WeakEntity<TextPreview>, cx: &mut App) -> Option<Left> {
     let texts = cx.default_global::<Texts>();
     texts.shown.retain(|shown| shown.upgrade().is_some());
+    let id = preview.entity_id();
     texts.shown.push(preview);
     let of_file = |left: &Left| left.entry.path == entry.path && !left.saving;
     let place = texts.left.iter().position(of_file)?;
-    Some(texts.left.remove(place))
+    let left = texts.left.remove(place);
+    texts.taken.push((left.id, id));
+    Some(left)
+}
+
+/// The preview that the text of the one with this id is in now.
+fn now(id: EntityId, cx: &App) -> EntityId {
+    let Some(texts) = cx.try_global::<Texts>() else {
+        return id;
+    };
+    // Each goes on with the text of one before it.
+    let next = |id: &EntityId| texts.taken.iter().find(|(old, _)| old == id).map(|(_, new)| *new);
+    std::iter::successors(Some(id), next).last().unwrap_or(id)
 }
 
 /// The previews that are there.
@@ -148,6 +175,9 @@ fn take(id: EntityId, cx: &mut App) -> Option<Left> {
 /// How long the preview of a file that was renamed or moved has to begin anew, before somebody is asked about its text.
 const NEW_PREVIEW: Duration = Duration::from_millis(600);
 
+/// How long the preview that somebody wants to go on in has to come.
+const IN_SIGHT: Duration = Duration::from_secs(2);
+
 /// A preview went with something in it that isn't saved.
 pub(super) fn left(left: Left, cx: &mut App) {
     let (id, saving, is_there) = (left.id, left.saving, left.file.path().exists());
@@ -166,12 +196,21 @@ pub(super) fn left(left: Left, cx: &mut App) {
         let Some(file) = file else { return };
         let file = cx.background_spawn(async move { where_it_is(file) }).await;
         cx.update(|cx| {
-            let Some(left) = left_of(id, cx) else { return };
-            if left.file.path() != file.path() {
-                left.entry.path = file.path().to_path_buf();
-                base_name(&into_text(file.path())).clone_into(&mut left.entry.name);
-                left.file = file;
-            }
+            // Somebody was asked about it meanwhile, by what was about to close.
+            let Some(left) = left_of(id, cx).filter(|left| !left.saving) else {
+                return;
+            };
+            let Some(file) = file else {
+                return ask(id, Some(&NotSaved::Gone), Saving::default(), cx);
+            };
+            let path = file.path().to_path_buf();
+            left.moved_to = path
+                .parent()
+                .filter(|to| left.entry.path.parent() != Some(to))
+                .map(into_text);
+            base_name(&into_text(&path)).clone_into(&mut left.entry.name);
+            left.entry.path = path;
+            left.file = file;
             if !goes_on(id, cx) {
                 ask(id, None, Saving::default(), cx);
             }
@@ -180,21 +219,17 @@ pub(super) fn left(left: Left, cx: &mut App) {
     .detach();
 }
 
-/// `file` where it is now: a file that isn't there may have another name, or be in another folder of its drive.
-fn where_it_is(file: Edited) -> Edited {
-    let Some((volume, number)) = file.number().filter(|_| !file.path().exists()) else {
-        return file;
-    };
+/// `file` where it is now, when it has another name or is in another folder of its drive. None when it is gone.
+fn where_it_is(file: Edited) -> Option<Edited> {
+    if file.path().exists() {
+        return Some(file);
+    }
+    let (volume, number) = file.number()?;
     let is_deleted = |path: &Path| path.iter().any(|part| part.eq_ignore_ascii_case("$Recycle.Bin"));
     let root: PathBuf = file.path().components().take(2).collect();
-    let found = by_number::path_of(&root, number);
-    let found = found.filter(|path| {
-        by_number::identity_of(path) == Some(by_number::Identity { volume, number }) && !is_deleted(path)
-    });
-    match found {
-        Some(path) => file.moved_to(path),
-        None => file,
-    }
+    let path = by_number::path_of(&root, number)?;
+    let is_it = by_number::identity_of(&path) == Some(by_number::Identity { volume, number });
+    (is_it && !is_deleted(&path)).then(|| file.moved_to(path))
 }
 
 /// Whether the preview with this id, there or gone, is being saved.
@@ -208,6 +243,7 @@ fn is_saving(id: EntityId, cx: &mut App) -> bool {
 /// Saves what was typed in the preview with this id, whether it is there or gone. Answers whether it is in the file; when
 /// it isn't, the person is asked what to do.
 pub(super) fn save(id: EntityId, how: Saving, cx: &mut App) -> Task<bool> {
+    let id = now(id, cx);
     if is_saving(id, cx) {
         return save_after(id, how, cx);
     }
@@ -222,11 +258,9 @@ pub(super) fn save(id: EntityId, how: Saving, cx: &mut App) -> Task<bool> {
     let Some((file, text)) = begun else {
         return Task::ready(true);
     };
-    let typed = text.to_string();
-    let saving = run(async move {
-        let file = spawn_blocking(move || where_it_is(file)).await?;
-        text_edit::save(file, typed, how).await
-    });
+    // Where the file isn't there any more somebody is asked. It may be in a place that nobody expects, as where a program
+    // that syncs puts old versions.
+    let saving = run(text_edit::save(file, text.to_string(), how));
     cx.spawn(async move |cx| {
         let saved = saving.await;
         cx.update(|cx| has_saved(id, saved, &text, how, cx))
@@ -302,6 +336,7 @@ pub(super) fn ask(id: EntityId, error: Option<&NotSaved>, how: Saving, cx: &mut 
     let asked =
         there.or_else(|| left_of(id, cx).map(|left| (left.entry.name.clone(), main.unwrap_or(left.window), true)));
     let Some((name, window, leaves)) = asked else { return };
+    let moved_to = left_of(id, cx).and_then(|left| left.moved_to.clone());
     let reason = error.map(|error| SharedString::from(error.to_string()));
     let (title, message, saves, how) = match (error, reason) {
         (Some(error), Some(reason)) if error.is_overcome() => (
@@ -322,7 +357,15 @@ pub(super) fn ask(id: EntityId, error: Option<&NotSaved>, how: Saving, cx: &mut 
         (_, Some(reason)) => (t!("Couldn't save {name}", name = name), reason, t!("Try again"), how),
         (_, None) => (
             t!("Save the changes to {name}?", name = name),
-            t!("You changed its text in the preview."),
+            moved_to.map_or_else(
+                || t!("You changed its text in the preview."),
+                |folder| {
+                    t!(
+                        "You changed its text in the preview. The file is in {folder} now.",
+                        folder = folder
+                    )
+                },
+            ),
             t!("Save"),
             how,
         ),
@@ -394,6 +437,7 @@ fn in_its_window(
 
 /// Lets go of what was typed.
 fn let_go(id: EntityId, window: &mut Window, cx: &mut App) {
+    let id = now(id, cx);
     match preview(id, cx) {
         Some(preview) => in_its_window(&preview, window, cx, TextPreview::end),
         None => drop(take(id, cx)),
@@ -402,11 +446,23 @@ fn let_go(id: EntityId, window: &mut Window, cx: &mut App) {
 
 /// A preview that shows the file of what is left of another one, and in which nothing is changed.
 fn preview_for(id: EntityId, cx: &mut App) -> Option<Entity<TextPreview>> {
-    let path = left_of(id, cx)?.entry.path.clone();
-    shown(cx).into_iter().find(|preview| {
+    let left = left_of(id, cx)?;
+    let (path, window) = (left.entry.path.clone(), left.window);
+    let mut shown = shown(cx);
+    shown.retain(|preview| {
         let preview = preview.read(cx);
         preview.entry.path == path && preview.editing.is_none()
-    })
+    });
+    // The one in the window that it was typed in comes first.
+    let there = shown.iter().position(|preview| preview.read(cx).window == window);
+    (!shown.is_empty()).then(|| shown.swap_remove(there.unwrap_or(0)))
+}
+
+/// Takes what is left of the preview with this id, for `preview` to go on with.
+fn hand_over(id: EntityId, preview: &Entity<TextPreview>, cx: &mut App) -> Option<Left> {
+    let left = take(id, cx)?;
+    cx.default_global::<Texts>().taken.push((id, preview.entity_id()));
+    Some(left)
 }
 
 /// Whether what is left of the preview with this id was taken up by one that shows its file.
@@ -414,7 +470,9 @@ fn goes_on(id: EntityId, cx: &mut App) -> bool {
     let Some(preview) = preview_for(id, cx) else {
         return false;
     };
-    let Some(left) = take(id, cx) else { return false };
+    let Some(left) = hand_over(id, &preview, cx) else {
+        return false;
+    };
     let window = preview.read(cx).window;
     window
         .update(cx, |_, window, cx| {
@@ -425,12 +483,13 @@ fn goes_on(id: EntityId, cx: &mut App) -> bool {
 
 /// Goes on with what was typed: in the preview it is in, or in one of its file.
 fn go_on(id: EntityId, window: &mut Window, cx: &mut App) {
+    let id = now(id, cx);
     if let Some(preview) = preview(id, cx) {
         return in_its_window(&preview, window, cx, TextPreview::stay);
     }
     // The pane shows the file already when Quick Look went, which was over it.
     if let Some(preview) = preview_for(id, cx) {
-        if let Some(left) = take(id, cx) {
+        if let Some(left) = hand_over(id, &preview, cx) {
             in_its_window(&preview, window, cx, |preview, window, cx| {
                 preview.take_up(left, window, cx);
                 preview.stay(window, cx);
@@ -447,18 +506,26 @@ fn go_on(id: EntityId, window: &mut Window, cx: &mut App) {
     let found = explorer.update(cx, |explorer, cx| explorer.reveal_in_app(&path, cx));
     window
         .spawn(cx, async move |cx| {
-            if found.await {
-                cx.update(|window, cx| {
-                    if !pane::should_show(cx) {
-                        quick_look::open(window, cx);
-                    }
-                })
-                .ok();
-            } else {
+            if !found.await || !path.exists() {
                 // There is nothing to show it in.
                 cx.update(|_, cx| ask(id, Some(&NotSaved::Gone), Saving::default(), cx))
                     .ok();
+                return;
             }
+            cx.update(|window, cx| {
+                if !pane::should_show(cx) {
+                    quick_look::open(window, cx);
+                }
+            })
+            .ok();
+            // A table or a filter can keep the text out of sight. It isn't to be forgotten there.
+            cx.background_executor().timer(IN_SIGHT).await;
+            cx.update(|_, cx| {
+                if left_of(id, cx).is_some_and(|left| !left.saving) {
+                    ask(id, None, Saving::default(), cx);
+                }
+            })
+            .ok();
         })
         .detach();
 }
@@ -543,6 +610,7 @@ pub fn typed_in(path: &str, typed: &str, window: AnyWindowHandle, cx: &mut App) 
         encoding: None,
         saving: false,
         window,
+        moved_to: None,
     };
     cx.default_global::<Texts>().left.push(left);
 }
@@ -600,4 +668,12 @@ fn ask_about(texts: Vec<Unsaved>, window: &mut Window, cx: &mut App, then: Then)
         Choice::new("unsaved-save-all", t!("Save"), save_all),
         Question::Plain,
     );
+}
+
+/// The folders that files were moved to whose text is left.
+#[cfg(test)]
+pub(super) fn moved_to(cx: &App) -> Vec<String> {
+    let texts = cx.try_global::<Texts>();
+    let left = texts.iter().flat_map(|texts| &texts.left);
+    left.filter_map(|left| left.moved_to.clone()).collect()
 }

@@ -11975,6 +11975,10 @@ msgid "You changed its text in the preview."
 msgstr "Metnini önizlemede değiştirdiniz."
 
 #: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "You changed its text in the preview. The file is in {folder} now."
+msgstr "Metnini önizlemede değiştirdiniz. Dosya artık {folder} içinde."
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 msgid "Keep editing"
 msgstr "Düzenlemeyi sürdür"
 

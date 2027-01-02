@@ -23,7 +23,8 @@ To look at by hand:
   beside the old one and takes its place once it is all there, so a power cut leaves one of the two, whole.
 - If another app changed the file meanwhile, GFiles asks before it saves over that.
 - If a letter doesn't exist in the file's encoding, GFiles offers UTF-8.
-- If the file is renamed or moved on its drive, the text goes along.
+- If the file gets another name, the text goes along. If it was moved to another folder, GFiles names that folder and asks
+  before it saves there.
 
 These aren't edited, and GFiles says why: files over 4 MB or with more lines than the preview shows, files on servers, in
 archives and in folders with a password, files that are read-only or have several names (hard links), and files with bytes that

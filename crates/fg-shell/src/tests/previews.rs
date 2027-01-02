@@ -293,6 +293,11 @@ fn a_text_that_isnt_saved_stays_in_the_window_of_a_file_that_is_renamed(cx: &mut
     rig.open("one.txt");
     let mut window = rig.window("one.txt");
     change(&mut window);
+    let held = |window: &mut VisualTestContext| {
+        let handle = window.window_handle();
+        window.update(|_, cx| unsaved::held_by(cx) == [handle])
+    };
+    assert!(held(&mut window), "the window it is in holds a shutdown up");
     let now = rig.root.join("other.txt");
     fs::rename(rig.root.join("one.txt"), &now).unwrap();
     rig.later();
@@ -307,6 +312,38 @@ fn a_text_that_isnt_saved_stays_in_the_window_of_a_file_that_is_renamed(cx: &mut
         fs::read_to_string(&now).is_ok_and(|text| text == "new one.txt")
     });
     assert!(!rig.root.join("one.txt").exists());
+    testing::settle(&mut window, "nothing is held any more", |window| {
+        window.update(|_, cx| unsaved::held_by(cx).is_empty())
+    });
+}
+
+/// Quick Look shows the file under its new name first, and could take the text up too.
+#[gpui_kit::test]
+fn a_text_stays_in_the_window_it_was_typed_in_when_another_shows_the_file_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, "renamed-two");
+    rig.open("one.txt");
+    let mut window = rig.window("one.txt");
+    change(&mut window);
+    fs::rename(rig.root.join("one.txt"), rig.root.join("other.txt")).unwrap();
+    let entries = ["deeper", "other.txt", "two.txt"].map(|name| entry_at(&rig.root.join(name)).unwrap());
+    rig.disk.folder(rig.root.to_str().unwrap(), entries.to_vec());
+    act(&mut rig.visual, |e, cx| drop(e.refresh(cx)));
+    rig.visual.run_until_parked();
+    rig.select("other.txt");
+    press(&mut rig.visual, "space");
+    testing::settle(&mut rig.visual, "Quick Look shows it", |visual| {
+        frame(visual);
+        testing::has_id(visual, "text-edit")
+    });
+    rig.later();
+    rig.later();
+    testing::settle(&mut window, "it goes on", |window| {
+        frame(window);
+        title(window) == "other.txt" && testing::has_id(window, "text-save")
+    });
+    frame(&mut rig.visual);
+    assert!(!testing::has_id(&mut rig.visual, "text-save"));
 }
 
 /// A drive that is ejected takes along what isn't saved.

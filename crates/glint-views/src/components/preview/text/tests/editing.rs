@@ -348,7 +348,6 @@ fn a_text_whose_file_is_gone_can_be_copied(cx: &mut TestAppContext) {
     fs::remove_file(env.path("a.txt")).expect("it goes");
     env.select("b.txt");
     later(&mut env);
-    click(&mut env.visual, "unsaved-save");
     assert!(env.has("Save a.txt anyway?"));
     assert!(!testing::has_id(&mut env.visual, "unsaved-keep"));
     click(&mut env.visual, "unsaved-copy");
@@ -449,4 +448,65 @@ fn saving_again_waits_for_the_first_one(cx: &mut TestAppContext) {
     visual.run_until_parked();
     assert!(closed.get());
     assert_eq!(read(&path), "more mine one\r\ntwo\r\n");
+}
+
+/// It can be where nobody looks, as in the folder that a program keeps old versions in.
+#[gpui_kit::test]
+fn a_file_that_was_moved_is_saved_only_after_a_question(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = typed_in_the_pane(cx);
+    let path = PathBuf::from(env.path("a.txt"));
+    let folder = path.parent().expect("a folder").join("old versions");
+    fs::create_dir_all(&folder).expect("a folder");
+    let moved = folder.join("a.txt");
+    fs::rename(&path, &moved).expect("it is moved");
+    env.press("ctrl-s");
+    assert!(env.has("Save a.txt anyway?"));
+    assert_eq!(read(&moved), TEXT);
+    env.press("escape");
+    env.select("b.txt");
+    later(&mut env);
+    assert!(env.has("Save the changes to a.txt?"));
+    let named = env.visual.update(|_, cx| unsaved::moved_to(cx));
+    assert_eq!(named, [into_text(&folder)], "the question names the folder");
+    click(&mut env.visual, "unsaved-save");
+    assert_eq!(read(&moved), "mine one\r\ntwo\r\n");
+}
+
+/// Presses `answer` in a question that stayed open while a preview of the file came and went on with the text. Answers
+/// what is in the file then.
+fn answered_late(answer: &'static str, cx: &mut TestAppContext) -> String {
+    let mut env = typed_in_the_pane(cx);
+    let path = PathBuf::from(env.path("a.txt"));
+    env.select("b.txt");
+    assert!(env.has("Save the changes to a.txt?"));
+    env.select("a.txt");
+    assert_eq!(told(&mut env.visual).as_deref(), Some("Not saved yet"));
+    click(&mut env.visual, answer);
+    assert!(!env.visual.update(|_, cx| unsaved::is_any(cx)));
+    read(&path)
+}
+
+#[gpui_kit::test]
+fn a_question_saves_the_text_wherever_it_is_now(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    assert_eq!(answered_late("unsaved-save", cx), "mine one\r\ntwo\r\n");
+}
+
+#[gpui_kit::test]
+fn a_question_lets_go_of_the_text_wherever_it_is_now(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    assert_eq!(answered_late("unsaved-discard", cx), TEXT);
+}
+
+/// Somebody wants to go on, and no preview comes that could.
+#[gpui_kit::test]
+fn a_text_that_nothing_shows_is_asked_about_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = typed_in_the_pane(cx);
+    env.select("b.txt");
+    fs::remove_file(env.path("a.txt")).expect("it goes");
+    click(&mut env.visual, "unsaved-keep");
+    env.settle();
+    assert!(env.has("Save a.txt anyway?"));
 }

@@ -289,6 +289,7 @@ impl TextPreview {
 
     /// The preview, which had this `id`, goes: what isn't saved is asked about.
     pub(super) fn leave(&mut self, id: EntityId, cx: &mut App) {
+        cx.defer(unsaved::hold_shutdown);
         if !self.is_unsaved() {
             return;
         }
@@ -303,6 +304,7 @@ impl TextPreview {
                 encoding: self.encoding,
                 saving: editing.step == Step::Saving,
                 window: self.window,
+                moved_to: None,
             },
             cx,
         );

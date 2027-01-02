@@ -11551,6 +11551,10 @@ msgid "You changed its text in the preview."
 msgstr "你在预览中更改了它的文本。"
 
 #: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "You changed its text in the preview. The file is in {folder} now."
+msgstr "你在预览中更改了它的文本。该文件现在位于 {folder}。"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 msgid "Keep editing"
 msgstr "继续编辑"
 

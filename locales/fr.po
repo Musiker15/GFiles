@@ -12424,6 +12424,12 @@ msgid "You changed its text in the preview."
 msgstr "Vous avez modifié son texte dans l'aperçu."
 
 #: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "You changed its text in the preview. The file is in {folder} now."
+msgstr ""
+"Vous avez modifié son texte dans l'aperçu. Le fichier est maintenant dans "
+"{folder}."
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 msgid "Keep editing"
 msgstr "Continuer la modification"
 
