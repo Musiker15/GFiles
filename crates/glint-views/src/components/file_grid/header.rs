@@ -1,10 +1,10 @@
 //! The "Sort by" bar above the tiles.
 
 use super::{
-    Button, ButtonVariants as _, Context, DESCENDING, FileGrid, FluentBuilder as _, FontWeight, IconName,
-    InteractiveElement as _, IntoElement, ParentElement as _, Role, Selectable as _, SharedString, Sizable as _, Sort,
-    SortKey, SortPlace, SortScope, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, div, icon,
-    row_start, space, t, theme,
+    Button, ButtonVariants as _, Context, FileGrid, FluentBuilder as _, FontWeight, IconName, InteractiveElement as _,
+    IntoElement, ParentElement as _, Role, Selectable as _, SharedString, Sizable as _, Sort, SortKey, SortPlace,
+    SortScope, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, div, icon, row_start, space,
+    starts_descending, t, theme,
 };
 
 impl FileGrid {
@@ -83,7 +83,7 @@ impl FileGrid {
                         let desc = if sort.key == key {
                             !sort.desc
                         } else {
-                            DESCENDING.contains(&key)
+                            starts_descending(key)
                         };
                         this.explorer
                             .update(cx, |explorer, cx| explorer.set_sort(Sort { key, desc }, cx));

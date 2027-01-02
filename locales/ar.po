@@ -9126,13 +9126,13 @@ msgid "{what}: {name}"
 msgstr "{what}: {name}"
 
 #: crates/glint-views/src/components/file_list/header.rs
+msgid "Right-click for the columns to show and what to sort by"
+msgstr "انقر بزر الماوس الأيمن لاختيار الأعمدة المعروضة وطريقة الفرز"
+
+#: crates/glint-views/src/components/file_list/header.rs
 #: crates/glint-views/src/components/preview/details.rs
 msgid "Deleted from"
 msgstr "حُذف من"
-
-#: crates/glint-views/src/components/file_list/header.rs
-msgid "Right-click for the columns to show and what to sort by"
-msgstr "انقر بزر الماوس الأيمن لاختيار الأعمدة المعروضة وطريقة الفرز"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "level {number}"
@@ -9153,6 +9153,14 @@ msgstr "النقر المزدوج: كما كان"
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "{name} column width"
 msgstr "عرض العمود {name}"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move left"
+msgstr "نقل إلى اليسار"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move right"
+msgstr "نقل إلى اليمين"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "More columns…"

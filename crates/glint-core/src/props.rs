@@ -33,41 +33,54 @@ pub struct Own {
     pub known: fn() -> Vec<Known>,
     /// Whether they say something in this folder. Asked for each frame: it looks nothing up.
     pub here: fn(&Path) -> bool,
+    /// Whether they say something of an item wherever it is listed: among what a search found, and in the Recycle Bin.
+    pub everywhere: bool,
     /// What each of these paths says for these properties, as [`read_many`] answers. It is called on a thread that may
     /// wait, with a hundred paths at a time.
     pub read: fn(&[PathBuf], &[PropId], &AtomicBool) -> Vec<Said>,
 }
 
-static OWN: OnceLock<Own> = OnceLock::new();
+/// How many parts of an app can add some.
+const MOST: usize = 4;
 
-/// Adds an app's own properties, once for the whole run. Glint has none.
+static OWN: [OnceLock<Own>; MOST] = [const { OnceLock::new() }; MOST];
+
+fn all() -> impl Iterator<Item = &'static Own> {
+    OWN.iter().filter_map(OnceLock::get)
+}
+
+/// Adds properties of an app's own, for the whole run. Adding those of one prefix again does nothing. Glint has none.
 pub fn also(own: Own) {
-    // The first stays.
-    let _ = OWN.set(own);
+    for place in &OWN {
+        if place.get_or_init(|| own).prefix == own.prefix {
+            return;
+        }
+    }
 }
 
 /// The app's own properties, when `id` is one of them.
 #[must_use]
 pub fn own(id: PropId) -> Option<&'static Own> {
-    OWN.get().filter(|own| id.name().starts_with(own.prefix))
+    all().find(|own| id.name().starts_with(own.prefix))
 }
 
 /// The app's own properties that say something in `folder`.
 #[must_use]
 pub fn own_in(folder: &Path) -> Vec<PropId> {
-    let own = OWN.get().filter(|own| (own.here)(folder));
-    let known = own.map(|own| (own.known)()).unwrap_or_default();
+    let here = all().filter(|own| (own.here)(folder));
+    let known: Vec<Known> = here.flat_map(|own| (own.known)()).collect();
     known.iter().filter_map(|known| PropId::new(&known.name)).collect()
 }
 
 /// The properties Windows knows, and the app's own ([`also`]).
 pub async fn catalog() -> Arc<[Known]> {
     let windows = of_windows().await;
-    match OWN.get() {
-        // Without Windows' none is known to be missing.
-        Some(own) if !windows.is_empty() => windows.iter().cloned().chain((own.known)()).collect(),
-        _ => windows,
+    // Without Windows' none is known to be missing.
+    if windows.is_empty() || all().next().is_none() {
+        return windows;
     }
+    let own = all().flat_map(|own| (own.known)());
+    windows.iter().cloned().chain(own).collect()
 }
 
 /// The properties Windows knows, read once and kept: there are more than a thousand. Empty when Windows doesn't list
@@ -95,28 +108,45 @@ async fn of_windows() -> Arc<[Known]> {
 /// When the task that waits for the files fails.
 pub async fn read_many(paths: Vec<PathBuf>, props: Vec<PropId>, stop: Arc<AtomicBool>) -> Result<Vec<Said>, JoinError> {
     spawn_blocking(move || {
-        let order: Vec<bool> = props.iter().map(|id| own(*id).is_some()).collect();
-        let (mine, props): (Vec<PropId>, Vec<PropId>) = props.iter().partition(|id| own(**id).is_some());
-        let Some(app) = OWN.get().filter(|_| !mine.is_empty()) else {
-            return read_from_files(paths, props, &stop);
-        };
-        let of_app = (app.read)(&paths, &mine, &stop);
-        if props.is_empty() {
-            return of_app;
+        // Each part of the app reads its own, and the files say the rest.
+        let mut answers: Vec<(Vec<PropId>, Vec<Said>)> = Vec::new();
+        for app in all() {
+            let mine = |id: &PropId| own(*id).is_some_and(|own| own.prefix == app.prefix);
+            let mine: Vec<PropId> = props.iter().copied().filter(mine).collect();
+            if !mine.is_empty() {
+                let said = (app.read)(&paths, &mine, &stop);
+                answers.push((mine, said));
+            }
         }
-        let of_files = read_from_files(paths, props, &stop);
-        let both = of_app.into_iter().zip(of_files);
-        both.map(|(app, files)| merged(&order, app, files)).collect()
+        let rest: Vec<PropId> = props.iter().copied().filter(|id| own(*id).is_none()).collect();
+        if answers.is_empty() {
+            return read_from_files(paths, rest, &stop);
+        }
+        if !rest.is_empty() {
+            let said = read_from_files(paths, rest.clone(), &stop);
+            answers.push((rest, said));
+        }
+        merged(&props, answers)
     })
     .await
 }
 
-/// The values of one path in the order they were asked for: those of the `app` where `order` says so, the others from
-/// its `files`.
-fn merged(order: &[bool], app: Said, files: Said) -> Said {
-    let (mut app, mut files) = (app.into_iter(), files.into_iter());
-    let next = |own: &bool| if *own { app.next() } else { files.next() };
-    order.iter().map(next).map(Option::flatten).collect()
+/// What each path says for `props` in their order, out of what each part said for some of them. A path that one of them
+/// didn't get to is left out, with those after it.
+fn merged(props: &[PropId], answers: Vec<(Vec<PropId>, Vec<Said>)>) -> Vec<Said> {
+    let count = answers.iter().map(|(_, said)| said.len()).min().unwrap_or(0);
+    let mut paths = vec![vec![None; props.len()]; count];
+    for (ids, said) in answers {
+        let places: Vec<Option<usize>> = ids.iter().map(|id| props.iter().position(|one| one == id)).collect();
+        for (path, said) in paths.iter_mut().zip(said) {
+            for (place, value) in places.iter().zip(said) {
+                if let Some(slot) = place.and_then(|place| path.get_mut(place)) {
+                    *slot = value;
+                }
+            }
+        }
+    }
+    paths
 }
 
 /// What the files say of themselves.
@@ -291,6 +321,7 @@ mod tests {
                 }]
             },
             here: |folder| folder.ends_with("own"),
+            everywhere: false,
             read: |paths, props, _| {
                 let value = |path: &PathBuf| PropValue {
                     text: name_of(path).len().to_string().into(),
@@ -300,11 +331,40 @@ mod tests {
                 all.collect()
             },
         });
+        // Another part of the app has some too, and adding them again changes nothing.
+        for _ in 0..2 {
+            also(Own {
+                prefix: "Tests.Other.",
+                known: || {
+                    vec![Known {
+                        name: "Tests.Other.One".into(),
+                        label: "One".into(),
+                        width: 80.,
+                        time: false,
+                    }]
+                },
+                here: |_| false,
+                everywhere: true,
+                read: |paths, props, _| {
+                    let value = PropValue {
+                        text: "other".into(),
+                        order: PropOrder::Text,
+                    };
+                    vec![vec![Some(value); props.len()]; paths.len()]
+                },
+            });
+        }
+        assert_eq!(all().count(), 2);
         let id = |name| PropId::new(name).expect("a name");
         assert_eq!(own_in(Path::new("C:\\own")), [id(NAME)]);
         assert_eq!(own_in(Path::new("C:\\other")), []);
         let files = Files::new("own", 2);
-        let props = [id("System.Size"), id(NAME), id("Nothing.Like.This")];
+        let props = [
+            id("Tests.Other.One"),
+            id("System.Size"),
+            id(NAME),
+            id("Nothing.Like.This"),
+        ];
         let read = crate::host::async_runtime::block_on(read_many(files.1.to_vec(), props.to_vec(), Arc::default()));
         let read = read.expect("the files are read");
         assert_eq!(read.len(), 2);
@@ -314,7 +374,7 @@ mod tests {
             .map(|value| value.as_ref().map(|value| &*value.text))
             .collect();
         assert!(
-            matches!(texts[..], [Some(size), Some("1"), None] if size != "1"),
+            matches!(texts[..], [Some("other"), Some(size), Some("1"), None] if size != "1"),
             "{texts:?}"
         );
         let known = crate::host::async_runtime::block_on(catalog());

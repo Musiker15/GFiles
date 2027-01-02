@@ -20,6 +20,7 @@ use std::time::Duration;
 mod branches;
 mod columns;
 mod diff_marks;
+mod sideways;
 
 /// A window with a list on a folder of a fake disk, and the events the list raised.
 struct Ui {

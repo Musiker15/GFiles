@@ -291,7 +291,7 @@ impl MenuHost {
                 return;
             };
             if current.key != key {
-                let desc = glint_model::columns::DESCENDING.contains(&key);
+                let desc = glint_model::columns::starts_descending(key);
                 e.set_sort(glint_model::entries::Sort { key, desc }, cx);
             }
         });

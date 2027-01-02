@@ -181,6 +181,16 @@ Comes with the next version ([check](stage-6n-check.md)).
 - A page with the computers and devices on the network, in groups as in File Explorer.
 - The Linux system of Docker Desktop beside the other WSL distributions.
 
+## Stage 7
+
+### 7a, lists
+
+Comes with the next version ([check](stage-7a-check.md)).
+
+- Columns move with **Move left** and **Move right** in the menu of their header, besides dragging.
+- A list can keep all of its columns and scroll sideways.
+- A column for the space that files and folders take on the disk.
+
 ## What the first release needed
 
 - Pictures and recordings of GFiles in `screenshots/`, where Glint's were. Four are gone, because they showed Glint's

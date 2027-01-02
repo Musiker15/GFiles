@@ -7,6 +7,7 @@
 mod attributes;
 mod copy;
 mod junction;
+mod on_disk;
 mod placeholders;
 pub mod ring;
 mod scan;
@@ -17,6 +18,7 @@ pub use attributes::{
 };
 pub use copy::{copy, copy_new, copy_new_reporting, move_no_replace, move_replacing, replace};
 pub use junction::make_junction;
+pub use on_disk::{SizedEntry, SizedScan, on_disk};
 pub use placeholders::{
     ExposedPlaceholders, PlaceholderState, placeholder_state, provider_is_connected, unregister_sync_root,
 };

@@ -7,7 +7,7 @@ use crate::entries::{FileEntry, Sort, SortKey, is_off_disk};
 use crate::file_types::{TYPE_GROUPS, type_group};
 use crate::habits::habits;
 use crate::num::nearest_f64;
-use crate::props::PropId;
+use crate::props::{ON_DISK, PropId};
 use crate::store::{Column, ViewMode};
 
 /// The list's columns besides the name (and, in a list of items from many folders, where each is).
@@ -130,7 +130,14 @@ impl ColumnId {
                     ColumnId::Property(prop) => (Column::Property(prop), SortKey::Property(prop)),
                     _ => (Column::Type, SortKey::Name),
                 };
-                def(self.as_str(), width, sort, Some(DropAt::Md), false, false)
+                def(
+                    self.as_str(),
+                    width,
+                    sort,
+                    Some(DropAt::Md),
+                    false,
+                    self.as_str() == ON_DISK,
+                )
             },
             |(_, def)| *def,
         )
@@ -410,6 +417,12 @@ pub const MEDIA_SORTS: [SortKey; 5] = [
     SortKey::Album,
 ];
 
+/// Whether the first click that sorts by `key` puts the biggest, longest or newest first.
+#[must_use]
+pub fn starts_descending(key: SortKey) -> bool {
+    DESCENDING.contains(&key) || matches!(key, SortKey::Property(id) if id.name() == ON_DISK)
+}
+
 /// Sorts whose first click puts the biggest, longest or newest first.
 pub const DESCENDING: [SortKey; 6] = [
     SortKey::Modified,
@@ -526,7 +539,10 @@ pub fn switched(columns: &[ColumnId], id: ColumnId, on: bool) -> Vec<ColumnId> {
             let later = |one: &ColumnId| place(*one).is_some_and(|other| other > own);
             columns.iter().position(later)
         });
-        columns.insert(at.unwrap_or(columns.len()), id);
+        // What an item takes up on the drive stands beside its size.
+        let beside = columns.iter().position(|one| *one == ColumnId::Size);
+        let beside = beside.filter(|_| id.as_str() == ON_DISK).map(|at| at + 1);
+        columns.insert(beside.or(at).unwrap_or(columns.len()), id);
     }
     columns
 }
@@ -1091,5 +1107,22 @@ mod tests {
             assert_eq!(kind.def(), def);
         }
         assert_eq!(FolderKind::Gallery.def().view, Some(ViewMode::Grid));
+    }
+
+    #[test]
+    fn what_an_item_takes_on_the_drive_stands_beside_its_size() {
+        use ColumnId::{Modified, Size, Type};
+        let taken = ColumnId::parse(ON_DISK).expect("a column");
+        assert_eq!(
+            switched(&[Size, Modified, Type], taken, true),
+            [Size, taken, Modified, Type]
+        );
+        // Without a size it is one property like another.
+        assert_eq!(switched(&[Modified, Type], taken, true), [Modified, Type, taken]);
+        assert_eq!(switched(&[Size, taken, Modified], taken, false), [Size, Modified]);
+        // It is a number, whose first click puts the biggest first.
+        assert!(taken.def().end && starts_descending(taken.def().sort));
+        let author = ColumnId::parse("System.Author").expect("a column");
+        assert!(!author.def().end && !starts_descending(author.def().sort));
     }
 }

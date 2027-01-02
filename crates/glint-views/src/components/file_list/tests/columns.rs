@@ -655,3 +655,137 @@ fn a_folder_only_grouped_by_a_property_knows_its_name(cx: &mut TestAppContext) {
     });
     ui.header_menu(&["Group by", "More", "Authors"]);
 }
+
+/// Right-clicks the head of the column sorted by `key`, and answers what the menu says of moving it.
+fn moves_on(ui: &mut Ui, key: &str) -> Vec<String> {
+    use crate::components::menus::Node;
+    ui.visual.update(|window, cx| {
+        window.render_frame(cx);
+        window.right_click(format!("file-list-sort-{key}"), cx);
+    });
+    ui.frame();
+    let menu = ui
+        .list
+        .read_with(&ui.visual, |list, _| list.header_menu_view().cloned())
+        .expect("the header's menu opened");
+    menu.read_with(&ui.visual, |menu, _| {
+        let labels = menu.nodes().iter().filter_map(|node| match node {
+            Node::Item(entry) => Some(entry.label.to_string()),
+            _ => None,
+        });
+        labels.filter(|label| label.starts_with("Move ")).collect()
+    })
+}
+
+#[gpui_kit::test]
+fn the_menu_of_a_head_moves_its_column_with_the_keyboard(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &fake::Media::with(vec![]));
+    let (date, kind, size) = (ColumnId::Modified, ColumnId::Type, ColumnId::Size);
+    assert_eq!(moves_on(&mut ui, "Modified"), ["Move right"]);
+    close_menu(&mut ui);
+    assert_eq!(moves_on(&mut ui, "Size"), ["Move left"]);
+    close_menu(&mut ui);
+    assert_eq!(moves_on(&mut ui, "Name"), Vec::<String>::new());
+    close_menu(&mut ui);
+    assert_eq!(moves_on(&mut ui, "Type"), ["Move left", "Move right"]);
+    // It opens on its first row, and Enter is its own, though the list has a shortcut for it.
+    ui.press("enter");
+    assert_eq!(heads(&ui), [kind, date, size]);
+    assert!(
+        ui.list
+            .read_with(&ui.visual, |list, _| list.header_menu_view().is_none())
+    );
+    // Nothing was opened, and the list has the keyboard again.
+    assert_eq!(ui.selected(), Vec::<String>::new());
+    ui.press("end");
+    assert_eq!(ui.selected().len(), 1);
+    assert_eq!(moves_on(&mut ui, "Type"), ["Move right"]);
+    close_menu(&mut ui);
+    // Where the interface reads the other way, left is towards the end.
+    testing::set_rtl(true);
+    ui.list.update(&mut ui.visual, |_, cx| cx.notify());
+    ui.frame();
+    let first = moves_on(&mut ui, "Type");
+    ui.press("enter");
+    let moved = heads(&ui);
+    testing::set_rtl(false);
+    assert_eq!(first, ["Move left"]);
+    assert_eq!(moved, [date, kind, size]);
+}
+
+#[gpui_kit::test]
+fn a_column_goes_past_one_that_is_out_of_sight(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &fake::Media::with(vec![]));
+    let (date, kind, size) = (ColumnId::Modified, ColumnId::Type, ColumnId::Size);
+    // A list this narrow leaves the type out.
+    ui.visual.simulate_resize(size_of_window(500.));
+    ui.frame();
+    ui.frame();
+    assert_eq!(heads(&ui), [date, size]);
+    moves_on(&mut ui, "Modified");
+    ui.press("enter");
+    assert_eq!(heads(&ui), [size, date]);
+    assert_eq!(chosen(&ui), [kind, size, date]);
+}
+
+fn size_of_window(wide: f32) -> Size<Pixels> {
+    size(px(wide), px(500.))
+}
+
+fn close_menu(ui: &mut Ui) {
+    ui.list.update(&mut ui.visual, FileList::close_header_menu);
+    ui.frame();
+}
+
+/// What an item takes up on the drive, as an app of ours says it.
+fn taken() -> ColumnId {
+    props::also(props::Own {
+        prefix: glint_model::props::ON_DISK,
+        known: Vec::new,
+        here: |_| true,
+        everywhere: true,
+        read: |_, _, _| Vec::new(),
+    });
+    prop(glint_model::props::ON_DISK)
+}
+
+#[gpui_kit::test]
+fn the_size_on_disk_reads_as_a_size_wherever_an_item_is_listed(cx: &mut TestAppContext) {
+    use glint_model::props::{PropOrder, PropValue};
+    let _guard = testing::lock();
+    let media = fake::Media::with(vec![]);
+    media.knows(glint_model::props::ON_DISK, "Size on disk");
+    for (name, bytes) in [("alpha.txt", 3 << 20), ("beta.md", 12 << 20)] {
+        let value = PropValue {
+            text: "".into(),
+            order: PropOrder::Bytes(bytes),
+        };
+        let at = (format!("C:\\x\\{name}"), glint_model::props::ON_DISK);
+        media.props.lock().unwrap().insert(at, value);
+    }
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &media);
+    let taken = taken();
+    set_columns(&mut ui, vec![ColumnId::Modified, ColumnId::Size, taken]);
+    assert_eq!(heads(&ui), [ColumnId::Modified, ColumnId::Size, taken]);
+    until(&mut ui, "the sizes", |ui| {
+        let rows: Vec<String> = (0..4).map(|i| said(ui, i)).collect();
+        ["3.0 MB", "12 MB"]
+            .map(|size| format!("Size on disk: {size}"))
+            .iter()
+            .all(|says| rows.iter().any(|row| row.contains(says)))
+    });
+    // The first click puts the biggest first.
+    let head = format!("file-list-sort-{:?}", taken.def().sort);
+    ui.visual.update(|window, cx| window.click(head, cx));
+    ui.frame();
+    let sort = ui.explorer.read_with(&ui.visual, |e, _| e.active_tab().unwrap().sort);
+    assert!(sort.desc && sort.key == taken.def().sort);
+    // A search says it too, where other columns of an app's own say nothing.
+    search(&mut ui, "a");
+    ui.explorer
+        .update(&mut ui.visual, |e, cx| e.set_columns(vec![ColumnId::Size, taken], cx));
+    ui.frame();
+    assert_eq!(heads(&ui), [ColumnId::Size, taken]);
+}

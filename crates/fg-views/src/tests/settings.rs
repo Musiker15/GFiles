@@ -469,6 +469,7 @@ fn cases(page: SettingsPage) -> Vec<Case> {
                 "Day",
             ),
             turns!("fit-columns", list.fit_columns, "false", "true"),
+            turns!("keep-columns", list.keep_columns, "false", "true"),
             column!("column-created", Created, "false", "true"),
             column!("column-path", Path, "false", "true"),
             column!("column-sync", Sync, "false", "true"),
@@ -779,6 +780,7 @@ fn every_row_is_found_by_its_name(cx: &mut TestAppContext) {
             ("month day", "Group dates by"),
             ("reverse groups", "Order of the groups"),
             ("auto width", "Fit the columns to what is in them"),
+            ("sideways", "Keep all columns"),
         ] {
             assert_eq!(found(words, cx)[0].label, label, "{words}");
         }

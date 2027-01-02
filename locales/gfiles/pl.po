@@ -3509,6 +3509,10 @@ msgstr ""
 msgid "Your last tabs weren't opened"
 msgstr "Nie otwarto ostatnich kart"
 
+#: crates/fg-shell/src/on_disk.rs crates/fg-views/src/properties/general.rs
+msgid "Size on disk"
+msgstr "Rozmiar na dysku"
+
 #: crates/fg-shell/src/on_path.rs
 msgid "Couldn't change the PATH of this account"
 msgstr "Nie udało się zmienić zmiennej PATH tego konta"
@@ -6390,10 +6394,6 @@ msgstr "Wszystkie w {folder}"
 msgid "Target"
 msgstr "Element docelowy"
 
-#: crates/fg-views/src/properties/general.rs
-msgid "Size on disk"
-msgstr "Rozmiar na dysku"
-
 #. a count of one: {n} is 1
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} location"
@@ -7561,6 +7561,20 @@ msgid ""
 msgstr ""
 "Przy każdym otwarciu folderu. Kolumna, której szerokość zmienisz, zachowuje "
 "ją do opuszczenia folderu."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Keep all columns"
+msgstr "Zachowaj wszystkie kolumny"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Where they don't fit, the list scrolls sideways past the names, with Shift "
+"and the wheel, the arrow keys or the bar at its foot. Off, a narrow list "
+"leaves columns out"
+msgstr ""
+"Gdy się nie mieszczą, lista przewija się w bok, a nazwy zostają na miejscu: "
+"klawiszem Shift i kółkiem, klawiszami strzałek albo paskiem na dole. Gdy ta "
+"opcja jest wyłączona, wąska lista pomija kolumny"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Row height"

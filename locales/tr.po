@@ -8731,14 +8731,14 @@ msgid "{what}: {name}"
 msgstr "{what}: {name}"
 
 #: crates/glint-views/src/components/file_list/header.rs
-#: crates/glint-views/src/components/preview/details.rs
-msgid "Deleted from"
-msgstr "Şuradan silindi:"
-
-#: crates/glint-views/src/components/file_list/header.rs
 msgid "Right-click for the columns to show and what to sort by"
 msgstr ""
 "Gösterilecek sütunları ve neye göre sıralanacağını görmek için sağ tıklayın"
+
+#: crates/glint-views/src/components/file_list/header.rs
+#: crates/glint-views/src/components/preview/details.rs
+msgid "Deleted from"
+msgstr "Şuradan silindi:"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "level {number}"
@@ -8759,6 +8759,14 @@ msgstr "çift tıklayın: eski haline döner"
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "{name} column width"
 msgstr "{name} sütun genişliği"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move left"
+msgstr "Sola taşı"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move right"
+msgstr "Sağa taşı"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "More columns…"

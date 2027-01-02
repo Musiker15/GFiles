@@ -47,6 +47,7 @@ pub(crate) fn init() {
         prefix: PREFIX,
         known,
         here: says_something_in,
+        everywhere: false,
         read,
     });
 }

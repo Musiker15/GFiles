@@ -8428,13 +8428,13 @@ msgid "{what}: {name}"
 msgstr "{what}：{name}"
 
 #: crates/glint-views/src/components/file_list/header.rs
+msgid "Right-click for the columns to show and what to sort by"
+msgstr "右键设置要显示的列和排序依据"
+
+#: crates/glint-views/src/components/file_list/header.rs
 #: crates/glint-views/src/components/preview/details.rs
 msgid "Deleted from"
 msgstr "删除自"
-
-#: crates/glint-views/src/components/file_list/header.rs
-msgid "Right-click for the columns to show and what to sort by"
-msgstr "右键设置要显示的列和排序依据"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "level {number}"
@@ -8455,6 +8455,14 @@ msgstr "双击：恢复原样"
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "{name} column width"
 msgstr "{name} 列宽"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move left"
+msgstr "左移"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move right"
+msgstr "右移"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "More columns…"

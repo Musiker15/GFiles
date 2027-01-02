@@ -54,6 +54,7 @@ mod locked;
 mod look;
 mod menu;
 mod network;
+mod on_disk;
 mod own_index;
 mod pairs;
 mod pdf;
@@ -242,6 +243,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::commands::init(cx);
         crate::file_actions::rows::init(cx);
         crate::git::columns::init();
+        crate::on_disk::init(cx);
         // Never the one of this PC.
         crate::git::init_with(GIT.take().unwrap_or_else(|| Arc::new(NoGit)), cx);
         // Never Windows' own window.

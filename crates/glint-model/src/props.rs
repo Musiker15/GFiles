@@ -12,6 +12,9 @@ const LONGEST: usize = 128;
 /// The most properties one run tells apart. Their names are kept for good, and a damaged file mustn't fill the memory.
 const MOST: usize = 1024;
 
+/// A property of our own: what an item takes up on the drive, which a list shows as it shows sizes.
+pub const ON_DISK: &str = "GFiles.SizeOnDisk";
+
 /// The names seen in this run. A [`PropId`] is a place among them.
 static NAMES: RwLock<Vec<&'static str>> = RwLock::new(Vec::new());
 
@@ -71,8 +74,10 @@ pub struct PropValue {
 /// How two values of a property compare.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PropOrder {
-    /// As numbers.
+    /// As numbers. What is none has nothing to go by, as what isn't known yet.
     Number(f64),
+    /// As sizes, in bytes. They are written as sizes are, and there is no text.
+    Bytes(u64),
     /// As times, in ms since the Unix epoch.
     Time(i64),
     /// By [`PropValue::text`], as names compare.

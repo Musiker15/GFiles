@@ -417,6 +417,7 @@ impl<'a, 'f> FactOrder<'a, 'f> {
 #[derive(PartialEq, PartialOrd)]
 enum Known {
     Number(f64),
+    Bytes(u64),
     Time(i64),
     /// Text as Windows orders it ([`sort_key`]), or a folder's path as names stand ([`natural_key`]).
     Text(Vec<u8>),
@@ -450,6 +451,7 @@ impl KnownOrder<'_, '_> {
                     .and_then(|props| props(e, id))
                     .and_then(|said| match said.order {
                         PropOrder::Number(number) => (!number.is_nan()).then_some(Known::Number(number)),
+                        PropOrder::Bytes(bytes) => Some(Known::Bytes(bytes)),
                         PropOrder::Time(at) => Some(Known::Time(at)),
                         PropOrder::Text => (!said.text.is_empty()).then(|| Known::Text(sort_key(&said.text))),
                     }),

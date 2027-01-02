@@ -209,6 +209,15 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         .hint(t!(
             "Each time a folder opens. A column you drag to another width keeps it until you leave the folder."
         )),
+        rows::flag(
+            "keep-columns",
+            t!("Keep all columns"),
+            |s| &mut s.list.keep_columns,
+            cx,
+        )
+        .hint(t!(
+            "Where they don't fit, the list scrolls sideways past the names, with Shift and the wheel, the arrow keys or the bar at its foot. Off, a narrow list leaves columns out"
+        )),
         rows::choice("row-height", t!("Row height"), &row_size(cx), sizes, |step, cx| {
             set_row_size(cx, step);
             // No setting of Glint's, so nobody hears of it.

@@ -3286,6 +3286,10 @@ msgstr ""
 msgid "Your last tabs weren't opened"
 msgstr ""
 
+#: crates/fg-shell/src/on_disk.rs crates/fg-views/src/properties/general.rs
+msgid "Size on disk"
+msgstr ""
+
 #: crates/fg-shell/src/on_path.rs
 msgid "Couldn't change the PATH of this account"
 msgstr ""
@@ -6018,10 +6022,6 @@ msgstr ""
 msgid "Target"
 msgstr ""
 
-#: crates/fg-views/src/properties/general.rs
-msgid "Size on disk"
-msgstr ""
-
 #. a count of one: {n} is 1
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} location"
@@ -7102,6 +7102,17 @@ msgstr ""
 msgid ""
 "Each time a folder opens. A column you drag to another width keeps it until "
 "you leave the folder."
+msgstr ""
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Keep all columns"
+msgstr ""
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Where they don't fit, the list scrolls sideways past the names, with Shift "
+"and the wheel, the arrow keys or the bar at its foot. Off, a narrow list "
+"leaves columns out"
 msgstr ""
 
 #: crates/fg-views/src/settings/layout.rs

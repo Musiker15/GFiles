@@ -35,6 +35,7 @@ mod look;
 mod menu;
 mod network_drive;
 mod notices;
+mod on_disk;
 mod on_path;
 mod own_index;
 mod pairs;
@@ -265,6 +266,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     file_actions::rows::init(cx);
     file_actions::pdf::init();
     git::columns::init();
+    on_disk::init(cx);
     // What XYplorer marks from now on comes here too, once it was brought in and the settings want that.
     marks_follow::init::<FilesWindow>(cx);
     look::init(cx);

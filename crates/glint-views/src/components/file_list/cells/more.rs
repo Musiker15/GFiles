@@ -9,7 +9,7 @@ use crate::kit::prelude::*;
 use crate::theme;
 use glint_model::columns::ColumnId;
 use glint_model::entries::FileEntry;
-use glint_model::format::{format_date_shared, format_day_shared};
+use glint_model::format::{format_date_shared, format_day_shared, format_size};
 use glint_model::paths::into_text;
 use glint_model::props::{PropId, PropOrder, PropValue};
 
@@ -49,6 +49,7 @@ fn says(id: ColumnId, row: &RowCtx, props: &Props) -> Option<Says> {
             let (_, value) = props.iter().find(|(known, _)| *known == id)?;
             match value.order {
                 PropOrder::Time(ms) => Says::When(ms, false),
+                PropOrder::Bytes(bytes) => Says::Text(format_size(bytes)),
                 PropOrder::Number(_) | PropOrder::Text => Says::Text(value.text.to_string()),
             }
         }
@@ -99,6 +100,8 @@ pub(super) fn more_cell(id: ColumnId, width: Pixels, row: &RowCtx, props: &Props
                 .test_support()
                 .into_any_element()
         }
+        // A number that compares with the others by its end.
+        Some(Says::Text(text)) if id.def().end => cell.text_end().child(text).test_support().into_any_element(),
         Some(Says::Text(text)) => said_cell((id.as_str(), i), width, text, t),
         None => cell.test_support().into_any_element(),
     }
@@ -114,7 +117,10 @@ pub(in crate::components::file_list) fn text_of(
     match id {
         ColumnId::Path => Some(into_text(entry.path.as_path())),
         ColumnId::Origin => entry.origin.as_deref().map(into_text),
-        ColumnId::Property(_) => prop.map(|value| value.text.to_string()),
+        ColumnId::Property(_) => prop.map(|value| match value.order {
+            PropOrder::Bytes(bytes) => format_size(bytes),
+            _ => value.text.to_string(),
+        }),
         _ => None,
     }
 }

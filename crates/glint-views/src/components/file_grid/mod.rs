@@ -51,7 +51,7 @@ use crate::explorer::{self, Explorer, ExplorerEvent, LoadState, Rows, RowsOrder,
 use crate::kit::prelude::*;
 use crate::{i18n, state, t, theme};
 use covers::FolderCovers;
-use glint_model::columns::DESCENDING;
+use glint_model::columns::starts_descending;
 use glint_model::entries::{FileEntry, Sort, SortKey, is_archive_file, is_archived, is_recycled};
 use glint_model::grid::{GridLayout, GridRoom, GridTile, Point as ContentPoint};
 use glint_model::num::saturating_usize;

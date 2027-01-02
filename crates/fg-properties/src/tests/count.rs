@@ -106,3 +106,32 @@ fn a_file_in_a_chosen_folder_counts_once() {
     let totals = counted(&[file, folder.clone(), dir.join(r"one\two"), dir.file("one.txt", [0; 5])]);
     assert_eq!((totals.files, totals.folders, totals.size), (2, 2, 15));
 }
+
+#[test]
+fn a_file_with_two_names_takes_its_room_once() {
+    let dir = Dir::new("names");
+    dir.file("a.bin", vec![1; 50_000]);
+    dir.folder("sub");
+    let alone = counted(&[dir.to_path_buf()]);
+    assert!(alone.on_disk >= 50_000, "{alone:?}");
+    if std::fs::hard_link(dir.join("a.bin"), dir.join(r"sub\b.bin")).is_err() {
+        // Not every drive has them.
+        return;
+    }
+    let both = counted(&[dir.to_path_buf()]);
+    assert_eq!((both.files, both.size, both.on_disk), (2, 100_000, alone.on_disk));
+}
+
+#[test]
+fn a_folder_takes_what_its_files_say_of_themselves() {
+    let dir = Dir::new("taken");
+    // The smallest ones are in the drive's table of files, and take nothing beside it.
+    for (name, size) in [("none", 0), ("tiny", 20), ("small", 3000), ("big", 70_001)] {
+        dir.file(name, vec![1; size]);
+    }
+    let of = |name: &str| crate::about(&dir.join(name)).unwrap().on_disk.unwrap();
+    let sum: u64 = ["none", "tiny", "small", "big"].map(of).iter().sum();
+    assert_eq!(counted(&[dir.to_path_buf()]).on_disk, sum);
+    assert_eq!(of("none"), 0);
+    assert!(of("big") >= 70_001);
+}

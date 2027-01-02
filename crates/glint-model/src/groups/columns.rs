@@ -3,7 +3,7 @@
 //! Which group an entry is in ([`Key`]) is worked out for every row, and what stands over the group ([`Group`]) once,
 //! so a hundred thousand rows cost as many lookups and only as many heads as there are groups.
 
-use super::{DateBounds, DateUnit, Group, GroupBy, Grouping, NOTHING, Order};
+use super::{DateBounds, DateUnit, Group, GroupBy, Grouping, NOTHING, Order, size_group};
 use crate::collate::sort_key;
 use crate::columns::{ColumnId, clock_time};
 use crate::entries::{FileEntry, MediaFacts, Reads, sync_rank};
@@ -21,7 +21,7 @@ pub(super) enum Key {
     Nothing,
     /// The first letter of the name, in lower case.
     Letter(char),
-    /// A time, cut to its [`DateUnit`], or the state of a cloud file.
+    /// A time, cut to its [`DateUnit`], a size's range, or the state of a cloud file.
     Rank(i64),
     /// What the column says.
     Text(String),
@@ -88,6 +88,9 @@ impl<'a, 'f> Columns<'a, 'f> {
                 let first = marks.and_then(|m| shown(m.labels, (m.of)(entry)?).tags.into_iter().next());
                 first.map_or(Key::Nothing, Key::Text)
             }
+            GroupBy::Column(ColumnId::Property(_)) if let Some(size) = self.size(entry) => {
+                Key::Rank(size_group(size).rank)
+            }
             GroupBy::Column(ColumnId::Property(_)) => text(self.said(entry).map_or("", |said| &said.text)),
             _ => Key::Nothing,
         }
@@ -107,6 +110,7 @@ impl<'a, 'f> Columns<'a, 'f> {
                 order: Order::Text(natural_key(letter.encode_utf8(&mut [0; 4]))),
                 ..Group::default()
             },
+            Key::Rank(_) if let Some(size) = self.size(entry) => size_group(size),
             Key::Rank(rank) => Group {
                 rank: *rank,
                 label: match self.time(entry).zip(self.dates) {
@@ -159,11 +163,19 @@ impl<'a, 'f> Columns<'a, 'f> {
             GroupBy::Column(ColumnId::Taken) => self.facts(entry)?.taken?,
             GroupBy::Column(ColumnId::Property(_)) => match self.said(entry)?.order {
                 PropOrder::Time(at) => at,
-                PropOrder::Number(_) | PropOrder::Text => return None,
+                PropOrder::Number(_) | PropOrder::Bytes(_) | PropOrder::Text => return None,
             },
             _ => return None,
         };
         (at != 0).then_some(at)
+    }
+
+    /// The size that a group by a property goes by, when `entry` has one.
+    fn size(&self, entry: &FileEntry) -> Option<u64> {
+        match self.said(entry)?.order {
+            PropOrder::Bytes(bytes) => Some(bytes),
+            PropOrder::Number(_) | PropOrder::Time(_) | PropOrder::Text => None,
+        }
     }
 
     /// Where the text of `entry` stands, when it is an amount: its pixels, its length or its number.
@@ -176,7 +188,7 @@ impl<'a, 'f> Columns<'a, 'f> {
             GroupBy::Column(ColumnId::Duration) => self.facts(entry)?.duration.map(place),
             GroupBy::Column(ColumnId::Property(_)) => match self.said(entry)?.order {
                 PropOrder::Number(number) => Some(place(number)),
-                PropOrder::Time(_) | PropOrder::Text => None,
+                PropOrder::Bytes(_) | PropOrder::Time(_) | PropOrder::Text => None,
             },
             _ => None,
         }

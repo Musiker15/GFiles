@@ -4,6 +4,14 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 
 ## Next version
 
+- **Size on disk** is a column now. It says what files and folders really take up on the drive, and the list can be sorted and
+  grouped by it. Right-click the list's header to choose it. A folder is gone through first and says "…" until then.
+- **A list can keep all of its columns.** Where they don't fit, they scroll sideways and the names stay in place: with
+  `Shift` and the wheel, a swipe on the touchpad, `←` and `→`, or the bar at the foot of the list. Switch it on with
+  **Settings → Layout → Keep all columns**.
+- **Move left** and **Move right** in the menu of a column's header put the column somewhere else, as dragging it does.
+- The menu of the list's header can be used with the keyboard. Until now the keys went to the list behind it.
+- **Size on disk** in the properties counts a file with several names in a folder once.
 - **GFiles finds the devices on your network.** **Network → Devices on the network** in the sidebar shows computers, printers,
   scanners, media players, routers and whatever else answers, in groups as in File Explorer. A click on a computer opens its
   shared folders, one on a printer or a router opens its page in the browser. Computers that were found are in the sidebar too.

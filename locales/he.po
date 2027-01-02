@@ -8725,13 +8725,13 @@ msgid "{what}: {name}"
 msgstr "{what}: {name}"
 
 #: crates/glint-views/src/components/file_list/header.rs
+msgid "Right-click for the columns to show and what to sort by"
+msgstr "לחץ לחיצה ימנית לבחירת העמודות להצגה ושדה המיון"
+
+#: crates/glint-views/src/components/file_list/header.rs
 #: crates/glint-views/src/components/preview/details.rs
 msgid "Deleted from"
 msgstr "נמחק מ-"
-
-#: crates/glint-views/src/components/file_list/header.rs
-msgid "Right-click for the columns to show and what to sort by"
-msgstr "לחץ לחיצה ימנית לבחירת העמודות להצגה ושדה המיון"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "level {number}"
@@ -8752,6 +8752,14 @@ msgstr "לחיצה כפולה: איפוס לקודם"
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "{name} column width"
 msgstr "רוחב עמודת {name}"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move left"
+msgstr "הזז שמאלה"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move right"
+msgstr "הזז ימינה"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "More columns…"
@@ -21931,12 +21939,6 @@ msgstr "הוסרו מ\"אחרונים\": {what}"
 
 #~ msgid "{count} available"
 #~ msgstr "{count} זמין"
-
-#~ msgid "Move left"
-#~ msgstr "הזז שמאלה"
-
-#~ msgid "Move right"
-#~ msgstr "הזז ימינה"
 
 #~ msgid "Couldn't read what is pinned in File Explorer"
 #~ msgstr "לא ניתן לקרוא מה מוצמד בסייר הקבצים"

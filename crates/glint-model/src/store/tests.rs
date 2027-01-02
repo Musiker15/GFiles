@@ -1284,6 +1284,19 @@ fn columns_that_fit_by_themselves_are_written_once_chosen() {
 }
 
 #[test]
+fn a_list_that_keeps_its_columns_is_written_once_chosen() {
+    let mut state = AppState::default();
+    let plain = persisted_json(&state).expect("it is written");
+    assert!(!plain.contains("keepColumns"), "{plain}");
+    state.settings.list.keep_columns = true;
+    state.settings.columns.name = Some(240.);
+    let kept = persisted_json(&state).expect("it is written");
+    let read = load_persisted(&kept).settings;
+    assert!(read.list.keep_columns, "{kept}");
+    assert_eq!(read.columns.name, Some(240.));
+}
+
+#[test]
 fn the_unit_is_kept_with_the_folder() {
     let mut state = AppState::default();
     let folder = Location::parse("C:\\a");

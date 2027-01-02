@@ -3618,6 +3618,10 @@ msgstr "أُغلق {app} بشكل غير متوقع مرتين أثناء فتح
 msgid "Your last tabs weren't opened"
 msgstr "لم تُفتح علامات تبويبك الأخيرة"
 
+#: crates/fg-shell/src/on_disk.rs crates/fg-views/src/properties/general.rs
+msgid "Size on disk"
+msgstr "الحجم على القرص"
+
 #: crates/fg-shell/src/on_path.rs
 msgid "Couldn't change the PATH of this account"
 msgstr "تعذر تغيير PATH لهذا الحساب"
@@ -6490,10 +6494,6 @@ msgstr "كلها في {folder}"
 msgid "Target"
 msgstr "الهدف"
 
-#: crates/fg-views/src/properties/general.rs
-msgid "Size on disk"
-msgstr "الحجم على القرص"
-
 #. a count of one: {n} is 1
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} location"
@@ -7681,6 +7681,20 @@ msgid ""
 msgstr ""
 "في كل مرة يُفتح فيها مجلد. يحتفظ العمود الذي تسحبه إلى عرض آخر بعرضه حتى "
 "تغادر المجلد."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Keep all columns"
+msgstr "الاحتفاظ بكل الأعمدة"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Where they don't fit, the list scrolls sideways past the names, with Shift "
+"and the wheel, the arrow keys or the bar at its foot. Off, a narrow list "
+"leaves columns out"
+msgstr ""
+"إن لم تتسع لها القائمة، فإنها تُمرَّر أفقيًا وتبقى الأسماء في مكانها: بمفتاح "
+"Shift مع العجلة، أو بمفاتيح الأسهم، أو بالشريط أسفلها. وعند إيقاف الخيار "
+"تُخفي القائمة الضيقة بعض الأعمدة"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Row height"

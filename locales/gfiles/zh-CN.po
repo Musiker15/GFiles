@@ -3292,6 +3292,10 @@ msgstr "{app} 在打开它们时两次意外关闭。它们保存在 {file} 中�
 msgid "Your last tabs weren't opened"
 msgstr "未打开你上次的标签页"
 
+#: crates/fg-shell/src/on_disk.rs crates/fg-views/src/properties/general.rs
+msgid "Size on disk"
+msgstr "占用空间"
+
 #: crates/fg-shell/src/on_path.rs
 msgid "Couldn't change the PATH of this account"
 msgstr "无法更改此账户的 PATH"
@@ -6028,10 +6032,6 @@ msgstr "全部位于 {folder}"
 msgid "Target"
 msgstr "目标"
 
-#: crates/fg-views/src/properties/general.rs
-msgid "Size on disk"
-msgstr "占用空间"
-
 #. a count of one: {n} is 1
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} location"
@@ -7113,6 +7113,17 @@ msgid ""
 "Each time a folder opens. A column you drag to another width keeps it until "
 "you leave the folder."
 msgstr "每次打开文件夹时。拖动调整过宽度的列会保持该宽度，直到你离开该文件夹。"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Keep all columns"
+msgstr "保留所有列"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Where they don't fit, the list scrolls sideways past the names, with Shift "
+"and the wheel, the arrow keys or the bar at its foot. Off, a narrow list "
+"leaves columns out"
+msgstr "放不下时，列表可以横向滚动，名称保持不动：按住 Shift 滚动滚轮、使用方向键或拖动底部的滚动条。关闭时，较窄的列表会省略部分列"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Row height"
