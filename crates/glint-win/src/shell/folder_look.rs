@@ -47,6 +47,7 @@ pub fn set_folder_icon(folder: &Path, icon: Option<(&Path, i32)>) -> Result<(), 
 ///
 /// When there is no such item.
 pub fn item_changed(path: &Path) -> Result<(), CallError> {
+    crate::com::mta();
     let ids = IdList::of(ShellItem::from_path(path)?.get())?;
     // SAFETY: with `SHCNF_IDLIST` the first item is an ID list, which outlives the call; there is no second one.
     unsafe {

@@ -20,12 +20,13 @@ pub struct Plan {
     pub folders: Vec<PathBuf>,
 }
 
-/// What flattening `root` comes to. A folder that is a link to somewhere else is neither entered nor moved.
+/// What flattening `root` comes to. A folder that is a link to somewhere else is neither entered nor moved. `icon_of` says
+/// which file in a folder its icon is in, if one is: that stays there, as everything does that says how the folder looks.
 ///
 /// # Errors
 ///
 /// When `root` itself can't be read, or is a link: its files are somewhere else.
-pub fn plan(root: &Path) -> io::Result<Plan> {
+pub fn plan(root: &Path, icon_of: impl Fn(&Path) -> Option<PathBuf>) -> io::Result<Plan> {
     /// Where the marks of a folder's files are on a drive without streams. They go along with each file.
     const MARKS: &str = ".glint-marks";
     if !std::fs::symlink_metadata(root)?.is_dir() {
@@ -49,6 +50,7 @@ pub fn plan(root: &Path) -> io::Result<Plan> {
             plan.closed.push(folder);
             continue;
         };
+        let icon = icon_of(&folder);
         for entry in entries {
             let path = entry.path();
             if is_folder(&entry) {
@@ -57,7 +59,9 @@ pub fn plan(root: &Path) -> io::Result<Plan> {
                 // A link to a folder.
             } else if entry.file_name() == MARKS {
                 // Its lines follow the files.
-            } else if entry.file_name().to_str().is_some_and(is_of_the_look) {
+            } else if entry.file_name().to_str().is_some_and(is_of_the_look)
+                || icon.as_ref().is_some_and(|icon| key(icon) == key(&path))
+            {
                 // It says how its own folder looks, which stays with it. The one above would look so.
             } else if names.insert(key(&path)) {
                 plan.moves.push(path);
@@ -111,7 +115,7 @@ mod tests {
             dir.file(file);
         }
         dir.folder("b/empty/too");
-        let plan = plan(&dir).unwrap();
+        let plan = plan(&dir, |_| None).unwrap();
         assert_eq!(
             names(&dir, &plan.moves),
             ["a/deep/er/three.txt", "a/deep/two.txt", "a/one.txt"]
@@ -136,13 +140,19 @@ mod tests {
             "a/.gfiles-folder-3b82f6-star.ico",
             "a/one.txt",
             "a/own.ico",
+            "a/other.ico",
+            "b/own.ico",
         ] {
             dir.file(file);
         }
-        let plan = plan(&dir).unwrap();
+        let a = dir.join("a");
+        let plan = plan(&dir, |folder| (folder == a).then(|| a.join("Own.ico"))).unwrap();
         assert_eq!(
             (names(&dir, &plan.moves), plan.left),
-            (vec!["a/one.txt".into(), "a/own.ico".into()], Vec::new())
+            (
+                vec!["a/one.txt".into(), "a/other.ico".into(), "b/own.ico".into()],
+                Vec::new()
+            )
         );
     }
 
@@ -151,7 +161,7 @@ mod tests {
         let dir = Dir::new("flatten-marks");
         dir.file("a/.glint-marks");
         dir.file("a/one.txt");
-        let plan = plan(&dir).unwrap();
+        let plan = plan(&dir, |_| None).unwrap();
         assert_eq!(
             (names(&dir, &plan.moves), plan.left),
             (vec!["a/one.txt".into()], Vec::new())
@@ -163,7 +173,7 @@ mod tests {
         let dir = Dir::new("flatten-name");
         dir.file("a/a");
         dir.file("a/b");
-        assert_eq!(names(&dir, &plan(&dir).unwrap().left), ["a/a"]);
+        assert_eq!(names(&dir, &plan(&dir, |_| None).unwrap().left), ["a/a"]);
     }
 
     #[test]
@@ -173,16 +183,16 @@ mod tests {
         dir.file("root/a/one.txt");
         glint_win::files::make_junction(&dir.join("root/a/link"), &dir.join("outside")).unwrap();
         let root = dir.join("root");
-        let plan = plan(&root).unwrap();
+        let plan = plan(&root, |_| None).unwrap();
         assert_eq!(names(&root, &plan.moves), ["a/one.txt"]);
         assert_eq!(names(&root, &plan.folders), ["a"]);
         // Nor is it flattened itself.
-        assert!(super::plan(&dir.join("root/a/link")).is_err());
+        assert!(super::plan(&dir.join("root/a/link"), |_| None).is_err());
         std::fs::remove_dir(dir.join("root/a/link")).unwrap();
     }
 
     #[test]
     fn a_folder_that_isnt_there_is_said() {
-        assert!(plan(Path::new(r"C:\no such folder\at all")).is_err());
+        assert!(plan(Path::new(r"C:\no such folder\at all"), |_| None).is_err());
     }
 }

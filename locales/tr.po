@@ -4787,6 +4787,11 @@ msgid "Windows couldn't write it into the folder"
 msgstr "Windows bunu klasöre yazamadı"
 
 #: crates/glint-core/src/thumbs/icon/of_folder/giving.rs
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid "This folder can't have an icon of its own."
+msgstr "Bu klasörün kendine ait bir simgesi olamaz."
+
+#: crates/glint-core/src/thumbs/icon/of_folder/giving.rs
 msgid "The folder's look was changed since"
 msgstr "Klasörün görünümü o zamandan beri değiştirildi"
 
@@ -16384,10 +16389,6 @@ msgstr "Klasör simgesi"
 #: crates/glint-views/src/dialogs/folder_icon.rs
 msgid "Couldn't change the icon"
 msgstr "Simge değiştirilemedi"
-
-#: crates/glint-views/src/dialogs/folder_icon.rs
-msgid "This folder can't have an icon of its own."
-msgstr "Bu klasörün kendine ait bir simgesi olamaz."
 
 #. under the choice of a folder's icon.
 #: crates/glint-views/src/dialogs/folder_icon.rs

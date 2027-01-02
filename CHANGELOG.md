@@ -36,8 +36,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - With instant search on, folders show their sizes right away and not only after the first search.
 - Moving the pointer over videos no longer fills the processor and the memory.
 - A name can be changed from capital to small letters on USB sticks too.
-- **Flatten folder** leaves the `desktop.ini` of a subfolder where it is. It used to move up, and the folder above could get the
-  subfolder's icon.
+- **Flatten folder** leaves the `desktop.ini` and the icon of a subfolder where they are. They used to move up, and the folder
+  above could get the subfolder's icon.
 - A file whose rename was cut off, as when the stick was pulled out, keeps its name within the temporary one. **Clean up** no
   longer offers it as a temporary file.
 - `Alt+Enter` in the sidebar opens the properties of the folder, where it opened the folder itself.

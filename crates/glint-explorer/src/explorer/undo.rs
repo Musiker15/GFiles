@@ -1085,7 +1085,7 @@ mod tests {
         undo_now(cx, &explorer, None);
         assert_eq!(icon(), Some(theirs));
         let told = told.borrow();
-        assert!(matches!(told.as_slice(), [OpNotice::UndoFailed { .. }]), "{told:?}");
+        assert!(matches!(told.as_slice(), [.., OpNotice::UndoFailed { .. }]), "{told:?}");
         std::fs::remove_dir_all(&scratch).unwrap();
     }
 

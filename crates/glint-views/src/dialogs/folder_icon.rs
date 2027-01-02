@@ -129,6 +129,8 @@ struct FolderIcon {
     folder: Option<Folder>,
     /// Whether that was done, and the folder can't be given an icon.
     is_refused: bool,
+    /// The icon that was drawn for it and is there. One whose file is gone can be drawn again.
+    shown: Option<Drawn>,
     /// The color, by its place among all.
     color: usize,
     sign: Option<IconName>,
@@ -144,11 +146,17 @@ impl FolderIcon {
     fn new(path: PathBuf, from_file: FromFile, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let looked = {
             let path = path.clone();
-            spawn_blocking(move || folder_icon::of(&path))
+            spawn_blocking(move || {
+                let folder = folder_icon::of(&path)?;
+                let is_there = folder.icon.as_ref().is_some_and(|icon| path.join(&icon.file).is_file());
+                let shown = folder.drawn().filter(|_| is_there);
+                Some((folder, shown))
+            })
         };
         cx.spawn(async move |this, cx| {
-            let folder = looked.await.ok().flatten();
+            let (folder, shown) = looked.await.ok().flatten().unzip();
             this.update(cx, |this, cx| {
+                this.shown = shown.flatten();
                 this.knows(folder);
                 cx.notify();
             })
@@ -159,6 +167,7 @@ impl FolderIcon {
             path,
             folder: None,
             is_refused: false,
+            shown: None,
             // Blue, which no plain folder is.
             color: PALETTE
                 .iter()
@@ -201,8 +210,7 @@ impl FolderIcon {
 
     /// Whether the folder can have an icon, and another one than it has would come of the choice.
     fn can_save(&self) -> bool {
-        let folder = self.folder.as_ref();
-        !self.is_changing && folder.is_some_and(|folder| folder.drawn() != Some(self.drawn()))
+        !self.is_changing && self.folder.is_some() && self.shown.as_ref() != Some(&self.drawn())
     }
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {

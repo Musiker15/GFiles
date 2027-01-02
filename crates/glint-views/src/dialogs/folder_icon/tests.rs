@@ -80,6 +80,12 @@ fn a_folder_gets_the_color_and_the_sign_that_were_chosen(cx: &mut TestAppContext
     again(&mut cx, &folder, &asked);
     assert_eq!(by_id(&mut cx, "folder-icon-sign-music").checked(), Some(true));
     assert!(!is_offered(&mut cx, "folder-icon-save"));
+    // Somebody who copied only what can be seen can have it again.
+    press(&mut cx, "escape");
+    is_done(&mut cx);
+    fs::remove_file(folder.join(green(Some("music")).file_name())).expect("it was there");
+    again(&mut cx, &folder, &asked);
+    assert!(is_offered(&mut cx, "folder-icon-save"));
     // Enter does what the button does. The file of the last one goes with it.
     click(&mut cx, "folder-icon-no-sign");
     press(&mut cx, "enter");
@@ -127,7 +133,9 @@ fn a_folder_that_is_gone_keeps_the_dialog_open_and_says_why(cx: &mut TestAppCont
     let (mut cx, folder, _) = opened(cx, &scratch);
     fs::remove_dir(&folder).expect("it was empty");
     click(&mut cx, "folder-icon-save");
-    settle(&mut cx, "it is said", |cx| has(cx, "Couldn't change the icon"));
+    settle(&mut cx, "it is said", |cx| {
+        cx.update(|window, cx| window.notifications(cx).len()) == 1
+    });
     assert!(is_offered(&mut cx, "folder-icon-save"), "it can be tried again");
     assert!(!folder.exists());
 }

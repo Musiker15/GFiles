@@ -4,22 +4,24 @@
 
 use super::drawn::icon_file;
 use super::{icon_in, is_named_by_windows};
+use crate::fsx::write_whole;
 use crate::fsx::{Unreported, unreported, words};
 use crate::thumbs::Pixels;
 use crate::{said, spawn_or_note, textenc};
 use glint_model::english;
 use glint_model::entries::attr::{DIRECTORY, HIDDEN, ONLINE_ONLY, READONLY, REPARSE_POINT, SYSTEM};
 pub use glint_model::folder_icon::Drawn;
+use glint_model::paths::into_text;
 use glint_win::CallError;
-use glint_win::files::{attributes, set_attributes};
+use glint_win::files::{Identity, attributes, identity, set_attributes};
 use glint_win::shell::{item_changed, set_folder_icon};
 use glint_win::volumes::NoDiskDialogs;
 use std::io::{self, Read as _};
 use std::os::windows::fs::OpenOptionsExt as _;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
-use windows::Win32::Storage::FileSystem::{FILE_FLAG_BACKUP_SEMANTICS, FILE_WRITE_ATTRIBUTES};
+use windows::Win32::Storage::FileSystem::{FILE_FLAG_BACKUP_SEMANTICS, FILE_READ_ATTRIBUTES, FILE_WRITE_ATTRIBUTES};
 
 const INI: &str = "desktop.ini";
 /// `FILE_ATTRIBUTE_NORMAL`: none of the others.
@@ -80,7 +82,10 @@ pub enum Error {
     /// Windows said that it did, and nothing was written. It is so in a folder that this account can't write to.
     #[error("{}", said(english!("Windows couldn't write it into the folder"), &[]))]
     NotWritten,
-    /// Somebody else changed what the folder's `desktop.ini` says since.
+    /// The folder can't have an icon of its own ([`of`]).
+    #[error("{}", said(english!("This folder can't have an icon of its own."), &[]))]
+    Refused,
+    /// Somebody else changed how the folder looks since, or there is another folder in its place.
     #[error("{}", said(english!("The folder's look was changed since"), &[]))]
     Changed,
 }
@@ -89,6 +94,8 @@ pub enum Error {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Change {
     folder: PathBuf,
+    /// Which folder that is, whatever has its name by now. `None` where the drive can't say.
+    itself: Option<Identity>,
     before: Look,
     since: Look,
 }
@@ -173,6 +180,17 @@ impl Look {
         self.drawn.as_ref().is_some_and(|(drawn, _)| drawn == file)
     }
 
+    /// Whether nobody changed it since it was `known`. A drawn icon that is gone can be drawn again, and is no change.
+    fn is_still(&self, known: &Self) -> bool {
+        let bytes = |look: &Self| look.ini.as_ref().map(|(bytes, _)| Arc::clone(bytes));
+        let is_edited = self
+            .drawn
+            .as_ref()
+            .zip(known.drawn.as_ref())
+            .is_some_and(|(now, then)| now != then);
+        bytes(self) == bytes(known) && !is_edited
+    }
+
     /// Gives `folder` this look in the place of the one it has `now`.
     ///
     /// # Errors
@@ -231,14 +249,20 @@ fn unmark(path: &Path) -> io::Result<()> {
     }
 }
 
-/// Has the file at `path` hold `bytes`, and gives it these `marks`.
+/// Has the file at `path` hold `bytes`, and gives it these `marks`. A link there makes room for a file.
 ///
 /// # Errors
 ///
-/// When it can't be written.
+/// When it can't be written. What was there is still there then, whole.
 fn write_over(path: &Path, bytes: &[u8], marks: u32) -> io::Result<()> {
+    let had = attributes(path);
     unmark(path)?;
-    std::fs::write(path, bytes)?;
+    if let Err(error) = write_whole(path, bytes) {
+        if let Ok(had) = had {
+            unreported(set_attributes(path, had), Unreported::Cosmetic);
+        }
+        return Err(error);
+    }
     set_attributes(path, marks)
 }
 
@@ -264,7 +288,8 @@ fn remove(path: &Path) -> io::Result<()> {
 fn dated_as_it_was<T>(folder: &Path, change: impl FnOnce() -> Result<T, Error>) -> Result<T, Error> {
     let date = std::fs::metadata(folder).and_then(|folder| folder.modified());
     let changed = change();
-    if let Some(date) = date.ok().and_then(|date| date.checked_add(HAIR)) {
+    let later = if changed.is_ok() { HAIR } else { Duration::ZERO };
+    if let Some(date) = date.ok().and_then(|date| date.checked_add(later)) {
         unreported(set_date(folder, date), Unreported::Cosmetic);
     }
     if changed.is_ok() {
@@ -283,6 +308,16 @@ fn set_date(folder: &Path, date: SystemTime) -> io::Result<()> {
     opening.access_mode(FILE_WRITE_ATTRIBUTES.0);
     opening.custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0);
     opening.open(folder)?.set_modified(date)
+}
+
+/// What tells `folder` from every other one. `None` where it can't be told.
+fn itself(folder: &Path) -> Option<Identity> {
+    let mut opening = std::fs::OpenOptions::new();
+    opening.access_mode(FILE_READ_ATTRIBUTES.0);
+    opening.custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0);
+    identity(&opening.open(folder).ok()?)
+        .ok()
+        .filter(|found| found.file_index != 0)
 }
 
 /// Tells File Explorer that `folder` looks another way, now and [once more](TOLD_AGAIN).
@@ -315,6 +350,38 @@ pub fn of(path: &Path) -> Option<Folder> {
     (!is_named_by_windows(&look.text())).then_some(Folder { icon })
 }
 
+/// How `folder` looks now, if it can be given an icon.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when it can't ([`of`]), else when it can't be read.
+fn to_change(folder: &Path) -> Result<Look, Error> {
+    attributes(folder)?;
+    of(folder).ok_or(Error::Refused)?;
+    Ok(Look::whole(folder)?)
+}
+
+/// `file` as it is called from `folder`, where it is in there. Windows tells no capital letters from small ones.
+fn from_inside(file: &Path, folder: &Path) -> Option<PathBuf> {
+    let mut parts = file.components();
+    let small = |part: Component<'_>| into_text(Path::new(part.as_os_str())).to_lowercase();
+    let is_in = folder
+        .components()
+        .all(|part| parts.next().is_some_and(|of_file| small(part) == small(of_file)));
+    let inside = parts.as_path();
+    (is_in && !inside.as_os_str().is_empty()).then(|| inside.to_path_buf())
+}
+
+/// The file right in `folder` that its icon is in, if it is there.
+#[must_use]
+pub fn file_inside(folder: &Path) -> Option<PathBuf> {
+    let icon = of(folder)?.icon?;
+    let file = from_inside(&icon.file, folder).unwrap_or(icon.file);
+    let mut parts = file.components();
+    let is_a_name = matches!((parts.next(), parts.next()), (Some(Component::Normal(_)), None));
+    is_a_name.then(|| folder.join(&file)).filter(|file| file.is_file())
+}
+
 /// Gives `folder` this icon, or with `None` the plain look. `None` comes back when that is what it had already. Reads and
 /// writes the disk.
 ///
@@ -323,10 +390,10 @@ pub fn of(path: &Path) -> Option<Folder> {
 /// When the folder can't be read or written to. It is put back as it was then, as far as that goes.
 pub fn give(folder: &Path, icon: Option<&Place>) -> Result<Option<Change>, Error> {
     let _quiet = NoDiskDialogs::on_this_thread();
-    let before = Look::whole(folder)?;
+    let before = to_change(folder)?;
     // An icon in the folder itself is found there when the folder has another name, or is on another PC.
     let icon = icon.map(|icon| Place {
-        file: icon.file.strip_prefix(folder).unwrap_or(&icon.file).to_path_buf(),
+        file: from_inside(&icon.file, folder).unwrap_or_else(|| icon.file.clone()),
         index: icon.index,
     });
     if before.has(icon.as_ref()) {
@@ -342,17 +409,17 @@ pub fn give(folder: &Path, icon: Option<&Place>) -> Result<Option<Change>, Error
 /// As [`give`].
 pub fn draw(folder: &Path, drawn: &Drawn, pictures: &[Pixels]) -> Result<Option<Change>, Error> {
     let _quiet = NoDiskDialogs::on_this_thread();
-    let before = Look::whole(folder)?;
+    let before = to_change(folder)?;
     let icon = Place {
         file: drawn.file_name().into(),
         index: 0,
     };
-    let is_there = before.has_drawn(&icon.file);
-    if is_there && before.has(Some(&icon)) {
+    if before.has_drawn(&icon.file) && before.has(Some(&icon)) {
         return Ok(None);
     }
     let bytes = icon_file(pictures).ok_or_else(|| io::Error::from(io::ErrorKind::InvalidData))?;
     let file = folder.join(&icon.file);
+    let is_there = file.symlink_metadata().is_ok();
     let given = dated_as_it_was(folder, || {
         let given = write_over(&file, &bytes, HIDDEN | SYSTEM).map_err(Error::from);
         let given = given.and_then(|()| changed(folder, before, Some(&icon)));
@@ -377,8 +444,14 @@ fn changed(folder: &Path, before: Look, icon: Option<&Place>) -> Result<Change, 
     match given {
         Ok(since) => {
             since.tidy(folder, &before);
+            let itself = itself(folder);
             let folder = folder.to_path_buf();
-            Ok(Change { folder, before, since })
+            Ok(Change {
+                folder,
+                itself,
+                before,
+                since,
+            })
         }
         Err(error) => {
             let now = Look::whole(folder)?;
@@ -396,9 +469,12 @@ fn changed(folder: &Path, before: Look, icon: Option<&Place>) -> Result<Change, 
 ///
 /// When the folder can't be written to, as far as Windows says so.
 fn write(folder: &Path, before: &Look, icon: Option<&Place>) -> Result<(), Error> {
-    let is_utf16 = |bytes: &[u8]| bytes.starts_with(&[0xFF, 0xFE]);
-    let is_in_any_script = before.ini.as_ref().is_some_and(|(bytes, _)| is_utf16(bytes));
-    if icon.is_some_and(|icon| !icon.file.as_os_str().is_ascii()) && !is_in_any_script {
+    let is_utf16: fn(&[u8]) -> bool = |bytes| bytes.starts_with(&[0xFF, 0xFE]);
+    let is = |this: fn(&[u8]) -> bool| before.ini.as_ref().is_some_and(|(bytes, _)| this(bytes));
+    let needs_any_script = icon.is_some_and(|icon| !icon.file.as_os_str().is_ascii()) && !is(is_utf16);
+    // Windows doesn't know the first section behind the mark of UTF-8, and makes it a second time.
+    let is_utf8 = is(|bytes| bytes.starts_with(&[0xEF, 0xBB, 0xBF]));
+    if needs_any_script || is_utf8 {
         // Windows writes in the PC's code page otherwise, which hasn't the letters of every script.
         let text = format!("\u{feff}{}", before.text());
         let bytes: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
@@ -421,18 +497,32 @@ fn have_written(folder: &Path, icon: Option<&Place>) -> Result<(), CallError> {
 ///
 /// # Errors
 ///
-/// [`Error::Changed`] when the folder's `desktop.ini` says something else by now. Else when it can't be read or written.
+/// [`Error::Changed`] when the folder looks another way by now, or is another one. Else when it can't be read or written: it is
+/// put back as it was then, as far as that goes.
 pub fn take_back(change: Change) -> Result<Change, Error> {
     let _quiet = NoDiskDialogs::on_this_thread();
-    let Change { folder, before, since } = change;
-    let bytes = |look: &Look| look.ini.as_ref().map(|(bytes, _)| Arc::clone(bytes));
+    let Change {
+        folder,
+        itself: known,
+        before,
+        since,
+    } = change;
     let now = Look::whole(&folder)?;
-    if bytes(&now) != bytes(&since) {
+    let is_another = known.zip(itself(&folder)).is_some_and(|(known, found)| known != found);
+    if is_another || !now.is_still(&since) {
         return Err(Error::Changed);
     }
-    dated_as_it_was(&folder, || Ok(before.put(&folder, &now)?))?;
+    dated_as_it_was(&folder, || {
+        before.put(&folder, &now).map_err(|error| {
+            if let Ok(half) = Look::whole(&folder) {
+                unreported(now.put(&folder, &half), Unreported::Cosmetic);
+            }
+            error.into()
+        })
+    })?;
     Ok(Change {
         folder,
+        itself: known,
         before: since,
         since: before,
     })
@@ -679,5 +769,157 @@ mod tests {
         write(&unread, b"[.ShellClassInfo]\r\nIconResource=a.ico,0\r\n");
         mark(&unread, 0);
         assert_eq!(of(&unread), Some(Folder { icon: None }));
+    }
+
+    /// As `give` and `draw` come from more than one place, none of them has to ask first.
+    #[test]
+    fn what_cant_have_an_icon_isnt_given_one() {
+        let scratch = Scratch::new("folder-icon-refused");
+        let (red, pictures) = drawn(0x00ff_0000, None);
+        let named = scratch.join("Contacts");
+        folder(
+            &named,
+            Some("LocalizedResourceName=@%SystemRoot%\\system32\\shell32.dll,-21769"),
+        );
+        let ini = std::fs::read(named.join(INI)).unwrap();
+        let (target, link) = (scratch.join("target"), scratch.join("link"));
+        std::fs::create_dir(&target).unwrap();
+        junction(&link, &target);
+        for at in [&named, &link] {
+            for icon in [None, Some(&place("a.ico", 0))] {
+                assert!(matches!(give(at, icon), Err(Error::Refused)), "{at:?}");
+            }
+            assert!(matches!(draw(at, &red, &pictures), Err(Error::Refused)), "{at:?}");
+        }
+        assert_eq!(std::fs::read(named.join(INI)).unwrap(), ini);
+        assert_eq!(std::fs::read_dir(&target).unwrap().count(), 0);
+        std::fs::remove_dir(&link).unwrap();
+        let gone = give(&scratch.join("gone"), None);
+        assert!(matches!(gone, Err(Error::Disk(_))), "{gone:?}");
+    }
+
+    fn junction(link: &Path, target: &Path) {
+        let made = std::process::Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .args([link, target])
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{made:?}");
+    }
+
+    /// An editor saves it with the mark of UTF-8 in front.
+    #[test]
+    fn a_desktop_ini_in_utf_8_keeps_what_it_says() {
+        let scratch = Scratch::new("folder-icon-utf-8");
+        let at = scratch.join("Trip");
+        let text = "\u{feff}[.ShellClassInfo]\r\nInfoTip=Größe\r\nIconResource=old.ico,0\r\n";
+        folder(&at, None);
+        write(&at, text.as_bytes());
+        mark(&at, READONLY);
+        let icon = place(r"C:\Icons\a.ico", 0);
+        let given = give(&at, Some(&icon)).unwrap().unwrap();
+        let now = Look::of(&at).unwrap().text();
+        assert_eq!(of(&at).unwrap().icon, Some(icon));
+        assert!(now.contains("InfoTip=Größe"), "{now}");
+        assert_eq!(now.matches("ShellClassInfo").count(), 1, "{now}");
+        take_back(given).unwrap();
+        assert_eq!(std::fs::read(at.join(INI)).unwrap(), text.as_bytes());
+        // And without one.
+        give(&at, None).unwrap().unwrap();
+        assert_eq!(of(&at).unwrap().icon, None);
+    }
+
+    #[test]
+    fn a_change_that_fails_leaves_the_icon_and_the_marks_that_were_there() {
+        let scratch = Scratch::new("folder-icon-back");
+        let at = scratch.join("Trip");
+        std::fs::create_dir(&at).unwrap();
+        let (red, pictures) = drawn(0x00ff_0000, Some("star"));
+        let first = draw(&at, &red, &pictures).unwrap().unwrap();
+        let ini = at.join(INI);
+        set_attributes(&ini, HIDDEN).unwrap();
+        mark(&at, SYSTEM);
+        let before = Look::whole(&at).unwrap();
+        // Undo puts all of that back.
+        let other = give(&at, Some(&place("a.ico", 0))).unwrap().unwrap();
+        let again = take_back(other).unwrap();
+        assert_eq!(Look::whole(&at).unwrap(), before);
+        take_back(again).unwrap();
+        let other = take_back(Change {
+            itself: itself(&at),
+            folder: at.clone(),
+            since: Look::whole(&at).unwrap(),
+            before: before.clone(),
+        });
+        assert!(other.is_ok());
+        // Nobody may take the file's place while this is open.
+        let held = std::fs::OpenOptions::new().read(true).share_mode(1).open(&ini).unwrap();
+        assert!(give(&at, Some(&place("b.ico", 0))).is_err());
+        assert!(take_back(first).is_err());
+        drop(held);
+        assert_eq!(Look::whole(&at).unwrap(), before);
+        assert_eq!(icons_in(&at), [red.file_name()]);
+    }
+
+    #[test]
+    fn an_icon_that_was_edited_since_and_another_folder_of_that_name_are_left_alone() {
+        let scratch = Scratch::new("folder-icon-edited");
+        let at = scratch.join("Trip");
+        std::fs::create_dir(&at).unwrap();
+        let (red, pictures) = drawn(0x00ff_0000, None);
+        let given = draw(&at, &red, &pictures).unwrap().unwrap();
+        let file = at.join(red.file_name());
+        write_over(&file, b"mine", HIDDEN).unwrap();
+        assert!(matches!(take_back(given), Err(Error::Changed)));
+        assert_eq!(std::fs::read(&file).unwrap(), b"mine");
+        let taken = give(&at, None).unwrap().unwrap();
+        std::fs::rename(&at, scratch.join("Old")).unwrap();
+        std::fs::create_dir(&at).unwrap();
+        assert!(matches!(take_back(taken), Err(Error::Changed)));
+        assert_eq!(std::fs::read_dir(&at).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn a_file_of_that_name_that_the_folder_doesnt_name_isnt_removed_when_it_fails() {
+        let scratch = Scratch::new("folder-icon-same-name");
+        let at = scratch.join("Trip");
+        std::fs::create_dir(&at).unwrap();
+        let (red, pictures) = drawn(0x00ff_0000, None);
+        let file = at.join(red.file_name());
+        std::fs::write(&file, "mine").unwrap();
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&file)
+            .unwrap();
+        assert!(draw(&at, &red, &pictures).is_err());
+        drop(held);
+        assert_eq!(std::fs::read(&file).unwrap(), b"mine");
+        assert!(
+            matches!(draw(&at, &red, &[]), Err(Error::Disk(_))),
+            "there is no picture"
+        );
+        assert_eq!(std::fs::read(&file).unwrap(), b"mine");
+        draw(&at, &red, &pictures).unwrap().unwrap();
+        assert!(shown(&at).is_some());
+    }
+
+    #[test]
+    fn the_file_that_a_folders_icon_is_in_is_known_where_it_is_right_in_the_folder() {
+        let scratch = Scratch::new("folder-icon-file-inside");
+        let at = scratch.join("Trip");
+        std::fs::create_dir_all(at.join("deep")).unwrap();
+        for file in ["own.ico", "deep/a.ico"] {
+            std::fs::write(at.join(file), "a").unwrap();
+        }
+        // Windows tells no capital letters from small ones.
+        let shouted = PathBuf::from(at.to_str().unwrap().to_uppercase()).join("own.ico");
+        give(&at, Some(&place(shouted, 0))).unwrap().unwrap();
+        assert_eq!(of(&at).unwrap().icon, Some(place("own.ico", 0)));
+        assert_eq!(file_inside(&at), Some(at.join("own.ico")));
+        for elsewhere in ["gone.ico", r"deep\a.ico", r"C:\Windows\explorer.exe"] {
+            give(&at, Some(&place(elsewhere, 0))).unwrap().unwrap();
+            assert_eq!(file_inside(&at), None, "{elsewhere}");
+        }
     }
 }

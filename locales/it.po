@@ -4832,6 +4832,11 @@ msgid "Windows couldn't write it into the folder"
 msgstr "Windows non ha potuto scriverlo nella cartella"
 
 #: crates/glint-core/src/thumbs/icon/of_folder/giving.rs
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid "This folder can't have an icon of its own."
+msgstr "Questa cartella non può avere un'icona propria."
+
+#: crates/glint-core/src/thumbs/icon/of_folder/giving.rs
 msgid "The folder's look was changed since"
 msgstr "L'aspetto della cartella è cambiato nel frattempo"
 
@@ -16501,10 +16506,6 @@ msgstr "Icona della cartella"
 #: crates/glint-views/src/dialogs/folder_icon.rs
 msgid "Couldn't change the icon"
 msgstr "Impossibile cambiare l'icona"
-
-#: crates/glint-views/src/dialogs/folder_icon.rs
-msgid "This folder can't have an icon of its own."
-msgstr "Questa cartella non può avere un'icona propria."
 
 #. under the choice of a folder's icon.
 #: crates/glint-views/src/dialogs/folder_icon.rs

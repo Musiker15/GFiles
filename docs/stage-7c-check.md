@@ -17,12 +17,14 @@
 - When the folder gets another icon or none, the hidden file goes.
 - The folder keeps its date. It is 10 milliseconds later, because File Explorer wouldn't look at the folder again otherwise.
 - Icons that Glint drew are known by their names and treated the same.
-- If another program changed the folder's look since, `Ctrl+Z` leaves it alone and GFiles says so.
+- If another program changed the folder's look since, or another folder has its name now, `Ctrl+Z` leaves it alone and GFiles
+  says so.
+- If something goes wrong halfway, such as a full disk, GFiles puts back what was there.
 
-These folders can't have one, and the dialog says so: drives, links to folders, folders that are only online, and Windows' own
+These folders can't have one, and the dialog and the properties say so: drives, links to folders, folders that are only online, and Windows' own
 folders such as Documents, whose icon and name come from Windows.
 
-**Flatten folder** no longer moves the files that say how a subfolder looks. A subfolder with an icon of its own stays, even if
+**Flatten folder** no longer moves the files that say how a subfolder looks, also an icon file of your own in it. A subfolder with an icon of its own stays, even if
 nothing else is in it any more.
 
 ## 3. To look at by hand

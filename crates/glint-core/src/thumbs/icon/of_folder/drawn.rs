@@ -10,6 +10,9 @@ pub(super) fn icon_file(pictures: &[Pixels]) -> Option<Vec<u8>> {
     /// The bytes of the file's head, and of what it says of each picture.
     const HEAD: usize = 6;
     const EACH: usize = 16;
+    if pictures.is_empty() {
+        return None;
+    }
     let pngs = pictures.iter().map(|picture| {
         let (pixels, _) = picture.bgra.as_chunks();
         let rgba: Vec<u8> = pixels.iter().flat_map(|&[b, g, r, a]| [r, g, b, a]).collect();
@@ -58,5 +61,6 @@ mod tests {
             assert_eq!(read, Some(square(side, bgra)), "{side}");
         }
         assert_eq!(icon_file(&[square(257, [0; 4])]), None, "no icon has one so large");
+        assert_eq!(icon_file(&[]), None, "it would show nothing");
     }
 }
