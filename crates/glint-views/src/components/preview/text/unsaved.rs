@@ -220,7 +220,7 @@ pub(super) fn left(left: Left, cx: &mut App) {
 }
 
 /// `file` where it is now, when it has another name or is in another folder of its drive. None when it is gone.
-fn where_it_is(file: Edited) -> Option<Edited> {
+pub(super) fn where_it_is(file: Edited) -> Option<Edited> {
     if file.path().exists() {
         return Some(file);
     }
@@ -229,7 +229,19 @@ fn where_it_is(file: Edited) -> Option<Edited> {
     let root: PathBuf = file.path().components().take(2).collect();
     let path = by_number::path_of(&root, number)?;
     let is_it = by_number::identity_of(&path) == Some(by_number::Identity { volume, number });
-    (is_it && !is_deleted(&path)).then(|| file.moved_to(path))
+    if !is_it || is_deleted(&path) {
+        return None;
+    }
+    // Windows names the folder in its own way, where it was opened by a short name or through a link.
+    let same = file.path().parent().zip(path.parent()).filter(|(before, now)| {
+        let before = by_number::identity_of(before);
+        before.is_some() && before == by_number::identity_of(now)
+    });
+    let path = match same.zip(path.file_name()) {
+        Some(((folder, _), name)) => folder.join(name),
+        None => path,
+    };
+    Some(file.moved_to(path))
 }
 
 /// Whether the preview with this id, there or gone, is being saved.

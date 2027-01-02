@@ -468,7 +468,10 @@ fn a_file_that_was_moved_is_saved_only_after_a_question(cx: &mut TestAppContext)
     later(&mut env);
     assert!(env.has("Save the changes to a.txt?"));
     let named = env.visual.update(|_, cx| unsaved::moved_to(cx));
-    assert_eq!(named, [into_text(&folder)], "the question names the folder");
+    // The folder for temporary files can be known by a short name, and the file is found by its long one.
+    let [named] = named.as_slice() else { panic!("{named:?}") };
+    let long = |path: &str| fs::canonicalize(path).expect("it is there");
+    assert_eq!(long(named), long(&into_text(&folder)), "the question names the folder");
     click(&mut env.visual, "unsaved-save");
     assert_eq!(read(&moved), "mine one\r\ntwo\r\n");
 }
@@ -509,4 +512,26 @@ fn a_text_that_nothing_shows_is_asked_about_again(cx: &mut TestAppContext) {
     click(&mut env.visual, "unsaved-keep");
     env.settle();
     assert!(env.has("Save a.txt anyway?"));
+}
+
+/// A folder can have several paths: one with short names, or one through a link.
+#[test]
+fn a_file_that_is_renamed_stays_in_the_folder_it_was_opened_in() {
+    let root = std::env::temp_dir().join(format!("glint-text-renamed-{}", std::process::id()));
+    fs::remove_dir_all(&root).ok();
+    let (real, link) = (root.join("real"), root.join("link"));
+    fs::create_dir_all(&real).expect("a folder");
+    glint_win::files::make_junction(&link, &real).expect("a link");
+    fs::write(real.join("a.txt"), TEXT).expect("a file");
+    let opened = glint_core::text_edit::open(link.join("a.txt"), None);
+    let (_, file) = glint_core::host::async_runtime::block_on(opened).expect("it is opened");
+    fs::rename(real.join("a.txt"), real.join("b.txt")).expect("it gets another name");
+    let found = unsaved::where_it_is(file.clone()).expect("it is found");
+    assert_eq!(found.path(), link.join("b.txt"));
+    fs::create_dir(root.join("other")).expect("a folder");
+    fs::rename(real.join("b.txt"), root.join("other").join("b.txt")).expect("it is moved");
+    let found = unsaved::where_it_is(file).expect("it is found");
+    assert!(found.path().ends_with(r"other\b.txt"), "{found:?}");
+    fs::remove_dir(&link).ok();
+    fs::remove_dir_all(&root).ok();
 }
