@@ -61,11 +61,13 @@ pub enum Language {
     Fr = 11,
     /// Italian, from locales/it.po.
     It = 12,
+    /// Vietnamese, from locales/vi.po.
+    Vi = 13,
 }
 
 impl Language {
     /// The languages to choose from, by their own names. The pseudo-language is for looking at layouts.
-    pub const OFFERED: [Language; 12] = [
+    pub const OFFERED: [Language; 13] = [
         Language::De,
         Language::En,
         Language::Es,
@@ -73,6 +75,7 @@ impl Language {
         Language::It,
         Language::Pl,
         Language::PtBr,
+        Language::Vi,
         Language::Tr,
         Language::Ru,
         Language::He,
@@ -97,6 +100,7 @@ impl Language {
             Language::He => "עברית",
             Language::Fr => "Français",
             Language::It => "Italiano",
+            Language::Vi => "Tiếng Việt",
         }
     }
 
@@ -107,7 +111,7 @@ impl Language {
     }
 
     /// The language's code, as `GLINT_LANGUAGE` and its catalog's file name have it: "en", "zh-CN", "de", "ar",
-    /// "ru", "es", "tr", "pl", "pt-BR", "he", "fr", "it", "qps-ploc".
+    /// "ru", "es", "tr", "pl", "pt-BR", "he", "fr", "it", "vi", "qps-ploc".
     #[must_use]
     pub fn code(self) -> &'static str {
         match self {
@@ -124,12 +128,13 @@ impl Language {
             Language::He => "he",
             Language::Fr => "fr",
             Language::It => "it",
+            Language::Vi => "vi",
         }
     }
 
     /// The language a code names: `GLINT_LANGUAGE`, or one of Windows' language names. English for "en" and "en-…",
     /// Turkish for "tr" and "tr-…", French for "fr" and "fr-…" (France, Canada, Belgium…), Italian for "it" and "it-…",
-    /// Hebrew for "he" and "he-…", Brazilian Portuguese for "pt" and "pt-BR" but not for "pt-PT",
+    /// Vietnamese for "vi" and "vi-…", Hebrew for "he" and "he-…", Brazilian Portuguese for "pt" and "pt-BR" but not for "pt-PT",
     /// German for "de" and "de-…" (Germany, Austria, Switzerland…), Arabic for "ar" and "ar-…", Russian for "ru" and
     /// "ru-…", Spanish for "es" and "es-…" (Spain, Mexico, Argentina…), Polish for "pl" and "pl-…"; Chinese
     /// (Simplified) for "zh", "zh-CN", "zh-SG", "zh-Hans-…" and any other Chinese but these: "zh-TW", "zh-HK",
@@ -151,6 +156,7 @@ impl Language {
             "he" => Some(Language::He),
             "fr" => Some(Language::Fr),
             "it" => Some(Language::It),
+            "vi" => Some(Language::Vi),
             "qps" if code == "qps-ploc" => Some(Language::Pseudo),
             "zh" => {
                 let rest: Vec<&str> = parts.collect();
@@ -224,6 +230,7 @@ fn from_byte(byte: u8) -> Language {
         10 => Language::He,
         11 => Language::Fr,
         12 => Language::It,
+        13 => Language::Vi,
         _ => Language::En,
     }
 }
@@ -248,7 +255,8 @@ pub fn is_rtl(language: Language) -> bool {
         | Language::Pl
         | Language::PtBr
         | Language::Fr
-        | Language::It => false,
+        | Language::It
+        | Language::Vi => false,
     }
 }
 
@@ -293,7 +301,8 @@ pub fn count_form(language: Language, n: usize) -> Option<&'static str> {
         | Language::Es
         | Language::Tr
         | Language::PtBr
-        | Language::It => None,
+        | Language::It
+        | Language::Vi => None,
     }
 }
 
@@ -355,6 +364,7 @@ fn catalog(language: Language) -> &'static [(&'static str, &'static str)] {
         Language::He => catalogs::HE,
         Language::Fr => catalogs::FR,
         Language::It => catalogs::IT,
+        Language::Vi => catalogs::VI,
     }
 }
 
@@ -766,6 +776,7 @@ mod tests {
         assert_eq!(language_of(&["fr-CA"]), Language::Fr);
         assert_eq!(language_of(&["it-CH", "de-CH"]), Language::It);
         assert_eq!(language_of(&["he-IL", "en-US"]), Language::He);
+        assert_eq!(language_of(&["vi-VN", "en-US"]), Language::Vi);
         assert_eq!(language_of(&["pt-BR"]), Language::PtBr);
         // European Portuguese has no catalog, and isn't Brazilian.
         assert_eq!(language_of(&["pt-PT", "es-ES"]), Language::Es);
@@ -798,6 +809,7 @@ mod tests {
             Language::He,
             Language::Fr,
             Language::It,
+            Language::Vi,
         ] {
             assert_eq!(Language::from_code(language.code()), Some(language));
             // The language in use is kept as one byte: each must come back as itself.
@@ -817,6 +829,7 @@ mod tests {
         assert_eq!(Language::from_code("he-IL"), Some(Language::He));
         assert_eq!(Language::from_code("fr-BE"), Some(Language::Fr));
         assert_eq!(Language::from_code("it-IT"), Some(Language::It));
+        assert_eq!(Language::from_code("vi-VN"), Some(Language::Vi));
         assert_eq!(Language::from_code("zh-MO"), None);
         assert_eq!(Language::from_code("qps"), None);
         assert_eq!(Language::from_code(""), None);
@@ -829,6 +842,7 @@ mod tests {
         assert!(!is_rtl(Language::PtBr));
         assert!(!is_rtl(Language::Fr));
         assert!(!is_rtl(Language::It));
+        assert!(!is_rtl(Language::Vi));
         assert!(is_rtl(Language::Ar));
         assert!(is_rtl(Language::He));
     }
@@ -883,6 +897,7 @@ mod tests {
             assert_eq!(count_form(Language::He, n), (n == 2).then_some("two"), "{n}");
             assert_eq!(count_form(Language::Fr, n), (n == 0).then_some("zero"), "{n}");
             assert_eq!(count_form(Language::It, n), None, "{n}");
+            assert_eq!(count_form(Language::Vi, n), None, "{n}");
             assert_eq!(count_form(Language::PtBr, n), None, "{n}");
         }
     }
@@ -932,6 +947,7 @@ mod tests {
             catalogs::HE,
             catalogs::FR,
             catalogs::IT,
+            catalogs::VI,
         ] {
             for pair in catalog.windows(2) {
                 assert!(pair[0].0 < pair[1].0, "{:?} comes before {:?}", pair[0].0, pair[1].0);

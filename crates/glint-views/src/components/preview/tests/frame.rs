@@ -320,6 +320,7 @@ fn a_photos_details_are_translated_and_its_place_still_opens_the_map(cx: &mut Te
         Language::He,
         Language::Fr,
         Language::It,
+        Language::Vi,
     ] {
         speaking(language, || {
             env.visual.update(|window, _| window.refresh());

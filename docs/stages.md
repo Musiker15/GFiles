@@ -212,6 +212,12 @@ Comes with the next version ([check](stage-7d-check.md)).
 - The search goes through external drives that aren't connected, and says how old their index is.
 - Names and folder sizes from Everything, if that is running.
 
+### 7e, Vietnamese
+
+Comes with the next version ([check](stage-7e-check.md)).
+
+- GFiles speaks [Vietnamese](translating.md), its thirteenth language with English.
+
 ## What the first release needed
 
 - Pictures and recordings of GFiles in `screenshots/`, where Glint's were. Four are gone, because they showed Glint's
