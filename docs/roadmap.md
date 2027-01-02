@@ -1,18 +1,12 @@
 # Roadmap
 
-Stages 1 to 6 are built. The last parts of them, 6m and 6n, come with the next version.
+Stages 1 to 6 are built, and so is the first part of stage 7. 6m, 6n and 7a come with the next version.
 [stages.md](stages.md) says what each stage brought, and [features.md](features.md) what GFiles does today.
 
 ## Stage 7: what comes next
 
 We compared GFiles with other file managers again at the start of 2027. These are the things we take over, in this order.
 Before each one, we check in the code what GFiles already does.
-
-**7a, lists**
-
-- Columns go to another place when you drag their headers.
-- A list with many columns scrolls sideways, so each stays wide enough to read.
-- A column for the space that files and folders take on the disk.
 
 **7b, previews**
 
