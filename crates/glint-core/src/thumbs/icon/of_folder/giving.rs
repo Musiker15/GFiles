@@ -204,12 +204,16 @@ impl Look {
         // the file, to the byte, is put into it after that.
         unreported(have_written(folder, self.icon().as_ref()), Unreported::Cosmetic);
         let path = folder.join(INI);
-        match &self.ini {
-            Some((bytes, marks)) => write_over(&path, bytes, *marks)?,
-            None => remove(&path)?,
-        }
+        let written = match &self.ini {
+            // Another program may have it open, which is no matter then.
+            Some((bytes, marks)) if read(&path).is_ok_and(|there| there == *bytes) => set_attributes(&path, *marks),
+            Some((bytes, marks)) => write_over(&path, bytes, *marks),
+            None => remove(&path),
+        };
+        // Also where that failed: it is as much as can be put back.
         let marks = attributes(folder)?;
         set_attributes(folder, marks & !READ | self.marks)?;
+        written?;
         self.tidy(folder, now);
         Ok(())
     }
@@ -419,12 +423,20 @@ pub fn draw(folder: &Path, drawn: &Drawn, pictures: &[Pixels]) -> Result<Option<
     }
     let bytes = icon_file(pictures).ok_or_else(|| io::Error::from(io::ErrorKind::InvalidData))?;
     let file = folder.join(&icon.file);
-    let is_there = file.symlink_metadata().is_ok();
+    // A file of that name which can't be put back isn't written over.
+    let had = match file.symlink_metadata() {
+        Ok(_) => Some((read(&file)?, attributes(&file)?)),
+        Err(_) => None,
+    };
     let given = dated_as_it_was(folder, || {
         let given = write_over(&file, &bytes, HIDDEN | SYSTEM).map_err(Error::from);
         let given = given.and_then(|()| changed(folder, before, Some(&icon)));
-        if given.is_err() && !is_there {
-            unreported(remove(&file), Unreported::Cosmetic);
+        if given.is_err() {
+            let put_back = match &had {
+                Some((bytes, marks)) => write_over(&file, bytes, *marks),
+                None => remove(&file),
+            };
+            unreported(put_back, Unreported::Cosmetic);
         }
         given
     });
@@ -900,6 +912,33 @@ mod tests {
             "there is no picture"
         );
         assert_eq!(std::fs::read(&file).unwrap(), b"mine");
+        // It fails once the icon is written.
+        write(&at, b"[Mine]\r\n");
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(at.join(INI))
+            .unwrap();
+        assert!(draw(&at, &red, &pictures).is_err());
+        drop(held);
+        assert_eq!(std::fs::read(&file).unwrap(), b"mine");
+        std::fs::remove_file(at.join(INI)).unwrap();
+        // One that is too large to be kept.
+        let large = vec![7; usize::try_from(MOST).unwrap() + 1];
+        std::fs::write(&file, &large).unwrap();
+        assert!(draw(&at, &red, &pictures).is_err());
+        assert!(std::fs::read(&file).unwrap() == large);
+        // What can't be written over keeps its marks.
+        set_attributes(&file, HIDDEN).unwrap();
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&file)
+            .unwrap();
+        assert!(write_over(&file, b"new", NORMAL).is_err());
+        drop(held);
+        assert_eq!(attributes(&file).unwrap(), HIDDEN);
+        std::fs::remove_file(&file).unwrap();
         draw(&at, &red, &pictures).unwrap().unwrap();
         assert!(shown(&at).is_some());
     }
