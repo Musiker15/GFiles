@@ -3,6 +3,36 @@
 Stages 1 to 6 are built. The last parts of them, 6m and 6n, come with the next version.
 [stages.md](stages.md) says what each stage brought, and [features.md](features.md) what GFiles does today.
 
+## Stage 7: what comes next
+
+We compared GFiles with other file managers again at the start of 2027. These are the things we take over, in this order.
+Before each one, we check in the code what GFiles already does.
+
+**7a, lists**
+
+- Columns go to another place when you drag their headers.
+- A list with many columns scrolls sideways, so each stays wide enough to read.
+- A column for the space that files and folders take on the disk.
+
+**7b, previews**
+
+- A button that copies the picture in the preview.
+- Text can be changed in the preview. Windows waits with shutting down while something isn't saved.
+
+**7c, folders**
+
+- A color and a sign of its own for a folder.
+
+**7d, search**
+
+- A search without accents finds names with them: `resume` finds `résumé`.
+- An external drive keeps its search index while it is unplugged, and the results say how old it is.
+- Names and sizes from Everything, if that is running.
+
+**7e, Vietnamese**
+
+- GFiles in Vietnamese. It comes last, when the texts of the other parts are there.
+
 ## What is open
 
 - **winget.** Every release opens a pull request there, and Microsoft has to accept the first one.
