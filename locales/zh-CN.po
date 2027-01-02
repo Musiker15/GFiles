@@ -12069,6 +12069,12 @@ msgstr ""
 msgid "It is asked at {path}"
 msgstr "所使用的程序：{path}"
 
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Where instant search is on, Glint asks that first, and Everything for the "
+"other drives"
+msgstr "已开启即时搜索的驱动器，Glint 会先使用它，其他驱动器则使用 Everything"
+
 #: crates/glint-views/src/components/settings/file_dialogs.rs
 msgid ""
 "Other programs' Open, Save As and folder dialogs show Glint in their place "

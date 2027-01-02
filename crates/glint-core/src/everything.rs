@@ -17,7 +17,7 @@ use crate::host::async_runtime::{JoinError, block_on, spawn_blocking};
 use crate::said;
 use glint_model::english;
 use glint_model::paths::into_text;
-use glint_win::volumes::DriveLetters;
+use glint_win::volumes::{DriveLetters, DriveType, drive_type};
 use glint_win::window::Hwnd;
 use pipe::{Door, Line};
 pub(crate) use search::{Answered, Search, Wanted, search};
@@ -38,6 +38,11 @@ pub fn want(on: bool) {
 #[must_use]
 pub fn is_wanted() -> bool {
     WANTED.load(Ordering::Relaxed)
+}
+
+/// The way to it, while it is to be asked ([`want`]).
+fn wanted_door() -> Option<Door> {
+    is_wanted().then(Door::of_this_session)
 }
 
 /// Why Everything gave no answer. The text is what follows "Everything can't be asked:" and the like.
@@ -108,10 +113,15 @@ pub async fn status() -> Result<Info, JoinError> {
 
 /// [`status`], of the Everything behind `door`.
 fn info(door: &Door) -> Info {
+    info_beside(door, has_old_window)
+}
+
+/// [`info`], with `has_old` saying whether one without a pipe runs.
+fn info_beside(door: &Door, has_old: fn() -> bool) -> Info {
     let mut info = Info::default();
     info.state = match block_on(look(door, &mut info)) {
         Ok(state) => state,
-        Err(Failure::Away) if has_old_window() => State::TooOld,
+        Err(Failure::Away) if has_old() => State::TooOld,
         Err(Failure::Away) => State::Away,
         Err(failure) => State::Failed(failure),
     };
@@ -136,7 +146,13 @@ async fn look(door: &Door, info: &mut Info) -> Result<State, Failure> {
     }
     let mut knows_sizes = true;
     for letter in DriveLetters::now().iter() {
-        let root = format!("{letter}:\\");
+        let given = format!("{letter}:\\");
+        // Everything has a network drive under its own name, if at all, and one that is off would hold this up.
+        if drive_type(Path::new(&given)) == DriveType::Remote {
+            continue;
+        }
+        // As a search asks for it: a letter can stand for a folder.
+        let Some(root) = real_path(&given) else { continue };
         if line.attributes_of(&root).await?.is_some() {
             knows_sizes = knows_sizes && line.size_of(&root).await?.is_some();
             info.drives.push(format!("{letter}:"));
@@ -170,7 +186,7 @@ pub(crate) struct Sizes {
 /// The sizes of the folder at `path` and of each folder in it, while Settings wants Everything asked. `None` unless it
 /// knows them all: half of them would look like the whole.
 pub(crate) fn sizes_of(path: &str) -> Option<Sizes> {
-    is_wanted().then(|| sizes_behind(&Door::of_this_session(), path))?
+    sizes_behind(&wanted_door()?, path)
 }
 
 /// [`sizes_of`], from the Everything behind `door`.

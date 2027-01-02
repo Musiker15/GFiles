@@ -3,12 +3,12 @@
 
 use super::pipe::{Door, Line};
 use super::wire::{Hit, Property};
-use super::{Failure, is_loaded, is_wanted, real_path};
+use super::{Failure, is_loaded, real_path, wanted_door};
 use crate::fsx::{Entry, stat};
-use crate::host::async_runtime::block_on;
+use crate::host::async_runtime::{block_on, spawn_blocking};
 use glint_index::query::{Excludes, NameMatcher, is_hidden};
 use glint_model::paths::into_text;
-use glint_query::{Filters, Item, Kind, Query, TimeUnit, age_secs, fold, is_path_term, parse};
+use glint_query::{Filters, Item, Kind, Query, TimeUnit, age_secs, fold, is_path_term, parse, plain_text};
 use glint_win::time;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -19,10 +19,6 @@ use tokio::time::timeout;
 
 /// How often a search looks whether anybody still waits for it.
 const TICK: Duration = Duration::from_millis(30);
-
-/// How many times the wanted number of results are kept while the best are looked for. Some turn out to be hidden, which
-/// is only looked up at the end.
-const SPARE: usize = 4;
 
 /// What Everything answered: the folders that it doesn't know, which others search, and whether it found more than were
 /// wanted.
@@ -70,10 +66,10 @@ pub(crate) fn search(
     begin: &mut dyn FnMut(&[String]),
     push: &mut dyn FnMut(Entry),
 ) -> Result<Option<Answered>, Failure> {
-    if !is_wanted() {
+    let Some(door) = wanted_door() else {
         return Ok(None);
-    }
-    search_behind(&Door::of_this_session(), roots, query, wanted, stop, begin, push)
+    };
+    search_behind(&door, roots, query, wanted, stop, begin, push)
 }
 
 /// [`search`], with the Everything behind `door`.
@@ -96,11 +92,20 @@ pub(super) fn search_behind(
     };
     let running = async {
         // Whatever fails before it begins leaves all of it to others.
-        let Ok(Some((line, known, skipped))) = plan(door, roots).await else {
+        let Ok(Some((line, mut known, skipped))) = plan(door, roots).await else {
             return Ok(None);
         };
         begin(&skipped);
-        let mut sieve = Sieve::new(&known, &query, wanted);
+        let matcher = NameMatcher::from_terms(query.names.clone());
+        // Nothing is on the drives that a path in the query doesn't name.
+        known.retain(|root| root.drive().is_none_or(|letter| matcher.wants_drive(letter)));
+        if known.is_empty() {
+            return Ok(Some(Answered {
+                skipped,
+                limited: false,
+            }));
+        }
+        let mut sieve = Sieve::new(&known, &query, matcher, wanted, stop);
         let text = asked(&known, &query);
         let limited = sieve.fill(line, &text, push).await?;
         Ok(Some(Answered { skipped, limited }))
@@ -129,6 +134,21 @@ struct Root {
     real: String,
 }
 
+impl Root {
+    /// The letter of the drive that it was given on.
+    fn drive(&self) -> Option<char> {
+        let mut chars = self.given.chars();
+        chars
+            .next()
+            .filter(|letter| letter.is_ascii_alphabetic() && chars.next() == Some(':'))
+    }
+
+    /// Whether it leads to somewhere else, so that Everything has other names above what is in it.
+    fn is_link(&self) -> bool {
+        fold(&self.given) != fold(&self.real)
+    }
+}
+
 /// A line to Everything, the folders it knows and the ones it doesn't. `None` when it knows none, or still reads its index.
 ///
 /// # Errors
@@ -142,7 +162,9 @@ async fn plan(door: &Door, roots: &[String]) -> Result<Option<(Line, Vec<Root>, 
     let (mut known, mut skipped) = (Vec::new(), Vec::new());
     for root in roots {
         let bare = |path: &str| path.trim_end_matches(['\\', '/']).to_owned();
-        match real_path(root) {
+        // A folder on a server that is off holds this up, and whoever stopped the search doesn't wait for it.
+        let asked = root.clone();
+        match spawn_blocking(move || real_path(&asked)).await.ok().flatten() {
             Some(real) if line.attributes_of(&real).await?.is_some() => known.push(Root {
                 given: bare(root),
                 real: bare(&real),
@@ -175,7 +197,12 @@ fn asked(roots: &[Root], query: &Query) -> String {
         asked.push(format!("ext:{}", exts.join(";")));
     }
     for term in &query.names {
-        let key = if is_path_term(term) { "path:" } else { "" };
+        let is_path = is_path_term(term);
+        if is_path && roots.iter().any(Root::is_link) {
+            // It may name what Everything has under another name.
+            continue;
+        }
+        let key = if is_path { "path:" } else { "" };
         // `path:` itself and a drive's letter aren't pieces of a path.
         let words = term.rsplit(':').next().unwrap_or(term);
         // Whatever could mean something else to Everything only parts the letters around it.
@@ -205,20 +232,41 @@ struct Sieve<'a> {
     wanted: Wanted<'a>,
     /// Now, in milliseconds since 1970.
     now: i64,
-    /// Whether what is in a folder is left out: the ones asked about so far, by their real paths.
-    left_out: HashMap<String, bool>,
+    /// Whether a folder is hidden or in one that is: the ones asked about so far, by their real paths.
+    hidden: HashMap<String, bool>,
+    /// Set once nobody waits for it any more.
+    stop: &'a AtomicBool,
 }
 
-/// A result that passed, with its place among the others when the best are wanted.
+/// A result whose name passed, with its place among the others when the best are wanted.
 struct Passed {
     rank: (u32, usize),
     entry: Entry,
-    /// Whether it is still to be looked up if it is hidden.
-    unsure: bool,
+    /// What is left to look up on the disk. None once that was done.
+    open: Option<Open>,
+}
+
+/// What Everything didn't say of a result.
+struct Open {
+    /// The path of the folder that is searched, and of the one in it that the result is in, without separators at the end.
+    real: String,
+    above: String,
+    /// The size that Everything has, which a folder has only there.
+    size: Option<u64>,
+    /// Whether it said how big the file is, and when it was changed.
+    is_told: bool,
+    /// Whether it has the attributes.
+    has_attrs: bool,
 }
 
 impl<'a> Sieve<'a> {
-    fn new(roots: &'a [Root], query: &'a Query, wanted: Wanted<'a>) -> Self {
+    fn new(
+        roots: &'a [Root],
+        query: &'a Query,
+        matcher: NameMatcher,
+        wanted: Wanted<'a>,
+        stop: &'a AtomicBool,
+    ) -> Self {
         let word = query.names.first().map(|word| {
             let last = word.rsplit(['\\', '/', ':']).find(|part| !part.is_empty());
             fold(last.unwrap_or(word)).replace(['*', '?', '"'], "")
@@ -227,12 +275,13 @@ impl<'a> Sieve<'a> {
         Self {
             roots,
             filters: &query.filters,
-            matcher: NameMatcher::from_terms(query.names.clone()),
+            matcher,
             word: word.unwrap_or_default(),
             excludes: Excludes::new(wanted.exclude),
             wanted,
             now: i64::try_from(now.as_millis()).unwrap_or(i64::MAX),
-            left_out: HashMap::new(),
+            hidden: HashMap::new(),
+            stop,
         }
     }
 
@@ -249,38 +298,55 @@ impl<'a> Sieve<'a> {
                 properties.push(property);
             }
         }
-        let most = self.wanted.most.filter(|&most| most > 0).unwrap_or(usize::MAX);
+        let most = self.wanted.most.filter(|&most| most > 0);
         let mut results = line.search(text, properties).await?;
-        if self.wanted.best {
-            let keep = most.saturating_mul(SPARE);
-            let (mut best, mut limited) = (Vec::new(), false);
+        // Without a limit all of them are shown, so the best needn't be looked for.
+        if let Some(most) = most.filter(|_| self.wanted.best) {
+            // One more says whether there are more.
+            let keep = most.saturating_add(1);
+            let mut best = Vec::new();
             while let Some(hits) = results.next().await? {
                 best.extend(hits.iter().filter_map(|hit| self.pass(hit)));
                 if best.len() / 2 >= keep {
-                    best.select_nth_unstable_by_key(keep, |passed: &Passed| passed.rank);
-                    best.truncate(keep);
-                    limited = true;
+                    self.keep_best(&mut best, keep);
                 }
             }
-            best.sort_by_key(|passed| passed.rank);
-            let mut shown = best.into_iter().filter_map(|passed| self.settle(passed));
-            shown.by_ref().take(most).for_each(&mut *push);
-            return Ok(limited || shown.next().is_some());
+            self.keep_best(&mut best, keep);
+            let is_more = best.len() > most;
+            best.into_iter().take(most).for_each(|passed| push(passed.entry));
+            return Ok(is_more);
         }
+        let most = most.unwrap_or(usize::MAX);
         let mut count = 0;
         while let Some(hits) = results.next().await? {
             for hit in hits {
-                let Some(entry) = self.pass(&hit).and_then(|passed| self.settle(passed)) else {
+                if self.stop.load(Ordering::SeqCst) {
+                    return Ok(false);
+                }
+                let Some(passed) = self.pass(&hit).and_then(|passed| self.settle(passed)) else {
                     continue;
                 };
                 if count == most {
                     return Ok(true);
                 }
                 count += 1;
-                push(entry);
+                push(passed.entry);
             }
         }
         Ok(false)
+    }
+
+    /// Keeps the best `keep` of `best`, in order. Only these are looked up on the disk, which takes longer than all the
+    /// rest: what turns out to be hidden makes room for the next.
+    fn keep_best(&mut self, best: &mut Vec<Passed>, keep: usize) {
+        best.sort_by_key(|passed| passed.rank);
+        let all = std::mem::take(best);
+        for passed in all {
+            if best.len() == keep || self.stop.load(Ordering::SeqCst) {
+                break;
+            }
+            best.extend(self.settle(passed));
+        }
     }
 
     /// `hit` as an entry, if it is one: a path below one of the folders, with a name and in a place that the query wants.
@@ -296,7 +362,7 @@ impl<'a> Sieve<'a> {
         let given = format!("{}\\{below}", root.given);
         let whole = (self.matcher.has_paths() && !given.is_ascii()).then(|| fold(&given));
         let modified = hit.modified.and_then(time::unix_ms);
-        let mut entry = Entry {
+        let entry = Entry {
             name: Path::new(&hit.path).file_name()?.to_owned(),
             path: Some(match hit.path.to_str() {
                 Some(_) => PathBuf::from(&given),
@@ -315,68 +381,104 @@ impl<'a> Sieve<'a> {
         {
             return None;
         }
-        let is_untold = (hit.size.is_none() && !hit.dir) || modified.is_none();
-        let unsure = hit.attrs.is_none() && !is_untold;
-        if is_untold {
-            // What Everything doesn't know of it, the disk does.
-            let there = stat(entry.path.as_deref()?)?;
-            (entry.dir, entry.size, entry.modified, entry.attrs) = (there.dir, there.size, there.modified, there.attrs);
-        }
-        let fits = self.filters.accepts(Item {
-            name: name.as_bytes(),
-            folded,
-            kind: Kind::of_dir(entry.dir),
-            size: if entry.dir { hit.size } else { Some(entry.size) },
-            age_secs: age_secs(self.now, entry.modified, TimeUnit::Millis),
-        });
+        let above = below.get(..below.len() - name.len())?.trim_end_matches('\\');
         let is_out = self.excludes.name(name.as_bytes(), folded)
             || (self.excludes.has_paths() && self.excludes.path(below))
-            || (!self.wanted.hidden && is_hidden(entry.attrs, name.as_bytes()))
-            || !fits;
-        let before = below.len() - name.len();
-        if is_out || self.is_left_out(&root.real, below.get(..before)?.trim_end_matches('\\')) {
+            || self.is_excluded(above)
+            // By its name alone. The rest is looked up later.
+            || (!self.wanted.hidden && is_hidden(entry.attrs, name.as_bytes()));
+        if is_out {
             return None;
         }
         let rank = (rank(name, &self.word), given.len());
-        Some(Passed { rank, entry, unsure })
+        let open = Open {
+            real: root.real.clone(),
+            above: above.to_owned(),
+            size: hit.size,
+            is_told: (hit.size.is_some() || hit.dir) && modified.is_some(),
+            has_attrs: hit.attrs.is_some(),
+        };
+        // What the filters can tell already, they do.
+        if open.is_told && !self.fits(&entry, hit.size) {
+            return None;
+        }
+        Some(Passed {
+            rank,
+            entry,
+            open: Some(open),
+        })
     }
 
-    /// The entry, unless it turns out to be hidden.
-    fn settle(&self, passed: Passed) -> Option<Entry> {
-        let Passed { mut entry, unsure, .. } = passed;
-        if unsure {
+    /// Whether the query's filters take `entry`, which is as big as `size` says if it is a folder.
+    fn fits(&self, entry: &Entry, size: Option<u64>) -> bool {
+        let name = into_text(&entry.name);
+        let folded = (!name.is_ascii()).then(|| fold(&name));
+        self.filters.accepts(Item {
+            name: name.as_bytes(),
+            folded: folded.as_deref().map(str::as_bytes),
+            kind: Kind::of_dir(entry.dir),
+            size: if entry.dir { size } else { Some(entry.size) },
+            age_secs: age_secs(self.now, entry.modified, TimeUnit::Millis),
+        })
+    }
+
+    /// `passed` with what Everything didn't say of it read from the disk, unless it turns out to be hidden, or to be
+    /// something else than the query wants.
+    fn settle(&mut self, mut passed: Passed) -> Option<Passed> {
+        let Some(open) = passed.open.take() else {
+            return Some(passed);
+        };
+        let entry = &mut passed.entry;
+        if !open.is_told || !open.has_attrs {
             let there = stat(entry.path.as_deref()?)?;
             entry.attrs = there.attrs;
-            if !self.wanted.hidden && is_hidden(there.attrs, entry.name.as_encoded_bytes()) {
-                return None;
+            if !open.is_told {
+                (entry.dir, entry.size, entry.modified) = (there.dir, there.size, there.modified);
             }
         }
-        Some(entry)
+        let name = entry.name.as_encoded_bytes();
+        if !self.wanted.hidden && (is_hidden(entry.attrs, name) || self.is_in_hidden(&open.real, &open.above)) {
+            return None;
+        }
+        (open.is_told || self.fits(&passed.entry, open.size)).then_some(passed)
     }
 
-    /// Whether what is in the folder `below` the folder at `real` is left out: it is excluded, or hidden where hidden items
-    /// aren't wanted, or it is in one that is. The folder that is searched isn't asked about, whatever it is.
-    fn is_left_out(&mut self, real: &str, below: &str) -> bool {
-        if below.is_empty() {
-            return false;
-        }
-        let path = format!("{real}\\{below}");
-        if let Some(&known) = self.left_out.get(&path) {
-            return known;
-        }
-        let (above, name) = below.rsplit_once('\\').unwrap_or(("", below));
-        let folded = (!name.is_ascii()).then(|| fold(name));
-        let is_out = self.is_left_out(real, above)
-            || self
-                .excludes
+    /// Whether the folder `above`, or one that it is in, is excluded. The folder that is searched isn't asked about.
+    fn is_excluded(&self, above: &str) -> bool {
+        folders_of(above).any(|(path, name)| {
+            let folded = (!name.is_ascii()).then(|| fold(name));
+            self.excludes
                 .name(name.as_bytes(), folded.as_deref().map(str::as_bytes))
-            || (self.excludes.has_paths() && self.excludes.path(below))
-            || (!self.wanted.hidden
-                && (is_hidden(0, name.as_bytes())
-                    || stat(Path::new(&path)).is_none_or(|there| is_hidden(there.attrs, name.as_bytes()))));
-        self.left_out.insert(path, is_out);
+                || (self.excludes.has_paths() && self.excludes.path(path))
+        })
+    }
+
+    /// Whether the folder `above` in the one at `real` is hidden, or one that it is in. The folder that is searched isn't
+    /// asked about, whatever it is.
+    fn is_in_hidden(&mut self, real: &str, above: &str) -> bool {
+        let mut is_out = false;
+        for (path, name) in folders_of(above) {
+            let path = format!("{real}\\{path}");
+            if let Some(&known) = self.hidden.get(&path) {
+                is_out = known;
+                continue;
+            }
+            is_out = is_out
+                || is_hidden(0, name.as_bytes())
+                || stat(Path::new(&path)).is_none_or(|there| is_hidden(there.attrs, name.as_bytes()));
+            self.hidden.insert(path, is_out);
+        }
         is_out
     }
+}
+
+/// The folders on the way to `path`, which is one of them, each with its path and its name, the outermost first.
+fn folders_of(path: &str) -> impl Iterator<Item = (&str, &str)> {
+    let ends = path.match_indices('\\').map(|(at, _)| at).chain([path.len()]);
+    ends.filter_map(move |end| {
+        let path = path.get(..end).filter(|path| !path.is_empty())?;
+        Some((path, path.rsplit('\\').next().unwrap_or(path)))
+    })
 }
 
 /// What of `path` is below the folder at `real`, if it is: names that Windows allows, one after another.
@@ -405,7 +507,16 @@ fn rank(name: &str, word: &str) -> u32 {
         name.get(..at)
             .is_some_and(|before| before.ends_with([' ', '.', '_', '-']))
     };
-    if name.match_indices(word).any(is_part) { 2 } else { 3 }
+    if name.match_indices(word).any(is_part) {
+        return 2;
+    }
+    // As the name is without its accents, where it has the word only so.
+    let plain = plain_text(&name);
+    if name.contains(word) || plain == name {
+        3
+    } else {
+        rank(&plain, &plain_text(word))
+    }
 }
 
 #[cfg(test)]

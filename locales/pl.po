@@ -3853,7 +3853,7 @@ msgstr "Everything nie działa"
 
 #: crates/glint-core/src/everything.rs
 msgid "Windows doesn't let Glint talk to it"
-msgstr "Windows nie pozwala Glintowi się z nim połączyć"
+msgstr "Windows nie pozwala, aby Glint się z nim połączył"
 
 #: crates/glint-core/src/everything.rs
 msgid "another account's program answers in its place"
@@ -12878,6 +12878,14 @@ msgstr ""
 #: crates/glint-views/src/components/settings/everything.rs
 msgid "It is asked at {path}"
 msgstr "Pytany jest program {path}"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Where instant search is on, Glint asks that first, and Everything for the "
+"other drives"
+msgstr ""
+"Tam, gdzie działa natychmiastowe wyszukiwanie, Glint pyta najpierw je, a o "
+"pozostałe dyski Everything"
 
 #: crates/glint-views/src/components/settings/file_dialogs.rs
 msgid ""

@@ -497,6 +497,29 @@ impl Explorer {
         cx.spawn(async move |_, _| while wait.recv().await.is_ok() {})
     }
 
+    /// Runs the searches again that found something on a drive that wasn't connected, once a drive has its letter that
+    /// wasn't there `before`: their rows would lead to its files, whichever drive it is.
+    pub(super) fn search_returned(&mut self, before: &[Drive], cx: &mut Context<Self>) {
+        let is_on = |drive: &Drive, away: &AwayDrive| {
+            let start = drive.path.get(..away.volume.len());
+            start.is_some_and(|start| start.eq_ignore_ascii_case(&away.volume))
+        };
+        let came = |away: &AwayDrive| {
+            self.drives.iter().any(|drive| is_on(drive, away)) && !before.iter().any(|drive| is_on(drive, away))
+        };
+        let again: Vec<_> = self
+            .tabs
+            .iter()
+            .filter_map(|(&tab, t)| {
+                let find = t.find.as_ref().filter(|find| find.away.iter().any(came))?;
+                Some((tab, find.query.clone(), find.again()))
+            })
+            .collect();
+        for (tab, query, wider) in again {
+            self.run_find_with(tab, &query, &wider, false, cx).detach();
+        }
+    }
+
     /// F5 with results showing: the same search again, where it was run. Nothing if the active tab shows no search.
     #[must_use = "dropping the task stops waiting for the search, not the search; `.detach()` it to let it run"]
     pub fn rerun_find(&mut self, cx: &mut Context<Self>) -> Task<()> {

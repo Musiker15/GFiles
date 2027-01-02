@@ -12047,6 +12047,12 @@ msgstr ""
 msgid "It is asked at {path}"
 msgstr ""
 
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Where instant search is on, Glint asks that first, and Everything for the "
+"other drives"
+msgstr ""
+
 #: crates/glint-views/src/components/settings/file_dialogs.rs
 msgid ""
 "Other programs' Open, Save As and folder dialogs show Glint in their place "

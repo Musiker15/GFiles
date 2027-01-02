@@ -6,6 +6,7 @@ use glint_index::client::{self, PathEvent};
 use glint_index::proto::{HitOf, SearchRequest};
 use glint_model::marks::{Line, Marks};
 use glint_model::paths::{into_text, path_key};
+use glint_win::volumes::DriveLetters;
 use std::path::{Path, PathBuf};
 use std::thread;
 
@@ -691,8 +692,8 @@ fn entry(path: &str) -> Entry {
 }
 
 #[test]
-fn the_index_is_asked_only_for_what_everything_does_not_know() {
-    let roots = vec![r"C:\known".to_string(), r"D:\indexed".to_string()];
+fn everything_is_asked_only_for_what_the_index_does_not_know() {
+    let roots = vec![r"D:\indexed".to_string(), r"C:\known".to_string()];
     let (channel, events) = listener();
     let mut search = Search::new(roots, "report".into(), options()).unwrap();
     search.everything = knows_the_first;
@@ -703,7 +704,7 @@ fn the_index_is_asked_only_for_what_everything_does_not_know() {
         matches!(
             events.first(),
             Some(FindEvent::Started {
-                engine: Engine::EverythingAndOthers
+                engine: Engine::IndexAndFd
             })
         ),
         "{events:?}"
@@ -715,7 +716,7 @@ fn the_index_is_asked_only_for_what_everything_does_not_know() {
     let paths: Vec<_> = found.flatten().filter_map(|entry| entry.path.as_deref()).collect();
     assert_eq!(
         paths,
-        [Path::new(r"C:\known\report.txt"), Path::new(r"D:\indexed\report.txt")]
+        [Path::new(r"D:\indexed\report.txt"), Path::new(r"C:\known\report.txt")]
     );
     assert!(matches!(events.last(), Some(FindEvent::Finished { .. })), "{events:?}");
 }
@@ -725,7 +726,7 @@ fn a_search_whose_everything_is_closed_says_so_and_nobody_else_is_asked() {
     let (channel, events) = listener();
     let mut search = Search::new(vec![r"C:\known".into()], "report".into(), options()).unwrap();
     search.everything = stops_after_it_began;
-    search.ask = leaves_the_rest;
+    search.ask = breaks_before_its_plan;
     search.run(&Run::default(), &channel);
     let events = events();
     let [
@@ -997,7 +998,7 @@ fn fd_finds_a_name_without_its_accents_and_reads_every_sign_as_it_is() {
     }
     let find = |query: &str| names_by_fd(&dir, query);
     assert_eq!(find("resume"), sorted(&["Résumé.pdf", "resume.txt", mac]));
-    assert_eq!(find("résumé"), ["Résumé.pdf"]);
+    assert_eq!(find("résumé"), sorted(&["Résumé.pdf", mac]));
     assert_eq!(find("resume*.txt"), sorted(&["resume.txt", mac]));
     assert_eq!(find("path:accents path:resume pdf"), ["Résumé.pdf"]);
     assert_eq!(find("a+b"), ["a+b (1).txt"]);
@@ -1011,7 +1012,8 @@ fn fd_finds_a_name_without_its_accents_and_reads_every_sign_as_it_is() {
 }
 
 /// Stands in for a service that has the last index of two drives: one whose letter nothing has here, and one whose letter
-/// is another drive's now. It takes on all the roots and has a file on each drive, two on the first.
+/// is another drive's now, which it can't know unless it is told. It takes on all the roots that aren't on Q:, and has a
+/// file on each drive, two on the first.
 ///
 /// # Errors
 ///
@@ -1026,22 +1028,22 @@ fn has_drives_away(
         volume: format!("{letter}:"),
         saved_at: 5,
     };
-    let away = if request.answer.away {
-        vec![drive(free_letter()), drive('C')]
-    } else {
-        Vec::new()
-    };
+    let taken = DriveLetters::from_bits(request.answer.taken);
+    let mut away = vec![drive(free_letter()), drive('C')];
+    away.retain(|_| request.answer.away);
+    away.retain(|drive| !drive.volume.starts_with(|letter| taken.contains(letter)));
+    let has_other = away.iter().any(|drive| drive.volume == "C:");
     let is_away = !away.is_empty();
+    let (skipped, indexed): (Vec<_>, Vec<_>) = request.roots.iter().cloned().partition(|root| root.starts_with("Q:"));
     let on_plan = on(PathEvent::Plan {
-        indexed: request.roots.clone(),
-        skipped: Vec::new(),
+        indexed: indexed.clone(),
+        skipped,
         away,
     });
     if !on_plan {
         return Ok(());
     }
-    let mut hits: Vec<_> = request
-        .roots
+    let mut hits: Vec<_> = indexed
         .iter()
         .map(|root| hit(&format!(r"{root}\here.txt"), 0))
         .collect();
@@ -1049,10 +1051,10 @@ fn has_drives_away(
         let letter = free_letter().to_ascii_lowercase();
         hits.extend([
             hit(&format!(r"{letter}:\one.txt"), 0),
-            hit(r"C:\other.txt", 0),
             hit(&format!(r"{letter}:\two.txt"), 0),
         ]);
     }
+    hits.extend(has_other.then(|| hit(r"C:\other.txt", 0)));
     let count = hits.len() as u64;
     for hit in hits {
         on(PathEvent::Hits(vec![hit]));
@@ -1068,7 +1070,7 @@ fn has_drives_away(
 
 /// A letter that no drive of this PC has.
 fn free_letter() -> char {
-    let taken = glint_win::volumes::DriveLetters::now();
+    let taken = DriveLetters::now();
     ('D'..='Z').rev().find(|&letter| !taken.contains(letter)).unwrap()
 }
 
@@ -1116,7 +1118,7 @@ fn is_not_asked(
 #[test]
 fn a_drive_that_is_away_is_said_once_and_one_whose_letter_is_taken_gives_nothing() {
     let gone = format!("{}:", free_letter());
-    let root = r"Q:\root";
+    let root = r"P:\root";
     assert_eq!(
         told(root, "txt", true, is_not_asked),
         ["index", &gone, "here.txt", "one.txt", "two.txt"]
@@ -1126,17 +1128,163 @@ fn a_drive_that_is_away_is_said_once_and_one_whose_letter_is_taken_gives_nothing
 
 #[test]
 fn files_that_are_to_be_read_are_not_looked_for_on_a_drive_that_is_away() {
-    let said = told(r"Q:\root", "txt width:>10", true, is_not_asked);
+    let said = told(r"P:\root", "txt width:>10", true, is_not_asked);
     assert!(!said.contains(&format!("{}:", free_letter())), "{said:?}");
 }
 
+/// The service knows no folder that is searched, and Everything all of them.
 #[test]
 fn drives_that_are_away_are_searched_beside_an_everything_that_knows_all_others() {
     let gone = format!("{}:", free_letter());
     let root = r"Q:\root";
     assert_eq!(
         told(root, "txt", true, knows_the_first),
-        ["Everything", &gone, "report.txt", "one.txt", "two.txt"]
+        ["index + fd", &gone, "one.txt", "two.txt", "report.txt"]
     );
     assert_eq!(told(root, "txt", false, knows_the_first), ["Everything", "report.txt"]);
+}
+
+/// Stands in for a service that knows only a drive that is away, and whose pipe breaks there.
+///
+/// # Errors
+///
+/// Always: the broken pipe.
+fn breaks_on_a_drive_away(
+    request: &SearchRequest,
+    _: &IndexCancel,
+    on: &mut dyn FnMut(PathEvent) -> bool,
+) -> Result<(), client::Error> {
+    on(PathEvent::Plan {
+        indexed: Vec::new(),
+        skipped: request.roots.clone(),
+        away: vec![AwayDrive {
+            volume: format!("{}:", free_letter()),
+            saved_at: 5,
+        }],
+    });
+    Err(io::Error::from(io::ErrorKind::BrokenPipe).into())
+}
+
+#[test]
+fn a_service_that_breaks_on_a_drive_that_is_away_leaves_the_folders_to_others() {
+    let (channel, events) = listener();
+    let options = FindOptions {
+        away: true,
+        ..options()
+    };
+    let mut search = Search::new(vec![r"C:\known".into()], "report".into(), options).unwrap();
+    search.everything = knows_the_first;
+    search.ask = breaks_on_a_drive_away;
+    search.run(&Run::default(), &channel);
+    let events = events();
+    assert!(
+        matches!(
+            events.last(),
+            Some(FindEvent::Finished {
+                count: 1,
+                limited: true,
+                ..
+            })
+        ),
+        "{events:?}"
+    );
+}
+
+/// Stands in for an Everything that is asked as the search was, and has found as much as it may.
+///
+/// # Errors
+///
+/// Never.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "it answers as Everything does, through `everything::Search`"
+)]
+fn hears_what_is_wanted(
+    roots: &[String],
+    _: &str,
+    wanted: everything::Wanted<'_>,
+    _: &AtomicBool,
+    begin: &mut dyn FnMut(&[String]),
+    push: &mut dyn FnMut(Entry),
+) -> Result<Option<everything::Answered>, everything::Failure> {
+    assert!(wanted.hidden && wanted.best);
+    assert_eq!((wanted.exclude, wanted.most), (&["old".to_owned()][..], Some(4)));
+    assert_eq!(roots, [r"C:\known"]);
+    begin(&[]);
+    push(entry(r"C:\known\report.txt"));
+    Ok(Some(everything::Answered {
+        skipped: Vec::new(),
+        limited: true,
+    }))
+}
+
+#[test]
+fn everything_and_the_index_share_the_limit_and_what_is_left_out() {
+    let (channel, events) = listener();
+    let options = FindOptions {
+        hidden: true,
+        exclude: vec!["old".into()],
+        max_results: Some(5),
+        index: IndexOptions {
+            fuzzy: true,
+            rank: true,
+            marks: false,
+        },
+        ..options()
+    };
+    let roots = vec![r"D:\indexed".to_string(), r"C:\known".to_string()];
+    let mut search = Search::new(roots, "report".into(), options).unwrap();
+    search.everything = hears_what_is_wanted;
+    search.ask = leaves_the_rest;
+    search.run(&Run::default(), &channel);
+    let events = events();
+    assert!(
+        matches!(
+            events.last(),
+            Some(FindEvent::Finished {
+                count: 2,
+                limited: true,
+                fuzzy: false,
+                ..
+            })
+        ),
+        "{events:?}"
+    );
+}
+
+/// Stands in for an Everything that mustn't be asked.
+///
+/// # Errors
+///
+/// Never: it panics.
+fn must_not_be_asked(
+    _: &[String],
+    _: &str,
+    _: everything::Wanted<'_>,
+    _: &AtomicBool,
+    _: &mut dyn FnMut(&[String]),
+    _: &mut dyn FnMut(Entry),
+) -> Result<Option<everything::Answered>, everything::Failure> {
+    panic!("Everything was asked");
+}
+
+/// Only fd reads .gitignore.
+#[test]
+fn a_search_that_reads_gitignore_asks_no_index() {
+    let (channel, events) = listener();
+    let options = FindOptions {
+        respect_ignore: true,
+        ..options()
+    };
+    let mut search = Search::new(Vec::new(), "report".into(), options).unwrap();
+    search.everything = must_not_be_asked;
+    search.ask = |_, _, _| panic!("the index was asked");
+    search.run(&Run::default(), &channel);
+    let events = events();
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, FindEvent::Error(Error::Panicked))),
+        "{events:?}"
+    );
 }

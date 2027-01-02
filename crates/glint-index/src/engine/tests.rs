@@ -494,6 +494,7 @@ fn search(query: &str, marks: bool) -> SearchRequest {
         matching: SearchMatching::default(),
         answer: SearchAnswer {
             away: false,
+            taken: 0,
             marks,
             count_only: false,
         },

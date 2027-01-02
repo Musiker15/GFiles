@@ -159,6 +159,7 @@ fn settings_say_where_it_stands() {
 
     let stand_in = StandIn::start(World {
         instead: |_, _| Some(Reply::Silence),
+        patience: Duration::from_millis(300),
         ..world()
     });
     assert!(matches!(info(&stand_in.door).state, State::Failed(Failure::Silent)));
@@ -172,13 +173,39 @@ fn settings_say_where_it_stands() {
         State::Failed(Failure::Refused(500))
     ));
 
-    let door = stand_in.door.clone();
-    drop(stand_in);
-    let gone = info(&door).state;
-    assert!(
-        matches!(gone, State::Away | State::TooOld | State::Failed(_)),
-        "{gone:?}"
-    );
+    // No pipe: nothing runs, or an old one does.
+    let door = Door::at(r"\\.\pipe\glint-test-everything-none", stand_in.door.patience());
+    assert!(matches!(info_beside(&door, || false).state, State::Away));
+    assert!(matches!(info_beside(&door, || true).state, State::TooOld));
+}
+
+/// Until the settings say so, and once they no longer do.
+#[test]
+fn it_isnt_asked_unless_that_is_wanted() {
+    assert!(wanted_door().is_none(), "nobody has said so yet");
+    want(true);
+    let door = wanted_door();
+    want(false);
+    assert!(door.is_some() && wanted_door().is_none());
+    assert_eq!(sizes_of(r"C:\"), None);
+}
+
+#[test]
+fn an_answer_that_is_longer_than_any_is_not_read() {
+    type Instead = fn(u32, &[u8]) -> Option<Reply>;
+    let too_long: [Instead; 2] = [
+        |_, _| Some(Reply::Raw([200_u32, u32::MAX].map(u32::to_le_bytes).concat())),
+        // In many messages, each of which is short enough.
+        |_, _| Some(Reply::Say(vec![(100, vec![0; 6 << 20]); 3])),
+    ];
+    for (number, instead) in too_long.into_iter().enumerate() {
+        let stand_in = StandIn::start(World {
+            instead,
+            ..World::default()
+        });
+        let state = info(&stand_in.door).state;
+        assert!(matches!(state, State::Failed(Failure::Garbled)), "{number}: {state:?}");
+    }
 }
 
 /// Any program can give its pipe Everything's name, also one that Windows trusts less, such as a browser's.

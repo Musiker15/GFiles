@@ -435,6 +435,9 @@ fn a_letter_typed_without_an_accent_is_found_with_any() {
         ("r*sum?.p*f", "Résumé.pdf"),
         ("résumé", "RÉSUMÉ"),
         ("résumé.*", "Résumé.pdf"),
+        ("résumé", apart),
+        ("résumé*", apart),
+        ("*.résumé", &format!("x.{apart}")),
     ] {
         assert!(found(query, name), "{query} on {name}");
     }

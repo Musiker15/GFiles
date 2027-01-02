@@ -184,6 +184,11 @@ fn property_filters_read_what_files_say() {
     ));
     assert!(!hold_all(&song, "duration:>3:07") && !hold_all(&song, "width:>1") && !hold_all(&photo, "artist:"));
     assert!(hold_all(&song, "album:"), "a word left out: any album");
+    let accented = MediaFacts {
+        artist: Some("Beyoncé".into()),
+        ..song
+    };
+    assert!(hold_all(&accented, "artist:beyonce") && !hold_all(&accented, "artist:beyoncè"));
 }
 
 #[test]
@@ -393,7 +398,7 @@ fn a_name_is_found_without_its_accents_and_a_typed_accent_only_as_it_is() {
     let all = "Mein Résumé.pdf,resume.txt,Re\u{301}sume\u{301} Mac.pdf";
     assert_eq!(find("resume"), all);
     assert_eq!(find("RESUME"), all);
-    assert_eq!(find("résumé"), "Mein Résumé.pdf");
+    assert_eq!(find("résumé"), "Mein Résumé.pdf,Re\u{301}sume\u{301} Mac.pdf");
     assert_eq!(find("*resume*"), all);
     assert_eq!(find("resume*"), "resume.txt,Re\u{301}sume\u{301} Mac.pdf");
     assert_eq!(find("path:resume"), all);

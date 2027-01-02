@@ -13,7 +13,7 @@
 - Switch instant search on with an external drive connected, then eject the drive. Search from the home page.
 - The results include the files of that drive. Over them it says, for example, *E: not connected, indexed Yesterday 23:13*.
 - Quick search says the same in its last line, if a file of the drive is in its list.
-- Connect the drive again, and the note is gone.
+- Connect the drive again, and the search runs again without the note.
 - A drive is left out while another one has its letter. A search of one folder leaves it out too, and so does a search that has
   to read the files, such as `width:>1000`.
 
@@ -23,6 +23,7 @@
   why it can't be asked.
 - Version 1.5 is needed. With 1.4, Settings says that it is too old, and GFiles searches without it.
 - Folder sizes come from it only if *Index folder size* is on in its own options.
+- Where instant search is on, that is asked first, and Everything for the other drives. Settings says so.
 - Close Everything and search again: GFiles goes on with its own index or without one.
 
 ## 4. To look at by hand
@@ -39,5 +40,12 @@
 - A service from an older GFiles or from Glint finds names with accents only as they are typed, and doesn't search drives that
   aren't connected.
 - Of two drives that used the same letter, only the one seen last is searched.
+- The index of an external drive is kept until instant search is turned off. Every account that may use instant search can
+  search the names in it.
+- A file on a drive that isn't connected can't be opened. GFiles then says that it isn't there anymore.
 - A drive that was pulled out without ejecting it can have an index that is half an hour older.
+- `é` also finds another accent on the same letter, if the name comes from a Mac and has its accents as characters of their own.
+- Tags and comments are found only with the accents they have.
+- Everything finds `ø`, `ł` and `ı` only as they are typed. What it leaves out in its own options is missing, and a search
+  with filters alone takes longer with it.
 - The programs and settings that quick search offers are still looked for as they are typed.

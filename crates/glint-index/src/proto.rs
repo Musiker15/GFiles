@@ -241,6 +241,16 @@ pub struct SearchAnswer {
     /// An older service searches the connected ones alone.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub away: bool,
+    /// The letters that have a drive for whoever asks, as `glint_win::volumes::DriveLetters::bits` has them: a service
+    /// doesn't see the network drives of an account. A drive that is away and had one of them is left out.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub taken: u32,
+}
+
+/// Whether there is nothing to say.
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde calls it with a reference")]
+fn is_zero(bits: &u32) -> bool {
+    *bits == 0
 }
 
 /// A drive that isn't connected, whose saved index a search goes through.

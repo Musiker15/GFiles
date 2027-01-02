@@ -65,7 +65,10 @@ fn in_system_folder(folders: &[&[u8]]) -> bool {
 /// [`class_as_typed`], with the accents of the name aside where it doesn't have the word as typed.
 fn name_class(lower: &[u8], word: &[u8], edits: impl FnOnce() -> u32) -> u32 {
     let class = class_as_typed(lower, word);
-    let plain = || class_as_typed(plain_text(std::str::from_utf8(lower).ok()?).as_bytes(), word);
+    let plain = || {
+        let (lower, word) = (std::str::from_utf8(lower).ok()?, std::str::from_utf8(word).ok()?);
+        class_as_typed(plain_text(lower).as_bytes(), plain_text(word).as_bytes())
+    };
     class
         .or_else(|| (!lower.is_ascii()).then(plain).flatten())
         .unwrap_or_else(|| 4 + edits())

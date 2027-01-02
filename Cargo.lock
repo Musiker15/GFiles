@@ -3437,6 +3437,7 @@ dependencies = [
  "glint-explorer",
  "glint-kit",
  "glint-model",
+ "glint-query",
  "glint-win",
  "gpui-kit",
  "image",

@@ -12,7 +12,7 @@
 #![forbid(unsafe_code)]
 
 use glint_query::{
-    MAX_NEAR, clean_term, edits, fold, is_accent, is_found_in, is_in, is_path_term, plain, plain_text,
+    MAX_NEAR, clean_term, edits, fold, is_accent, is_found_in, is_found_marked, is_in, is_path_term, plain, plain_text,
     split_drive_term, terms,
 };
 
@@ -201,7 +201,8 @@ fn typed_literal(c: char, rest: &[u8]) -> Option<usize> {
         step();
         let found = first_char(&rest[at..])?;
         at += found.len_utf8();
-        if is_found_in(c, found) {
+        let is_marked = || first_char(&rest[at..]).is_some_and(is_accent);
+        if is_found_in(c, found) || (is_found_marked(c, found) && is_marked()) {
             return Some(at);
         }
         if !is_accent(found) {
@@ -216,8 +217,10 @@ fn typed_literal_back(c: char, text: &[u8]) -> Option<usize> {
     loop {
         step();
         let found = last_char(&text[..text.len() - taken])?;
+        // What was passed over already are its accents.
+        let is_marked = taken > 0;
         taken += found.len_utf8();
-        if is_found_in(c, found) {
+        if is_found_in(c, found) || (is_marked && is_found_marked(c, found)) {
             return Some(taken);
         }
         if !is_accent(found) {

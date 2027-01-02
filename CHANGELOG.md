@@ -22,7 +22,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **External drives are searched while they are unplugged.** A search of the whole PC finds what was on them when instant
   search last saw them, and says which drive it is and how old its index is.
 - **Names and folder sizes from Everything.** If Everything 1.5 or later runs on your PC, **Settings → Search → Search with
-  Everything** uses its index. That needs no administrator and works in a portable GFiles too.
+  Everything** uses its index for the drives that instant search doesn't have. That needs no administrator and works in a
+  portable GFiles too.
 - **Move left** and **Move right** in the menu of a column's header put the column somewhere else, as dragging it does.
 - The menu of the list's header can be used with the keyboard. Until now the keys went to the list behind it.
 - **Size on disk** in the properties counts a file with several names in a folder once.

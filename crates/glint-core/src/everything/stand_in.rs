@@ -38,8 +38,12 @@ pub(super) struct World {
     pub(super) indexed: Vec<u32>,
     /// Whether it knows the sizes of folders.
     pub(super) knows_sizes: bool,
+    /// Whether it gives all that it has, whatever it is asked for.
+    pub(super) finds_all: bool,
     /// How many bytes of a search's answer go into one message.
     pub(super) piece: usize,
+    /// How long it is waited for. Long, so that a busy PC doesn't fail a test, unless it is to say nothing.
+    pub(super) patience: Duration,
     /// Answers in its place, where it gives something.
     pub(super) instead: fn(ask: u32, data: &[u8]) -> Option<Reply>,
 }
@@ -50,7 +54,9 @@ impl Default for World {
             files: Vec::new(),
             indexed: vec![2, 5, 8],
             knows_sizes: true,
+            finds_all: false,
             piece: 1000,
+            patience: Duration::from_secs(10),
             instead: |_, _| None,
         }
     }
@@ -70,8 +76,8 @@ impl StandIn {
         let name = format!(r"\\.\pipe\glint-test-everything-{}-{count}", std::process::id());
         let patience = Patience {
             place: Duration::from_secs(5),
-            answer: Duration::from_millis(400),
-            piece: Duration::from_millis(400),
+            answer: world.patience,
+            piece: world.patience,
         };
         Self {
             door: Door::at(&name, patience),
@@ -241,7 +247,11 @@ fn found(world: &World, text: &str, properties: &[u32]) -> Vec<u8> {
                 .iter()
                 .all(|group| group.trim_matches(['<', '>']).split('|').any(has))
     };
-    let files: Vec<&Known> = world.files.iter().filter(fits).collect();
+    let files: Vec<&Known> = world
+        .files
+        .iter()
+        .filter(|file| world.finds_all || fits(file))
+        .collect();
     let count = |dir: bool| files.iter().filter(|file| file.dir == dir).count() as u64;
     let mut out = Vec::new();
     out.extend((0x4000_u32 | 0x800).to_le_bytes());

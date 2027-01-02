@@ -36,8 +36,7 @@ pub(super) fn ask_service(
 }
 
 /// Asks the index service through `ask`. None when it isn't running, isn't allowed, covers none of `roots` and no drive
-/// that isn't connected, or
-/// fails before it says which it covers: fd then searches them all.
+/// that isn't connected, or fails before it says which it covers: others then search them all.
 ///
 /// # Errors
 ///
@@ -54,9 +53,8 @@ pub(super) fn search_index(
 ) -> Result<Option<Answered>, Error> {
     let request = index_request(roots, query, options, options.index.marks && service_is_current());
     let mut answered = None;
-    // Letters of drives that aren't connected and that have another drive here: the service doesn't see the network drives
-    // of an account.
-    let mut taken: Vec<char> = Vec::new();
+    // Whether any of the folders is searched, and not only drives that aren't connected.
+    let mut has_roots = true;
     let asked = ask(&request, cancel, &mut |event| {
         if stop.load(Ordering::SeqCst) {
             return false;
@@ -71,24 +69,15 @@ pub(super) fn search_index(
                 } else {
                     Engine::IndexAndFd
                 });
-                let letters = DriveLetters::now();
-                let (theirs, gone): (Vec<_>, Vec<_>) = away
-                    .into_iter()
-                    .partition(|drive| letter_of(drive).is_none_or(|letter| letters.contains(letter)));
-                taken = theirs.iter().filter_map(letter_of).collect();
-                out.away = gone;
+                out.away = away;
+                has_roots = !indexed.is_empty();
                 answered = Some(Answered {
                     skipped,
                     limited: false,
                     fuzzy: false,
                 });
             }
-            PathEvent::Hits(mut hits) => {
-                if !taken.is_empty() {
-                    hits.retain(|hit| !drive_letter(&hit.path).is_some_and(|letter| taken.contains(&letter)));
-                }
-                add_hits(hits, out);
-            }
+            PathEvent::Hits(hits) => add_hits(hits, out),
             PathEvent::Done { limited, fuzzy, .. } => {
                 if let Some(answered) = answered.as_mut() {
                     (answered.limited, answered.fuzzy) = (limited, fuzzy);
@@ -97,6 +86,13 @@ pub(super) fn search_index(
         }
         true
     });
+    // What it didn't say of drives that aren't connected is missing, and the folders are still to be searched.
+    if asked.is_err() && !has_roots && answered.is_some() {
+        return Ok(answered.map(|answered| Answered {
+            limited: true,
+            ..answered
+        }));
+    }
     match asked {
         // A search that was stopped ends quietly.
         Err(e) if answered.is_some() && !stop.load(Ordering::SeqCst) => Err(Error::IndexStopped(e)),
@@ -121,6 +117,7 @@ pub(super) fn index_request(roots: &[String], query: &str, options: &FindOptions
             marks,
             count_only: false,
             away: options.away,
+            taken: if options.away { DriveLetters::now().bits() } else { 0 },
         },
     }
 }

@@ -3,8 +3,9 @@
 //!
 //! The section is there while one runs, or while the switch is on: who has none has nothing to choose.
 
-use super::backend::Backend;
+use super::backend::{Backend, IndexState};
 use super::widgets;
+use crate::components::status_bar::index;
 use crate::i18n::{self, Separator};
 use crate::kit::prelude::*;
 use crate::{state, t, theme};
@@ -129,6 +130,14 @@ impl Render for EverythingCard {
             let line = t!("It is asked at {path}", path = into_text(program));
             widgets::note(line, &t).id("settings-everything-program").test_support()
         });
-        col().child(row).children(program)
+        let has_index = index::shared_model(cx)
+            .read(cx)
+            .info()
+            .is_some_and(|own| own.state == IndexState::On);
+        let order = (is_on && has_index).then(|| {
+            let line = t!("Where instant search is on, Glint asks that first, and Everything for the other drives");
+            widgets::note(line, &t).id("settings-everything-order").test_support()
+        });
+        col().child(row).children(order).children(program)
     }
 }

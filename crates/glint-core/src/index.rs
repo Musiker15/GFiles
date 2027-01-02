@@ -157,6 +157,7 @@ pub async fn index_count(query: String, roots: Vec<String>, max: usize) -> Resul
             matching: glint_index::proto::SearchMatching::default(),
             answer: glint_index::proto::SearchAnswer {
                 away: false,
+                taken: 0,
                 marks: false,
                 count_only: true,
             },

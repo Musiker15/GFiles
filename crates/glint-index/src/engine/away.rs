@@ -9,6 +9,7 @@ use super::{Engine, Slot};
 use crate::growth::Growth;
 use crate::proto::{AwayDrive, VolumeState, VolumeStatus};
 use crate::snapshot;
+use glint_win::volumes::DriveLetters;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -82,15 +83,32 @@ fn saved_in(data: &Path) -> Vec<Saved> {
 }
 
 impl Engine {
-    /// The drives that are away, each with its index as it was saved, by letter.
-    pub(super) fn away(&self) -> Vec<(Arc<Slot>, AwayDrive)> {
-        self.away_but(&|letter| glint_win::volumes::DriveLetters::now().contains(letter))
+    /// The drives that are away, each with its index as it was saved, by letter: those that `is_wanted`. `taken` has the
+    /// letters that whoever asks has drives under. None once `gone` says that nobody waits for it any more.
+    pub(super) fn away(
+        &self,
+        taken: u32,
+        is_wanted: &dyn Fn(char) -> bool,
+        gone: &dyn Fn() -> bool,
+    ) -> Option<Vec<(Arc<Slot>, AwayDrive)>> {
+        let taken = DriveLetters::from_bits(taken);
+        let now = DriveLetters::now();
+        self.away_but(
+            &|letter| now.contains(letter) || taken.contains(letter),
+            is_wanted,
+            gone,
+        )
     }
 
     /// [`Engine::away`], with `in_use` saying which letters have a drive now.
-    fn away_but(&self, in_use: &dyn Fn(char) -> bool) -> Vec<(Arc<Slot>, AwayDrive)> {
+    fn away_but(
+        &self,
+        in_use: &dyn Fn(char) -> bool,
+        is_wanted: &dyn Fn(char) -> bool,
+        gone: &dyn Fn() -> bool,
+    ) -> Option<Vec<(Arc<Slot>, AwayDrive)>> {
         if !self.keeps() {
-            return Vec::new();
+            return Some(Vec::new());
         }
         let (letters, serials): (HashSet<char>, HashSet<u64>) = {
             let slots = self.slots.read().unwrap_or_else(PoisonError::into_inner);
@@ -100,38 +118,49 @@ impl Engine {
                 slots.iter().filter_map(serial).collect(),
             )
         };
-        let away = newest(saved_in(&self.data), |saved| {
+        let all = saved_in(&self.data);
+        let is_there = |saved: &Saved| {
             // A letter that has another drive now would lead to that one's files.
             letters.contains(&saved.letter)
                 || in_use(saved.letter)
                 // The drive is back under another letter.
                 || serials.contains(&saved.serial)
                 || self.only.as_ref().is_some_and(|only| !only.contains(&saved.letter))
-        });
+        };
         let mut loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
-        loaded.retain(|one| away.contains(&one.saved));
-        let mut drives = Vec::new();
-        for saved in away {
-            let at = loaded.iter().position(|one| one.saved == saved).unwrap_or_else(|| {
-                let index = self.load_away(&saved);
+        loaded.retain(|one| all.contains(&one.saved) && !is_there(&one.saved));
+        loop {
+            // One that can't be used leaves its letter and its drive to the next.
+            let is_broken = |saved: &Saved| loaded.iter().any(|one| one.index.is_none() && one.saved == *saved);
+            let away = newest(all.clone(), |saved| is_there(saved) || is_broken(saved));
+            let away: Vec<Saved> = away.into_iter().filter(|saved| is_wanted(saved.letter)).collect();
+            if let Some(next) = away.iter().find(|saved| !loaded.iter().any(|one| one.saved == **saved)) {
+                if gone() {
+                    return None;
+                }
                 loaded.push(Loaded {
-                    saved,
-                    index,
+                    index: self.load_away(next),
+                    saved: next.clone(),
                     used: Instant::now(),
                 });
-                loaded.len() - 1
-            });
-            let one = &mut loaded[at];
-            one.used = Instant::now();
-            if let Some((slot, saved_at)) = &one.index {
-                let drive = AwayDrive {
-                    volume: format!("{}:", slot.letter),
-                    saved_at: *saved_at,
-                };
-                drives.push((slot.clone(), drive));
+                continue;
             }
+            let drives = loaded
+                .iter_mut()
+                .filter(|one| away.contains(&one.saved))
+                .filter_map(|one| {
+                    one.used = Instant::now();
+                    let (slot, saved_at) = one.index.as_ref()?;
+                    let drive = AwayDrive {
+                        volume: format!("{}:", slot.letter),
+                        saved_at: *saved_at,
+                    };
+                    Some((slot.clone(), drive))
+                });
+            let mut drives: Vec<_> = drives.collect();
+            drives.sort_by_key(|(slot, _)| slot.letter);
+            return Some(drives);
         }
-        drives
     }
 
     /// Loads the index `saved`. None when it can't be used, which the log says.
@@ -245,7 +274,9 @@ mod tests {
 
     /// The letter and file of each drive that is away, with the letters `in_use` taken.
     fn away(engine: &Engine, in_use: &str) -> Vec<(String, i64)> {
-        let drives = engine.away_but(&|letter| in_use.contains(letter));
+        let drives = engine
+            .away_but(&|letter| in_use.contains(letter), &|_| true, &|| false)
+            .unwrap();
         drives
             .into_iter()
             .map(|(_, drive)| (drive.volume, drive.saved_at))
@@ -299,6 +330,25 @@ mod tests {
     }
 
     #[test]
+    fn an_index_is_of_the_drive_and_letter_it_is_named_after_and_only_of_the_letters_followed() {
+        let data = Data::new("named");
+        data.save(1, 'X', "x.txt", 0);
+        data.save(3, 'W', "w.txt", 0);
+        fs::copy(
+            data.0.join("0000000000000001-X.idx"),
+            data.0.join("0000000000000002-Y.idx"),
+        )
+        .unwrap();
+        let engine = data.engine(Rights::Service);
+        assert_eq!(away(&engine, "C"), [("W:".into(), 1_003), ("X:".into(), 1_001)]);
+        let engine = Engine {
+            only: Some(vec!['C', 'W']),
+            ..data.engine(Rights::Service)
+        };
+        assert_eq!(away(&engine, "C"), [("W:".into(), 1_003)]);
+    }
+
+    #[test]
     fn a_damaged_index_is_passed_over_and_one_written_anew_is_read_again() {
         let data = Data::new("damaged");
         data.save(1, 'X', "x.txt", 0);
@@ -311,19 +361,49 @@ mod tests {
         assert_eq!(away(&engine, "C").len(), 1);
     }
 
+    /// The drives that are away, with every letter `in_use` or none.
+    fn all(engine: &Engine, in_use: bool) -> Vec<(Arc<Slot>, AwayDrive)> {
+        engine.away_but(&|_| in_use, &|_| true, &|| false).unwrap()
+    }
+
+    #[test]
+    fn a_damaged_index_leaves_the_letter_to_the_one_before_it() {
+        let data = Data::new("before");
+        data.save(1, 'X', "x.txt", 50);
+        data.save(2, 'X', "broken.txt", 0);
+        fs::write(data.0.join("0000000000000002-X.idx"), "broken").unwrap();
+        assert_eq!(away(&data.engine(Rights::Service), "C"), [("X:".into(), 1_001)]);
+    }
+
+    #[test]
+    fn only_the_drives_that_are_wanted_are_loaded_and_none_for_nobody() {
+        let data = Data::new("wanted");
+        data.save(1, 'X', "x.txt", 0);
+        data.save(2, 'Y', "y.txt", 0);
+        let engine = data.engine(Rights::Service);
+        assert!(engine.away_but(&|_| false, &|_| true, &|| true).is_none());
+        assert!(engine.loaded.lock().unwrap().is_empty());
+        let drives = engine.away_but(&|_| false, &|letter| letter == 'Y', &|| false).unwrap();
+        assert_eq!((drives.len(), drives[0].0.letter), (1, 'Y'));
+        assert_eq!(engine.loaded.lock().unwrap().len(), 1);
+        // The letters that whoever asks has.
+        let bits = (1 << 23) | (1 << 24);
+        assert!(engine.away(bits, &|_| true, &|| false).unwrap().is_empty());
+    }
+
     #[test]
     fn an_index_stays_loaded_between_searches_and_is_given_back_later() {
         let data = Data::new("loaded");
         data.save(1, 'X', "x.txt", 0);
         let engine = data.engine(Rights::Service);
-        let first = engine.away_but(&|_| false);
+        let first = all(&engine, false);
         engine.give_back_away();
-        assert!(Arc::ptr_eq(&first[0].0, &engine.away_but(&|_| false)[0].0));
+        assert!(Arc::ptr_eq(&first[0].0, &all(&engine, false)[0].0));
         engine.give_back_after(Duration::ZERO);
         assert!(engine.loaded.lock().unwrap().is_empty());
         // One that is connected again isn't held either.
-        engine.away_but(&|_| false);
-        engine.away_but(&|_| true);
+        all(&engine, false);
+        all(&engine, true);
         assert!(engine.loaded.lock().unwrap().is_empty());
     }
 
@@ -367,7 +447,7 @@ mod tests {
     #[test]
     fn a_search_that_asks_finds_what_was_on_the_drive_and_says_how_old_it_is() {
         // A letter that no drive of this PC has: the search asks Windows.
-        let letters = glint_win::volumes::DriveLetters::now();
+        let letters = DriveLetters::now();
         let Some(free) = ('D'..='Z').rev().find(|&letter| !letters.contains(letter)) else {
             return;
         };
@@ -385,6 +465,11 @@ mod tests {
             (vec![r"C:\here.txt".into(), there.clone()], vec![drive.clone()])
         );
         assert_eq!(search(&engine, &format!(r"path:{free}:\ here"), true).0, [there]);
+        // A drive that the query doesn't name isn't said to be away.
+        assert_eq!(
+            search(&engine, r"path:C:\ here", true),
+            (vec![r"C:\here.txt".into()], vec![])
+        );
         // Marks an own index can't know are left to whoever asks, who can't read them from there.
         let own = data.engine(Rights::Own { keep: true });
         assert_eq!(search(&own, "here", true).1, [drive]);

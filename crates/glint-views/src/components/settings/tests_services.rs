@@ -383,6 +383,35 @@ fn everything_is_offered_while_one_runs_and_stays_once_it_was_chosen(cx: &mut Te
     assert!(!settings(&mut visual).instant.everything, "off at first");
     click(&mut visual, "settings-switch-ask-everything");
     assert!(settings(&mut visual).instant.everything);
+    // Who is asked first is said where there is another to ask.
+    let order = |visual: &mut VisualTestContext| {
+        visual.update(|window, cx| {
+            window.render_frame(cx);
+            window.try_find("settings-everything-order").is_some()
+        })
+    };
+    assert!(!order(&mut visual));
+    visual.update(|_, cx| {
+        use crate::components::status_bar::index;
+        let on = || -> index::Fut {
+            Box::pin(async {
+                Ok(Index {
+                    state: IndexState::On,
+                    version: None,
+                    volumes: Vec::new(),
+                    error: None,
+                    own: false,
+                })
+            })
+        };
+        let source = index::Source {
+            status: Arc::new(on),
+            enable: Arc::new(on),
+        };
+        index::init_with(cx, source);
+        index::shared_model(cx).update(cx, IndexModel::enable).map(Task::detach)
+    });
+    settle(&mut visual, order);
     // It is closed, and the switch is still there to turn it off.
     *lock(&fake.everything) = Info::default;
     visual.update(|_, cx| card.update(cx, EverythingCard::refresh));

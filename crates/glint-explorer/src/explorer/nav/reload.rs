@@ -402,6 +402,7 @@ impl Explorer {
         cx.emit(ExplorerEvent::DrivesChanged);
         // The drives name their tabs ("Local Disk (C:)").
         cx.notify();
+        self.search_returned(&before, cx);
         // Without a drive that has a letter in the list, Windows couldn't tell.
         let has_letter = |drive: &Drive| !matches!(drive.kind, DriveKind::Device | DriveKind::Wsl);
         if drives.iter().any(has_letter) {

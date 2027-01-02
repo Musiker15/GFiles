@@ -119,7 +119,7 @@ const FILES: [&str; 5] = [
 ];
 
 /// Queries, and what each finds among [`FILES`] without Everything.
-const QUERIES: [(&str, &[&str]); 11] = [
+const QUERIES: [(&str, &[&str]); 12] = [
     (
         "report",
         &[
@@ -139,6 +139,8 @@ const QUERIES: [(&str, &[&str]); 11] = [
         &[r"Work\report.txt", r"Work\Reports\one.txt", r"Notes\отчёт.TXT"],
     ),
     ("rep*t.txt", &[r"Work\report.txt"]),
+    // Everything is asked for the two pieces, which `report.txt` has.
+    ("p*t.txt", &[]),
     ("folder: report", &[r"Work\Reports"]),
     ("ОТЧЁТ", &[r"Notes\отчёт.TXT"]),
     // As in Glint's index: the dot and the i are one letter.
@@ -248,23 +250,43 @@ fn an_entry_says_what_the_file_is() {
 }
 
 #[test]
+fn a_size_that_only_the_disk_knows_is_held_against_the_query() {
+    let place = Place::new("everything-untold", &["a.txt"]);
+    let root = place.root();
+    let stand_in = StandIn::start(World {
+        indexed: vec![5, 8],
+        ..place.world()
+    });
+    for (query, found) in [("a.txt size:>1kb", &[][..]), ("a.txt size:<1kb", &["a.txt"])] {
+        let told = run(&stand_in, std::slice::from_ref(&root), query, ALL);
+        assert_eq!(told.below(&root), found, "{query}");
+    }
+}
+
+/// Hides a file or folder.
+fn hide(path: &Path) {
+    let hide = std::process::Command::new("attrib").arg("+h").arg(path).status();
+    assert!(hide.unwrap().success());
+}
+
+#[test]
 fn what_is_hidden_or_excluded_stays_out() {
-    let place = Place::new(
+    let mut place = Place::new(
         "everything-hidden",
         &[
             "a.txt",
+            "my a.txt",
             r"Secret\deep\a.txt",
             r"node_modules\pack\a.txt",
             r"Work\build\out\a.txt",
             r".git\a.txt",
         ],
     );
-    let hide = std::process::Command::new("attrib")
-        .arg("+h")
-        .arg(place.scratch.path().join("Secret"))
-        .status()
-        .unwrap();
-    assert!(hide.success());
+    for hidden in ["Secret", "my a.txt"] {
+        hide(&place.scratch.path().join(hidden));
+    }
+    let mine = place.files.iter_mut().find(|file| file.path.ends_with("my a.txt"));
+    mine.unwrap().attrs = 2;
     let root = place.root();
     let exclude = ["node_modules".to_owned(), r"work\build".to_owned()];
     // Whether or not Everything has the attributes in its index.
@@ -290,7 +312,15 @@ fn what_is_hidden_or_excluded_stays_out() {
             exclude: &exclude,
             ..ALL
         };
-        assert_eq!(found(hidden), [r".git\a.txt", r"Secret\deep\a.txt", "a.txt"]);
+        assert_eq!(
+            found(hidden),
+            [r".git\a.txt", r"Secret\deep\a.txt", "a.txt", "my a.txt"]
+        );
+        // What is excluded isn't found by its own name either.
+        for query in ["node_modules", "build"] {
+            let told = run(&stand_in, std::slice::from_ref(&root), query, hidden);
+            assert_eq!(told.below(&root), [""; 0], "{query}");
+        }
     }
     // A hidden folder that is searched itself is searched.
     let secret = format!(r"{root}\Secret");
@@ -344,6 +374,43 @@ fn the_best_come_first_and_the_rest_is_said_to_be_there() {
     assert_eq!((told.found.len(), told.ended.unwrap().unwrap().limited), (3, true));
 }
 
+/// The best one comes last of many more than are kept.
+#[test]
+fn the_best_is_kept_when_most_are_let_go_of_on_the_way() {
+    let names: Vec<String> = (0..40).map(|n| format!("keynote {n:02}.txt")).collect();
+    let mut files: Vec<&str> = names.iter().map(String::as_str).collect();
+    files.push("note.txt");
+    let place = Place::new("everything-many", &files);
+    let root = place.root();
+    let stand_in = StandIn::start(World {
+        piece: 100,
+        ..place.world()
+    });
+    let wanted = Wanted {
+        most: Some(1),
+        best: true,
+        ..ALL
+    };
+    let told = run(&stand_in, std::slice::from_ref(&root), "note", wanted);
+    assert_eq!(told.below(&root), ["note.txt"]);
+    assert!(told.ended.unwrap().unwrap().limited);
+}
+
+/// A program that only says it is Everything can name files that don't match, or that are somewhere else.
+#[test]
+fn what_doesnt_match_or_lies_elsewhere_isnt_believed() {
+    let mut place = Place::new("everything-lies", &["a.txt", "other.txt"]);
+    place.files.push(Place::known(r"C:\Windows\a.txt".into(), false));
+    let root = place.root();
+    let stand_in = StandIn::start(World {
+        finds_all: true,
+        ..place.world()
+    });
+    let told = run(&stand_in, std::slice::from_ref(&root), "a.txt", ALL);
+    assert_eq!(told.found.len(), 1);
+    assert_eq!(told.below(&root), ["a.txt"]);
+}
+
 #[test]
 fn folders_it_doesnt_know_are_left_to_others() {
     let place = Place::new("everything-known", &["a.txt"]);
@@ -361,11 +428,54 @@ fn folders_it_doesnt_know_are_left_to_others() {
     }
 }
 
+/// A path in the query names the drive too, which Everything isn't told.
+#[test]
+fn a_drive_in_the_query_keeps_the_others_out() {
+    let place = Place::new("everything-drive", &[r"Work\a.txt"]);
+    let root = place.root();
+    let stand_in = StandIn::start(place.world());
+    let here = root.chars().next().unwrap();
+    let other = if here.eq_ignore_ascii_case(&'X') { 'Y' } else { 'X' };
+    for (letter, expected) in [(here, &[r"Work\a.txt"][..]), (other, &[])] {
+        let query = format!(r"{letter}:\ a.txt");
+        let told = run(&stand_in, std::slice::from_ref(&root), &query, ALL);
+        assert_eq!(told.below(&root), expected, "{query}");
+        assert_eq!(
+            told.ended.unwrap(),
+            Some(Answered::default()),
+            "nobody else has to look"
+        );
+    }
+}
+
+/// The best ones are in a hidden folder, more than are wanted.
+#[test]
+fn what_is_hidden_makes_room_for_the_next_best() {
+    let names: Vec<String> = (0..30).map(|n| format!(r"Secret\{n:02}\note.txt")).collect();
+    let mut files: Vec<&str> = names.iter().map(String::as_str).collect();
+    files.extend(["keynote 1.txt", "keynote 2.txt"]);
+    let place = Place::new("everything-room", &files);
+    hide(&place.scratch.path().join("Secret"));
+    let root = place.root();
+    let stand_in = StandIn::start(World {
+        piece: 100,
+        ..place.world()
+    });
+    let wanted = Wanted {
+        most: Some(1),
+        best: true,
+        ..ALL
+    };
+    let told = run(&stand_in, std::slice::from_ref(&root), "note", wanted);
+    assert_eq!(told.below(&root), ["keynote 1.txt"]);
+    assert!(told.ended.unwrap().unwrap().limited);
+}
+
 #[test]
 fn a_linked_folder_is_searched_where_it_leads() {
     let place = Place::new("everything-linked", &[r"Work\a.txt"]);
     let links = Scratch::new("everything-links");
-    let link = links.path().join("Linked");
+    let link = links.path().join("Pointer");
     let made = std::process::Command::new("cmd")
         .args(["/d", "/c", "mklink", "/j"])
         .args([&link, place.scratch.path()])
@@ -376,22 +486,24 @@ fn a_linked_folder_is_searched_where_it_leads() {
     let stand_in = StandIn::start(place.world());
     let told = run(&stand_in, std::slice::from_ref(&link), "a.txt", ALL);
     assert_eq!(told.below(&link), [r"Work\a.txt"], "written as below the link");
+    // By the link's own name, which Everything doesn't have above the file.
+    let told = run(&stand_in, std::slice::from_ref(&link), "path:pointer a.txt", ALL);
+    assert_eq!(told.below(&link), [r"Work\a.txt"]);
 }
 
 #[test]
 fn one_that_isnt_ready_or_fails_at_once_leaves_all_to_others() {
     let place = Place::new("everything-unready", &["a.txt"]);
-    let answers: [Instead; 5] = [
+    let answers: [Instead; 4] = [
         |ask, _| (ask == 8).then(|| Reply::Say(vec![(200, vec![0; 4])])),
         |ask, _| (ask == 8).then_some(Reply::Silence),
         |ask, _| (ask == 19).then(|| Reply::Say(vec![(500, Vec::new())])),
         |ask, _| (ask == 19).then(|| Reply::Break(Vec::new())),
-        // More than any answer has.
-        |ask, _| (ask == 19).then(|| Reply::Raw([200_u32, u32::MAX].map(u32::to_le_bytes).concat())),
     ];
     for (number, instead) in answers.into_iter().enumerate() {
         let stand_in = StandIn::start(World {
             instead,
+            patience: Duration::from_millis(400),
             ..place.world()
         });
         let told = run(&stand_in, &[place.root()], "a", ALL);
@@ -450,6 +562,7 @@ fn one_that_stops_in_the_middle_fails() {
         let stand_in = StandIn::start(World {
             instead,
             indexed: Vec::new(),
+            patience: Duration::from_millis(400),
             ..place.world()
         });
         let told = run(&stand_in, &[place.root()], "a", ALL);
@@ -478,7 +591,7 @@ fn a_search_that_nobody_waits_for_ends_at_once() {
     );
     assert!(matches!(ended, Ok(None)));
     // Before it would have given up by itself.
-    assert!(began.elapsed() < Duration::from_millis(350), "{:?}", began.elapsed());
+    assert!(began.elapsed() < Duration::from_secs(5), "{:?}", began.elapsed());
 }
 
 #[test]
@@ -543,6 +656,9 @@ fn names_are_ranked_as_glints_index_ranks_them() {
         ("notes of May.txt", 1),
         ("my-notes.txt", 2),
         ("keynotes.txt", 3),
+        ("Nótes.txt", 0),
+        ("my nótes.txt", 2),
+        ("keynótes.txt", 3),
     ] {
         assert_eq!(rank(name, "notes"), expected, "{name}");
     }

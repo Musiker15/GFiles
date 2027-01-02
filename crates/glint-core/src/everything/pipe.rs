@@ -13,6 +13,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
 use tokio::time::{sleep, timeout};
 use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_FILE_NOT_FOUND, ERROR_PIPE_BUSY, WIN32_ERROR};
+use windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION;
 
 /// How long Everything may take.
 #[derive(Clone, Copy, Debug)]
@@ -63,6 +64,12 @@ impl Door {
         }
     }
 
+    /// How long it is waited for.
+    #[cfg(test)]
+    pub(super) fn patience(&self) -> Patience {
+        self.patience
+    }
+
     /// The pipe called `name` alone.
     #[cfg(test)]
     pub(super) fn at(name: &str, patience: Patience) -> Self {
@@ -88,6 +95,11 @@ impl Door {
     }
 }
 
+/// Whether a pipe of the account `owner` is believed by the person `user`: their own, the administrators' and Windows'.
+fn is_trusted(owner: &str, user: &str) -> bool {
+    owner == user || TRUSTED.contains(&owner)
+}
+
 /// An open line to Everything. One question is asked at a time.
 #[derive(Debug)]
 pub(super) struct Line {
@@ -96,8 +108,7 @@ pub(super) struct Line {
 }
 
 impl Line {
-    /// Opens the pipe called `name`. Windows tells the program behind it who asks, and doesn't let it act as them (which is
-    /// what tokio opens a pipe with).
+    /// Opens the pipe called `name`. Windows tells the program behind it who asks, and doesn't let it act as them.
     ///
     /// # Errors
     ///
@@ -106,7 +117,10 @@ impl Line {
     async fn open(name: &str, patience: Patience) -> Result<Self, Failure> {
         let began = Instant::now();
         let pipe = loop {
-            let error = match ClientOptions::new().open(name) {
+            let error = match ClientOptions::new()
+                .security_qos_flags(SECURITY_IDENTIFICATION.0)
+                .open(name)
+            {
                 Ok(pipe) => break pipe,
                 Err(error) => error,
             };
@@ -120,8 +134,7 @@ impl Line {
         };
         let whose = |error: CallError| Failure::Broken(windows::core::Error::from(error).into());
         let owner = owner_of(&pipe).map_err(whose)?;
-        let is_own = TRUSTED.contains(&owner.as_str()) || owner == user_sid().map_err(whose)?;
-        if !is_own || !has_medium_integrity(&pipe).map_err(whose)? {
+        if !is_trusted(&owner, &user_sid().map_err(whose)?) || !has_medium_integrity(&pipe).map_err(whose)? {
             return Err(Failure::Stranger);
         }
         Ok(Self { pipe, patience })
@@ -354,5 +367,55 @@ impl Results {
         let understood = self.unread.len() - bytes.0.len();
         self.unread.drain(..understood);
         Ok(hits)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_ones_own_pipe_the_administrators_and_windows_are_believed() {
+        let user = "S-1-5-21-1-2-3-1001";
+        for owner in [user, "S-1-5-18", "S-1-5-32-544"] {
+            assert!(is_trusted(owner, user), "{owner}");
+        }
+        for owner in ["S-1-5-21-1-2-3-1002", "S-1-1-0", "S-1-5-11", "S-1-5-32-545", ""] {
+            assert!(!is_trusted(owner, user), "{owner}");
+        }
+    }
+
+    #[test]
+    fn the_pipe_of_the_session_is_tried_first() {
+        let session = session().unwrap();
+        assert_eq!(
+            Door::of_this_session().pipes,
+            [
+                format!(r"\\.\PIPE\Everything IPC Session {session}"),
+                format!(r"\\.\PIPE\Everything IPC Session {session} (1.5a)"),
+                r"\\.\PIPE\Everything IPC".to_owned(),
+                r"\\.\PIPE\Everything IPC (1.5a)".to_owned(),
+            ]
+        );
+    }
+
+    /// Goes on behind a pipe that isn't there, and not behind one that was refused.
+    #[test]
+    fn a_pipe_is_passed_over_only_when_it_isnt_there() {
+        let user = user_sid().unwrap();
+        let name = |of: &str| format!(r"\\.\pipe\glint-test-everything-door-{of}-{}", std::process::id());
+        let _low =
+            glint_win::pipes::testing::serve(&name("low"), &format!("O:{user}D:P(A;;FA;;;{user})S:(ML;;NW;;;LW)"));
+        let _own = glint_win::pipes::testing::serve(&name("own"), &format!("O:{user}D:P(A;;FA;;;{user})"));
+        let open = |pipes: [&str; 2]| {
+            let door = Door {
+                pipes: pipes.map(name).to_vec(),
+                patience: PATIENCE,
+            };
+            crate::host::async_runtime::block_on(async move { door.open().await.map(|_| ()) })
+        };
+        assert!(matches!(open(["low", "own"]), Err(Failure::Stranger)));
+        assert!(matches!(open(["gone", "own"]), Ok(())));
+        assert!(matches!(open(["gone", "neither"]), Err(Failure::Away)));
     }
 }

@@ -412,6 +412,7 @@ fn search(args: &[String]) -> i32 {
         },
         answer: SearchAnswer {
             away: false,
+            taken: 0,
             marks: args.iter().any(|a| a == "--marks"),
             count_only: args.iter().any(|a| a == "--count"),
         },
