@@ -11,6 +11,7 @@ pub mod trust;
 use crate::error::{CallError, Named};
 use crate::text::wide_path;
 use glint_num::size_u32;
+use std::mem::offset_of;
 use std::os::windows::io::{AsHandle, AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::Path;
 use windows::Win32::Foundation::{HANDLE, HLOCAL};
@@ -197,9 +198,10 @@ pub fn has_medium_integrity(pipe: impl AsHandle) -> Result<bool, CallError> {
         if u32::from(header.AceType) != SYSTEM_MANDATORY_LABEL_ACE_TYPE {
             continue;
         }
-        let label = label.cast::<SYSTEM_MANDATORY_LABEL_ACE>();
+        // SAFETY: an entry of this kind is as large as its type at least, which has the field.
+        let sid = unsafe { label.byte_add(offset_of!(SYSTEM_MANDATORY_LABEL_ACE, SidStart)) };
         // SAFETY: from there on an entry of this kind holds a valid SID, which `_memory` frees after this.
-        let sid = unsafe { sid_text(PSID((&raw mut (*label).SidStart).cast())) }?;
+        let sid = unsafe { sid_text(PSID(sid)) }?;
         let level = sid.strip_prefix("S-1-16-").and_then(|level| level.parse::<u32>().ok());
         return Ok(level.is_some_and(|level| level >= SECURITY_MANDATORY_MEDIUM_RID.cast_unsigned()));
     }
