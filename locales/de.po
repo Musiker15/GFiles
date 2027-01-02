@@ -904,6 +904,7 @@ msgstr "„{name}“ entfernen"
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/settings/transfer.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/dialogs/mod.rs
@@ -942,6 +943,8 @@ msgstr "Qualität"
 #: crates/fg-views/src/toolbar/dialog.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/sidebar/workspaces.rs
 #: crates/glint-views/src/dialogs/comment.rs
 #: crates/glint-views/src/dialogs/remote.rs
@@ -1777,6 +1780,11 @@ msgid "Couldn't set the quick search shortcut"
 msgstr "Die Tastenkombination der Schnellsuche konnte nicht festgelegt werden"
 
 #: crates/fg-shell/src/rules/dialog.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: crates/fg-shell/src/rules/dialog.rs
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Preview"
@@ -1951,6 +1959,7 @@ msgstr "Befehle"
 #: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/save.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
 #: crates/glint-views/src/components/preview/marks/draw.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
 msgid "Saved"
 msgstr "Gespeichert"
 
@@ -2025,6 +2034,7 @@ msgstr "{n} Zeilen"
 #: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
 #: crates/glint-views/src/components/preview/previewer.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/preview/text.rs
 #: crates/glint-views/src/components/preview/trouble.rs
 msgid "Couldn't copy the text"
@@ -2037,6 +2047,7 @@ msgstr "Der Text konnte nicht kopiert werden"
 #: crates/glint-views/src/components/file_list/states.rs
 #: crates/glint-views/src/components/preview/marks/draw.rs
 #: crates/glint-views/src/components/preview/pdf/draw.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/preview/trouble.rs
 #: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/media_tools.rs
@@ -2047,6 +2058,11 @@ msgstr "Erneut versuchen"
 #: crates/glint-views/src/components/preview/table.rs
 msgid "Rows of {name}"
 msgstr "Zeilen von {name}"
+
+#: crates/fg-views/src/database/save.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Don't save"
+msgstr "Nicht speichern"
 
 #: crates/fg-views/src/database/save.rs
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
@@ -2674,6 +2690,7 @@ msgstr "Hintergrundbild"
 #. a copy button's tooltip for a moment after it was pressed.
 #: crates/fg-views/src/settings/changed.rs crates/glint-views/src/clipboard.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/quick_search/mod.rs
 msgid "Copied"
 msgstr "Kopiert"
@@ -3898,7 +3915,7 @@ msgstr ""
 "Freigegebene Ordner werden auf {server} selbst hinzugefügt, umbenannt und "
 "entfernt"
 
-#: crates/glint-core/src/fsx.rs
+#: crates/glint-core/src/fsx.rs crates/glint-core/src/text_edit.rs
 #: crates/glint-explorer/src/platform/preview_host.rs
 msgid "This file doesn't exist (anymore)."
 msgstr "Diese Datei existiert nicht (mehr)."
@@ -4744,6 +4761,75 @@ msgstr "Die Größen konnten nicht gelesen werden."
 msgid "The sizes measured couldn't be read: {error}"
 msgstr "Die gemessenen Größen konnten nicht gelesen werden: {error}"
 
+#: crates/glint-core/src/text_edit.rs crates/glint-core/src/textenc.rs
+#: crates/glint-views/src/components/preview/text/reading.rs
+msgid "It isn't a text file"
+msgstr "Es ist keine Textdatei"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "It's too large to be edited here."
+msgstr "Sie ist zu groß, um hier bearbeitet zu werden."
+
+#: crates/glint-core/src/text_edit.rs
+msgid ""
+"Some of it can't be read as {encoding}, and saving would change that. "
+"Another encoding may fit."
+msgstr ""
+"Ein Teil davon lässt sich nicht als {encoding} lesen und würde beim "
+"Speichern verändert. Vielleicht passt eine andere Codierung."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "It's read-only. You can turn that off in its Properties."
+msgstr ""
+"Sie ist schreibgeschützt. Das lässt sich in ihren Eigenschaften ausschalten."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "You don't have permission to change this file."
+msgstr "Sie haben keine Berechtigung, diese Datei zu ändern."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Files on a server can't be edited here."
+msgstr "Dateien auf einem Server können hier nicht bearbeitet werden."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Files in a folder with a password can't be edited here."
+msgstr ""
+"Dateien in einem Ordner mit Passwort können hier nicht bearbeitet werden."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Files in an archive can't be edited here."
+msgstr "Dateien in einem Archiv können hier nicht bearbeitet werden."
+
+#: crates/glint-core/src/text_edit.rs
+msgid ""
+"This file has several names (hard links), and saving here would keep only "
+"one."
+msgstr ""
+"Diese Datei hat mehrere Namen (Hardlinks), und beim Speichern hier bliebe "
+"nur einer."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Another app has changed this file since you opened it."
+msgstr "Eine andere App hat diese Datei geändert, seit Sie sie geöffnet haben."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "“{letter}” can't be written as {encoding}, which this file is saved in."
+msgstr ""
+"„{letter}“ lässt sich nicht als {encoding} schreiben, worin diese Datei "
+"gespeichert ist."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "This folder allows no new files, and saving safely needs one."
+msgstr ""
+"In diesem Ordner sind keine neuen Dateien erlaubt, und sicheres Speichern "
+"braucht eine."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Another app is using this file, so it can't be saved right now."
+msgstr ""
+"Eine andere App verwendet diese Datei, daher kann sie gerade nicht "
+"gespeichert werden."
+
 #: crates/glint-core/src/text_search.rs
 msgid "Can't find “{path}”. Check the folder path and try again."
 msgstr ""
@@ -4761,11 +4847,6 @@ msgstr "Windows konnte den Thread der Suche nicht starten: {error}"
 #: crates/glint-core/src/textenc.rs
 msgid "Glint doesn't know the encoding “{encoding}”"
 msgstr "Glint kennt die Codierung „{encoding}“ nicht"
-
-#: crates/glint-core/src/textenc.rs
-#: crates/glint-views/src/components/preview/text/reading.rs
-msgid "It isn't a text file"
-msgstr "Es ist keine Textdatei"
 
 #: crates/glint-core/src/textenc.rs
 msgid "It's UTF-8 already"
@@ -8790,6 +8871,7 @@ msgstr "{lines} in {files}"
 #: crates/glint-views/src/components/file_list/cells.rs
 #: crates/glint-views/src/components/menus/head.rs
 #: crates/glint-views/src/components/preview/picture.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
 #: crates/glint-views/src/components/preview/text/status.rs
 #: crates/glint-views/src/components/status_bar/sentence.rs
 msgid "{n} line"
@@ -8799,6 +8881,7 @@ msgstr "{n} Zeile"
 #: crates/glint-views/src/components/file_list/cells.rs
 #: crates/glint-views/src/components/menus/head.rs
 #: crates/glint-views/src/components/preview/picture.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
 #: crates/glint-views/src/components/preview/text/status.rs
 #: crates/glint-views/src/components/status_bar/sentence.rs
 msgid "{n} lines"
@@ -9672,6 +9755,11 @@ msgstr "Auswählen"
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Open as archive"
 msgstr "Als Archiv öffnen"
+
+#: crates/glint-views/src/components/menus/item/more.rs
+#: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Copy picture"
+msgstr "Bild kopieren"
 
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Set as Glint's wallpapers"
@@ -11451,6 +11539,7 @@ msgstr "Seite an die Breite des Bereichs anpassen (0)"
 
 #: crates/glint-views/src/components/preview/pdf/draw.rs
 #: crates/glint-views/src/components/preview/picture/tools.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 msgid "Copy text"
 msgstr "Text kopieren"
 
@@ -11540,6 +11629,14 @@ msgid "Backdrop: {name}"
 msgstr "Untergrund: {name}"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Actual size"
+msgstr "Tatsächliche Größe"
+
+#: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Fill the pane"
+msgstr "Bereich ausfüllen"
+
+#: crates/glint-views/src/components/preview/picture/tools.rs
 msgid ""
 "Turn it a quarter clockwise, in place (a photo keeps its quality: only its "
 "orientation changes)"
@@ -11556,6 +11653,11 @@ msgstr ""
 "(#RRGGBB)"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Copy the picture itself, to paste it in a chat or a document"
+msgstr ""
+"Das Bild selbst kopieren, um es in einen Chat oder ein Dokument einzufügen"
+
+#: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Copy the text in this picture, read by Windows' OCR"
 msgstr ""
 "Den Text in diesem Bild kopieren, gelesen mit der Texterkennung von Windows"
@@ -11563,14 +11665,6 @@ msgstr ""
 #: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "What shows through a transparent picture: checks, dark or light"
 msgstr "Was durch ein transparentes Bild scheint: Karos, dunkel oder hell"
-
-#: crates/glint-views/src/components/preview/picture/tools.rs
-msgid "Actual size"
-msgstr "Tatsächliche Größe"
-
-#: crates/glint-views/src/components/preview/picture/tools.rs
-msgid "Fill the pane"
-msgstr "Bereich ausfüllen"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "{size} px"
@@ -11640,6 +11734,14 @@ msgstr "„{name}“ ist jetzt Ihr Desktophintergrund"
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't set the desktop background"
 msgstr "Der Desktophintergrund konnte nicht festgelegt werden"
+
+#: crates/glint-views/src/components/preview/picture.rs
+msgid "Couldn't copy the picture"
+msgstr "Das Bild konnte nicht kopiert werden"
+
+#: crates/glint-views/src/components/preview/picture.rs
+msgid "Copied the picture"
+msgstr "Das Bild wurde kopiert"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Recording: {name}"
@@ -11918,6 +12020,26 @@ msgstr "Für {files} wurden die Markierungen nicht mitgenommen"
 msgid "{files} not converted"
 msgstr "{files} nicht umgewandelt"
 
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "This file can't be edited here"
+msgstr "Diese Datei kann hier nicht bearbeitet werden"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Save ({keys})"
+msgstr "Speichern ({keys})"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Stop editing"
+msgstr "Bearbeiten beenden"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Saving…"
+msgstr "Wird gespeichert…"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Not saved yet"
+msgstr "Noch nicht gespeichert"
+
 #: crates/glint-views/src/components/preview/text/go_to.rs
 msgid "Go to line"
 msgstr "Zu Zeile wechseln"
@@ -11978,6 +12100,46 @@ msgstr "Alte Mac-Zeilenenden (CR)"
 #: crates/glint-views/src/components/preview/text/status.rs
 msgid "Both Windows and Unix line endings (CRLF and LF)"
 msgstr "Windows- und Unix-Zeilenenden gemischt (CRLF und LF)"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Changed in the preview and not saved: {names}"
+msgstr "In der Vorschau geändert und nicht gespeichert: {names}"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save {name} anyway?"
+msgstr "{name} trotzdem speichern?"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save anyway"
+msgstr "Trotzdem speichern"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save {name} as UTF-8?"
+msgstr "{name} als UTF-8 speichern?"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save as UTF-8"
+msgstr "Als UTF-8 speichern"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Couldn't save {name}"
+msgstr "{name} konnte nicht gespeichert werden"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save the changes to {name}?"
+msgstr "Änderungen an {name} speichern?"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "You changed its text in the preview."
+msgstr "Sie haben den Text in der Vorschau geändert."
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Keep editing"
+msgstr "Weiter bearbeiten"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save your changes first?"
+msgstr "Zuerst Ihre Änderungen speichern?"
 
 #: crates/glint-views/src/components/preview/text.rs
 msgid "Wrap long lines"

@@ -249,7 +249,7 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
             |s| &mut s.texts.edited,
             cx,
         )
-        .hint(t!("An Edit button over the text, in the preview pane and in Quick Look. Ctrl+S saves"))
+        .hint(t!("An Edit button over the text, in the info pane and in Quick Look. Ctrl+S saves"))
         .sign(IconName::Pencil),
     ]
 }

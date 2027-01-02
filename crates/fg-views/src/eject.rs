@@ -9,8 +9,10 @@ use glint_explorer::explorer::{self, drive_at, drive_name};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::location::Location;
+use glint_views::components::preview::text::unsaved::{self, Among};
 use gpui_kit::component::tooltip::Tooltip;
 use std::collections::HashSet;
+use std::rc::Rc;
 
 /// The button and its sign.
 const BUTTON: Pixels = px(24.);
@@ -35,6 +37,13 @@ pub fn ejectable(place: &Location, cx: &App) -> Option<Drive> {
 /// Ejects `drive`, and says that it can be taken out, or why it stays.
 pub fn eject(drive: &Drive, window: &mut Window, cx: &mut App) {
     let root = drive.path.clone();
+    // What was changed in a preview there can't be saved any more once it is gone.
+    let there = Among::At(root.clone());
+    if unsaved::is_any_among(&there, cx) {
+        let drive = drive.clone();
+        let again = move |window: &mut Window, cx: &mut App| eject(&drive, window, cx);
+        return unsaved::ask_before_leaving(&there, window, cx, Rc::new(again));
+    }
     if !cx.default_global::<Ejecting>().0.insert(root.clone()) {
         return;
     }

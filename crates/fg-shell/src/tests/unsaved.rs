@@ -180,6 +180,11 @@ fn quitting_and_starting_again_ask_too(cx: &mut TestAppContext) {
     assert_eq!(started.get(), 0);
     it.press(DISCARD);
     assert_eq!(started.get(), 1);
+    it.types();
+    it.visual.cx.update(background::quit);
+    it.press(SAVE);
+    it.settles("it ends", |it| !it.is_open());
+    assert_eq!(it.in_file(), "two");
 }
 
 #[gpui_kit::test]

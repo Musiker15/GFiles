@@ -76,6 +76,13 @@ impl TextPreview {
             .is_some_and(|editing| editing.changed || editing.step == Step::Saving)
     }
 
+    /// Whether it is being saved.
+    pub(super) fn is_saving(&self) -> bool {
+        self.editing
+            .as_ref()
+            .is_some_and(|editing| editing.step == Step::Saving)
+    }
+
     /// The text that is shown.
     pub(super) fn text_shown(&self, cx: &App) -> SharedString {
         match &self.editing {
@@ -228,6 +235,11 @@ impl TextPreview {
             editing.step = Step::Saved;
         }
         let ends = editing.ends && !editing.changed;
+        if editing.ends && editing.changed {
+            // More was typed while it was being saved.
+            let id = cx.entity_id();
+            cx.defer(move |cx| unsaved::ask(id, None, Saving::default(), cx));
+        }
         if how.as_utf8 {
             self.encoding = None;
             self.start.read_as = None;

@@ -905,6 +905,7 @@ msgstr "Kaldır: “{name}”"
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/settings/transfer.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/dialogs/mod.rs
@@ -943,6 +944,8 @@ msgstr "Kalite"
 #: crates/fg-views/src/toolbar/dialog.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/sidebar/workspaces.rs
 #: crates/glint-views/src/dialogs/comment.rs
 #: crates/glint-views/src/dialogs/remote.rs
@@ -1777,6 +1780,11 @@ msgid "Couldn't set the quick search shortcut"
 msgstr "Hızlı arama kısayolu ayarlanamadı"
 
 #: crates/fg-shell/src/rules/dialog.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Edit"
+msgstr "Düzenle"
+
+#: crates/fg-shell/src/rules/dialog.rs
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Preview"
@@ -1951,6 +1959,7 @@ msgstr "Komutlar"
 #: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/save.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
 #: crates/glint-views/src/components/preview/marks/draw.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
 msgid "Saved"
 msgstr "Kaydedildi"
 
@@ -2025,6 +2034,7 @@ msgstr "{n} satır"
 #: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
 #: crates/glint-views/src/components/preview/previewer.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/preview/text.rs
 #: crates/glint-views/src/components/preview/trouble.rs
 msgid "Couldn't copy the text"
@@ -2037,6 +2047,7 @@ msgstr "Metin kopyalanamadı"
 #: crates/glint-views/src/components/file_list/states.rs
 #: crates/glint-views/src/components/preview/marks/draw.rs
 #: crates/glint-views/src/components/preview/pdf/draw.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/preview/trouble.rs
 #: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/media_tools.rs
@@ -2047,6 +2058,11 @@ msgstr "Tekrar dene"
 #: crates/glint-views/src/components/preview/table.rs
 msgid "Rows of {name}"
 msgstr "{name} satırları"
+
+#: crates/fg-views/src/database/save.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Don't save"
+msgstr "Kaydetme"
 
 #: crates/fg-views/src/database/save.rs
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
@@ -2674,6 +2690,7 @@ msgstr "Duvar kağıdı"
 #. a copy button's tooltip for a moment after it was pressed.
 #: crates/fg-views/src/settings/changed.rs crates/glint-views/src/clipboard.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/quick_search/mod.rs
 msgid "Copied"
 msgstr "Kopyalandı"
@@ -3862,7 +3879,7 @@ msgstr ""
 "Paylaşılan klasörler yalnızca {server} üzerinde eklenir, yeniden "
 "adlandırılır ve kaldırılır"
 
-#: crates/glint-core/src/fsx.rs
+#: crates/glint-core/src/fsx.rs crates/glint-core/src/text_edit.rs
 #: crates/glint-explorer/src/platform/preview_host.rs
 msgid "This file doesn't exist (anymore)."
 msgstr "Bu dosya (artık) mevcut değil."
@@ -4677,6 +4694,69 @@ msgstr "Boyutlar okunamadı."
 msgid "The sizes measured couldn't be read: {error}"
 msgstr "Ölçülen boyutlar okunamadı: {error}"
 
+#: crates/glint-core/src/text_edit.rs crates/glint-core/src/textenc.rs
+#: crates/glint-views/src/components/preview/text/reading.rs
+msgid "It isn't a text file"
+msgstr "Bu bir metin dosyası değil"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "It's too large to be edited here."
+msgstr "Burada düzenlenemeyecek kadar büyük."
+
+#: crates/glint-core/src/text_edit.rs
+msgid ""
+"Some of it can't be read as {encoding}, and saving would change that. "
+"Another encoding may fit."
+msgstr ""
+"Bir kısmı {encoding} olarak okunamıyor ve kaydetmek onu değiştirir. Başka "
+"bir kodlama uyabilir."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "It's read-only. You can turn that off in its Properties."
+msgstr "Salt okunur. Bunu Özelliklerinden kapatabilirsiniz."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "You don't have permission to change this file."
+msgstr "Bu dosyayı değiştirme izniniz yok."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Files on a server can't be edited here."
+msgstr "Sunucudaki dosyalar burada düzenlenemez."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Files in a folder with a password can't be edited here."
+msgstr "Parolalı bir klasördeki dosyalar burada düzenlenemez."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Files in an archive can't be edited here."
+msgstr "Arşivdeki dosyalar burada düzenlenemez."
+
+#: crates/glint-core/src/text_edit.rs
+msgid ""
+"This file has several names (hard links), and saving here would keep only "
+"one."
+msgstr ""
+"Bu dosyanın birkaç adı var (sabit bağlantılar) ve burada kaydetmek yalnızca "
+"birini korur."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Another app has changed this file since you opened it."
+msgstr "Siz açtıktan sonra başka bir uygulama bu dosyayı değiştirdi."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "“{letter}” can't be written as {encoding}, which this file is saved in."
+msgstr "“{letter}”, bu dosyanın kaydedildiği {encoding} ile yazılamaz."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "This folder allows no new files, and saving safely needs one."
+msgstr ""
+"Bu klasör yeni dosyalara izin vermiyor; güvenle kaydetmek için bir tane "
+"gerekir."
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Another app is using this file, so it can't be saved right now."
+msgstr "Başka bir uygulama bu dosyayı kullandığı için şu anda kaydedilemiyor."
+
 #: crates/glint-core/src/text_search.rs
 msgid "Can't find “{path}”. Check the folder path and try again."
 msgstr "“{path}” bulunamıyor. Klasör yolunu kontrol edip tekrar deneyin."
@@ -4692,11 +4772,6 @@ msgstr "Windows arama iş parçacığını başlatamadı: {error}"
 #: crates/glint-core/src/textenc.rs
 msgid "Glint doesn't know the encoding “{encoding}”"
 msgstr "Glint “{encoding}” kodlamasını bilmiyor"
-
-#: crates/glint-core/src/textenc.rs
-#: crates/glint-views/src/components/preview/text/reading.rs
-msgid "It isn't a text file"
-msgstr "Bu bir metin dosyası değil"
 
 #: crates/glint-core/src/textenc.rs
 msgid "It's UTF-8 already"
@@ -8659,6 +8734,7 @@ msgstr "{files} içinde {lines}"
 #: crates/glint-views/src/components/file_list/cells.rs
 #: crates/glint-views/src/components/menus/head.rs
 #: crates/glint-views/src/components/preview/picture.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
 #: crates/glint-views/src/components/preview/text/status.rs
 #: crates/glint-views/src/components/status_bar/sentence.rs
 msgid "{n} line"
@@ -8668,6 +8744,7 @@ msgstr "{n} satır"
 #: crates/glint-views/src/components/file_list/cells.rs
 #: crates/glint-views/src/components/menus/head.rs
 #: crates/glint-views/src/components/preview/picture.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
 #: crates/glint-views/src/components/preview/text/status.rs
 #: crates/glint-views/src/components/status_bar/sentence.rs
 msgid "{n} lines"
@@ -9532,6 +9609,11 @@ msgstr "Seç"
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Open as archive"
 msgstr "Arşiv olarak aç"
+
+#: crates/glint-views/src/components/menus/item/more.rs
+#: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Copy picture"
+msgstr "Resmi kopyala"
 
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Set as Glint's wallpapers"
@@ -11306,6 +11388,7 @@ msgstr "Sayfayı bölmenin genişliğine sığdır (0)"
 
 #: crates/glint-views/src/components/preview/pdf/draw.rs
 #: crates/glint-views/src/components/preview/picture/tools.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 msgid "Copy text"
 msgstr "Metni kopyala"
 
@@ -11395,6 +11478,14 @@ msgid "Backdrop: {name}"
 msgstr "Arka plan: {name}"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Actual size"
+msgstr "Gerçek boyut"
+
+#: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Fill the pane"
+msgstr "Bölmeyi doldur"
+
+#: crates/glint-views/src/components/preview/picture/tools.rs
 msgid ""
 "Turn it a quarter clockwise, in place (a photo keeps its quality: only its "
 "orientation changes)"
@@ -11411,20 +11502,16 @@ msgstr ""
 "(#RRGGBB)"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Copy the picture itself, to paste it in a chat or a document"
+msgstr "Resmin kendisini kopyala, bir sohbete veya belgeye yapıştırmak için"
+
+#: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Copy the text in this picture, read by Windows' OCR"
 msgstr "Bu resimdeki metni Windows'un OCR'siyle okuyup kopyala"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "What shows through a transparent picture: checks, dark or light"
 msgstr "Saydam bir resmin arkasında görünen: dama deseni, koyu veya açık"
-
-#: crates/glint-views/src/components/preview/picture/tools.rs
-msgid "Actual size"
-msgstr "Gerçek boyut"
-
-#: crates/glint-views/src/components/preview/picture/tools.rs
-msgid "Fill the pane"
-msgstr "Bölmeyi doldur"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "{size} px"
@@ -11493,6 +11580,14 @@ msgstr "“{name}” artık masaüstü arka planınız"
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't set the desktop background"
 msgstr "Masaüstü arka planı ayarlanamadı"
+
+#: crates/glint-views/src/components/preview/picture.rs
+msgid "Couldn't copy the picture"
+msgstr "Resim kopyalanamadı"
+
+#: crates/glint-views/src/components/preview/picture.rs
+msgid "Copied the picture"
+msgstr "Resim kopyalandı"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Recording: {name}"
@@ -11766,6 +11861,26 @@ msgstr "{files} işaretleri olmadan dönüştürüldü"
 msgid "{files} not converted"
 msgstr "{files} dönüştürülmedi"
 
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "This file can't be edited here"
+msgstr "Bu dosya burada düzenlenemez"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Save ({keys})"
+msgstr "Kaydet ({keys})"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Stop editing"
+msgstr "Düzenlemeyi bitir"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Saving…"
+msgstr "Kaydediliyor…"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Not saved yet"
+msgstr "Henüz kaydedilmedi"
+
 #: crates/glint-views/src/components/preview/text/go_to.rs
 msgid "Go to line"
 msgstr "Satıra git"
@@ -11826,6 +11941,46 @@ msgstr "Eski Mac satır sonları (CR)"
 #: crates/glint-views/src/components/preview/text/status.rs
 msgid "Both Windows and Unix line endings (CRLF and LF)"
 msgstr "Hem Windows hem de Unix satır sonları (CRLF ve LF)"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Changed in the preview and not saved: {names}"
+msgstr "Önizlemede değiştirildi ve kaydedilmedi: {names}"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save {name} anyway?"
+msgstr "{name} yine de kaydedilsin mi?"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save anyway"
+msgstr "Yine de kaydet"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save {name} as UTF-8?"
+msgstr "{name} UTF-8 olarak kaydedilsin mi?"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save as UTF-8"
+msgstr "UTF-8 olarak kaydet"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Couldn't save {name}"
+msgstr "{name} kaydedilemedi"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save the changes to {name}?"
+msgstr "{name} dosyasındaki değişiklikler kaydedilsin mi?"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "You changed its text in the preview."
+msgstr "Metnini önizlemede değiştirdiniz."
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Keep editing"
+msgstr "Düzenlemeyi sürdür"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save your changes first?"
+msgstr "Önce değişiklikleriniz kaydedilsin mi?"
 
 #: crates/glint-views/src/components/preview/text.rs
 msgid "Wrap long lines"

@@ -526,7 +526,7 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     if let Some(hwnd) = hwnd {
         background::set_main(hwnd);
     }
-    unsaved::ask_in(window, cx);
+    unsaved::ask_in(window, background::reveal_hidden, cx);
     if !measured {
         updates::has_a_window();
     }

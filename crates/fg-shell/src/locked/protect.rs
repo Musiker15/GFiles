@@ -13,7 +13,9 @@ use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::format::plural;
 use glint_model::paths::into_text;
+use glint_views::components::preview::text::unsaved::{self, Among};
 use glint_views::dialogs::{self, Choice, Question};
+use std::cell::Cell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -154,6 +156,17 @@ fn replace(
     window: &mut Window,
     cx: &mut App,
 ) {
+    // What was changed in a preview there can't be saved any more once it is gone.
+    let there = Among::At(into_text(&old));
+    if unsaved::is_any_among(&there, cx) {
+        let all = Cell::new(Some((old, new, only, changed)));
+        let again = move |window: &mut Window, cx: &mut App| {
+            if let Some((old, new, only, changed)) = all.take() {
+                replace(old, new, only, changed, window, cx);
+            }
+        };
+        return unsaved::ask_before_leaving(&there, window, cx, Rc::new(again));
+    }
     explorer(cx, |e, cx| {
         let old = into_text(&old);
         e.forget_names_in(&old, cx);

@@ -14,8 +14,6 @@ const PICTURES: &[&str] = &[
 ];
 /// Pictures Windows can set as the desktop background (`WALLPAPER_EXTS`).
 const WALLPAPER: &[&str] = &["jpg", "jpeg", "png", "bmp", "gif", "tif", "tiff", "jfif", "webp", "jxr"];
-/// Pictures Windows reads: it finds the text in them, and puts them on the clipboard.
-const READ_BY_WINDOWS: &[&str] = &["png", "jpg", "jpeg", "jpe", "bmp", "gif", "tif", "tiff", "webp", "avif"];
 /// Pictures Glint turns in place, losslessly (`ROTATE_EXTS`).
 const ROTATE: &[&str] = &["jpg", "jpeg", "png", "bmp", "tif", "tiff", "jfif"];
 
@@ -70,7 +68,7 @@ pub(crate) fn is_picture_file(e: &FileEntry) -> bool {
 
 /// A picture Windows reads, there to be read.
 pub(crate) fn windows_reads(e: &FileEntry) -> bool {
-    !e.dir && has(READ_BY_WINDOWS, e.ext()) && readable(e)
+    !e.dir && has(glint_core::ocr::PICTURES, e.ext()) && readable(e)
 }
 
 /// A picture Windows can set as the desktop background.

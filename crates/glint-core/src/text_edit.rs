@@ -12,13 +12,14 @@
 mod form;
 mod lines;
 
-use crate::fsx::{MOST_TEXT, on_other_computer, words};
+use crate::fsx::{MOST_TEXT, in_locked_folder, on_other_computer, words};
 use crate::host::async_runtime::{JoinError, spawn_blocking};
 use crate::{archive, said};
 use form::Form;
 use glint_model::english;
 use glint_model::lines::FirstLines;
 use glint_model::paths::into_text;
+use glint_win::files::Identity;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -51,6 +52,9 @@ pub enum NotEdited {
     /// It is on another computer.
     #[error("{}", said(english!("Files on a server can't be edited here."), &[]))]
     OnServer,
+    /// It is in an open folder with a password.
+    #[error("{}", said(english!("Files in a folder with a password can't be edited here."), &[]))]
+    InLockedFolder,
     /// It is in an archive.
     #[error("{}", said(english!("Files in an archive can't be edited here."), &[]))]
     InArchive,
@@ -136,6 +140,28 @@ pub struct Edited {
     /// All that is in it.
     bytes: Arc<[u8]>,
     form: Form,
+    /// Which file it is on its drive, whatever its name is.
+    identity: Option<Identity>,
+}
+
+impl Edited {
+    /// Where the file was when it was read or saved last.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// The serial number of its drive and its number there, which it keeps when it is renamed or moved on that drive.
+    #[must_use]
+    pub fn number(&self) -> Option<(u32, u64)> {
+        self.identity.map(|file| (file.volume_serial, file.file_index))
+    }
+
+    /// The same file, which is at `path` now.
+    #[must_use]
+    pub fn moved_to(self, path: PathBuf) -> Self {
+        Self { path, ..self }
+    }
 }
 
 impl std::fmt::Debug for Edited {
@@ -145,7 +171,7 @@ impl std::fmt::Debug for Edited {
             .field("path", &self.path)
             .field("len", &self.bytes.len())
             .field("form", &self.form)
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -175,7 +201,32 @@ pub async fn save(edited: Edited, text: String, how: Saving) -> Result<Edited, N
 ///
 /// When the task that reads it fails.
 pub async fn is_unchanged(edited: Edited) -> Result<bool, JoinError> {
-    spawn_blocking(move || read_whole(&edited.path).is_ok_and(|bytes| bytes.as_deref() == Some(&*edited.bytes))).await
+    let look = move || match holds(&edited.path, &edited.bytes) {
+        Ok(same) => same,
+        // One that another program holds for a moment is no other file.
+        Err(error) => error.kind() != io::ErrorKind::NotFound,
+    };
+    spawn_blocking(look).await
+}
+
+/// Whether `bytes` are all that is in the file at `path`, however many they are.
+///
+/// # Errors
+///
+/// When it can't be read.
+fn holds(path: &Path, bytes: &[u8]) -> io::Result<bool> {
+    let mut now = Vec::with_capacity(bytes.len() + 1);
+    File::open(path)?.take(bytes.len() as u64 + 1).read_to_end(&mut now)?;
+    Ok(now == bytes)
+}
+
+/// `path` without the `\\?\` that Windows puts before a path it followed, by which nobody knows a folder.
+fn plain(path: PathBuf) -> PathBuf {
+    let text = path.to_str().and_then(|text| text.strip_prefix(r"\\?\"));
+    match text.filter(|text| !text.starts_with(r"UNC\")) {
+        Some(text) => PathBuf::from(text),
+        None => path,
+    }
 }
 
 /// [`open`], on the calling thread.
@@ -185,6 +236,9 @@ pub async fn is_unchanged(edited: Edited) -> Result<bool, JoinError> {
 /// As [`open`].
 fn open_now(path: &Path, encoding: Option<&str>) -> Result<(String, Edited), NotEdited> {
     // Before anything is asked of it.
+    if in_locked_folder(path) {
+        return Err(NotEdited::InLockedFolder);
+    }
     if on_other_computer(&into_text(path)) {
         return Err(NotEdited::OnServer);
     }
@@ -196,10 +250,13 @@ fn open_now(path: &Path, encoding: Option<&str>) -> Result<(String, Edited), Not
     };
     // The file is replaced, and not the link to it.
     let path = if is_link {
-        fs::canonicalize(path)?
+        plain(fs::canonicalize(path)?)
     } else {
         path.to_path_buf()
     };
+    if in_locked_folder(&path) {
+        return Err(NotEdited::InLockedFolder);
+    }
     if on_other_computer(&into_text(&path)) {
         return Err(NotEdited::OnServer);
     }
@@ -220,8 +277,14 @@ fn open_now(path: &Path, encoding: Option<&str>) -> Result<(String, Edited), Not
     if FirstLines::of(&text, usize::MAX, false).cut {
         return Err(NotEdited::TooLarge);
     }
-    let bytes = bytes.into();
-    Ok((text, Edited { path, bytes, form }))
+    let (bytes, identity) = (bytes.into(), identity_of(&path));
+    let edited = Edited {
+        path,
+        bytes,
+        form,
+        identity,
+    };
+    Ok((text, edited))
 }
 
 /// [`save`], on the calling thread.
@@ -249,8 +312,7 @@ fn save_now(edited: &Edited, text: &str, how: Saving) -> Result<Edited, NotSaved
         if !is_there {
             return Err(NotSaved::Gone);
         }
-        let now = read_whole(&edited.path).map_err(not_saved)?;
-        if now.as_deref() != Some(&*edited.bytes) {
+        if !holds(&edited.path, &edited.bytes).map_err(not_saved)? {
             return Err(NotSaved::Changed);
         }
     }
@@ -260,7 +322,14 @@ fn save_now(edited: &Edited, text: &str, how: Saving) -> Result<Edited, NotSaved
         // What the lines ended in is told anew from what is on the disk now.
         form: form.written_with(text),
         bytes: bytes.into(),
+        identity: identity_of(&edited.path),
     })
+}
+
+/// Which file is at `path`. None when that can't be told.
+fn identity_of(path: &Path) -> Option<Identity> {
+    let file = File::open(path).ok()?;
+    glint_win::files::stamp(&file).ok().map(|stamp| stamp.identity)
 }
 
 /// Whether the file at `path` has other names too (hard links). They would go on naming the old file once a new one is in

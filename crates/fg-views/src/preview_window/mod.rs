@@ -13,7 +13,9 @@ use glint_kit::theme::{self, size};
 use glint_model::entries::FileEntry;
 use glint_model::location::Location;
 use glint_views::components::preview::apart::{Apart, ApartEvent};
+use glint_views::components::preview::text::unsaved::{self, Among};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::time::Duration;
 
 /// How often the disk is asked about the file.
@@ -27,6 +29,23 @@ impl Global for Leaving {}
 /// Closes the windows of the files in `place`.
 pub fn leave(place: &str, cx: &mut App) {
     cx.set_global(Leaving(place.to_owned()));
+}
+
+/// Whether `window` may close. A text that was changed in it and isn't saved is asked about there, and it closes then.
+fn may_close(window: &mut Window, cx: &mut App) -> bool {
+    let among = Among::In(window.window_handle());
+    if !unsaved::is_any_among(&among, cx) {
+        return true;
+    }
+    unsaved::ask_before_leaving(&among, window, cx, Rc::new(close));
+    false
+}
+
+/// Closes `window`, if it may.
+fn close(window: &mut Window, cx: &mut App) {
+    if may_close(window, cx) {
+        window.remove_window();
+    }
 }
 
 /// What the window has done for it by the app.
@@ -51,7 +70,7 @@ impl PreviewWindow {
     pub fn new(entry: &FileEntry, main: Shows, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let apart = cx.new(|cx| Apart::new(entry, window, cx));
         let asks = cx.subscribe_in(&apart, window, move |_, _, event, window, cx| match event {
-            ApartEvent::Close => window.remove_window(),
+            ApartEvent::Close => close(window, cx),
             ApartEvent::ShownElsewhere => main(cx),
             ApartEvent::ToggleMaximize => window.zoom_window(),
         });
@@ -72,6 +91,7 @@ impl PreviewWindow {
             window.set_background_appearance(theme::window_background(cx));
             cx.notify();
         });
+        window.on_window_should_close(cx, may_close);
         let mut file = File::new(entry);
         let following = cx.spawn_in(window, async move |this, cx| {
             loop {
@@ -217,10 +237,10 @@ impl Render for PreviewWindow {
             .role(Role::Group)
             .aria_label(t!("Preview of {name}", name = self.apart.read(cx).entry(cx).name))
             .test_support()
-            .on_key_down(|event: &KeyDownEvent, window, _| {
+            .on_key_down(|event: &KeyDownEvent, window, cx| {
                 let Keystroke { modifiers, key, .. } = &event.keystroke;
                 if key == "w" && modifiers.control && !modifiers.alt && !modifiers.shift {
-                    window.remove_window();
+                    close(window, cx);
                 }
             })
             .relative()

@@ -161,3 +161,71 @@ fn files_that_cannot_be_saved_whole_are_not_opened() {
     let server = open_now(Path::new(r"\\nowhere.invalid\share\a.txt"), None);
     assert!(matches!(server, Err(NotEdited::OnServer)), "nothing is asked of it");
 }
+
+/// It may grow past what is opened here.
+#[test]
+fn a_text_that_became_large_is_saved_again_and_again() {
+    let folder = Scratch::new("text-edit-grows");
+    let (path, _, edited) = opened(&folder, "a.txt", b"small");
+    let large = "a\n".repeat(MOST_TEXT / 2 + 10);
+    let edited = save(&edited, &large).unwrap();
+    assert!(holds(&edited.path, &edited.bytes).unwrap());
+    save(&edited, &format!("{large}more")).unwrap();
+    assert!(fs::read_to_string(&path).unwrap().ends_with("\nmore"));
+    fs::write(&path, format!("{large}theirs")).unwrap();
+    assert!(!holds(&edited.path, &edited.bytes).unwrap());
+}
+
+#[test]
+fn a_file_is_told_by_its_number_after_it_was_saved_too() {
+    let folder = Scratch::new("text-edit-number");
+    let (path, _, edited) = opened(&folder, "a.txt", b"one");
+    let number = |path: &Path| {
+        let file = glint_win::files::stamp(&File::open(path).unwrap()).unwrap().identity;
+        Some((file.volume_serial, file.file_index))
+    };
+    assert_eq!(edited.number(), number(&path));
+    let edited = save(&edited, "two").unwrap();
+    assert_eq!(edited.number(), number(&path));
+    let other = folder.path().join("b.txt");
+    fs::rename(&path, &other).unwrap();
+    save(&edited.moved_to(other.clone()), "three").unwrap();
+    assert_eq!(fs::read(&other).unwrap(), b"three");
+    assert!(!path.exists());
+}
+
+#[test]
+fn mixed_line_ends_stay_through_several_saves() {
+    let folder = Scratch::new("text-edit-mixed");
+    let (path, text, edited) = opened(&folder, "a.txt", b"one\r\ntwo\nthree\r\nfour");
+    assert_eq!(text, "one\ntwo\nthree\nfour");
+    let edited = save(&edited, "zero\none\ntwo\nthree\nfour").unwrap();
+    let first = fs::read_to_string(&path).unwrap();
+    assert!(first.ends_with("one\r\ntwo\nthree\r\nfour"), "{first:?}");
+    save(&edited, "zero\none\ntwo\nthree\nfour and five").unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), format!("{first} and five"));
+}
+
+/// Only who may make symbolic links can see this.
+#[test]
+fn a_link_stays_and_the_file_it_leads_to_is_saved() {
+    let folder = Scratch::new("text-edit-link");
+    let (real, link) = (folder.path().join("real.txt"), folder.path().join("link.txt"));
+    fs::write(&real, "one").unwrap();
+    if std::os::windows::fs::symlink_file(&real, &link).is_err() {
+        return;
+    }
+    let (_, edited) = open_now(&link, None).unwrap();
+    save(&edited, "two").unwrap();
+    assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
+    assert_eq!(fs::read(&real).unwrap(), b"two");
+}
+
+#[test]
+fn a_path_that_was_followed_is_an_ordinary_one() {
+    let after = |path: &str| plain(PathBuf::from(path));
+    assert_eq!(after(r"\\?\C:\x\a.txt"), PathBuf::from(r"C:\x\a.txt"));
+    for path in [r"C:\x\a.txt", r"\\?\UNC\nas\a.txt", r"\\nas\x\a.txt"] {
+        assert_eq!(after(path), PathBuf::from(path));
+    }
+}

@@ -176,7 +176,7 @@ pub(crate) fn confirm(others: bool, go: Box<dyn FnOnce(&mut App)>, cx: &mut App)
     };
     let words = if others {
         t!(
-            "The other windows of Glint are closed too, and a copy, a move or a delete that still runs stops where it is."
+            "The other windows are closed too. A copy, a move or a delete that still runs stops where it is, and what isn't saved there is lost."
         )
     } else if closing::working(cx) {
         t!("A copy, a move or a delete is still running, and installing the update stops it where it is.")

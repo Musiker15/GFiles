@@ -13,6 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 /// What the file holds, and what is read of it.
 const TEXT: &str = "one\r\ntwo\r\n";
@@ -198,12 +199,21 @@ fn the_text_follows_the_file_until_something_is_typed(cx: &mut TestAppContext) {
     assert_eq!(view.read_with(&visual, TextPreview::shown_text), "mine and theirs");
 }
 
+thread_local! {
+    /// How often the main window was brought back.
+    static REVEALED: Cell<usize> = const { Cell::new(0) };
+}
+
+fn revealed(_: &mut App) {
+    REVEALED.set(REVEALED.get() + 1);
+}
+
 /// The pane on `a.txt`, beside `b.txt`, with "mine " typed in it.
 fn typed_in_the_pane(cx: &mut TestAppContext) -> Env {
     let mut env = setup(cx);
     env.visual.update(|_, cx| {
         turned_on(cx);
-        unsaved::ask_in(cx.active_window().unwrap_or_else(|| cx.windows()[0]), cx);
+        unsaved::ask_in(cx.active_window().unwrap_or_else(|| cx.windows()[0]), revealed, cx);
         fake::texts_of(cx, |bytes, _| Ok(first(TEXT, bytes)));
     });
     env.open_files("texts", &[("a.txt", TEXT.as_bytes()), ("b.txt", TEXT.as_bytes())]);
@@ -286,7 +296,7 @@ fn windows_waits_with_a_shutdown_while_a_text_is_unsaved(cx: &mut TestAppContext
     let _guard = testing::lock();
     let mut env = typed_in_the_pane(cx);
     let held = |env: &mut Env| {
-        let why = |cx: &App| cx.try_global::<unsaved::Held>()?.0.clone();
+        let why = |cx: &App| Some(cx.try_global::<unsaved::Held>()?.0.first()?.1.clone());
         env.visual.update(|_, cx| why(cx))
     };
     let because = Some("Changed in the preview and not saved: a.txt".into());
@@ -307,4 +317,136 @@ fn the_buttons_are_above_a_text_that_is_changed(cx: &mut TestAppContext) {
     assert!(top(&mut visual) <= testing::bounds_of(&mut visual, "text-toolbar").top());
     click(&mut visual, "text-edit");
     assert!(top(&mut visual) >= testing::bounds_of(&mut visual, "text-toolbar").bottom());
+}
+
+/// Lets the time go by in which the preview of a renamed file begins anew.
+fn later(env: &mut Env) {
+    env.visual.executor().advance_clock(Duration::from_secs(1));
+    env.visual.run_until_parked();
+}
+
+#[gpui_kit::test]
+fn a_text_goes_along_with_its_file_that_is_renamed_meanwhile(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = typed_in_the_pane(cx);
+    let (path, other) = (PathBuf::from(env.path("a.txt")), PathBuf::from(env.path("c.txt")));
+    fs::rename(&path, &other).expect("it gets another name");
+    env.select("b.txt");
+    assert!(!env.dialog_open(), "its preview may begin anew");
+    later(&mut env);
+    assert!(env.has("Save the changes to c.txt?"));
+    click(&mut env.visual, "unsaved-save");
+    assert_eq!(read(&other), "mine one\r\ntwo\r\n");
+    assert!(!path.exists(), "no second file is made");
+}
+
+/// Nothing shows it any more, and nothing can be saved where its drive is gone.
+#[gpui_kit::test]
+fn a_text_whose_file_is_gone_can_be_copied(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = typed_in_the_pane(cx);
+    fs::remove_file(env.path("a.txt")).expect("it goes");
+    env.select("b.txt");
+    later(&mut env);
+    click(&mut env.visual, "unsaved-save");
+    assert!(env.has("Save a.txt anyway?"));
+    assert!(!testing::has_id(&mut env.visual, "unsaved-keep"));
+    click(&mut env.visual, "unsaved-copy");
+    let copied = env
+        .visual
+        .update(|_, cx| cx.read_from_clipboard())
+        .and_then(|item| item.text());
+    assert_eq!(copied.as_deref(), Some("mine one\ntwo\n"));
+    assert!(env.has("Save a.txt anyway?"), "nothing is let go of yet");
+    click(&mut env.visual, "unsaved-discard");
+    assert!(!env.visual.update(|_, cx| unsaved::is_any(cx)));
+}
+
+#[gpui_kit::test]
+fn a_question_about_a_preview_that_is_gone_brings_the_main_window_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = typed_in_the_pane(cx);
+    let before = REVEALED.get();
+    env.select("b.txt");
+    assert_eq!(REVEALED.get(), before + 1);
+}
+
+#[gpui_kit::test]
+fn escape_on_the_question_goes_on_with_the_text(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (_folder, path, view, mut visual) = file_of(cx, "a.txt", TEXT.as_bytes());
+    click(&mut visual, "text-edit");
+    type_in(&mut visual, "mine ");
+    click(&mut visual, "text-stop");
+    assert!(has(&mut visual, "Save the changes to a.txt?"));
+    press(&mut visual, "escape");
+    press(&mut visual, "ctrl-s");
+    assert_eq!(read(&path), "mine one\r\ntwo\r\n");
+    assert!(
+        view.read_with(&visual, |view, _| view.editing.is_some()),
+        "nobody ended it"
+    );
+}
+
+/// Ends what [`TextPreview::begin_to_save`] began: `text` is in the file.
+fn has_saved(
+    view: &Entity<TextPreview>,
+    visual: &mut VisualTestContext,
+    (file, text): (glint_core::text_edit::Edited, SharedString),
+) {
+    let how = glint_core::text_edit::Saving::default();
+    let saving = glint_core::text_edit::save(file, text.to_string(), how);
+    let saved = glint_core::host::async_runtime::block_on(saving).expect("it is saved");
+    view.update_in(visual, |view, window, cx| {
+        view.has_saved(Some((saved, text.as_ref().into())), how, window, cx);
+    });
+    visual.run_until_parked();
+}
+
+#[gpui_kit::test]
+fn what_is_typed_while_it_is_saved_is_not_taken_for_saved(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (_folder, path, view, mut visual) = file_of(cx, "a.txt", TEXT.as_bytes());
+    click(&mut visual, "text-edit");
+    type_in(&mut visual, "mine ");
+    let begun = view.update(&mut visual, TextPreview::begin_to_save).expect("it begins");
+    type_in(&mut visual, "more ");
+    click(&mut visual, "text-stop");
+    assert!(view.read_with(&visual, |view, _| view.is_unsaved()));
+    has_saved(&view, &mut visual, begun);
+    assert_eq!(read(&path), "mine one\r\ntwo\r\n");
+    assert!(
+        has(&mut visual, "Save the changes to a.txt?"),
+        "the rest is asked about"
+    );
+    click(&mut visual, "unsaved-save");
+    assert_eq!(read(&path), "more mine one\r\ntwo\r\n");
+    assert!(
+        view.read_with(&visual, |view, _| view.editing.is_none()),
+        "it was to end"
+    );
+}
+
+/// "Save" in the question before Glint closes, while the text is being saved already.
+#[gpui_kit::test]
+fn saving_again_waits_for_the_first_one(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (_folder, path, view, mut visual) = file_of(cx, "a.txt", TEXT.as_bytes());
+    click(&mut visual, "text-edit");
+    type_in(&mut visual, "mine ");
+    let begun = view.update(&mut visual, TextPreview::begin_to_save).expect("it begins");
+    type_in(&mut visual, "more ");
+    let closed = Rc::new(Cell::new(false));
+    let then = closed.clone();
+    visual.update(|window, cx| {
+        unsaved::ask_before(window, cx, Rc::new(move |_, _| then.set(true)));
+    });
+    visual.run_until_parked();
+    click(&mut visual, "unsaved-save-all");
+    assert!(!closed.get(), "the first one isn't done");
+    has_saved(&view, &mut visual, begun);
+    visual.executor().advance_clock(Duration::from_secs(1));
+    visual.run_until_parked();
+    assert!(closed.get());
+    assert_eq!(read(&path), "more mine one\r\ntwo\r\n");
 }
