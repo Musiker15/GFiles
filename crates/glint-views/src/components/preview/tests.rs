@@ -23,8 +23,8 @@ use super::quick_look::{QuickLook, current as open_quick_look, toggle as toggle_
 use super::sheet::SheetPreview;
 use super::shell::{self, ShellHost, State};
 use super::sources::{
-    self, ArchiveError, ArchiveFacts, Ask, AttachmentFn, CountError, Counts, Media, Native, OcrError, PictureError, Sources, TextFn,
-    ThumbnailError, UnblockFn, Unread,
+    self, ArchiveError, ArchiveFacts, Ask, AttachmentFn, CountError, Counts, Media, Native, OcrError, PictureError,
+    Sources, TextFn, ThumbnailError, UnblockFn, Unread,
 };
 use crate::components::file_grid::thumbnail::{self, NoThumbs};
 use crate::explorer::fake::{FakeDisk, file, folder};
@@ -116,6 +116,8 @@ pub(crate) struct Fake {
     pub extracted: RefCell<HashMap<String, String>>,
     /// Another program holds the clipboard, so no picture gets there.
     pub clipboard_busy: Cell<bool>,
+    /// The next copy of a picture waits for a message on this (None: it is there at once).
+    pub copy_gate: RefCell<Option<async_channel::Receiver<()>>>,
     /// Everything the pane asked of the sources, in order: "text <path>", "media <path>", "show 1 <path>"…
     pub log: RefCell<Vec<String>>,
     /// The previews the host was asked for. The log has their numbers, from 1.
@@ -293,13 +295,17 @@ impl Fake {
         })
     }
 
-    /// Logs the copy, which fails while another program holds the clipboard.
+    /// Logs the copy, which fails while another program holds the clipboard. It waits for the gate, when one is set.
     fn copy(self: &Rc<Self>) -> Ask<Result<(), PictureError>> {
         let fake = self.clone();
         Rc::new(move |path| {
             fake.note(format!("copy {}", path.display()));
             let busy = fake.clipboard_busy.get();
+            let gate = fake.copy_gate.borrow_mut().take();
             Box::pin(async move {
+                if let Some(gate) = gate {
+                    gate.recv().await.ok();
+                }
                 if busy {
                     Err(ShellError::ClipboardBusy.into())
                 } else {

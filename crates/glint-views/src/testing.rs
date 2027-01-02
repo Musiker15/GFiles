@@ -15,8 +15,8 @@ pub use glint_explorer::testing::{
 };
 pub use glint_kit::testing::{
     Host, assert_comes_with_tab, bounds_of, by_id, click, click_label, drags_out, element, frame_after, frames, has,
-    has_id, lock, open_window, press, press_at, role_of, set_rtl, settle, settle_notifications, tab_reaches, type_into,
-    until,
+    has_id, lock, mirror, open_window, press, press_at, role_of, set_rtl, settle, settle_notifications, tab_reaches,
+    type_into, until,
 };
 
 use crate::clipboard::{NotCopied, Refusing, refusing};
@@ -102,6 +102,21 @@ pub fn choose(visual: &mut VisualTestContext, name: &str) {
     }
     visual.run_until_parked();
     press(visual, "enter");
+}
+
+/// Renders a frame, then gives each plain color that something inside the element `id` is filled with.
+#[cfg(test)]
+pub fn fills_in(cx: &mut VisualTestContext, id: impl Into<gpui_kit::ElementId>) -> Vec<gpui_kit::Hsla> {
+    let id = id.into();
+    cx.update(|window, cx| {
+        window.render_frame(cx);
+        let place = window.find(id).bounds().scale(window.scale_factor());
+        let quads = window.painted_quads().into_iter();
+        quads
+            .filter(|quad| place.contains(&quad.bounds.center()))
+            .filter_map(|quad| quad.background.as_solid())
+            .collect()
+    })
 }
 
 /// An index status with no version or error.
