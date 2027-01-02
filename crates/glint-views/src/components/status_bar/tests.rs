@@ -657,7 +657,15 @@ fn an_old_answer_is_asked_for_again_when_another_folder_opens(cx: &mut TestAppCo
         .update(&mut setup.visual, |bar, cx| bar.index.update(cx, IndexModel::refresh));
     go(&mut setup, "C:\\a");
     assert_eq!(asked.load(Ordering::SeqCst), 2, "it was asked a moment ago");
-    settle(&mut setup.visual, |cx| !has(cx, "Turn on instant search"));
+    // The offer can be out of sight before the answer is there, and nobody asks again while one is on its way.
+    let bar = setup.bar.clone();
+    settle(&mut setup.visual, |cx| {
+        cx.update(|_, cx| {
+            let info = bar.read(cx).index_info.as_ref();
+            info.is_some_and(|info| info.state == IndexState::NoAccess)
+        })
+    });
+    assert!(!has(&mut setup.visual, "Turn on instant search"));
     answer_with(&setup, index(IndexState::On, vec![done("C:")]));
     wait(&mut setup, Duration::from_secs(30));
     assert_eq!(asked.load(Ordering::SeqCst), 2, "nobody looks");
