@@ -8990,13 +8990,13 @@ msgid "{what}: {name}"
 msgstr "{what}: {name}"
 
 #: crates/glint-views/src/components/file_list/header.rs
+msgid "Right-click for the columns to show and what to sort by"
+msgstr "Правый клик — выбрать столбцы и сортировку"
+
+#: crates/glint-views/src/components/file_list/header.rs
 #: crates/glint-views/src/components/preview/details.rs
 msgid "Deleted from"
 msgstr "Удалено из"
-
-#: crates/glint-views/src/components/file_list/header.rs
-msgid "Right-click for the columns to show and what to sort by"
-msgstr "Правый клик — выбрать столбцы и сортировку"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "level {number}"
@@ -9017,6 +9017,14 @@ msgstr "двойной клик: как было"
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "{name} column width"
 msgstr "Ширина столбца «{name}»"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move left"
+msgstr "Переместить влево"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move right"
+msgstr "Переместить вправо"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "More columns…"

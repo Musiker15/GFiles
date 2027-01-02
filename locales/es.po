@@ -8808,14 +8808,14 @@ msgid "{what}: {name}"
 msgstr "{what}: {name}"
 
 #: crates/glint-views/src/components/file_list/header.rs
-#: crates/glint-views/src/components/preview/details.rs
-msgid "Deleted from"
-msgstr "Eliminado de"
-
-#: crates/glint-views/src/components/file_list/header.rs
 msgid "Right-click for the columns to show and what to sort by"
 msgstr ""
 "Haz clic derecho para elegir las columnas que se muestran y cómo ordenar"
+
+#: crates/glint-views/src/components/file_list/header.rs
+#: crates/glint-views/src/components/preview/details.rs
+msgid "Deleted from"
+msgstr "Eliminado de"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "level {number}"
@@ -8836,6 +8836,14 @@ msgstr "doble clic: como estaba"
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "{name} column width"
 msgstr "Ancho de la columna {name}"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move left"
+msgstr "Mover a la izquierda"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move right"
+msgstr "Mover a la derecha"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "More columns…"

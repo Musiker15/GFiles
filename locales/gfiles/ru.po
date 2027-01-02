@@ -3546,6 +3546,10 @@ msgstr ""
 msgid "Your last tabs weren't opened"
 msgstr "Последние вкладки не открыты"
 
+#: crates/fg-shell/src/on_disk.rs crates/fg-views/src/properties/general.rs
+msgid "Size on disk"
+msgstr "На диске"
+
 #: crates/fg-shell/src/on_path.rs
 msgid "Couldn't change the PATH of this account"
 msgstr "Не удалось изменить PATH этой учётной записи"
@@ -6441,10 +6445,6 @@ msgstr "Все в {folder}"
 msgid "Target"
 msgstr "Объект"
 
-#: crates/fg-views/src/properties/general.rs
-msgid "Size on disk"
-msgstr "На диске"
-
 #. a count of one: {n} is 1
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} location"
@@ -7624,6 +7624,20 @@ msgid ""
 msgstr ""
 "При каждом открытии папки. Столбец, ширину которого вы изменили, сохраняет "
 "её, пока вы не уйдёте из папки."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Keep all columns"
+msgstr "Оставлять все столбцы"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Where they don't fit, the list scrolls sideways past the names, with Shift "
+"and the wheel, the arrow keys or the bar at its foot. Off, a narrow list "
+"leaves columns out"
+msgstr ""
+"Если они не помещаются, список прокручивается вбок, а имена остаются на "
+"месте: колесом с клавишей Shift, клавишами со стрелками или полосой внизу. "
+"Когда параметр выключен, узкий список скрывает часть столбцов"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Row height"

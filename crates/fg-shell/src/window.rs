@@ -6,7 +6,7 @@ use crate::compact;
 use crate::git::{self, Hub};
 use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
-use crate::{actions, background, database, look, pairs, previews, properties, status_line};
+use crate::{actions, background, database, look, on_disk, pairs, previews, properties, status_line};
 use fg_theme::{FilesPalette, palette};
 use fg_views::aliases;
 use fg_views::choices::{self, choices};
@@ -310,6 +310,7 @@ impl FilesWindow {
         self.follow_shelf(window, cx);
         self.follow_git(cx);
         aliases::follow(false, cx);
+        on_disk::follow(cx);
         cx.notify();
     }
 

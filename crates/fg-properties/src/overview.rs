@@ -4,7 +4,8 @@ use crate::change::{Stream, named_streams};
 use crate::library::{Library, is_library, library};
 use crate::link::{read_link, target_path};
 use glint_model::entries::attr;
-use glint_win::text::{exact_path, from_wide, wide, wide_path};
+use glint_win::files::on_disk;
+use glint_win::text::{exact_path, from_wide, wide};
 use glint_win::volumes::{self, DriveType};
 use std::ffi::OsStr;
 use std::fs::{File, OpenOptions};
@@ -13,10 +14,10 @@ use std::os::windows::fs::{MetadataExt as _, OpenOptionsExt as _};
 use std::os::windows::io::AsRawHandle as _;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
-use windows::Win32::Foundation::{GetLastError, HANDLE, NO_ERROR, SetLastError};
+use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
     FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_NO_RECALL, FILE_FLAGS_AND_ATTRIBUTES, FILE_READ_ATTRIBUTES,
-    GetCompressedFileSizeW, GetDiskFreeSpaceW, GetVolumeInformationByHandleW, GetVolumePathNameW, INVALID_FILE_SIZE,
+    GetVolumeInformationByHandleW,
 };
 use windows::Win32::System::SystemServices::{FILE_FILE_COMPRESSION, FILE_PERSISTENT_ACLS};
 use windows::Win32::UI::Shell::{SHFILEINFOW, SHGFI_TYPENAME, SHGFI_USEFILEATTRIBUTES, SHGetFileInfoW};
@@ -132,7 +133,7 @@ pub fn about(path: &Path) -> io::Result<About> {
         kind: kind(path, attributes),
         attributes,
         size: if folder { 0 } else { found.file_size() },
-        on_disk: if folder { None } else { on_disk(path) },
+        on_disk: if folder { None } else { on_disk(path).ok() },
         created: found.created()?,
         modified: found.modified()?,
         accessed: found.accessed()?,
@@ -204,48 +205,6 @@ fn kind(path: &Path, attributes: u32) -> String {
     let units = info.szTypeName;
     let len = units.iter().position(|&unit| unit == 0).unwrap_or(units.len());
     text(&from_wide(units.get(..len).unwrap_or_default()))
-}
-
-/// The bytes the file at `path` takes on its drive, in whole clusters.
-pub(crate) fn on_disk(path: &Path) -> Option<u64> {
-    let file = wide_path(path);
-    let mut high = 0u32;
-    // SAFETY: `file` ends in a zero and outlives the calls, and `high` is a local the second one writes.
-    let low = unsafe {
-        SetLastError(NO_ERROR);
-        GetCompressedFileSizeW(PCWSTR(file.as_ptr()), Some(&raw mut high))
-    };
-    // The size may end in these bits: only the error tells.
-    // SAFETY: the call takes nothing.
-    if low == INVALID_FILE_SIZE && unsafe { GetLastError() } != NO_ERROR {
-        return None;
-    }
-    let size = (u64::from(high) << 32) | u64::from(low);
-    Some(match cluster(&file) {
-        Some(cluster) => size.div_ceil(cluster).saturating_mul(cluster),
-        None => size,
-    })
-}
-
-/// The bytes of a cluster on the drive of `file`, a path that ends in a zero.
-fn cluster(file: &[u16]) -> Option<u64> {
-    // The root is never longer than the path, with a backslash and a zero after it.
-    let mut root = vec![0u16; file.len().max(260).saturating_add(2)];
-    let (mut sectors, mut bytes) = (0u32, 0u32);
-    // SAFETY: `file` ends in a zero and outlives the calls, `root` is passed with its length and ends in a zero after
-    // the first, and the numbers are locals the second writes.
-    unsafe {
-        GetVolumePathNameW(PCWSTR(file.as_ptr()), &mut root).ok()?;
-        GetDiskFreeSpaceW(
-            PCWSTR(root.as_ptr()),
-            Some(&raw mut sectors),
-            Some(&raw mut bytes),
-            None,
-            None,
-        )
-        .ok()?;
-    }
-    Some(u64::from(sectors).saturating_mul(u64::from(bytes))).filter(|&cluster| cluster > 0)
 }
 
 /// The item at `path` opened to be asked about, which reads and downloads nothing.

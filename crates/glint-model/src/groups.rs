@@ -1562,6 +1562,9 @@ mod tests {
             ("d", "text 10", PropOrder::Text),
             ("e", "Text 9", PropOrder::Text),
             ("f", "any", PropOrder::Time(now())),
+            ("g", "", PropOrder::Bytes(300 << 20)),
+            ("h", "", PropOrder::Bytes(5)),
+            ("i", "", PropOrder::Bytes(200 << 20)),
         ]
         .map(|(name, text, order)| {
             (
@@ -1592,6 +1595,15 @@ mod tests {
         );
         assert_eq!(of(&["d", "e"]), own(&[("Text 9", "e"), ("text 10", "d")]));
         assert_eq!(of(&["f"]), own(&[("Today", "f")]));
+        // Sizes stand in the groups that sizes have.
+        assert_eq!(
+            of(&["h", "none", "g", "i"]),
+            own(&[
+                ("Tiny (under 16 KB)", "h"),
+                ("Large (128 MB to 1 GB)", "g,i"),
+                ("Not specified", "none")
+            ])
+        );
         // Nothing read yet: one nameless group.
         assert_eq!(heads(&[entry("a", 1)], group, Reads::default()), own(&[("", "a")]));
     }

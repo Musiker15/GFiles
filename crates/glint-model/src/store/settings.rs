@@ -185,6 +185,10 @@ pub enum Column {
 /// Widths dragged in the list's header, in pixels; unset: the default (`Partial<Record<Column, number>>`).
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
 pub struct ColumnWidths {
+    /// The width of the names' column, which counts only where the list scrolls sideways: elsewhere the names have the room
+    /// that the others leave.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<f64>,
     /// The modified-date column's width.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub date: Option<f64>,
@@ -485,6 +489,7 @@ pub struct GridSettings {
 
 /// How the list's rows look and lie.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[expect(clippy::struct_excessive_bools, reason = "each is a switch of its own")]
 pub struct ListSettings {
     /// Whether every other row has a light ground, off by default.
     pub stripes: bool,
@@ -494,6 +499,9 @@ pub struct ListSettings {
     pub groups_desc: Option<bool>,
     /// Whether the columns make themselves as wide as what is in them, off by default.
     pub fit_columns: bool,
+    /// Whether the list keeps all of its columns where they don't fit and scrolls sideways, off by default: columns are left
+    /// out.
+    pub keep_columns: bool,
 }
 
 /// What Quick Look does when Space opens it.
@@ -863,6 +871,7 @@ impl Settings {
             is_chosen(&self.list.files_first),
             is_chosen(&self.list.groups_desc),
             is_chosen(&self.list.fit_columns),
+            is_chosen(&self.list.keep_columns),
             is_chosen(&self.group_unit),
         ];
         chosen.iter().filter(|chosen| **chosen).count()
@@ -898,6 +907,7 @@ impl Serialize for Settings {
         write_chosen(&mut out, "groupUnit", &self.group_unit)?;
         write_chosen(&mut out, "groupDesc", &self.list.groups_desc)?;
         write_chosen(&mut out, "fitColumns", &self.list.fit_columns)?;
+        write_chosen(&mut out, "keepColumns", &self.list.keep_columns)?;
         out.serialize_field("showPreviewPane", &self.preview.show_preview_pane)?;
         out.serialize_field("folderTree", &self.sidebar.folder_tree)?;
         out.serialize_field("treeFollows", &self.sidebar.tree_follows)?;
@@ -956,6 +966,7 @@ impl Serialize for Settings {
 }
 
 lenient_deserialize!(ColumnWidths {
+    "name" => name,
     "date" => date,
     "type" => r#type,
     "size" => size,
@@ -1006,6 +1017,7 @@ lenient_deserialize!(Settings {
     "groupUnit" => group_unit,
     "groupDesc" => list.groups_desc,
     "fitColumns" => list.fit_columns,
+    "keepColumns" => list.keep_columns,
     "showPreviewPane" => preview.show_preview_pane,
     "folderTree" => sidebar.folder_tree,
     "treeFollows" => sidebar.tree_follows,

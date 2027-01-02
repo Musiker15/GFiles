@@ -115,6 +115,15 @@ impl FileList {
             cx.stop_propagation();
             return;
         }
+        // The columns that don't fit: Left and Right go to the next, with Ctrl in a tree, whose folders take the plain
+        // arrows.
+        if matches!(key, "left" | "right")
+            && !modifiers.shift
+            && self.step_across((key == "right") != crate::i18n::is_rtl(), window, cx)
+        {
+            cx.stop_propagation();
+            return;
+        }
         if ctrl {
             // Ctrl+Space adds the focused item to the selection, or takes it out.
             if key == "space"

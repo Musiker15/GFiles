@@ -1,7 +1,7 @@
 //! Sorting by more than one column: what a list goes by where its sort finds two items alike.
 
 use super::sort::{Sort, SortKey};
-use crate::columns::DESCENDING;
+use crate::columns::starts_descending;
 use serde::{Deserialize, Serialize};
 
 /// The sorts behind a list's first one, the nearest first: there are up to two, each by a key of its own.
@@ -26,7 +26,7 @@ impl From<Vec<serde_json::Value>> for Then {
 fn usual(key: SortKey) -> Sort {
     Sort {
         key,
-        desc: DESCENDING.contains(&key),
+        desc: starts_descending(key),
     }
 }
 

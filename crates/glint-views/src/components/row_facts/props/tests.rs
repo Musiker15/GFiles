@@ -175,6 +175,7 @@ fn a_read_nobody_wants_any_more_stops_and_can_begin_again(cx: &mut TestAppContex
 /// A property of an app's own, for this process's tests.
 fn own() -> PropId {
     glint_core::props::also(glint_core::props::Own {
+        everywhere: false,
         prefix: "Tests.Own.",
         known: Vec::new,
         here: |_| true,
@@ -213,6 +214,43 @@ fn what_an_app_says_changed_is_read_again_and_shown_until_then(cx: &mut TestAppC
         [own()],
         "the file itself isn't read again"
     );
+}
+
+#[gpui_kit::test]
+fn only_the_rows_it_is_about_are_read_again(cx: &mut TestAppContext) {
+    let media = Arc::<fake::Media>::default();
+    for name in ["f0000", "f0001"] {
+        media.say(&format!("C:\\x\\{name}"), "Tests.Own.Status", "old");
+    }
+    let facts = app(cx, &media);
+    let all = entries(2);
+    facts.update(cx, |f, cx| f.ask_all_props(DIR, &all, &[own()], cx));
+    cx.run_until_parked();
+    assert_eq!(media.prop_batches(), [2]);
+    for name in ["f0000", "f0001"] {
+        media.say(&format!("C:\\x\\{name}"), "Tests.Own.Status", "new");
+    }
+    let only = HashSet::from([PathBuf::from("C:\\x\\f0001")]);
+    facts.update(cx, |f, cx| f.refresh_prop(own(), Some(&only), cx));
+    assert!(
+        !facts.read_with(cx, |f, _| f.has_all_props(DIR, &[own()])),
+        "the rows are sorted again"
+    );
+    facts.update(cx, |f, cx| f.ask_all_props(DIR, &all, &[own()], cx));
+    cx.run_until_parked();
+    assert_eq!(media.prop_batches(), [2, 1]);
+    let says = |cx: &TestAppContext, at: usize| says(&facts, cx, &all[at], own());
+    assert_eq!(
+        (says(cx, 0).as_deref(), says(cx, 1).as_deref()),
+        (Some("old"), Some("new"))
+    );
+    // Of all of them, and of one that nobody asked for.
+    facts.update(cx, |f, cx| f.refresh_prop(author(), None, cx));
+    assert!(facts.read_with(cx, |f, _| f.has_all_props(DIR, &[own()])));
+    facts.update(cx, |f, cx| f.refresh_prop(own(), None, cx));
+    facts.update(cx, |f, cx| f.ask_all_props(DIR, &all, &[own()], cx));
+    cx.run_until_parked();
+    assert_eq!(says(cx, 0).as_deref(), Some("new"));
 }
 
 #[gpui_kit::test]

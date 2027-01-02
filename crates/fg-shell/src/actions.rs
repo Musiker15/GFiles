@@ -554,6 +554,7 @@ impl FilesWindow {
             NetworkPage::refresh(cx);
         } else {
             self.address(cx).update(cx, AddressBar::refresh);
+            crate::on_disk::refresh(cx);
         }
     }
 

@@ -8768,13 +8768,13 @@ msgid "{what}: {name}"
 msgstr "{what}: {name}"
 
 #: crates/glint-views/src/components/file_list/header.rs
+msgid "Right-click for the columns to show and what to sort by"
+msgstr "Clique com o botão direito para escolher as colunas e a classificação"
+
+#: crates/glint-views/src/components/file_list/header.rs
 #: crates/glint-views/src/components/preview/details.rs
 msgid "Deleted from"
 msgstr "Excluído de"
-
-#: crates/glint-views/src/components/file_list/header.rs
-msgid "Right-click for the columns to show and what to sort by"
-msgstr "Clique com o botão direito para escolher as colunas e a classificação"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "level {number}"
@@ -8795,6 +8795,14 @@ msgstr "clique duas vezes para restaurar"
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "{name} column width"
 msgstr "Largura da coluna {name}"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move left"
+msgstr "Mover para a esquerda"
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move right"
+msgstr "Mover para a direita"
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "More columns…"
@@ -21490,12 +21498,6 @@ msgstr "Remoção dos Recentes: {what}"
 
 #~ msgid "{count} available"
 #~ msgstr "{count} disponível"
-
-#~ msgid "Move left"
-#~ msgstr "Mover para a esquerda"
-
-#~ msgid "Move right"
-#~ msgstr "Mover para a direita"
 
 #~ msgid "Couldn't read what is pinned in File Explorer"
 #~ msgstr "Não foi possível ler o que está fixado no Explorador de Arquivos"

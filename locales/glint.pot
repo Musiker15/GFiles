@@ -8416,12 +8416,12 @@ msgid "{what}: {name}"
 msgstr ""
 
 #: crates/glint-views/src/components/file_list/header.rs
-#: crates/glint-views/src/components/preview/details.rs
-msgid "Deleted from"
+msgid "Right-click for the columns to show and what to sort by"
 msgstr ""
 
 #: crates/glint-views/src/components/file_list/header.rs
-msgid "Right-click for the columns to show and what to sort by"
+#: crates/glint-views/src/components/preview/details.rs
+msgid "Deleted from"
 msgstr ""
 
 #: crates/glint-views/src/components/file_list/header.rs
@@ -8442,6 +8442,14 @@ msgstr ""
 
 #: crates/glint-views/src/components/file_list/header.rs
 msgid "{name} column width"
+msgstr ""
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move left"
+msgstr ""
+
+#: crates/glint-views/src/components/file_list/header.rs
+msgid "Move right"
 msgstr ""
 
 #: crates/glint-views/src/components/file_list/header.rs

@@ -11,7 +11,7 @@ use crate::{i18n, state, theme};
 use glint_model::columns::ColumnId;
 use glint_model::entries::FileEntry;
 use glint_model::file_types::type_label;
-use glint_model::format::format_date_shared;
+use glint_model::format::{format_date_shared, format_size};
 use glint_model::habits::habits;
 use glint_model::num::saturating_usize;
 use glint_model::props::PropOrder;
@@ -185,11 +185,15 @@ impl FileList {
             (inside > 0.).then(|| (id.def().width, layout::clamp_width((inside.max(head) + AROUND).ceil())))
         };
         let widths: Vec<_> = shown.filter_map(fits).collect();
-        self.with_room(widths, window)
+        self.with_room(widths, window, cx)
     }
 
     /// `widths` made so narrow that every column still has its place beside the name, if it had one before.
-    fn with_room(&self, mut widths: Vec<(Column, f32)>, window: &Window) -> Vec<(Column, f32)> {
+    fn with_room(&self, mut widths: Vec<(Column, f32)>, window: &Window, cx: &App) -> Vec<(Column, f32)> {
+        if self.keeps_columns(cx) {
+            // Those that don't fit are scrolled to.
+            return widths;
+        }
         let now = |track: &Track| match *track {
             Track::Column { id, width } => Some((id.def().width, f32::from(width))),
             Track::Name | Track::Where => None,
@@ -274,7 +278,11 @@ impl FileList {
                 {
                     dates(frame.now)
                 } else {
-                    said.map(|value| value.text.to_string()).collect()
+                    said.map(|value| match value.order {
+                        PropOrder::Bytes(bytes) => format_size(bytes),
+                        _ => value.text.to_string(),
+                    })
+                    .collect()
                 }
             }
             ColumnId::Modified | ColumnId::Deleted | ColumnId::Created | ColumnId::Taken => Vec::new(),

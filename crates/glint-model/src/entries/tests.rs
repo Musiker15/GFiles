@@ -986,7 +986,34 @@ fn nothing_to_sort_by_comes_last_both_ways() {
         both_ways(&list, SortKey::Property(pages), reads),
         ["nine,ten,Text 9,text 10,none", "text 10,Text 9,ten,nine,none"]
     );
+    // Sizes go by their bytes, and one that isn't known yet is behind them either way.
+    let taken = |e: &FileEntry, _: PropId| -> Option<&'static PropValue> {
+        static SIZES: std::sync::OnceLock<[PropValue; 3]> = std::sync::OnceLock::new();
+        let sizes = SIZES.get_or_init(|| {
+            let bytes = |bytes| PropValue {
+                text: "".into(),
+                order: PropOrder::Bytes(bytes),
+            };
+            let pending = PropValue {
+                text: "\u{2026}".into(),
+                order: PropOrder::Number(f64::NAN),
+            };
+            [bytes(900), bytes(1 << 40), pending]
+        });
+        let at = ["small", "big", "pending"].iter().position(|name| *name == e.name)?;
+        sizes.get(at)
+    };
+    let sizes = Reads {
+        props: Some(&taken),
+        ..Reads::default()
+    };
+    let list: Vec<FileEntry> = ["pending", "big", "small"].map(entry).into();
+    assert_eq!(
+        both_ways(&list, SortKey::Property(pages), sizes),
+        ["small,big,pending", "big,small,pending"]
+    );
     // Before anything is read, the names' order stays.
+    let list: Vec<FileEntry> = ["ten", "none", "text 10", "nine", "Text 9"].map(entry).into();
     let unread = both_ways(&list, SortKey::Property(pages), Reads::default());
     assert_eq!(unread[0], unread[1]);
 }

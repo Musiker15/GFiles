@@ -11,7 +11,7 @@ use glint_core::props::Said;
 use glint_model::entries::{FileEntry, is_archived, is_closed, is_locked, is_online_only};
 use glint_model::props::{PropId, PropValue};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -261,6 +261,27 @@ impl RowFacts {
             kept.whole.retain(|whole| !whole.props.iter().any(own));
         }
         self.props.whole.retain(|rest| !rest.props.iter().any(own));
+        self.props.own_changed += 1;
+        cx.notify();
+    }
+
+    /// What these `paths` say for the app's own property `id`, or all of them, is something else by now: it is read again
+    /// as the rows ask for it.
+    pub fn refresh_prop(&mut self, id: PropId, only: Option<&HashSet<PathBuf>>, cx: &mut Context<Self>) {
+        let is_one = |path: &str| only.is_none_or(|only| only.contains(Path::new(path)));
+        for store in self.stores.values_mut() {
+            let kept = &mut store.props;
+            let mut any = false;
+            for (_, read) in kept.read.iter_mut().filter(|(path, _)| is_one(path)) {
+                if read.said.iter().any(|(known, _)| *known == id) && !read.stale.contains(&id) {
+                    read.stale.push(id);
+                    any = true;
+                }
+            }
+            if any {
+                kept.whole.retain(|whole| !whole.props.contains(&id));
+            }
+        }
         self.props.own_changed += 1;
         cx.notify();
     }

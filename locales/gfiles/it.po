@@ -3454,6 +3454,10 @@ msgstr ""
 msgid "Your last tabs weren't opened"
 msgstr "Le ultime schede non sono state aperte"
 
+#: crates/fg-shell/src/on_disk.rs crates/fg-views/src/properties/general.rs
+msgid "Size on disk"
+msgstr "Dimensioni su disco"
+
 #: crates/fg-shell/src/on_path.rs
 msgid "Couldn't change the PATH of this account"
 msgstr "Impossibile modificare il PATH di questo account"
@@ -6332,10 +6336,6 @@ msgstr "Tutti in {folder}"
 msgid "Target"
 msgstr "Destinazione"
 
-#: crates/fg-views/src/properties/general.rs
-msgid "Size on disk"
-msgstr "Dimensioni su disco"
-
 #. a count of one: {n} is 1
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} location"
@@ -7498,6 +7498,20 @@ msgid ""
 msgstr ""
 "A ogni apertura di una cartella. Una colonna trascinata a un'altra larghezza "
 "la mantiene finché non esci dalla cartella."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Keep all columns"
+msgstr "Mantieni tutte le colonne"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Where they don't fit, the list scrolls sideways past the names, with Shift "
+"and the wheel, the arrow keys or the bar at its foot. Off, a narrow list "
+"leaves columns out"
+msgstr ""
+"Se non ci stanno tutte, l'elenco scorre di lato accanto ai nomi, con Maiusc "
+"e la rotellina, i tasti freccia o la barra in basso. Disattivato, un elenco "
+"stretto lascia fuori alcune colonne"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Row height"

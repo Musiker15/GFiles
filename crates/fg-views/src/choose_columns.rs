@@ -15,7 +15,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::collate::sort_key;
 use glint_model::columns::{BIN_COLUMNS, ColumnId, RESULTS_COLUMNS, moved, offered};
-use glint_model::props::PropId;
+use glint_model::props::{ON_DISK, PropId};
 use glint_model::store::Settings;
 use glint_views::dialogs::{self, cancel_button, main_action};
 use gpui_kit::component::tooltip::Tooltip;
@@ -193,6 +193,8 @@ pub(crate) fn open_with(
 fn parts(fixed: &[ColumnId], known: &[Known]) -> Vec<Part> {
     let mut by_section: Vec<(Section, Vec<(usize, Choice)>)> = Vec::new();
     let mut other = Vec::new();
+    // What isn't Windows' and says something everywhere.
+    let mut ours = Vec::new();
     for known in known {
         // Windows has properties of its own for some of the fixed ones.
         if ColumnId::own_of_windows(&known.name).is_some() || known.name == NAME {
@@ -207,6 +209,10 @@ fn parts(fixed: &[ColumnId], known: &[Known]) -> Vec<Part> {
             label: known.label.clone().into(),
             twin: false,
         };
+        if known.name == ON_DISK {
+            ours.push(choice);
+            continue;
+        }
         let Some((section, place)) = place_of(&known.name) else {
             other.push(choice);
             continue;
@@ -226,7 +232,7 @@ fn parts(fixed: &[ColumnId], known: &[Known]) -> Vec<Part> {
     });
     let mut parts = vec![Part {
         title: t!("Columns"),
-        choices: fixed.collect(),
+        choices: fixed.chain(ours).collect(),
     }];
     parts.extend(by_section.into_iter().map(|(section, mut choices)| {
         choices.sort_by_key(|(place, _)| *place);

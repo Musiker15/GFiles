@@ -201,6 +201,10 @@ const WORDS: &[(&str, &str)] = &[
         "fit-columns",
         "fit the columns to what is in them content auto width automatic resize",
     ),
+    (
+        "keep-columns",
+        "keep all columns scroll sideways horizontal width narrow more hidden",
+    ),
     ("row-height", "row height compact small medium large density spacing"),
     ("info-pane", "show the info pane preview details panel side"),
     (

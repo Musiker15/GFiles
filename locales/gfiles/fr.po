@@ -3544,6 +3544,10 @@ msgstr ""
 msgid "Your last tabs weren't opened"
 msgstr "Vos derniers onglets n'ont pas été ouverts"
 
+#: crates/fg-shell/src/on_disk.rs crates/fg-views/src/properties/general.rs
+msgid "Size on disk"
+msgstr "Taille sur le disque"
+
 #: crates/fg-shell/src/on_path.rs
 msgid "Couldn't change the PATH of this account"
 msgstr "Impossible de modifier le PATH de ce compte"
@@ -6464,10 +6468,6 @@ msgstr "Tous dans {folder}"
 msgid "Target"
 msgstr "Cible"
 
-#: crates/fg-views/src/properties/general.rs
-msgid "Size on disk"
-msgstr "Taille sur le disque"
-
 #. a count of one: {n} is 1
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} location"
@@ -7652,6 +7652,20 @@ msgid ""
 msgstr ""
 "À chaque ouverture d'un dossier. Une colonne dont vous changez la largeur la "
 "garde jusqu'à ce que vous quittiez le dossier."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Keep all columns"
+msgstr "Garder toutes les colonnes"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Where they don't fit, the list scrolls sideways past the names, with Shift "
+"and the wheel, the arrow keys or the bar at its foot. Off, a narrow list "
+"leaves columns out"
+msgstr ""
+"Quand elles ne tiennent pas toutes, elles défilent horizontalement et les "
+"noms restent en place : avec Maj et la molette, les touches fléchées ou la "
+"barre en bas de la liste. Désactivé, une liste étroite masque des colonnes"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Row height"

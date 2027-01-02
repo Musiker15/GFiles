@@ -3443,6 +3443,10 @@ msgstr ""
 msgid "Your last tabs weren't opened"
 msgstr "Son sekmeleriniz açılmadı"
 
+#: crates/fg-shell/src/on_disk.rs crates/fg-views/src/properties/general.rs
+msgid "Size on disk"
+msgstr "Diskteki boyut"
+
 #: crates/fg-shell/src/on_path.rs
 msgid "Couldn't change the PATH of this account"
 msgstr "Bu hesabın PATH değişkeni değiştirilemedi"
@@ -6308,10 +6312,6 @@ msgstr "Tümü {folder} içinde"
 msgid "Target"
 msgstr "Hedef"
 
-#: crates/fg-views/src/properties/general.rs
-msgid "Size on disk"
-msgstr "Diskteki boyut"
-
 #. a count of one: {n} is 1
 #: crates/fg-views/src/properties/general.rs
 msgid "{n} location"
@@ -7455,6 +7455,20 @@ msgid ""
 msgstr ""
 "Her klasör açılışında. Başka bir genişliğe sürüklediğiniz sütun, klasörden "
 "ayrılana kadar öyle kalır."
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Keep all columns"
+msgstr "Tüm sütunları koru"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"Where they don't fit, the list scrolls sideways past the names, with Shift "
+"and the wheel, the arrow keys or the bar at its foot. Off, a narrow list "
+"leaves columns out"
+msgstr ""
+"Sığmadıklarında liste yana kayar, adlar yerinde kalır: Shift ve fare "
+"tekerleğiyle, ok tuşlarıyla ya da alttaki çubukla. Kapalıyken dar bir liste "
+"bazı sütunları göstermez"
 
 #: crates/fg-views/src/settings/layout.rs
 msgid "Row height"
