@@ -190,7 +190,9 @@ msgstr "Partager…"
 msgid "Delete"
 msgstr "Supprimer"
 
-#: crates/fg-shell/src/commands.rs crates/glint-views/src/dialogs/in_archive.rs
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/menu.rs
+#: crates/glint-ui/src/workspace/commands/menu.rs
+#: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Delete permanently"
 msgstr "Supprimer définitivement"
 
@@ -1561,13 +1563,6 @@ msgid ""
 msgstr ""
 "Supprimer définitivement tout le contenu de la Corbeille ? Il ne pourra plus "
 "être restauré."
-
-#: crates/fg-shell/src/menu.rs crates/glint-model/src/groups.rs
-#: crates/glint-ui/src/workspace/commands/menu.rs
-#: crates/glint-views/src/components/pane_head/head.rs
-#: crates/glint-views/src/components/preview/cards.rs
-msgid "Empty"
-msgstr "Vider"
 
 #: crates/fg-shell/src/menu.rs crates/glint-ui/src/workspace/commands/menu.rs
 msgid "That command is no longer in Settings"
@@ -6005,6 +6000,12 @@ msgstr "Le mois dernier"
 #: crates/glint-model/src/groups.rs
 msgid "Earlier this year"
 msgstr "Plus tôt cette année"
+
+#: crates/glint-model/src/groups.rs
+#: crates/glint-views/src/components/pane_head/head.rs
+#: crates/glint-views/src/components/preview/cards.rs
+msgid "Empty"
+msgstr "Vide"
 
 #: crates/glint-model/src/groups.rs
 msgid "Tiny (under 16 KB)"

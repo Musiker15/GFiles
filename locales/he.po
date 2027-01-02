@@ -190,7 +190,9 @@ msgstr "שתף…"
 msgid "Delete"
 msgstr "מחק"
 
-#: crates/fg-shell/src/commands.rs crates/glint-views/src/dialogs/in_archive.rs
+#: crates/fg-shell/src/commands.rs crates/fg-shell/src/menu.rs
+#: crates/glint-ui/src/workspace/commands/menu.rs
+#: crates/glint-views/src/dialogs/in_archive.rs
 msgid "Delete permanently"
 msgstr "מחק לצמיתות"
 
@@ -1557,13 +1559,6 @@ msgid ""
 "Delete everything in the Recycle Bin for good? It can't be restored "
 "afterwards."
 msgstr "למחוק את כל מה שבסל המיחזור לצמיתות? לא ניתן יהיה לשחזר לאחר מכן."
-
-#: crates/fg-shell/src/menu.rs crates/glint-model/src/groups.rs
-#: crates/glint-ui/src/workspace/commands/menu.rs
-#: crates/glint-views/src/components/pane_head/head.rs
-#: crates/glint-views/src/components/preview/cards.rs
-msgid "Empty"
-msgstr "ריק"
 
 #: crates/fg-shell/src/menu.rs crates/glint-ui/src/workspace/commands/menu.rs
 msgid "That command is no longer in Settings"
@@ -5813,6 +5808,12 @@ msgstr "חודש שעבר"
 #: crates/glint-model/src/groups.rs
 msgid "Earlier this year"
 msgstr "מוקדם יותר השנה"
+
+#: crates/glint-model/src/groups.rs
+#: crates/glint-views/src/components/pane_head/head.rs
+#: crates/glint-views/src/components/preview/cards.rs
+msgid "Empty"
+msgstr "ריק"
 
 #: crates/glint-model/src/groups.rs
 msgid "Tiny (under 16 KB)"

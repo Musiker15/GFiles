@@ -119,7 +119,7 @@ impl FilesWindow {
             cx,
             t!("Empty the Recycle Bin"),
             t!("Delete everything in the Recycle Bin for good? It can't be restored afterwards."),
-            t!("Empty"),
+            t!("Delete permanently"),
             dialogs::Question::Danger,
             |_, cx| explorer(cx, |e, cx| e.empty_recycle_bin(cx).detach()),
         );

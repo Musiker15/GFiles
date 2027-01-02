@@ -26,6 +26,7 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - A phone that Windows takes a while to set up shows by itself.
 - A right-click works in the box that renames, and in Windows' submenus that lie over the menu of GFiles.
 - Buttons that come with the pointer can be seen when you get to them with `Tab`.
+- The button that empties the Recycle Bin says **Delete permanently**. In most languages it said that the bin was empty.
 
 ## 0.6.0
 
