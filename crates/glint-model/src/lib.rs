@@ -30,6 +30,7 @@ pub mod file_lego;
 pub mod file_types;
 pub mod find;
 pub mod flashfill;
+pub mod folder_icon;
 pub mod format;
 pub mod front_matter;
 pub mod grid;

@@ -8,6 +8,7 @@ mod context_menu;
 pub mod copy_engine;
 pub mod device;
 pub mod drag;
+mod folder_look;
 pub mod home;
 mod id_list;
 mod indirect_string;
@@ -26,6 +27,7 @@ mod thumbnail_cache;
 #[cfg(any(test, feature = "test-support"))]
 pub use context_menu::stage as menu_stage;
 pub use context_menu::{Chosen, ContextMenu, FilledMenu, MenuItems};
+pub use folder_look::{item_changed, set_folder_icon};
 pub(crate) use id_list::IdList;
 pub use indirect_string::indirect_string;
 pub use item::{PictureKind, ShellItem};

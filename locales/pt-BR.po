@@ -947,6 +947,7 @@ msgstr "Qualidade"
 #: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/sidebar/workspaces.rs
 #: crates/glint-views/src/dialogs/comment.rs
+#: crates/glint-views/src/dialogs/folder_icon.rs
 #: crates/glint-views/src/dialogs/remote.rs
 #: crates/glint-views/src/dialogs/tags/dialog.rs
 msgid "Save"
@@ -4796,6 +4797,19 @@ msgstr "O arquivo já está em UTF-8"
 #: crates/glint-core/src/textenc.rs crates/glint-core/src/versions.rs
 msgid "It has no file name"
 msgstr "O arquivo não tem nome"
+
+#: crates/glint-core/src/thumbs/icon/of_folder/giving.rs
+msgid "Windows couldn't write it into the folder"
+msgstr "O Windows não conseguiu gravá-lo na pasta"
+
+#: crates/glint-core/src/thumbs/icon/of_folder/giving.rs
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid "This folder can't have an icon of its own."
+msgstr "Esta pasta não pode ter um ícone próprio."
+
+#: crates/glint-core/src/thumbs/icon/of_folder/giving.rs
+msgid "The folder's look was changed since"
+msgstr "A aparência da pasta foi alterada desde então"
 
 #: crates/glint-core/src/time_machine.rs
 msgid "This moment names no shadow copy to read from."
@@ -9366,6 +9380,27 @@ msgstr ""
 "Cada destino tem uma indicação com letras. Digite-as para ir até ele ou "
 "pressione Esc para cancelar."
 
+#: crates/glint-views/src/components/icon_choice.rs
+msgid "Color"
+msgstr "Cor"
+
+#: crates/glint-views/src/components/icon_choice.rs
+msgid "Look for a sign"
+msgstr "Procurar um símbolo"
+
+#: crates/glint-views/src/components/icon_choice.rs
+msgid "No sign is called that. Their names are in English."
+msgstr "Nenhum símbolo tem esse nome. Os nomes estão em inglês."
+
+#. the icon of a folder without a small picture (a sign) on it.
+#: crates/glint-views/src/components/icon_choice.rs
+msgid "No sign"
+msgstr "Sem símbolo"
+
+#: crates/glint-views/src/components/icon_choice.rs
+msgid "Sign"
+msgstr "Símbolo"
+
 #. what an icon shows, for a screen reader: one of those a command in the right-click menu can have.
 #: crates/glint-views/src/components/menus/custom.rs
 msgid "Terminal"
@@ -9674,6 +9709,10 @@ msgstr "Mostrar no Explorador de Arquivos"
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Previous versions…"
 msgstr "Versões anteriores…"
+
+#: crates/glint-views/src/components/menus/item/more.rs
+msgid "Folder icon…"
+msgstr "Ícone da pasta…"
 
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Rename items in this folder…"
@@ -16380,6 +16419,34 @@ msgstr "Compactar “{name}”"
 msgid "Compress {what}"
 msgstr "Compactar {what}"
 
+#. the title of a dialog in which a folder is given an icon of its own.
+#: crates/glint-views/src/dialogs/folder_icon.rs
+#: crates/glint-views/src/notices/undo.rs
+msgid "Folder icon"
+msgstr "Ícone da pasta"
+
+#. the title of a notice, when a folder couldn't be given another icon.
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid "Couldn't change the icon"
+msgstr "Não foi possível alterar o ícone"
+
+#. under the choice of a folder's icon.
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid ""
+"File Explorer shows it too. It goes along when the folder is moved or copied."
+msgstr ""
+"O Explorador de Arquivos também o mostra. Ele acompanha a pasta quando ela é "
+"movida ou copiada."
+
+#. a button that opens the folder's properties, to choose an icon that is in a file.
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid "From a file…"
+msgstr "De um arquivo…"
+
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid "Remove icon"
+msgstr "Remover ícone"
+
 #: crates/glint-views/src/dialogs/held.rs
 msgid "Who has “{name}” open?"
 msgstr "Quem está com “{name}” aberto?"
@@ -17857,6 +17924,11 @@ msgstr "Alteração das marcações de {n} item desfeita"
 msgid "Undid the marks of {n} items"
 msgstr "Alteração das marcações de {n} itens desfeita"
 
+#. {name} is a folder's name, which was given another icon.
+#: crates/glint-views/src/notices/undo.rs
+msgid "Undid the icon of “{name}”"
+msgstr "Alteração do ícone de “{name}” desfeita"
+
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the import of {n} item"
@@ -18039,6 +18111,10 @@ msgstr "Não foi possível desfazer a alteração das marcações de {n} item"
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the marks of {n} items"
 msgstr "Não foi possível desfazer a alteração das marcações de {n} itens"
+
+#: crates/glint-views/src/notices/undo.rs
+msgid "Couldn't undo the icon of “{name}”"
+msgstr "Não foi possível desfazer a alteração do ícone de “{name}”"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -18234,6 +18310,10 @@ msgstr "Desfazendo a alteração das marcações de {n} item…"
 msgid "Undoing the marks of {n} items…"
 msgstr "Desfazendo a alteração das marcações de {n} itens…"
 
+#: crates/glint-views/src/notices/undo.rs
+msgid "Undoing the icon of “{name}”…"
+msgstr "Desfazendo a alteração do ícone de “{name}”…"
+
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the import of {n} item…"
@@ -18422,6 +18502,11 @@ msgstr "Desfazer a alteração das marcações de {n} item"
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the marks of {n} items"
 msgstr "Desfazer a alteração das marcações de {n} itens"
+
+#. a command that takes back what was done (Ctrl+Z). {n} is a count of items or files, {name} a file's or folder's name.
+#: crates/glint-views/src/notices/undo.rs
+msgid "Undo the icon of “{name}”"
+msgstr "Desfazer a alteração do ícone de “{name}”"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -19584,9 +19669,6 @@ msgstr "Remoção dos Recentes: {what}"
 
 #~ msgid "This week"
 #~ msgstr "Esta semana"
-
-#~ msgid "Color"
-#~ msgstr "Cor"
 
 #~ msgid "Behind"
 #~ msgstr "Atrás"
@@ -22850,9 +22932,6 @@ msgstr "Remoção dos Recentes: {what}"
 #~ msgid "Previous picture"
 #~ msgstr "Imagem anterior"
 
-#~ msgid "Look for a sign"
-#~ msgstr "Procurar um símbolo"
-
 #~ msgid "Your name, or one that people know you by"
 #~ msgstr "Seu nome ou apelido"
 
@@ -22882,12 +22961,6 @@ msgstr "Remoção dos Recentes: {what}"
 #~ msgstr ""
 #~ "O Glint cria um plugin pequeno que já funciona, para você modificar. "
 #~ "Depois, você pode adicionar mais."
-
-#~ msgid "No sign is called that. Their names are in English."
-#~ msgstr "Nenhum símbolo tem esse nome. Os nomes estão em inglês."
-
-#~ msgid "Sign"
-#~ msgstr "Símbolo"
 
 #~ msgid "Download and make"
 #~ msgstr "Baixar e criar"

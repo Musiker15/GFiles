@@ -2,9 +2,11 @@
 
 use super::parts::{self, card};
 use super::{Failure, PageView, Saved, reason};
-use fg_properties::{Icon, Picked, PictureError, icons_in, picture_to_ico, set_folder_icon, set_link_icon};
+use fg_properties::{Icon, Picked, PictureError, icons_in, picture_to_ico, set_link_icon};
 use fg_theme::{FilesPalette, palette};
+use glint_core::thumbs::folder_icon::{self, Place};
 use glint_explorer::core_bridge;
+use glint_explorer::explorer::try_explorer;
 use glint_explorer::platform::pickers::{self, Filter, Options};
 use glint_kit::i18n::is_rtl;
 use glint_kit::kit::prelude::*;
@@ -499,18 +501,32 @@ impl PageView for CustomizePage {
                 Choice::Icon(picked) => Some(picked),
             };
             if link {
-                set_link_icon(&path, icon)
-            } else {
-                set_folder_icon(&path, icon)
+                return set_link_icon(&path, icon)
+                    .map(|()| None)
+                    .map_err(|error| reason(&error));
             }
+            let icon = icon.map(|icon| Place {
+                file: icon.file.clone(),
+                index: icon.index,
+            });
+            folder_icon::give(&path, icon.as_ref()).map_err(|error| error.to_string().into())
         });
         cx.spawn(async move |this, cx| {
-            if let Err(error) = writing.await {
-                return Err(vec![Failure {
-                    what: t!("Icon"),
-                    reason: reason(&error),
-                }]);
-            }
+            let changed = match writing.await {
+                Ok(changed) => changed,
+                Err(reason) => {
+                    return Err(vec![Failure {
+                        what: t!("Icon"),
+                        reason,
+                    }]);
+                }
+            };
+            // Ctrl+Z in the main window takes it back.
+            cx.update(|cx| {
+                if let Some((change, explorer)) = changed.zip(try_explorer(cx)) {
+                    explorer.update(cx, |explorer, cx| explorer.remember_icon(change, cx));
+                }
+            });
             this.update(cx, |this, cx| {
                 // Another may have been chosen since.
                 if this.chosen == Some(chosen) {

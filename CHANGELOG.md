@@ -14,6 +14,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   waits with shutting down.
 - **Copy picture** puts a picture itself on the clipboard, to paste it into a chat or a document. It is in the right-click menu
   under **More**, under the preview, and as a button in the corner of the picture.
+- **A folder can have a color and a sign of its own.** Right-click it and choose **More → Folder icon…**. File Explorer shows
+  the icon too, and it goes along when the folder is moved or copied. `Ctrl+Z` takes it back, also when the icon was chosen
+  in the properties.
 - **Move left** and **Move right** in the menu of a column's header put the column somewhere else, as dragging it does.
 - The menu of the list's header can be used with the keyboard. Until now the keys went to the list behind it.
 - **Size on disk** in the properties counts a file with several names in a folder once.
@@ -33,6 +36,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - With instant search on, folders show their sizes right away and not only after the first search.
 - Moving the pointer over videos no longer fills the processor and the memory.
 - A name can be changed from capital to small letters on USB sticks too.
+- **Flatten folder** leaves the `desktop.ini` and the icon of a subfolder where they are. They used to move up, and the folder
+  above could get the subfolder's icon.
 - A file whose rename was cut off, as when the stick was pulled out, keeps its name within the temporary one. **Clean up** no
   longer offers it as a temporary file.
 - `Alt+Enter` in the sidebar opens the properties of the folder, where it opened the folder itself.

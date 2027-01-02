@@ -1,11 +1,9 @@
 use super::Dir;
-use crate::{Icon, Picked, PictureError, icons_in, picture_to_ico, read_link, set_folder_icon, set_link_icon};
-use glint_model::entries::attr;
+use crate::{Icon, Picked, PictureError, icons_in, picture_to_ico, read_link, set_link_icon};
 use glint_win::shell::Shortcut;
 use image::{Rgb, RgbImage, Rgba, RgbaImage};
 use std::cell::RefCell;
 use std::io;
-use std::os::windows::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -63,62 +61,10 @@ fn a_file_without_icons_has_none_and_a_missing_one_is_told() {
     assert_eq!(gone.unwrap_err().kind(), io::ErrorKind::NotFound);
 }
 
-/// What is in the `desktop.ini` of `folder`, without the space at its ends.
-fn settings(folder: &Path) -> String {
-    let bytes = std::fs::read(folder.join("desktop.ini")).unwrap_or_default();
-    let text = match &*bytes {
-        [0xFF, 0xFE, units @ ..] => {
-            let units: Vec<u16> = units
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|unit| u16::from_le_bytes(*unit))
-                .collect();
-            String::from_utf16(&units).unwrap()
-        }
-        plain => String::from_utf8(plain.to_vec()).unwrap(),
-    };
-    text.replace("\r\n", "\n").trim().to_owned()
-}
-
 fn fourth() -> Picked {
     Picked {
         file: shell32(),
         index: 4,
-    }
-}
-
-#[test]
-fn a_folder_gets_an_icon_and_loses_it_again() {
-    let dir = Dir::new("folder-icon");
-    let folder = dir.folder("Größe");
-    set_folder_icon(&folder, Some(&fourth())).unwrap();
-    let shown = settings(&folder).to_lowercase();
-    assert!(shown.contains(r"system32\shell32.dll,4"), "{shown}");
-    // Such a mark is what has a folder's `desktop.ini` read.
-    let marks = std::fs::metadata(&folder).unwrap().file_attributes();
-    assert_ne!(marks & (attr::READONLY | attr::SYSTEM), 0);
-    set_folder_icon(&folder, None).unwrap();
-    let shown = settings(&folder).to_lowercase();
-    assert!(!shown.contains("shell32"), "{shown}");
-    let gone = set_folder_icon(&dir.join("gone"), Some(&fourth()));
-    assert_eq!(gone.unwrap_err().kind(), io::ErrorKind::NotFound);
-    assert!(!dir.join("gone").exists());
-}
-
-#[test]
-fn the_rest_of_desktop_ini_stays() {
-    let dir = Dir::new("folder-rest");
-    let folder = dir.folder("a");
-    let before = "[.ShellClassInfo]\r\nInfoTip=My things\r\n[Mine]\r\nKey=Value\r\n";
-    dir.file(r"a\desktop.ini", before);
-    for icon in [Some(fourth()), None] {
-        set_folder_icon(&folder, icon.as_ref()).unwrap();
-        let after = settings(&folder);
-        assert_eq!(after.to_lowercase().contains("shell32"), icon.is_some(), "{after}");
-        for line in ["[.ShellClassInfo]", "InfoTip=My things", "[Mine]", "Key=Value"] {
-            assert!(after.lines().any(|one| one == line), "{line} is gone from {after}");
-        }
     }
 }
 

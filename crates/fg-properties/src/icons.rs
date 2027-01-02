@@ -1,7 +1,7 @@
 //! The icons that folders and shortcuts are shown by: those there are in a file, how one is chosen, and how a picture
 //! becomes one.
 
-use crate::com::{in_sta, os_error};
+use crate::com::os_error;
 use crate::details::online_only;
 use glint_win::icon;
 use glint_win::text::wide;
@@ -12,11 +12,8 @@ use std::io::{self, BufRead, Seek};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IPersistFile, STGM_READ};
-use windows::Win32::UI::Shell::{
-    FCS_FORCEWRITE, FCSM_ICONFILE, IShellLinkW, SHCNE_UPDATEITEM, SHCNF_PATHW, SHChangeNotify, SHFOLDERCUSTOMSETTINGS,
-    SHGetSetFolderCustomSettings, ShellLink,
-};
-use windows::core::{HSTRING, Interface as _, PWSTR};
+use windows::Win32::UI::Shell::{IShellLinkW, SHCNE_UPDATEITEM, SHCNF_PATHW, SHChangeNotify, ShellLink};
+use windows::core::{HSTRING, Interface as _};
 
 /// How many icons are read at once: enough that the file isn't opened for each, few enough to be seen soon.
 const AT_ONCE: usize = 32;
@@ -122,35 +119,6 @@ fn pixels(icon: &icon::Icon) -> Option<Icon> {
         height: u32::try_from(pixels.height).ok()?,
         rgba: pixels.bgra,
     })
-}
-
-/// Has the folder at `folder` shown by `icon`, or, with none, as Windows shows folders. All else in its `desktop.ini`
-/// stays.
-///
-/// # Errors
-///
-/// When Windows can't write it.
-pub fn set_folder_icon(folder: &Path, icon: Option<&Picked>) -> io::Result<()> {
-    // Windows would say it was done.
-    if !std::fs::metadata(folder)?.is_dir() {
-        return Err(io::ErrorKind::NotADirectory.into());
-    }
-    in_sta(|| {
-        let mut file = icon.map(|icon| wide(&icon.file));
-        let mut settings = SHFOLDERCUSTOMSETTINGS {
-            dwSize: glint_model::num::size_u32::<SHFOLDERCUSTOMSETTINGS>(),
-            dwMask: FCSM_ICONFILE,
-            pszIconFile: PWSTR(file.as_mut().map_or(std::ptr::null_mut(), Vec::as_mut_ptr)),
-            iIconIndex: icon.map_or(0, |icon| icon.index),
-            ..Default::default()
-        };
-        // SAFETY: the settings say how large they are, and they and both texts, which end in a zero, live until the
-        // call returns.
-        unsafe { SHGetSetFolderCustomSettings(&raw mut settings, &HSTRING::from(folder), FCS_FORCEWRITE) }
-            .map_err(os_error)
-    })?;
-    tell(folder);
-    Ok(())
 }
 
 /// Has the shortcut at `link`, `.lnk`, shown by `icon`, or, with none, by that of what it leads to. All else in it stays.

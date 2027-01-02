@@ -947,6 +947,7 @@ msgstr "Qualità"
 #: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/sidebar/workspaces.rs
 #: crates/glint-views/src/dialogs/comment.rs
+#: crates/glint-views/src/dialogs/folder_icon.rs
 #: crates/glint-views/src/dialogs/remote.rs
 #: crates/glint-views/src/dialogs/tags/dialog.rs
 msgid "Save"
@@ -4825,6 +4826,19 @@ msgstr "È già in UTF-8"
 #: crates/glint-core/src/textenc.rs crates/glint-core/src/versions.rs
 msgid "It has no file name"
 msgstr "Non ha un nome di file"
+
+#: crates/glint-core/src/thumbs/icon/of_folder/giving.rs
+msgid "Windows couldn't write it into the folder"
+msgstr "Windows non ha potuto scriverlo nella cartella"
+
+#: crates/glint-core/src/thumbs/icon/of_folder/giving.rs
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid "This folder can't have an icon of its own."
+msgstr "Questa cartella non può avere un'icona propria."
+
+#: crates/glint-core/src/thumbs/icon/of_folder/giving.rs
+msgid "The folder's look was changed since"
+msgstr "L'aspetto della cartella è cambiato nel frattempo"
 
 #: crates/glint-core/src/time_machine.rs
 msgid "This moment names no shadow copy to read from."
@@ -9415,6 +9429,27 @@ msgstr ""
 "Ogni elemento raggiungibile ha una targhetta con delle lettere. Digitale per "
 "raggiungerlo. Esc annulla."
 
+#: crates/glint-views/src/components/icon_choice.rs
+msgid "Color"
+msgstr "Colore"
+
+#: crates/glint-views/src/components/icon_choice.rs
+msgid "Look for a sign"
+msgstr "Cerca un simbolo"
+
+#: crates/glint-views/src/components/icon_choice.rs
+msgid "No sign is called that. Their names are in English."
+msgstr "Nessun simbolo si chiama così. I nomi sono in inglese."
+
+#. the icon of a folder without a small picture (a sign) on it.
+#: crates/glint-views/src/components/icon_choice.rs
+msgid "No sign"
+msgstr "Nessun simbolo"
+
+#: crates/glint-views/src/components/icon_choice.rs
+msgid "Sign"
+msgstr "Simbolo"
+
 #. what an icon shows, for a screen reader: one of those a command in the right-click menu can have.
 #: crates/glint-views/src/components/menus/custom.rs
 msgid "Terminal"
@@ -9723,6 +9758,10 @@ msgstr "Mostra in Esplora file"
 #: crates/glint-views/src/components/palette/commands/groups.rs
 msgid "Previous versions…"
 msgstr "Versioni precedenti…"
+
+#: crates/glint-views/src/components/menus/item/more.rs
+msgid "Folder icon…"
+msgstr "Icona della cartella…"
 
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Rename items in this folder…"
@@ -16457,6 +16496,34 @@ msgstr "Comprimi “{name}”"
 msgid "Compress {what}"
 msgstr "Comprimi {what}"
 
+#. the title of a dialog in which a folder is given an icon of its own.
+#: crates/glint-views/src/dialogs/folder_icon.rs
+#: crates/glint-views/src/notices/undo.rs
+msgid "Folder icon"
+msgstr "Icona della cartella"
+
+#. the title of a notice, when a folder couldn't be given another icon.
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid "Couldn't change the icon"
+msgstr "Impossibile cambiare l'icona"
+
+#. under the choice of a folder's icon.
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid ""
+"File Explorer shows it too. It goes along when the folder is moved or copied."
+msgstr ""
+"Anche Esplora file la mostra. Segue la cartella quando viene spostata o "
+"copiata."
+
+#. a button that opens the folder's properties, to choose an icon that is in a file.
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid "From a file…"
+msgstr "Da un file…"
+
+#: crates/glint-views/src/dialogs/folder_icon.rs
+msgid "Remove icon"
+msgstr "Rimuovi icona"
+
 #: crates/glint-views/src/dialogs/held.rs
 msgid "Who has “{name}” open?"
 msgstr "Chi ha aperto “{name}”?"
@@ -17941,6 +18008,11 @@ msgstr "Annullati i contrassegni di {n} elemento"
 msgid "Undid the marks of {n} items"
 msgstr "Annullati i contrassegni di {n} elementi"
 
+#. {name} is a folder's name, which was given another icon.
+#: crates/glint-views/src/notices/undo.rs
+msgid "Undid the icon of “{name}”"
+msgstr "Annullato il cambio di icona di “{name}”"
+
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undid the import of {n} item"
@@ -18123,6 +18195,10 @@ msgstr "Impossibile annullare i contrassegni di {n} elemento"
 #: crates/glint-views/src/notices/undo.rs
 msgid "Couldn't undo the marks of {n} items"
 msgstr "Impossibile annullare i contrassegni di {n} elementi"
+
+#: crates/glint-views/src/notices/undo.rs
+msgid "Couldn't undo the icon of “{name}”"
+msgstr "Impossibile annullare il cambio di icona di “{name}”"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
@@ -18318,6 +18394,10 @@ msgstr "Annullamento dei contrassegni di {n} elemento…"
 msgid "Undoing the marks of {n} items…"
 msgstr "Annullamento dei contrassegni di {n} elementi…"
 
+#: crates/glint-views/src/notices/undo.rs
+msgid "Undoing the icon of “{name}”…"
+msgstr "Annullamento del cambio di icona di “{name}”…"
+
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undoing the import of {n} item…"
@@ -18506,6 +18586,11 @@ msgstr "Annulla i contrassegni di {n} elemento"
 #: crates/glint-views/src/notices/undo.rs
 msgid "Undo the marks of {n} items"
 msgstr "Annulla i contrassegni di {n} elementi"
+
+#. a command that takes back what was done (Ctrl+Z). {n} is a count of items or files, {name} a file's or folder's name.
+#: crates/glint-views/src/notices/undo.rs
+msgid "Undo the icon of “{name}”"
+msgstr "Annulla il cambio di icona di “{name}”"
 
 #. a count of one: {n} is 1
 #: crates/glint-views/src/notices/undo.rs

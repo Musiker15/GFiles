@@ -129,6 +129,12 @@ impl PropertiesWindow {
         this
     }
 
+    /// Shows `page`, once what it is about is read, where there is such a page.
+    pub fn turn_to(&mut self, page: Page, cx: &mut Context<Self>) {
+        self.shown = page;
+        cx.notify();
+    }
+
     /// Says when the window was asked for, to time how long it takes.
     pub fn asked_at(&mut self, at: Instant) {
         self.asked = Some(at);

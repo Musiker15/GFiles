@@ -3,6 +3,7 @@
 
 use fg_actions::{Failure, Plan, Setup, Target};
 use glint_core::host::async_runtime::spawn_blocking;
+use glint_core::thumbs::folder_icon;
 use glint_explorer::core_bridge;
 use glint_kit::kit::prelude::*;
 use std::io;
@@ -62,7 +63,7 @@ pub(crate) trait System: Send + Sync {
     ///
     /// When `root` can't be read.
     fn plan(&self, root: &Path) -> io::Result<Plan> {
-        fg_actions::plan(root)
+        fg_actions::plan(root, folder_icon::file_inside)
     }
 
     /// The code of the product that the package at `path` installs.

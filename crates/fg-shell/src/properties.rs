@@ -1,6 +1,6 @@
 //! The properties windows: one for each item or selection asked about, beside the main window.
 
-use fg_properties::{Compatibility, Layers, Sid, SignedIn, Subject};
+use fg_properties::{Compatibility, Layers, Page, Sid, SignedIn, Subject};
 use fg_views::properties::{Host, PropertiesWindow};
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::{self, LaunchTarget};
@@ -57,6 +57,27 @@ pub(crate) fn open(paths: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
         return;
     }
     show(subject, window, cx);
+}
+
+/// Shows the page on which the folder at `path` gets an icon from a file.
+pub(crate) fn open_icons(path: &Path, window: &mut Window, cx: &mut App) {
+    open(vec![path.to_path_buf()], window, cx);
+    let Some(subject) = fg_properties::subject(vec![path.to_path_buf()]) else {
+        return;
+    };
+    let views: Vec<_> = cx
+        .default_global::<Windows>()
+        .0
+        .iter()
+        .map(|open| open.view.clone())
+        .collect();
+    for view in views.iter().filter_map(WeakEntity::upgrade) {
+        view.update(cx, |view, cx| {
+            if *view.subject() == subject {
+                view.turn_to(Page::Customization, cx);
+            }
+        });
+    }
 }
 
 /// What each open window is about, an item renamed there with its new path.

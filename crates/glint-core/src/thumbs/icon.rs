@@ -24,6 +24,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 mod file;
+pub(super) mod of_folder;
 mod picture;
 
 #[cfg(test)]
@@ -89,7 +90,7 @@ pub(super) fn outcome(carrier: Carrier, path: &Path, size: u32) -> Option<Outcom
         Carrier::Program => of_file(path, Which::Place(0), size).map(Found::from),
         Carrier::Shortcut => of_shortcut(path, size),
         Carrier::WebLink => of_web_link(path, size).map(Found::from),
-        Carrier::Folder => of_folder(path, size).map(Found::from),
+        Carrier::Folder => of_folder_at(path, size).map(Found::from),
     };
     match found {
         Ok(Found::Icon(pixels)) => Some(Outcome::Icon {
@@ -160,7 +161,7 @@ fn of_web_link(path: &Path, size: u32) -> Result<Option<Pixels>, Error> {
 /// # Errors
 ///
 /// When that or the file the icon is in can't be read.
-fn of_folder(path: &Path, size: u32) -> Result<Option<Pixels>, Error> {
+fn of_folder_at(path: &Path, size: u32) -> Result<Option<Pixels>, Error> {
     let Some(settings) = on_this_pc(path.join("desktop.ini").as_os_str())? else {
         return Ok(None);
     };
@@ -174,16 +175,19 @@ fn of_folder(path: &Path, size: u32) -> Result<Option<Pixels>, Error> {
     }
 }
 
+/// What a folder's `desktop.ini` with this `text` says of how the folder looks: each key with its value.
+fn of_the_look(text: &str) -> impl Iterator<Item = (&str, &str)> {
+    let lines = text.lines().map(str::trim);
+    let section = lines.skip_while(|line| !line.eq_ignore_ascii_case("[.ShellClassInfo]"));
+    let section = section.skip(1).take_while(|line| !line.starts_with('['));
+    let pairs = section.filter_map(|line| line.split_once('='));
+    pairs.map(|(key, value)| (key.trim_end(), value.trim()))
+}
+
 /// The file that a folder's `desktop.ini` with this `text` says its icon is in, and which one it is there.
 fn icon_in_settings(text: &str) -> Option<(&str, i32)> {
-    let mut lines = text.lines().map(str::trim);
-    lines.find(|line| line.eq_ignore_ascii_case("[.ShellClassInfo]"))?;
     let (mut both, mut file, mut index) = (None, None, 0);
-    for line in lines.take_while(|line| !line.starts_with('[')) {
-        let Some((key, value)) = line.split_once('=') else {
-            continue;
-        };
-        let (key, value) = (key.trim_end(), value.trim());
+    for (key, value) in of_the_look(text) {
         if key.eq_ignore_ascii_case("IconResource") {
             let (file, index) = value.rsplit_once(',').unwrap_or((value, "0"));
             both = Some((file, index.trim().parse().unwrap_or(0)));

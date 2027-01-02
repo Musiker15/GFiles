@@ -6,6 +6,7 @@ use glint_core::cancel::{CANCELLED, Cancellable as _};
 use glint_core::host::async_runtime::JoinError;
 use glint_core::marks::apply::TakeBackError;
 use glint_core::shell::WindowsError;
+use glint_core::thumbs::folder_icon;
 use glint_core::{access, archive, batch_rename, find, fsx, links, newmenu, queue, shell, sizes, versions};
 use std::io;
 use std::path::PathBuf;
@@ -51,6 +52,9 @@ pub enum UndoError {
     /// `left` items couldn't be moved, `path` the first of them.
     #[error("{}", crate::explorer::shift::why(.path, .why, *.left))]
     Shift { path: PathBuf, why: io::Error, left: usize },
+    /// A folder didn't get the look that it had.
+    #[error(transparent)]
+    FolderIcon(#[from] folder_icon::Error),
     /// Folders that were made stay, as something is in them now.
     #[error("{}", crate::t!("Folders with something in them stay."))]
     NotEmpty,
