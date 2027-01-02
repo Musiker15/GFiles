@@ -18,8 +18,8 @@ use windows::Win32::Security::Authorization::{
     ConvertSidToStringSidW, GetNamedSecurityInfoW, GetSecurityInfo, SE_FILE_OBJECT, SE_KERNEL_OBJECT,
 };
 use windows::Win32::Security::{
-    ACL, GetAce, GetTokenInformation, LABEL_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
-    PSID, SECURITY_MANDATORY_LABEL_AUTHORITY, SECURITY_MAX_SID_SIZE, SID, SID_AND_ATTRIBUTES,
+    ACE_HEADER, ACL, GetAce, GetTokenInformation, LABEL_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR, PSID, SECURITY_MANDATORY_LABEL_AUTHORITY, SECURITY_MAX_SID_SIZE, SID, SID_AND_ATTRIBUTES,
     SYSTEM_MANDATORY_LABEL_ACE, SetTokenInformation, TOKEN_ACCESS_MASK, TOKEN_ADJUST_DEFAULT, TOKEN_MANDATORY_LABEL,
     TOKEN_QUERY, TOKEN_USER, TokenIntegrityLevel, TokenUser,
 };
@@ -189,11 +189,15 @@ pub fn has_medium_integrity(pipe: impl AsHandle) -> Result<bool, CallError> {
         // SAFETY: the list is a valid one with more than `index` entries, and `label` is a live local that the call
         // fills in.
         unsafe { GetAce(labels, index, &raw mut label) }.named("GetAce")?;
-        let label = label.cast::<SYSTEM_MANDATORY_LABEL_ACE>();
         // SAFETY: the call succeeded, so `label` points to an entry of the list, and each begins with this header.
-        if u32::from(unsafe { (*label).Header.AceType }) != SYSTEM_MANDATORY_LABEL_ACE_TYPE {
+        let Some(header) = (unsafe { label.cast::<ACE_HEADER>().as_ref() }) else {
+            // Nothing that can be read says that it is trusted.
+            return Ok(false);
+        };
+        if u32::from(header.AceType) != SYSTEM_MANDATORY_LABEL_ACE_TYPE {
             continue;
         }
+        let label = label.cast::<SYSTEM_MANDATORY_LABEL_ACE>();
         // SAFETY: from there on an entry of this kind holds a valid SID, which `_memory` frees after this.
         let sid = unsafe { sid_text(PSID((&raw mut (*label).SidStart).cast())) }?;
         let level = sid.strip_prefix("S-1-16-").and_then(|level| level.parse::<u32>().ok());
