@@ -16121,10 +16121,10 @@ msgstr ""
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
 "Folders with nothing in them, down through their subfolders. Hidden folders "
-"aren't looked in."
+"and those of installed programs aren't looked in."
 msgstr ""
 "Dossiers qui ne contiennent rien, sous-dossiers compris. Les dossiers "
-"masqués ne sont pas examinés."
+"masqués et ceux des programmes installés ne sont pas examinés."
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
@@ -16137,12 +16137,12 @@ msgstr ""
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
-"The biggest files, outside hidden folders and AppData (where programs keep "
-"theirs). Recycle only what you know."
+"The biggest files, outside hidden folders, AppData and the folders of "
+"installed programs. Recycle only what you know."
 msgstr ""
-"Les fichiers les plus volumineux, hors des dossiers masqués et d'AppData (où "
-"les programmes gardent les leurs). Ne mettez à la Corbeille que ce que vous "
-"connaissez."
+"Les fichiers les plus volumineux, hors des dossiers masqués, d'AppData et "
+"des dossiers des programmes installés. Ne mettez à la Corbeille que ce que "
+"vous connaissez."
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
@@ -19926,6 +19926,21 @@ msgstr "« {name} » retiré des récents"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "Retiré des récents : {what}"
+
+#~ msgid ""
+#~ "Folders with nothing in them, down through their subfolders. Hidden "
+#~ "folders aren't looked in."
+#~ msgstr ""
+#~ "Dossiers qui ne contiennent rien, sous-dossiers compris. Les dossiers "
+#~ "masqués ne sont pas examinés."
+
+#~ msgid ""
+#~ "The biggest files, outside hidden folders and AppData (where programs "
+#~ "keep theirs). Recycle only what you know."
+#~ msgstr ""
+#~ "Les fichiers les plus volumineux, hors des dossiers masqués et d'AppData "
+#~ "(où les programmes gardent les leurs). Ne mettez à la Corbeille que ce "
+#~ "que vous connaissez."
 
 #~ msgid "No program has it open."
 #~ msgstr "Aucun programme ne l'a ouvert."

@@ -236,6 +236,15 @@ fn a_name_cannot_bring_separators_of_windows() {
     assert_eq!(items[0].path, "a_b\\c.txt");
 }
 
+/// Another reader took such names for unsafe ones, and left the files out.
+#[test]
+fn names_in_any_script_are_read() {
+    let folder = Folder::new("scripts");
+    let names = ["\u{4e2d}\u{6587}.txt", "\u{4e2d}\u{6587}/inside.txt", "gr\u{fc}n.txt"];
+    let read = read_all(&folder.archive(&names.map(|name| File::new(name, b"x"))), None);
+    assert_eq!(read, names.map(|name| whole(&name.replace('/', "\\"), b"x")));
+}
+
 #[test]
 fn a_dictionary_larger_than_any_read_is_said_to_be_that() {
     let folder = Folder::new("dictionary");

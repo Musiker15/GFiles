@@ -133,6 +133,18 @@ impl Target {
         }
     }
 
+    /// The file or folder whose properties its row can show. A label, a page such as Recent, or a server has none.
+    #[must_use]
+    pub fn file(&self) -> Option<PathBuf> {
+        match self {
+            Self::Library { file, .. } => Some(file.clone()),
+            _ => self
+                .place()
+                .filter(|place| place.is_folder_path())
+                .map(Location::to_path_buf),
+        }
+    }
+
     /// The key of the item with it that stands under `under`.
     #[must_use]
     pub fn key(&self, under: &str) -> String {

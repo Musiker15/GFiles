@@ -14860,8 +14860,8 @@ msgstr "项目自身工具可重新生成的构建输出和包缓存，各自位
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
 "Folders with nothing in them, down through their subfolders. Hidden folders "
-"aren't looked in."
-msgstr "空文件夹，含其所有子文件夹。不查看隐藏文件夹。"
+"and those of installed programs aren't looked in."
+msgstr "空文件夹，含其所有子文件夹。不查看隐藏文件夹和已安装程序的文件夹。"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
@@ -14871,9 +14871,9 @@ msgstr "程序遗留的内容：.tmp 文件、Office 的 ~$ 所有者文件、Th
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
-"The biggest files, outside hidden folders and AppData (where programs keep "
-"theirs). Recycle only what you know."
-msgstr "最大的文件，隐藏文件夹和 AppData（程序存放自身文件之处）除外。只回收你了解的。"
+"The biggest files, outside hidden folders, AppData and the folders of "
+"installed programs. Recycle only what you know."
+msgstr "最大的文件，隐藏文件夹、AppData 和已安装程序的文件夹除外。只回收你了解的。"
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
@@ -18077,6 +18077,16 @@ msgstr "已将“{name}”从“最近”移除"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "已将 {what} 从“最近”移除"
+
+#~ msgid ""
+#~ "Folders with nothing in them, down through their subfolders. Hidden "
+#~ "folders aren't looked in."
+#~ msgstr "空文件夹，含其所有子文件夹。不查看隐藏文件夹。"
+
+#~ msgid ""
+#~ "The biggest files, outside hidden folders and AppData (where programs "
+#~ "keep theirs). Recycle only what you know."
+#~ msgstr "最大的文件，隐藏文件夹和 AppData（程序存放自身文件之处）除外。只回收你了解的。"
 
 #~ msgid "No program has it open."
 #~ msgstr "没有程序打开它。"

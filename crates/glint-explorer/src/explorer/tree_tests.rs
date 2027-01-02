@@ -3,6 +3,7 @@
 use super::fake::*;
 use super::tab::Selection;
 use super::*;
+use glint_kit::testing;
 use glint_model::entries::{Sort, SortKey};
 use glint_model::location::Location;
 use gpui_kit::{Entity, TestAppContext};
@@ -80,6 +81,7 @@ impl Rig {
 
 #[gpui_kit::test]
 fn a_folder_opens_under_its_own_row_and_closes_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     assert_eq!(r.tree(cx), ["docs", "pics", "z.txt"]);
     r.toggle(cx, DOCS);
@@ -112,6 +114,7 @@ fn a_folder_opens_under_its_own_row_and_closes_again(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn each_level_is_sorted_and_narrowed_by_itself(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     r.toggle(cx, OLD);
@@ -133,6 +136,7 @@ fn each_level_is_sorted_and_narrowed_by_itself(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn a_folder_that_closes_takes_the_selection_out_of_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     r.run(cx, |e, cx| e.select_only(Some(Path::new("C:\\t\\docs\\b.txt")), cx));
@@ -147,6 +151,7 @@ fn a_folder_that_closes_takes_the_selection_out_of_it(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn an_open_folder_is_watched_and_read_again_when_it_changes(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     assert!(r.disk.watched().contains(&DOCS.into()), "{:?}", r.disk.watched());
@@ -175,6 +180,7 @@ fn an_open_folder_is_watched_and_read_again_when_it_changes(cx: &mut TestAppCont
 
 #[gpui_kit::test]
 fn a_folder_deleted_on_disk_leaves_the_tree(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     r.disk.remove(DOCS);
@@ -187,6 +193,7 @@ fn a_folder_deleted_on_disk_leaves_the_tree(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn an_item_further_down_is_renamed_where_it_is(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     let renamed = r.task(cx, |e, cx| {
@@ -200,6 +207,7 @@ fn an_item_further_down_is_renamed_where_it_is(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn what_was_open_is_open_again_on_the_way_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     assert!(r.go(cx, PICS));
@@ -211,6 +219,7 @@ fn what_was_open_is_open_again_on_the_way_back(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn a_folder_that_cannot_be_read_says_so_and_stays_closed(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.disk.deny(DOCS);
     r.toggle(cx, DOCS);
@@ -226,6 +235,7 @@ fn a_folder_that_cannot_be_read_says_so_and_stays_closed(cx: &mut TestAppContext
 
 #[gpui_kit::test]
 fn a_search_has_no_tree_and_leaves_it_as_it_was(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     r.task(cx, |e, cx| {
@@ -242,6 +252,7 @@ fn a_search_has_no_tree_and_leaves_it_as_it_was(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn a_late_answer_of_a_folder_closed_meanwhile_is_dropped(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     let gate = r.disk.hold(DOCS);
     r.toggle(cx, DOCS);
@@ -254,6 +265,7 @@ fn a_late_answer_of_a_folder_closed_meanwhile_is_dropped(cx: &mut TestAppContext
 
 #[gpui_kit::test]
 fn what_is_in_a_selected_folder_is_not_taken_a_second_time(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     r.toggle(cx, OLD);
@@ -279,6 +291,7 @@ fn what_is_in_a_selected_folder_is_not_taken_a_second_time(cx: &mut TestAppConte
 
 #[gpui_kit::test]
 fn an_old_link_to_the_folder_it_is_in_opens_once(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     // As Windows' own "Application Data": nobody may list it, so what it points to is read, with the paths there.
     r.disk.folder(
@@ -297,6 +310,7 @@ fn an_old_link_to_the_folder_it_is_in_opens_once(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn several_items_are_renamed_without_what_is_in_them(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     let asked = |r: &Rig| {
@@ -318,6 +332,7 @@ fn several_items_are_renamed_without_what_is_in_them(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn the_row_after_a_deleted_folder_is_none_of_those_in_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     let beside = |r: &Rig, cx: &mut TestAppContext, paths: &[&str]| {
@@ -336,6 +351,7 @@ fn the_row_after_a_deleted_folder_is_none_of_those_in_it(cx: &mut TestAppContext
 
 #[gpui_kit::test]
 fn whoever_goes_on_is_not_called_back_to_a_renamed_item(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     let gate = r.disk.hold(DOCS);
@@ -352,6 +368,7 @@ fn whoever_goes_on_is_not_called_back_to_a_renamed_item(cx: &mut TestAppContext)
 
 #[gpui_kit::test]
 fn what_was_open_is_watched_no_longer_somewhere_else(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     assert!(r.go(cx, PICS));
@@ -360,6 +377,7 @@ fn what_was_open_is_watched_no_longer_somewhere_else(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn duplicating_puts_each_copy_beside_its_own(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     let (inside, outside) = ("C:\\t\\docs\\a.txt", "C:\\t\\z.txt");
@@ -394,6 +412,7 @@ fn duplicating_puts_each_copy_beside_its_own(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn a_copy_that_fails_stops_duplicating_and_leaves_no_step_of_undo(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     r.run(cx, |e, cx| {
@@ -410,6 +429,7 @@ fn a_copy_that_fails_stops_duplicating_and_leaves_no_step_of_undo(cx: &mut TestA
 /// A folder that GFiles gives another name stays open, with those open in it, and is open on the way back too.
 #[gpui_kit::test]
 fn an_open_folder_that_gets_another_name_stays_open(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     r.toggle(cx, OLD);
@@ -431,6 +451,7 @@ fn an_open_folder_that_gets_another_name_stays_open(cx: &mut TestAppContext) {
 /// So does one in a tab that isn't on screen.
 #[gpui_kit::test]
 fn a_tree_behind_another_tab_follows_a_rename_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     r.toggle(cx, OLD);
@@ -451,6 +472,7 @@ fn a_tree_behind_another_tab_follows_a_rename_too(cx: &mut TestAppContext) {
 /// What is deleted further down leaves the tree before the folder it was in is read again.
 #[gpui_kit::test]
 fn what_is_deleted_in_an_open_folder_leaves_the_tree_at_once(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
     let r = rig(cx);
     r.toggle(cx, DOCS);
     r.toggle(cx, OLD);

@@ -38,7 +38,7 @@ use glint_model::paths::into_text;
 use glint_model::store::{SavedSearch, Settings};
 use glint_views::components::file_grid::thumbnail::{self, Look as Seen, Thumbnails, Want};
 use glint_views::components::hop::{self, Kind, Mark};
-use glint_views::components::menus::OpenMenu;
+use glint_views::components::menus::{self, OpenMenu};
 use glint_views::components::sidebar::{groups, label_search, tag_search};
 use glint_views::components::wallpaper;
 use glint_views::notices::kept::{self, Change};
@@ -1001,6 +1001,14 @@ impl FilesSidebar {
             "down" => self.go(self.at + 1, &rows),
             "home" => self.go(0, &rows),
             "end" => self.go(last, &rows),
+            // As on a file in the list.
+            "enter" if keys.alt && !keys.control && !keys.shift => {
+                if let Some(Row::Item { item, .. }) = &row
+                    && let Some(file) = item.target.file()
+                {
+                    menus::ask_for_properties(vec![file], window, cx);
+                }
+            }
             "enter" | "space" => {
                 if let Some(row) = row {
                     self.press(&row, cx);

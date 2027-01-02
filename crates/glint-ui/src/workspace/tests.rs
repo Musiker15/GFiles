@@ -13,6 +13,7 @@ use crate::components::preview;
 use crate::components::settings::tests::{click, go_to};
 use crate::components::shown::{Shown, shown_in};
 use crate::components::sidebar::SidebarEvent;
+use crate::components::status_bar::index::{self, IndexError, IndexModel, IndexState, shared_model};
 use crate::components::time_machine;
 use crate::explorer::{self, Explorer, ExplorerEvent};
 use crate::kit::prelude::*;
@@ -32,6 +33,7 @@ use async_channel::RecvError;
 use gpui_kit::test::{TestEventExt as _, TestQueryExt as _, TestWindowExt};
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, PoisonError};
 
 fn open(cx: &mut TestAppContext, rtl: bool) -> VisualTestContext {
@@ -2532,6 +2534,46 @@ fn the_files_have_the_keyboard_once_the_folder_the_window_starts_on_is_there(cx:
     let (mut visual, _workspace) = open_workspace_on(cx, false, |disk| gate = Some(disk.hold_drives()));
     testing::press(&mut visual, "down");
     assert_eq!(place_shown(&mut visual).2, Some(PathBuf::from("C:\\Work\\src")));
+}
+
+/// Another Glint may have turned instant search on meanwhile.
+#[gpui_kit::test]
+fn the_service_is_asked_again_when_the_window_is_back_in_front(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, false);
+    let asked = Arc::new(AtomicUsize::new(0));
+    let count = asked.clone();
+    let source = index::Source {
+        status: Arc::new(move || {
+            count.fetch_add(1, Ordering::SeqCst);
+            Box::pin(async {
+                Ok(index::Index {
+                    state: IndexState::Off,
+                    version: None,
+                    volumes: Vec::new(),
+                    error: None,
+                    own: false,
+                })
+            })
+        }),
+        enable: Arc::new(|| Box::pin(async { Err(IndexError::Cancelled) })),
+    };
+    visual.update(|window, cx| {
+        window.activate_window();
+        index::init_with(cx, source);
+        shared_model(cx).update(cx, IndexModel::refresh);
+    });
+    testing::settle(&mut visual, "the service's answer", |visual| {
+        visual.update(|_, cx| shared_model(cx).read(cx).info().is_some())
+    });
+    let before = asked.load(Ordering::SeqCst);
+    visual.deactivate_window();
+    visual.executor().advance_clock(std::time::Duration::from_secs(30));
+    visual.run_until_parked();
+    assert_eq!(asked.load(Ordering::SeqCst), before, "nobody is there to see it");
+    visual.update(|window, _| window.activate_window());
+    visual.run_until_parked();
+    assert_eq!(asked.load(Ordering::SeqCst), before + 1);
 }
 
 /// Dual view moves the keyboard to the second pane before that pane's views are made.

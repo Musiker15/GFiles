@@ -4,8 +4,8 @@ use super::*;
 use crate::own_index;
 use fg_views::choices;
 use glint_core::index::own::{Error, Wanted};
-use glint_views::components::status_bar::index::{self, Index, IndexModel, IndexState, Source};
-use std::sync::atomic::{AtomicBool, Ordering};
+use glint_views::components::status_bar::index::{self, Index, IndexModel, IndexState, Source, Volume, VolumeState};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 const OFF: Wanted = Wanted { on: false, keep: false };
 const ON: Wanted = Wanted { on: true, keep: false };
@@ -135,4 +135,50 @@ fn the_index_makes_way_for_the_service_and_takes_over_from_it(cx: &mut TestAppCo
     choose(&visual, OFF);
     answers(&mut visual, true);
     assert_eq!(asked.lock().unwrap().len(), 4, "nobody wants it any more");
+}
+
+/// Bug: with instant search on, no folder showed its subfolders' sizes until someone had searched for the first time.
+#[gpui_kit::test]
+fn folders_show_their_sizes_without_a_search_first(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let fake = disk();
+    fake.set_indexed("C:\\x");
+    let mut visual = open(cx, &fake, "C:\\x");
+    let asked = Arc::new(AtomicUsize::new(0));
+    TestAppContext::update(&visual, |cx| {
+        let count = asked.clone();
+        let status = move || -> index::Fut {
+            count.fetch_add(1, Ordering::SeqCst);
+            let index = Index {
+                state: IndexState::On,
+                version: Some(env!("CARGO_PKG_VERSION").into()),
+                volumes: vec![Volume {
+                    drive: "C:".into(),
+                    state: VolumeState::Ready,
+                    progress: 0,
+                    progress_total: 0,
+                }],
+                error: None,
+                own: false,
+            };
+            Box::pin(async move { Ok(index) })
+        };
+        index::init_with(
+            cx,
+            Source {
+                enable: Arc::new(status.clone()),
+                status: Arc::new(status),
+            },
+        );
+    });
+    follow(&visual, None);
+    TestAppContext::update(&visual, |cx| index::shared_model(cx).update(cx, IndexModel::refresh));
+    testing::settle(&mut visual, "the folder's sizes", |_| !fake.size_calls().is_empty());
+    let shown = TestAppContext::update(&visual, |cx| {
+        explorer::explorer(cx)
+            .read(cx)
+            .size_run(&Location::parse("C:\\x"))
+            .is_some()
+    });
+    assert!(shown);
 }

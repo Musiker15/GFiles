@@ -15,6 +15,17 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - If a drive doesn't keep permissions, such as a server that GFiles shows as a drive, the properties window says so when you save
   them. It used to close as if they had been saved.
 - The home page uses the whole width of the small window you get with `F12`.
+- **Clean up no longer offers parts of installed programs**, which it did when it looked through a whole drive. If a program
+  stopped working after a clean-up, take the files back out of the Recycle Bin or install it again.
+- With instant search on, folders show their sizes right away and not only after the first search.
+- Moving the pointer over videos no longer fills the processor and the memory.
+- A name can be changed from capital to small letters on USB sticks too.
+- A file whose rename was cut off, as when the stick was pulled out, keeps its name within the temporary one. **Clean up** no
+  longer offers it as a temporary file.
+- `Alt+Enter` in the sidebar opens the properties of the folder, where it opened the folder itself.
+- A phone that Windows takes a while to set up shows by itself.
+- A right-click works in the box that renames, and in Windows' submenus that lie over the menu of GFiles.
+- Buttons that come with the pointer can be seen when you get to them with `Tab`.
 
 ## 0.6.0
 

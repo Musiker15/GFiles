@@ -16773,9 +16773,10 @@ msgstr ""
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
 "Folders with nothing in them, down through their subfolders. Hidden folders "
-"aren't looked in."
+"and those of installed programs aren't looked in."
 msgstr ""
-"مجلدات لا شيء فيها، حتى مجلداتها الفرعية. لا يُبحث في المجلدات المخفية."
+"مجلدات لا شيء فيها، حتى مجلداتها الفرعية. لا يُبحث في المجلدات المخفية ولا "
+"في مجلدات البرامج المثبّتة."
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
@@ -16787,10 +16788,10 @@ msgstr ""
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
 msgid ""
-"The biggest files, outside hidden folders and AppData (where programs keep "
-"theirs). Recycle only what you know."
+"The biggest files, outside hidden folders, AppData and the folders of "
+"installed programs. Recycle only what you know."
 msgstr ""
-"أكبر الملفات، خارج المجلدات المخفية وAppData (حيث تحفظ البرامج ملفاتها). لا "
+"أكبر الملفات، خارج المجلدات المخفية وAppData ومجلدات البرامج المثبّتة. لا "
 "تنقل إلى سلة المحذوفات إلا ما تعرفه."
 
 #: crates/glint-views/src/dialogs/cleanup/rules.rs
@@ -21665,6 +21666,19 @@ msgstr "تمت إزالة «{name}» من الأخيرة"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "تمت إزالة {what} من الأخيرة"
+
+#~ msgid ""
+#~ "Folders with nothing in them, down through their subfolders. Hidden "
+#~ "folders aren't looked in."
+#~ msgstr ""
+#~ "مجلدات لا شيء فيها، حتى مجلداتها الفرعية. لا يُبحث في المجلدات المخفية."
+
+#~ msgid ""
+#~ "The biggest files, outside hidden folders and AppData (where programs "
+#~ "keep theirs). Recycle only what you know."
+#~ msgstr ""
+#~ "أكبر الملفات، خارج المجلدات المخفية وAppData (حيث تحفظ البرامج ملفاتها). "
+#~ "لا تنقل إلى سلة المحذوفات إلا ما تعرفه."
 
 #~ msgid "No program has it open."
 #~ msgstr "لا يفتحه أي برنامج."
