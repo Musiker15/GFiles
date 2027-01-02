@@ -4172,10 +4172,6 @@ msgid "Where the files go"
 msgstr "Wohin die Dateien kommen"
 
 #: crates/fg-shell/src/rules/dialog.rs
-msgid "Edit"
-msgstr "Bearbeiten"
-
-#: crates/fg-shell/src/rules/dialog.rs
 msgid ""
 "A rule says which files it is for and what becomes of them, for example: all "
 "PDFs go to Documents."
@@ -4426,11 +4422,12 @@ msgstr "{name} in {app} öffnen"
 
 #: crates/fg-shell/src/updates.rs
 msgid ""
-"The other windows of Glint are closed too, and a copy, a move or a delete "
-"that still runs stops where it is."
+"The other windows are closed too. A copy, a move or a delete that still runs "
+"stops where it is, and what isn't saved there is lost."
 msgstr ""
-"Auch die anderen Fenster von Glint werden geschlossen. Was dort noch "
-"kopiert, verschoben oder gelöscht wird, bricht ab."
+"Die anderen Fenster werden auch geschlossen. Was dort noch kopiert, "
+"verschoben oder gelöscht wird, bricht ab, und was nicht gespeichert ist, "
+"geht verloren."
 
 #: crates/fg-shell/src/updates.rs
 msgid ""
@@ -5328,10 +5325,6 @@ msgstr "Änderungen speichern?"
 #: crates/fg-views/src/database/save.rs
 msgid "What was changed in {rows} isn't saved yet."
 msgstr "Was in {rows} geändert wurde, ist noch nicht gespeichert."
-
-#: crates/fg-views/src/database/save.rs
-msgid "Don't save"
-msgstr "Nicht speichern"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Add row"
@@ -7577,6 +7570,18 @@ msgstr ""
 "Für Dateien, die GFiles nicht selbst anzeigen kann, etwa ältere "
 "Office-Dokumente und Schriften"
 
+#: crates/fg-views/src/settings/layout.rs
+msgid "Edit text files in the preview"
+msgstr "Textdateien in der Vorschau bearbeiten"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"An Edit button over the text, in the info pane and in Quick Look. Ctrl+S "
+"saves"
+msgstr ""
+"Eine Schaltfläche „Bearbeiten“ über dem Text, im Infobereich und in der "
+"Schnellansicht. Ctrl+S speichert"
+
 #: crates/fg-views/src/settings/mod.rs
 msgid "Dev tools"
 msgstr "Entwicklerwerkzeuge"
@@ -8029,6 +8034,26 @@ msgstr "Alles andere"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Immer sichtbar"
+
+#~ msgid ""
+#~ "An Edit button over the text, in the preview pane and in Quick Look. "
+#~ "Ctrl+S saves"
+#~ msgstr ""
+#~ "Eine Schaltfläche „Bearbeiten“ über dem Text, im Vorschaufenster und in "
+#~ "der Schnellansicht. Ctrl+S speichert"
+
+#~ msgid ""
+#~ "The other windows of Glint are closed too, and a copy, a move or a delete "
+#~ "that still runs stops where it is."
+#~ msgstr ""
+#~ "Auch die anderen Fenster von Glint werden geschlossen. Was dort noch "
+#~ "kopiert, verschoben oder gelöscht wird, bricht ab."
+
+#~ msgid "Edit"
+#~ msgstr "Bearbeiten"
+
+#~ msgid "Don't save"
+#~ msgstr "Nicht speichern"
 
 #~ msgid ""
 #~ "The inherited entries become the item's own. Nobody's access changes, but "

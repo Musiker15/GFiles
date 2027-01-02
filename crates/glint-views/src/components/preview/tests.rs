@@ -23,8 +23,8 @@ use super::quick_look::{QuickLook, current as open_quick_look, toggle as toggle_
 use super::sheet::SheetPreview;
 use super::shell::{self, ShellHost, State};
 use super::sources::{
-    self, ArchiveError, ArchiveFacts, Ask, AttachmentFn, CountError, Counts, Media, Native, OcrError, Sources, TextFn,
-    ThumbnailError, UnblockFn, Unread,
+    self, ArchiveError, ArchiveFacts, Ask, AttachmentFn, CountError, Counts, Media, Native, OcrError, PictureError,
+    Sources, TextFn, ThumbnailError, UnblockFn, Unread,
 };
 use crate::components::file_grid::thumbnail::{self, NoThumbs};
 use crate::explorer::fake::{FakeDisk, file, folder};
@@ -36,6 +36,7 @@ use crate::testing::{self, Scratch, read_of};
 use glint_core::archive::{Failure, Unreadable};
 use glint_core::doctext::Reading;
 use glint_core::fsx::TextPreview as TextRead;
+use glint_core::shell::Error as ShellError;
 use glint_model::entries::{FileEntry, attr};
 use glint_model::location::{Location, Place};
 use gpui_kit::test::{ElementSnapshot, TestQueryExt as _, TestWindowExt};
@@ -113,6 +114,10 @@ pub(crate) struct Fake {
     /// The next read of a picture's text waits for a message on this (None: answers at once).
     pub ocr_gate: RefCell<Option<async_channel::Receiver<()>>>,
     pub extracted: RefCell<HashMap<String, String>>,
+    /// Another program holds the clipboard, so no picture gets there.
+    pub clipboard_busy: Cell<bool>,
+    /// The next copy of a picture waits for a message on this (None: it is there at once).
+    pub copy_gate: RefCell<Option<async_channel::Receiver<()>>>,
     /// Everything the pane asked of the sources, in order: "text <path>", "media <path>", "show 1 <path>"…
     pub log: RefCell<Vec<String>>,
     /// The previews the host was asked for. The log has their numbers, from 1.
@@ -160,18 +165,7 @@ impl Fake {
                     Box::pin(async move { Ok(copy) })
                 })
             },
-            counts: {
-                let fake = fake.clone();
-                Rc::new(move |_| {
-                    let answer = fake.counts.borrow().clone().unwrap_or(Ok(Counts {
-                        folders: 1,
-                        files: 2,
-                        bytes: 3000,
-                    }));
-                    let answer = answer.map_err(|failure| failure());
-                    Box::pin(async move { answer })
-                })
-            },
+            counts: self.counted(),
             extract: {
                 let fake = fake.clone();
                 Rc::new(move |path| {
@@ -241,10 +235,25 @@ impl Fake {
                     Box::pin(async { Ok(()) })
                 })
             },
+            copy: self.copy(),
             ocr: self.ocr(),
             unblock: self.unblock(),
             native: self.native(),
         }
+    }
+
+    /// What is in a folder: what is set for it, or a folder and two files.
+    fn counted(self: &Rc<Self>) -> Ask<Result<Counts, CountError>> {
+        let fake = self.clone();
+        Rc::new(move |_| {
+            let answer = fake.counts.borrow().clone().unwrap_or(Ok(Counts {
+                folders: 1,
+                files: 2,
+                bytes: 3000,
+            }));
+            let answer = answer.map_err(|failure| failure());
+            Box::pin(async move { answer })
+        })
     }
 
     /// The start of a file: what is set for it, or "text".
@@ -286,6 +295,26 @@ impl Fake {
                 Ok(PathBuf::from(r"C:\copies").join(&one.name))
             };
             Box::pin(async move { copy })
+        })
+    }
+
+    /// Logs the copy, which fails while another program holds the clipboard. It waits for the gate, when one is set.
+    fn copy(self: &Rc<Self>) -> Ask<Result<(), PictureError>> {
+        let fake = self.clone();
+        Rc::new(move |path| {
+            fake.note(format!("copy {}", path.display()));
+            let busy = fake.clipboard_busy.get();
+            let gate = fake.copy_gate.borrow_mut().take();
+            Box::pin(async move {
+                if let Some(gate) = gate {
+                    gate.recv().await.ok();
+                }
+                if busy {
+                    Err(ShellError::ClipboardBusy.into())
+                } else {
+                    Ok(())
+                }
+            })
         })
     }
 

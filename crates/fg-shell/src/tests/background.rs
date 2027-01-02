@@ -16,10 +16,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// Running on, until it is dropped.
-struct RunsOn;
+pub(super) struct RunsOn;
 
 impl RunsOn {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         tray::set_keep_running(true);
         Self
     }

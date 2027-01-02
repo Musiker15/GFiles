@@ -4245,10 +4245,6 @@ msgid "Where the files go"
 msgstr "Куда попадают файлы"
 
 #: crates/fg-shell/src/rules/dialog.rs
-msgid "Edit"
-msgstr "Изменить"
-
-#: crates/fg-shell/src/rules/dialog.rs
 msgid ""
 "A rule says which files it is for and what becomes of them, for example: all "
 "PDFs go to Documents."
@@ -4519,11 +4515,11 @@ msgstr "Открыть {name} в {app}"
 
 #: crates/fg-shell/src/updates.rs
 msgid ""
-"The other windows of Glint are closed too, and a copy, a move or a delete "
-"that still runs stops where it is."
+"The other windows are closed too. A copy, a move or a delete that still runs "
+"stops where it is, and what isn't saved there is lost."
 msgstr ""
-"Другие окна Glint тоже закроются, а копирование, перемещение или удаление, "
-"которое ещё идёт, прервётся."
+"Остальные окна тоже закроются. Копирование, перемещение или удаление, "
+"которое ещё идёт, остановится на месте, а несохранённое в них пропадёт."
 
 #: crates/fg-shell/src/updates.rs
 msgid ""
@@ -5398,10 +5394,6 @@ msgstr "Сохранить изменения?"
 #: crates/fg-views/src/database/save.rs
 msgid "What was changed in {rows} isn't saved yet."
 msgstr "Изменения ({rows}) ещё не сохранены."
-
-#: crates/fg-views/src/database/save.rs
-msgid "Don't save"
-msgstr "Не сохранять"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Add row"
@@ -7659,6 +7651,18 @@ msgstr ""
 "Для файлов, которые GFiles не может показать сам, например старых документов "
 "Office и шрифтов"
 
+#: crates/fg-views/src/settings/layout.rs
+msgid "Edit text files in the preview"
+msgstr "Изменять текстовые файлы в предпросмотре"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"An Edit button over the text, in the info pane and in Quick Look. Ctrl+S "
+"saves"
+msgstr ""
+"Кнопка «Изменить» над текстом, на панели сведений и в быстром просмотре. "
+"Ctrl+S сохраняет"
+
 #: crates/fg-views/src/settings/mod.rs
 msgid "Dev tools"
 msgstr "Инструменты разработчика"
@@ -8111,6 +8115,26 @@ msgstr "Всё остальное"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Есть всегда"
+
+#~ msgid ""
+#~ "An Edit button over the text, in the preview pane and in Quick Look. "
+#~ "Ctrl+S saves"
+#~ msgstr ""
+#~ "Кнопка «Изменить» над текстом, на панели предпросмотра и в быстром "
+#~ "просмотре. Ctrl+S сохраняет"
+
+#~ msgid ""
+#~ "The other windows of Glint are closed too, and a copy, a move or a delete "
+#~ "that still runs stops where it is."
+#~ msgstr ""
+#~ "Другие окна Glint тоже закроются, а копирование, перемещение или "
+#~ "удаление, которое ещё идёт, прервётся."
+
+#~ msgid "Edit"
+#~ msgstr "Изменить"
+
+#~ msgid "Don't save"
+#~ msgstr "Не сохранять"
 
 #~ msgid ""
 #~ "The inherited entries become the item's own. Nobody's access changes, but "

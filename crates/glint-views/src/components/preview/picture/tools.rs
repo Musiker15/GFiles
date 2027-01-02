@@ -2,13 +2,14 @@
 //! rest of them.
 
 use super::viewport::Zoom;
-use super::{Load, PictureView, Ready};
+use super::{Load, PictureView, Ready, say_copied};
 use crate::components::menus::{Entry, Node, Opens};
 use crate::components::preview::more;
 use crate::components::preview::previewer::Previewer as _;
 use crate::components::preview::toolbar::{ZoomCommand, tool_button, zoom_level};
 use crate::kit::prelude::*;
 use crate::{t, theme};
+use glint_core::ocr;
 use glint_model::entries::is_off_disk;
 use glint_model::file_types::{is_photoshop, is_postscript};
 use gpui_kit::{AvailableSpace, size};
@@ -18,9 +19,10 @@ const GAP: f32 = 1.5;
 
 /// What can be done with the picture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Tool {
+pub(super) enum Tool {
     Rotate,
     Colors,
+    Copy,
     CopyText,
     Wallpaper,
     Backdrop,
@@ -111,14 +113,17 @@ impl PictureView {
 
     /// The tools there are for this picture, most used first. The colors lens is the first while it is on: that is
     /// where it is turned off.
-    fn tools_for(&self, ready: &Ready) -> Vec<Tool> {
+    pub(super) fn tools_for(&self, ready: &Ready) -> Vec<Tool> {
         let mut tools = Vec::new();
         if self.rotatable() {
             tools.push(Tool::Rotate);
         }
         tools.push(Tool::Colors);
-        // Windows reads the file for it, and reads none of Photoshop's and no EPS drawing.
+        // Windows reads the file for these, and reads none of Photoshop's and no EPS drawing.
         if !is_off_disk(&self.entry) && !is_photoshop(&self.entry) && !is_postscript(&self.entry) {
+            if ocr::PICTURES.contains(&self.entry.ext()) {
+                tools.push(Tool::Copy);
+            }
             tools.push(Tool::CopyText);
         }
         if self.can_be_wallpaper() {
@@ -186,16 +191,17 @@ impl PictureView {
     fn busy(&self, tool: Tool) -> bool {
         match tool {
             Tool::Rotate => self.rotating,
-            Tool::CopyText => self.copying,
+            Tool::Copy | Tool::CopyText => self.copying == Some(tool),
             Tool::Colors | Tool::Wallpaper | Tool::Backdrop => false,
         }
     }
 
     /// The icon of `tool`, which turns while it is at work, and its name.
-    fn look(&self, tool: Tool) -> (IconName, SharedString) {
+    pub(super) fn look(&self, tool: Tool) -> (IconName, SharedString) {
         let (glyph, name) = match tool {
             Tool::Rotate => (IconName::RotateCwSquare, t!("Rotate")),
             Tool::Colors => (IconName::Pipette, t!("Colors")),
+            Tool::Copy => (IconName::Copy, t!("Copy picture")),
             Tool::CopyText => (IconName::ScanText, t!("Copy text")),
             Tool::Wallpaper => (IconName::Wallpaper, t!("Wallpaper")),
             Tool::Backdrop => (IconName::Layers, t!("Backdrop: {name}", name = self.backdrop.label())),
@@ -205,24 +211,13 @@ impl PictureView {
 
     /// `tool` as a button of the row.
     fn chip(&self, tool: Tool, cx: &Context<Self>) -> Button {
-        let (id, hint) = match tool {
-            Tool::Rotate => (
-                "preview-rotate",
-                t!("Turn it a quarter clockwise, in place (a photo keeps its quality: only its orientation changes)"),
-            ),
-            Tool::Colors => (
-                "preview-colors",
-                t!("A magnifier that shows each pixel's color: click the picture to copy it (#RRGGBB)"),
-            ),
-            Tool::CopyText => (
-                "preview-copy-text",
-                t!("Copy the text in this picture, read by Windows' OCR"),
-            ),
-            Tool::Wallpaper => ("preview-wallpaper", t!("Set as desktop background")),
-            Tool::Backdrop => (
-                "preview-backdrop",
-                t!("What shows through a transparent picture: checks, dark or light"),
-            ),
+        let id = match tool {
+            Tool::Rotate => "preview-rotate",
+            Tool::Colors => "preview-colors",
+            Tool::Copy => "preview-copy-picture",
+            Tool::CopyText => "preview-copy-text",
+            Tool::Wallpaper => "preview-wallpaper",
+            Tool::Backdrop => "preview-backdrop",
         };
         let (glyph, name) = self.look(tool);
         // The backdrop's icon says what it is, so its label is only which it is.
@@ -231,7 +226,7 @@ impl PictureView {
         } else {
             name.clone()
         };
-        let chip = tool_button(id, glyph, name, hint)
+        let chip = tool_button(id, glyph, name, hint(tool))
             .label(label)
             .disabled(self.busy(tool))
             .on_click(cx.listener(move |this, _, window, cx| this.run(tool, window, cx)));
@@ -250,6 +245,7 @@ impl PictureView {
                 self.pointer = None;
                 cx.notify();
             }
+            Tool::Copy => self.copy(say_copied, window, cx),
             Tool::CopyText => self.copy_text(window, cx),
             Tool::Wallpaper => self.set_wallpaper(window, cx),
             Tool::Backdrop => {
@@ -323,6 +319,20 @@ impl PictureView {
             },
         );
         cx.notify();
+    }
+}
+
+/// What the tooltip of `tool` says.
+pub(super) fn hint(tool: Tool) -> SharedString {
+    match tool {
+        Tool::Rotate => {
+            t!("Turn it a quarter clockwise, in place (a photo keeps its quality: only its orientation changes)")
+        }
+        Tool::Colors => t!("A magnifier that shows each pixel's color: click the picture to copy it (#RRGGBB)"),
+        Tool::Copy => t!("Copy the picture itself, to paste it in a chat or a document"),
+        Tool::CopyText => t!("Copy the text in this picture, read by Windows' OCR"),
+        Tool::Wallpaper => t!("Set as desktop background"),
+        Tool::Backdrop => t!("What shows through a transparent picture: checks, dark or light"),
     }
 }
 

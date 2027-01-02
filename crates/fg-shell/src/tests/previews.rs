@@ -3,8 +3,11 @@
 use super::pairs::act;
 use super::*;
 use crate::previews;
+use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::core_bridge::entry_at;
+use glint_explorer::state;
 use glint_model::entries::FileEntry;
+use glint_views::components::preview::text::unsaved;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -15,6 +18,7 @@ const COMMENT: &str = "preview-window-marks-add-comment";
 /// A window at a folder of the real disk, which the made up one lists too.
 struct Rig {
     root: PathBuf,
+    disk: FakeDisk,
     visual: VisualTestContext,
 }
 
@@ -41,7 +45,7 @@ impl Rig {
         let entries = ["deeper", "one.txt", "two.txt"].map(|name| entry_at(&root.join(name)).unwrap());
         disk.folder(&at, entries.to_vec());
         let visual = open(cx, &disk, &at);
-        Self { root, visual }
+        Self { root, disk, visual }
     }
 
     fn select(&mut self, name: &str) {
@@ -227,4 +231,157 @@ fn there_are_twelve_at_most(cx: &mut TestAppContext) {
     }
     assert_eq!(rig.shown().len(), 12);
     assert_eq!(testing::notices(&mut rig.visual), 1);
+}
+
+/// Changes the text of the file in `window`: "new " is before it now, and isn't saved.
+fn change(window: &mut VisualTestContext) {
+    window.update(|_, cx| state::update(cx, |s| s.texts.edited = true));
+    testing::settle(window, "its text can be changed", |window| {
+        frame(window);
+        testing::has_id(window, "text-edit")
+    });
+    testing::click(window, "text-edit");
+    testing::settle(window, "it is read", |window| {
+        frame(window);
+        testing::has_id(window, "text-save")
+    });
+    press(window, "ctrl-home");
+    window.simulate_input("new ");
+    window.run_until_parked();
+    assert!(window.update(|_, cx| unsaved::is_any(cx)));
+}
+
+/// The main window can be behind it, or hidden.
+#[gpui_kit::test]
+fn a_window_asks_itself_about_a_text_that_isnt_saved(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, "unsaved");
+    rig.open("one.txt");
+    let mut window = rig.window("one.txt");
+    change(&mut window);
+    for closes in ["ctrl-w", "its cross"] {
+        if closes == "ctrl-w" {
+            window.update(|window, cx| window.press("ctrl-w", cx));
+        } else {
+            assert!(!window.simulate_close(), "{closes}");
+        }
+        window.run_until_parked();
+        frame(&mut window);
+        assert!(testing::has_id(&mut window, "unsaved-save-all"), "{closes}");
+        frame(&mut rig.visual);
+        assert!(!asked(&mut rig.visual), "{closes}: not the main window");
+        testing::click(&mut window, "unsaved-cancel");
+        window.run_until_parked();
+        assert_eq!(rig.shown().len(), 1, "{closes}");
+    }
+    window.update(|window, cx| window.press("ctrl-w", cx));
+    window.run_until_parked();
+    frame(&mut window);
+    window.update(|window, cx| window.click("unsaved-save-all", cx));
+    testing::settle(&mut rig.visual, "it closes", |visual| {
+        visual.update(|_, cx| previews::shown(cx)).is_empty()
+    });
+    assert_eq!(fs::read_to_string(rig.root.join("one.txt")).unwrap(), "new one.txt");
+    assert!(!asked(&mut rig.visual));
+}
+
+/// The window follows its file, and the text goes along.
+#[gpui_kit::test]
+fn a_text_that_isnt_saved_stays_in_the_window_of_a_file_that_is_renamed(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, "renamed-unsaved");
+    rig.open("one.txt");
+    let mut window = rig.window("one.txt");
+    change(&mut window);
+    let held = |window: &mut VisualTestContext| {
+        let handle = window.window_handle();
+        window.update(|_, cx| unsaved::held_by(cx) == [handle])
+    };
+    assert!(held(&mut window), "the window it is in holds a shutdown up");
+    let now = rig.root.join("other.txt");
+    fs::rename(rig.root.join("one.txt"), &now).unwrap();
+    rig.later();
+    rig.later();
+    testing::settle(&mut window, "it goes on", |window| {
+        frame(window);
+        title(window) == "other.txt" && testing::has_id(window, "text-save")
+    });
+    assert!(!asked(&mut window) && !asked(&mut rig.visual));
+    window.update(|window, cx| window.click("text-save", cx));
+    testing::settle(&mut window, "it is saved", |_| {
+        fs::read_to_string(&now).is_ok_and(|text| text == "new one.txt")
+    });
+    assert!(!rig.root.join("one.txt").exists());
+    testing::settle(&mut window, "nothing is held any more", |window| {
+        window.update(|_, cx| unsaved::held_by(cx).is_empty())
+    });
+}
+
+/// Quick Look shows the file under its new name first, and could take the text up too.
+#[gpui_kit::test]
+fn a_text_stays_in_the_window_it_was_typed_in_when_another_shows_the_file_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, "renamed-two");
+    rig.open("one.txt");
+    let mut window = rig.window("one.txt");
+    change(&mut window);
+    fs::rename(rig.root.join("one.txt"), rig.root.join("other.txt")).unwrap();
+    let entries = ["deeper", "other.txt", "two.txt"].map(|name| entry_at(&rig.root.join(name)).unwrap());
+    rig.disk.folder(rig.root.to_str().unwrap(), entries.to_vec());
+    act(&mut rig.visual, |e, cx| drop(e.refresh(cx)));
+    rig.visual.run_until_parked();
+    rig.select("other.txt");
+    press(&mut rig.visual, "space");
+    testing::settle(&mut rig.visual, "Quick Look shows it", |visual| {
+        frame(visual);
+        testing::has_id(visual, "text-edit")
+    });
+    rig.later();
+    rig.later();
+    testing::settle(&mut window, "it goes on", |window| {
+        frame(window);
+        title(window) == "other.txt" && testing::has_id(window, "text-save")
+    });
+    frame(&mut rig.visual);
+    assert!(!testing::has_id(&mut rig.visual, "text-save"));
+}
+
+/// A drive that is ejected takes along what isn't saved.
+#[gpui_kit::test]
+fn a_drive_is_ejected_once_the_texts_on_it_are_dealt_with(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, "eject");
+    let drive = Drive {
+        path: rig.root.join("deeper").to_str().unwrap().into(),
+        label: String::new(),
+        kind: DriveKind::Removable,
+        fs: String::new(),
+        total: 100,
+        free: 40,
+        usb: true,
+        locked: false,
+    };
+    let types = |rig: &mut Rig, name: &str| {
+        let path = rig.root.join(name);
+        fs::write(&path, "one").unwrap();
+        let path = path.to_str().unwrap().to_owned();
+        rig.visual
+            .update(|window, cx| unsaved::typed_in(&path, "two", window.window_handle(), cx));
+    };
+    types(&mut rig, "one.txt");
+    types(&mut rig, r"deeper\there.txt");
+    let eject = |rig: &mut Rig| {
+        rig.visual
+            .update(|window, cx| fg_views::eject::eject(&drive, window, cx));
+        rig.visual.run_until_parked();
+        frame(&mut rig.visual);
+    };
+    eject(&mut rig);
+    assert!(testing::has_id(&mut rig.visual, "unsaved-save-all"));
+    assert_eq!(rig.disk.ejected(), [] as [String; 0]);
+    testing::click(&mut rig.visual, "unsaved-save-all");
+    testing::settle(&mut rig.visual, "it is ejected", |_| rig.disk.ejected().len() == 1);
+    assert_eq!(fs::read_to_string(rig.root.join(r"deeper\there.txt")).unwrap(), "two");
+    let elsewhere = rig.visual.update(|_, cx| unsaved::is_any(cx));
+    assert!(elsewhere, "nobody asked about one that is elsewhere");
 }

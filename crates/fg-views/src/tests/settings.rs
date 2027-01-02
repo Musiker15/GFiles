@@ -493,6 +493,7 @@ fn cases(page: SettingsPage) -> Vec<Case> {
             ),
             turns!("info-pane", preview.show_preview_pane, "true", "false"),
             turns!("windows-previewers", preview.windows_previewers, "true", "false"),
+            turns!("preview-edits-text", texts.edited, "false", "true"),
         ],
         SettingsPage::Advanced => vec![(
             "same-desktop",

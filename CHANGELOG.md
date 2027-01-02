@@ -9,6 +9,11 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **A list can keep all of its columns.** Where they don't fit, they scroll sideways and the names stay in place: with
   `Shift` and the wheel, a swipe on the touchpad, `←` and `→`, or the bar at the foot of the list. Switch it on with
   **Settings → Layout → Keep all columns**.
+- **Text files can be changed in the preview.** Switch it on with **Settings → Layout → Edit text files in the preview**, then
+  press **Edit** over the text and save with `Ctrl+S`. GFiles asks before something that isn't saved is lost, and Windows
+  waits with shutting down.
+- **Copy picture** puts a picture itself on the clipboard, to paste it into a chat or a document. It is in the right-click menu
+  under **More**, under the preview, and as a button in the corner of the picture.
 - **Move left** and **Move right** in the menu of a column's header put the column somewhere else, as dragging it does.
 - The menu of the list's header can be used with the keyboard. Until now the keys went to the list behind it.
 - **Size on disk** in the properties counts a file with several names in a folder once.

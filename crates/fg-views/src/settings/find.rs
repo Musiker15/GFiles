@@ -211,6 +211,10 @@ const WORDS: &[(&str, &str)] = &[
         "windows-previewers",
         "use windows' previewers preview handlers office documents fonts",
     ),
+    (
+        "preview-edits-text",
+        "edit text files in the preview change write save editor notepad txt code quick look",
+    ),
     ("hidden", "show hidden items files system"),
     (
         "system-files",

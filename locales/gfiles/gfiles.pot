@@ -3975,10 +3975,6 @@ msgid "Where the files go"
 msgstr ""
 
 #: crates/fg-shell/src/rules/dialog.rs
-msgid "Edit"
-msgstr ""
-
-#: crates/fg-shell/src/rules/dialog.rs
 msgid ""
 "A rule says which files it is for and what becomes of them, for example: all "
 "PDFs go to Documents."
@@ -4214,8 +4210,8 @@ msgstr ""
 
 #: crates/fg-shell/src/updates.rs
 msgid ""
-"The other windows of Glint are closed too, and a copy, a move or a delete "
-"that still runs stops where it is."
+"The other windows are closed too. A copy, a move or a delete that still runs "
+"stops where it is, and what isn't saved there is lost."
 msgstr ""
 
 #: crates/fg-shell/src/updates.rs
@@ -5031,10 +5027,6 @@ msgstr ""
 
 #: crates/fg-views/src/database/save.rs
 msgid "What was changed in {rows} isn't saved yet."
-msgstr ""
-
-#: crates/fg-views/src/database/save.rs
-msgid "Don't save"
 msgstr ""
 
 #: crates/fg-views/src/database/save.rs
@@ -7131,6 +7123,16 @@ msgstr ""
 msgid ""
 "For files that GFiles can't show itself, such as older Office documents and "
 "fonts"
+msgstr ""
+
+#: crates/fg-views/src/settings/layout.rs
+msgid "Edit text files in the preview"
+msgstr ""
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"An Edit button over the text, in the info pane and in Quick Look. Ctrl+S "
+"saves"
 msgstr ""
 
 #: crates/fg-views/src/settings/mod.rs

@@ -1,4 +1,4 @@
-//! Text and code, highlighted with the kit's Editor (read-only).
+//! Text and code, highlighted with the kit's Editor. It is only shown, until somebody asks to change it (`edit.rs`).
 //!
 //! The view is given the start of the file, read already ([`Start`]), and shows its first lines. The line under them
 //! (`status.rs`) says how many they are, shows more, and has what the text is taken for: the language it is highlighted
@@ -6,11 +6,13 @@
 //! itself for that (`reading.rs`), and once it was written since.
 
 mod convert;
+mod edit;
 mod go_to;
 mod languages;
 mod reading;
 mod start;
 mod status;
+pub mod unsaved;
 
 pub use convert::convert_to_utf8;
 pub use start::{Extent, Start};
@@ -27,10 +29,12 @@ use crate::keep::Keep;
 use crate::kit::prelude::*;
 use crate::kit::{Editor, EditorState, RangeDecoration, RangeDecorationCollection, RangeDecorationStyle, RopeExt as _};
 use crate::{state, t, theme};
+use edit::Editing;
 use glint_model::entries::FileEntry;
 use glint_model::paths::into_text;
 use go_to::LineBox;
 use gpui_kit::Task;
+use gpui_kit::component::input::Escape;
 use languages::Language;
 use reading::Reading;
 use status::Menu;
@@ -41,7 +45,7 @@ fn grammar(language: Option<&Language>) -> &'static str {
     language.map_or("text", |language| language.grammar)
 }
 
-/// Text and code, highlighted with the kit's Editor (read-only).
+/// Text and code, highlighted with the kit's Editor.
 pub struct TextPreview {
     /// The file as its listing has it, whose attributes say whether it can be rewritten where it is.
     entry: FileEntry,
@@ -65,6 +69,15 @@ pub struct TextPreview {
     more_button: FocusHandle,
     reading: Option<Reading>,
     convert: Keep<Task<()>>,
+    /// While it is changed here.
+    editing: Option<Editing>,
+    /// The file is read to be changed.
+    opening: Keep<Task<()>>,
+    /// On the button that ends that.
+    stop_button: FocusHandle,
+    window: AnyWindowHandle,
+    /// What wasn't saved is asked about when the view goes.
+    _left: Subscription,
     _settings: Subscription,
     /// A search's line pressed in the list is shown here when it is this file's (`preview::Spot`).
     _spot: Option<Subscription>,
@@ -100,6 +113,10 @@ impl TextPreview {
             editor.set_readonly(true, cx);
             [(); 2].map(|()| editor.create_range_decorations_collection(Vec::new(), cx))
         });
+        let id = cx.entity_id();
+        let left = unsaved::begin(entry, cx.weak_entity(), cx);
+        // What was typed is told of once the preview can be read again.
+        cx.observe_self(|_, cx| cx.defer(unsaved::hold_shutdown)).detach();
         let mut this = Self {
             entry: entry.clone(),
             start,
@@ -116,9 +133,17 @@ impl TextPreview {
             more_button: cx.focus_handle().tab_stop(true),
             reading: None,
             convert: Keep::default(),
+            editing: None,
+            opening: Keep::default(),
+            stop_button: cx.focus_handle().tab_stop(true),
+            window: window.window_handle(),
+            _left: cx.on_release(move |this, cx| this.leave(id, cx)),
             _settings: settings,
             _spot: spot,
         };
+        if let Some(left) = left {
+            this.take_up(left, window, cx);
+        }
         // A search's line was pressed for this file while it was being read.
         if shows_spots {
             this.show_spot(window, cx);
@@ -185,7 +210,11 @@ impl TextPreview {
         } else {
             selected.start
         };
-        self.search = TextSearch::new(typed, &self.start.lines, from);
+        let text = self.text_shown(cx);
+        self.search = TextSearch::new(typed, &text, from);
+        if let Some(editing) = &mut self.editing {
+            editing.search_is_old = false;
+        }
         let tone = theme::match_tone(theme::tokens(cx));
         let matches = self.search.iter().flat_map(|search| search.matches.places());
         self.marks.set(matches.map(|place| marked(place, tone)).collect(), cx);
@@ -242,9 +271,16 @@ impl TextPreview {
         };
         let this = cx.entity();
         let copy_button = CopyButton::new("text-copy", copy, t!("Couldn't copy the text"), move |cx| {
-            this.read(cx).start.text.to_string()
+            let this = this.read(cx);
+            match this.editing {
+                Some(_) => this.text_shown(cx).to_string(),
+                None => this.start.text.to_string(),
+            }
         });
-        corner_tools("text-toolbar", cx).child(wrap_button).child(copy_button)
+        corner_tools("text-toolbar", cx)
+            .child(wrap_button)
+            .child(copy_button)
+            .children(self.edit_buttons(cx))
     }
 }
 
@@ -282,6 +318,12 @@ impl Previewer for TextPreview {
             FindCommand::Next => true,
             FindCommand::Previous => false,
         };
+        // It was looked for before the text was changed.
+        if let Some(search) = &self.search
+            && self.editing.as_ref().is_some_and(|editing| editing.search_is_old)
+        {
+            return self.look_for(search.typed.clone(), cx);
+        }
         if let Some(search) = &mut self.search {
             search.matches.step(forward);
             self.show_match(cx);
@@ -317,12 +359,21 @@ fn marked(place: &Range<usize>, tone: Hsla) -> RangeDecoration {
 
 impl Render for TextPreview {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let little = self.room.is_little(cx);
-        let tools = in_corner(self.tools(cx));
-        let tools = if little {
-            self.room.with_the_pointer(tools, window, cx).into_any_element()
+        // What saves a text and ends its changing stays in sight.
+        let little = self.room.is_little(cx) && self.editing.is_none();
+        let tools = self.tools(cx);
+        // A text that is changed has them above it: the end of its first line would be typed under them.
+        let (above, over) = if self.editing.is_some() {
+            let row = row().flex_none().justify_end().px(space(3.)).py(space(2.));
+            (Some(row.child(tools)), None)
         } else {
-            tools.into_any_element()
+            let tools = in_corner(tools);
+            let over = if little {
+                self.room.with_the_pointer(tools, window, cx).into_any_element()
+            } else {
+                tools.into_any_element()
+            };
+            (None, Some(over))
         };
         Room::around(col())
             .id("text-preview")
@@ -330,6 +381,9 @@ impl Render for TextPreview {
             .size_full()
             .min_h_0()
             .text_start()
+            .on_key_down(cx.listener(Self::on_key))
+            .on_action(cx.listener(|this, _: &Escape, window, cx| this.on_escape(window, cx)))
+            .children(above)
             .child(
                 div()
                     .relative()
@@ -337,14 +391,14 @@ impl Render for TextPreview {
                     .min_h_0()
                     .child(
                         Editor::new(&self.editor)
-                            .readonly(true)
+                            .readonly(self.editing.is_none())
                             .appearance(false)
                             .bordered(false)
                             .aria_label(self.entry.name.clone())
                             .text_size(rems(0.8125))
                             .size_full(),
                     )
-                    .child(tools),
+                    .children(over),
             )
             .children((!little).then(|| self.status(cx)))
             .children(self.menu.as_ref().map(|(_, menu)| menu.layer()))

@@ -44,7 +44,9 @@ pub(crate) use text_preview::text_start;
 pub use text_preview::{MOST_TEXT, TextPreview, read_text_preview};
 pub use unreported::{Unreported, unreported};
 pub use win::{has_subfolder, probe, read_dir, read_some, stat, stat_sized};
-pub(crate) use write::{Transient, replace_with, through_temp};
+use windows::Win32::Foundation::WIN32_ERROR;
+use windows::core::HRESULT;
+pub(crate) use write::{Transient, patiently, replace_with, temp_beside, through_temp};
 pub use write::{replace_contents, write_whole};
 
 /// A file or folder in a listing or a search result.
@@ -202,6 +204,23 @@ pub fn why_unread(e: &io::Error) -> Option<String> {
         _ => return None,
     };
     Some(said(why, &[]))
+}
+
+/// What `e` says. Windows' errors in Windows' own sentence, in the language of this PC, without the "(os error 5)" that
+/// Rust's text for them ends with.
+pub(crate) fn words(e: &io::Error) -> String {
+    let sentence = e.raw_os_error().map(|code| {
+        // A negative code is an `HRESULT` already.
+        let hresult = if code < 0 {
+            HRESULT(code)
+        } else {
+            WIN32_ERROR(code.cast_unsigned()).to_hresult()
+        };
+        hresult.message()
+    });
+    sentence
+        .filter(|sentence| !sentence.is_empty())
+        .unwrap_or_else(|| e.to_string())
 }
 
 /// [`why_unread`], or Windows' own words.

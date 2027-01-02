@@ -3982,10 +3982,6 @@ msgid "Where the files go"
 msgstr "文件的去向"
 
 #: crates/fg-shell/src/rules/dialog.rs
-msgid "Edit"
-msgstr "编辑"
-
-#: crates/fg-shell/src/rules/dialog.rs
 msgid ""
 "A rule says which files it is for and what becomes of them, for example: all "
 "PDFs go to Documents."
@@ -4224,9 +4220,9 @@ msgstr "在 {app} 中打开 {name}"
 
 #: crates/fg-shell/src/updates.rs
 msgid ""
-"The other windows of Glint are closed too, and a copy, a move or a delete "
-"that still runs stops where it is."
-msgstr "Glint 的其他窗口也会关闭，仍在进行的复制、移动或删除会停在当前位置。"
+"The other windows are closed too. A copy, a move or a delete that still runs "
+"stops where it is, and what isn't saved there is lost."
+msgstr "其他窗口也会关闭。仍在进行的复制、移动或删除会就地停止，其中未保存的内容将会丢失。"
 
 #: crates/fg-shell/src/updates.rs
 msgid ""
@@ -5042,10 +5038,6 @@ msgstr "是否保存更改？"
 #: crates/fg-views/src/database/save.rs
 msgid "What was changed in {rows} isn't saved yet."
 msgstr "所做的更改（{rows}）尚未保存。"
-
-#: crates/fg-views/src/database/save.rs
-msgid "Don't save"
-msgstr "不保存"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Add row"
@@ -7143,6 +7135,16 @@ msgid ""
 "fonts"
 msgstr "适用于 GFiles 自身无法显示的文件，例如旧版 Office 文档和字体"
 
+#: crates/fg-views/src/settings/layout.rs
+msgid "Edit text files in the preview"
+msgstr "在预览中编辑文本文件"
+
+#: crates/fg-views/src/settings/layout.rs
+msgid ""
+"An Edit button over the text, in the info pane and in Quick Look. Ctrl+S "
+"saves"
+msgstr "在信息窗格和快速预览中，文本上方显示“编辑”按钮。按 Ctrl+S 保存"
+
 #: crates/fg-views/src/settings/mod.rs
 msgid "Dev tools"
 msgstr "开发工具"
@@ -7580,6 +7582,22 @@ msgstr "其他所有内容"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "始终存在"
+
+#~ msgid ""
+#~ "An Edit button over the text, in the preview pane and in Quick Look. "
+#~ "Ctrl+S saves"
+#~ msgstr "在预览窗格和快速预览中，文本上方显示“编辑”按钮。按 Ctrl+S 保存"
+
+#~ msgid ""
+#~ "The other windows of Glint are closed too, and a copy, a move or a delete "
+#~ "that still runs stops where it is."
+#~ msgstr "Glint 的其他窗口也会关闭，仍在进行的复制、移动或删除会停在当前位置。"
+
+#~ msgid "Edit"
+#~ msgstr "编辑"
+
+#~ msgid "Don't save"
+#~ msgstr "不保存"
 
 #~ msgid ""
 #~ "The inherited entries become the item's own. Nobody's access changes, but "

@@ -151,20 +151,22 @@ impl Render for PictureView {
         release_retired(window);
         self.follow_space(window);
         self.keep_sharp(window, cx);
-        let (picture, tools) = match &self.load {
+        let (picture, tools, copy) = match &self.load {
             Load::Failed(trouble) => {
                 let told = Told::new(trouble).or_again(cx.listener(|this, _, window, cx| this.again(window, cx)));
                 let offer = trouble.lacks().and_then(|_| self.stet_offer(cx));
                 return cant_show(&self.entry, told, cx).children(offer).into_any_element();
             }
-            Load::Loading => (self.waiting.clone().into_any_element(), None),
+            Load::Loading => (self.waiting.clone().into_any_element(), None, None),
             Load::Ready(ready) => {
                 let stage = self.stage(ready, window, cx).into_any_element();
+                let copy = self.copy_button(ready, window, cx);
                 let (tools, in_row) = self.tools(ready, window, cx);
                 self.in_row = in_row;
-                (stage, Some(tools))
+                (stage, Some(tools), copy)
             }
         };
+        let copy = copy.map(|copy| self.room.over_the_corner(copy, window, cx));
         let loupe = self.pointer.and_then(|at| self.loupe(at));
         let little = self.room.is_little(cx);
         // As tall while the picture is read as with the tools in it, for the space to be measured once.
@@ -188,7 +190,8 @@ impl Render for PictureView {
                     .min_h_0()
                     .w_full()
                     .child(measuring(self.space.clone(), cx.entity_id()))
-                    .child(picture),
+                    .child(picture)
+                    .children(copy),
             )
             .children(tools)
             .children(loupe.map(|loupe| loupe.draw(cx)))

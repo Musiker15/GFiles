@@ -404,6 +404,8 @@ pub struct Settings {
     pub list: ListSettings,
     /// What Quick Look does when it opens.
     pub quick_look: QuickLookSettings,
+    /// What previews let a person do with a text.
+    pub texts: TextSettings,
     /// How the two panes look side by side.
     pub panes: PanesSettings,
     /// How Glint starts and stays.
@@ -447,7 +449,7 @@ pub struct PreviewSettings {
 }
 
 /// The strip under a preview: what of it was left open.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct StripSettings {
     /// Whether the details are open as rows rather than folded to one line, off by default.
     pub details_open: bool,
@@ -509,6 +511,13 @@ pub struct ListSettings {
 pub struct QuickLookSettings {
     /// Whether a song or a video starts playing at once, on by default.
     pub plays: bool,
+}
+
+/// What previews let a person do with a text.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TextSettings {
+    /// Whether it can be changed and saved there, off by default.
+    pub edited: bool,
 }
 
 /// How the two panes look side by side.
@@ -739,10 +748,7 @@ impl Default for Settings {
                 list_thumbnails: true,
                 windows_previewers: true,
             },
-            strip: StripSettings {
-                details_open: false,
-                labels_open: false,
-            },
+            strip: StripSettings::default(),
             folder: FolderSettings {
                 per_folder_views: true,
                 show_readme: true,
@@ -754,6 +760,7 @@ impl Default for Settings {
             },
             list: ListSettings::default(),
             quick_look: QuickLookSettings { plays: true },
+            texts: TextSettings::default(),
             panes: PanesSettings::default(),
             startup: StartupSettings {
                 restore_tabs: true,
@@ -865,6 +872,7 @@ impl Settings {
             !self.grid.names,
             self.list.stripes,
             !self.quick_look.plays,
+            self.texts.edited,
             self.panes.paths,
             self.tray.hide_icon,
             is_chosen(&self.file_dialogs),
@@ -924,6 +932,7 @@ impl Serialize for Settings {
         write_switched_off(&mut out, "tileNames", self.grid.names)?;
         write_chosen(&mut out, "listStripes", &self.list.stripes)?;
         write_switched_off(&mut out, "quickLookPlays", self.quick_look.plays)?;
+        write_chosen(&mut out, "textsEdited", &self.texts.edited)?;
         write_chosen(&mut out, "panePaths", &self.panes.paths)?;
         out.serialize_field("confirmDelete", &self.file_ops.confirm_delete)?;
         write_chosen(&mut out, "cleanup", &self.cleanup)?;
@@ -1034,6 +1043,7 @@ lenient_deserialize!(Settings {
     "tileNames" => grid.names,
     "listStripes" => list.stripes,
     "quickLookPlays" => quick_look.plays,
+    "textsEdited" => texts.edited,
     "panePaths" => panes.paths,
     "confirmDelete" => file_ops.confirm_delete,
     "cleanup" => cleanup,

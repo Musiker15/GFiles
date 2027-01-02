@@ -6,7 +6,9 @@ use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_views::components::copy_queue::CopyQueue;
+use glint_views::components::preview::text::unsaved;
 use glint_views::dialogs::{self, Question};
+use std::rc::Rc;
 use std::time::Duration;
 
 /// The window's copy queue, whose jobs are work too.
@@ -96,6 +98,25 @@ pub fn may_close(window: &mut Window, cx: &mut App) -> bool {
 
 /// [`may_close`], where the question's yes does `yes`.
 pub fn may_close_or(window: &mut Window, cx: &mut App, yes: impl Fn(&mut Window, &mut App) + 'static) -> bool {
+    may_go(window, cx, &(Rc::new(yes) as Yes))
+}
+
+/// What a question's yes does.
+type Yes = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// [`may_close_or`]. A text that was changed in its preview and isn't saved is asked about first, then what else there is.
+fn may_go(window: &mut Window, cx: &mut App, yes: &Yes) -> bool {
+    if unsaved::is_any(cx) {
+        let yes = yes.clone();
+        let again: Yes = Rc::new(move |window, cx| {
+            if may_go(window, cx, &yes) {
+                yes(window, cx);
+            }
+        });
+        unsaved::ask_before(window, cx, again);
+        return false;
+    }
+    let yes = yes.clone();
     if !working(cx) && !database::has_unsaved(cx) {
         return true;
     }
@@ -118,7 +139,7 @@ pub fn may_close_or(window: &mut Window, cx: &mut App, yes: impl Fn(&mut Window,
         },
         t!("Close anyway"),
         Question::Danger,
-        yes,
+        move |window, cx| yes(window, cx),
     );
     false
 }

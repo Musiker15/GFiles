@@ -12,8 +12,10 @@ use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_views::components::preview::text::unsaved::{self, Among};
 use glint_views::components::quick_search;
 use glint_win::window::Hwnd;
+use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
 /// The first window, for what the icon asks: that comes from outside GPUI.
@@ -34,6 +36,13 @@ pub(crate) fn reveal() {
         window_state::show_hwnd(*hwnd);
     }
     launch::bring_to_front();
+}
+
+/// Shows the window where it is hidden: something is asked in it.
+pub(crate) fn reveal_hidden(_: &mut App) {
+    if is_hidden() {
+        core_bridge::post_to_ui(reveal);
+    }
 }
 
 /// Whether `window` closes for good. Its place is kept either way.
@@ -59,7 +68,18 @@ pub(crate) fn close_or_hide(window: &mut Window, cx: &mut App, hide: impl FnOnce
     if !tray::keep_running() {
         return closing::may_close(window, cx);
     }
-    // It can stay hidden for days.
+    // What was typed in it is asked about first: hidden, the window can stay for days. Previews in windows of their own
+    // stay as they are.
+    let own = Among::In(window.window_handle());
+    if unsaved::is_any_among(&own, cx) {
+        let again = |window: &mut Window, cx: &mut App| {
+            if may_close(window, cx) {
+                window.remove_window();
+            }
+        };
+        unsaved::ask_before_leaving(&own, window, cx, Rc::new(again));
+        return false;
+    }
     explorer(cx).update(cx, Explorer::forget_passwords);
     hide(cx);
     tell_once(cx, crate::stays());
@@ -82,7 +102,7 @@ pub(crate) fn tell_once(cx: &mut App, installed: bool) {
     });
 }
 
-/// Ends the app, asked first in its window while something runs.
+/// Ends the app, asked first in its window while something runs or isn't saved.
 pub(crate) fn quit(cx: &mut App) {
     if let Some(hwnd) = MAIN.get() {
         compact::save_place(*hwnd);

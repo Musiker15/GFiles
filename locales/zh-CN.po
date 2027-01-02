@@ -904,6 +904,7 @@ msgstr "移除“{name}”"
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/menus/opening.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/settings/transfer.rs
 #: crates/glint-views/src/dialogs/in_archive.rs
 #: crates/glint-views/src/dialogs/mod.rs
@@ -942,6 +943,8 @@ msgstr "质量"
 #: crates/fg-views/src/toolbar/dialog.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/sidebar/workspaces.rs
 #: crates/glint-views/src/dialogs/comment.rs
 #: crates/glint-views/src/dialogs/remote.rs
@@ -1758,6 +1761,11 @@ msgid "Couldn't set the quick search shortcut"
 msgstr "无法设置快速搜索快捷键"
 
 #: crates/fg-shell/src/rules/dialog.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Edit"
+msgstr "编辑"
+
+#: crates/fg-shell/src/rules/dialog.rs
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Preview"
@@ -1932,6 +1940,7 @@ msgstr "命令"
 #: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/save.rs
 #: crates/glint-views/src/components/pane_bars/mod.rs
 #: crates/glint-views/src/components/preview/marks/draw.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
 msgid "Saved"
 msgstr "已保存"
 
@@ -2006,6 +2015,7 @@ msgstr "{n} 行"
 #: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
 #: crates/glint-views/src/components/preview/previewer.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/preview/text.rs
 #: crates/glint-views/src/components/preview/trouble.rs
 msgid "Couldn't copy the text"
@@ -2018,6 +2028,7 @@ msgstr "无法复制文本"
 #: crates/glint-views/src/components/file_list/states.rs
 #: crates/glint-views/src/components/preview/marks/draw.rs
 #: crates/glint-views/src/components/preview/pdf/draw.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/preview/trouble.rs
 #: crates/glint-views/src/dialogs/held.rs
 #: crates/glint-views/src/dialogs/media_tools.rs
@@ -2028,6 +2039,11 @@ msgstr "重试"
 #: crates/glint-views/src/components/preview/table.rs
 msgid "Rows of {name}"
 msgstr "{name} 的行"
+
+#: crates/fg-views/src/database/save.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Don't save"
+msgstr "不保存"
 
 #: crates/fg-views/src/database/save.rs
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
@@ -2655,6 +2671,7 @@ msgstr "壁纸"
 #. a copy button's tooltip for a moment after it was pressed.
 #: crates/fg-views/src/settings/changed.rs crates/glint-views/src/clipboard.rs
 #: crates/glint-views/src/components/preview/pdf/copy.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 #: crates/glint-views/src/components/quick_search/mod.rs
 msgid "Copied"
 msgstr "已复制"
@@ -3780,7 +3797,7 @@ msgstr "Glint 以只读方式打开压缩包。要更改其中的项目，请先
 msgid "Shared folders are added, renamed and removed on {server} itself"
 msgstr "共享文件夹只能在 {server} 本机上添加、重命名和删除"
 
-#: crates/glint-core/src/fsx.rs
+#: crates/glint-core/src/fsx.rs crates/glint-core/src/text_edit.rs
 #: crates/glint-explorer/src/platform/preview_host.rs
 msgid "This file doesn't exist (anymore)."
 msgstr "此文件不存在（或已不存在）。"
@@ -4525,6 +4542,63 @@ msgstr "无法读取大小。"
 msgid "The sizes measured couldn't be read: {error}"
 msgstr "无法读取测得的大小：{error}"
 
+#: crates/glint-core/src/text_edit.rs crates/glint-core/src/textenc.rs
+#: crates/glint-views/src/components/preview/text/reading.rs
+msgid "It isn't a text file"
+msgstr "它不是文本文件"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "It's too large to be edited here."
+msgstr "文件太大，无法在此编辑。"
+
+#: crates/glint-core/src/text_edit.rs
+msgid ""
+"Some of it can't be read as {encoding}, and saving would change that. "
+"Another encoding may fit."
+msgstr "其中一部分无法按 {encoding} 读取，保存会改变这部分内容。可以试试其他编码。"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "It's read-only. You can turn that off in its Properties."
+msgstr "这是只读文件。可以在其属性中取消只读。"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "You don't have permission to change this file."
+msgstr "你没有更改此文件的权限。"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Files on a server can't be edited here."
+msgstr "无法在此编辑服务器上的文件。"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Files in a folder with a password can't be edited here."
+msgstr "带密码的文件夹中的文件无法在此编辑。"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Files in an archive can't be edited here."
+msgstr "无法在此编辑压缩包中的文件。"
+
+#: crates/glint-core/src/text_edit.rs
+msgid ""
+"This file has several names (hard links), and saving here would keep only "
+"one."
+msgstr "此文件有多个名称（硬链接），在此保存只会保留其中一个。"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Another app has changed this file since you opened it."
+msgstr "你打开此文件后，其他应用更改了它。"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "“{letter}” can't be written as {encoding}, which this file is saved in."
+msgstr "“{letter}”无法用此文件的编码 {encoding} 写入。"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "This folder allows no new files, and saving safely needs one."
+msgstr "此文件夹不允许新建文件，而安全保存需要新建一个文件。"
+
+#: crates/glint-core/src/text_edit.rs
+msgid "Another app is using this file, so it can't be saved right now."
+msgstr "其他应用正在使用此文件，现在无法保存。"
+
 #: crates/glint-core/src/text_search.rs
 msgid "Can't find “{path}”. Check the folder path and try again."
 msgstr "找不到“{path}”。请检查文件夹路径后重试。"
@@ -4540,11 +4614,6 @@ msgstr "Windows 无法启动搜索线程：{error}"
 #: crates/glint-core/src/textenc.rs
 msgid "Glint doesn't know the encoding “{encoding}”"
 msgstr "Glint 不认识编码“{encoding}”"
-
-#: crates/glint-core/src/textenc.rs
-#: crates/glint-views/src/components/preview/text/reading.rs
-msgid "It isn't a text file"
-msgstr "它不是文本文件"
 
 #: crates/glint-core/src/textenc.rs
 msgid "It's UTF-8 already"
@@ -8358,6 +8427,7 @@ msgstr "{files} 中的 {lines}"
 #: crates/glint-views/src/components/file_list/cells.rs
 #: crates/glint-views/src/components/menus/head.rs
 #: crates/glint-views/src/components/preview/picture.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
 #: crates/glint-views/src/components/preview/text/status.rs
 #: crates/glint-views/src/components/status_bar/sentence.rs
 msgid "{n} line"
@@ -8367,6 +8437,7 @@ msgstr "{n} 行"
 #: crates/glint-views/src/components/file_list/cells.rs
 #: crates/glint-views/src/components/menus/head.rs
 #: crates/glint-views/src/components/preview/picture.rs
+#: crates/glint-views/src/components/preview/text/edit.rs
 #: crates/glint-views/src/components/preview/text/status.rs
 #: crates/glint-views/src/components/status_bar/sentence.rs
 msgid "{n} lines"
@@ -9170,6 +9241,11 @@ msgstr "选择"
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Open as archive"
 msgstr "以压缩包方式打开"
+
+#: crates/glint-views/src/components/menus/item/more.rs
+#: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Copy picture"
+msgstr "复制图片"
 
 #: crates/glint-views/src/components/menus/item/more.rs
 msgid "Set as Glint's wallpapers"
@@ -10904,6 +10980,7 @@ msgstr "使页面适应窗格宽度（0）"
 
 #: crates/glint-views/src/components/preview/pdf/draw.rs
 #: crates/glint-views/src/components/preview/picture/tools.rs
+#: crates/glint-views/src/components/preview/text/unsaved.rs
 msgid "Copy text"
 msgstr "复制文本"
 
@@ -10989,6 +11066,14 @@ msgid "Backdrop: {name}"
 msgstr "背景：{name}"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Actual size"
+msgstr "实际大小"
+
+#: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Fill the pane"
+msgstr "填满窗格"
+
+#: crates/glint-views/src/components/preview/picture/tools.rs
 msgid ""
 "Turn it a quarter clockwise, in place (a photo keeps its quality: only its "
 "orientation changes)"
@@ -11001,20 +11086,16 @@ msgid ""
 msgstr "显示每个像素颜色的放大镜：点击图片复制颜色（#RRGGBB）"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
+msgid "Copy the picture itself, to paste it in a chat or a document"
+msgstr "复制图片本身，以便粘贴到聊天或文档中"
+
+#: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Copy the text in this picture, read by Windows' OCR"
 msgstr "复制此图片中的文本，由 Windows OCR 读取"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "What shows through a transparent picture: checks, dark or light"
 msgstr "透过透明图片显示的内容：棋盘格、深色或浅色"
-
-#: crates/glint-views/src/components/preview/picture/tools.rs
-msgid "Actual size"
-msgstr "实际大小"
-
-#: crates/glint-views/src/components/preview/picture/tools.rs
-msgid "Fill the pane"
-msgstr "填满窗格"
 
 #: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "{size} px"
@@ -11079,6 +11160,14 @@ msgstr "“{name}”现在是你的桌面背景"
 #: crates/glint-views/src/notices.rs
 msgid "Couldn't set the desktop background"
 msgstr "无法设置桌面背景"
+
+#: crates/glint-views/src/components/preview/picture.rs
+msgid "Couldn't copy the picture"
+msgstr "无法复制图片"
+
+#: crates/glint-views/src/components/preview/picture.rs
+msgid "Copied the picture"
+msgstr "已复制图片"
 
 #: crates/glint-views/src/components/preview/player/draw.rs
 msgid "Recording: {name}"
@@ -11348,6 +11437,26 @@ msgstr "{files} 的标记未随之带过去"
 msgid "{files} not converted"
 msgstr "{files} 未转换"
 
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "This file can't be edited here"
+msgstr "无法在此编辑此文件"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Save ({keys})"
+msgstr "保存 ({keys})"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Stop editing"
+msgstr "结束编辑"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Saving…"
+msgstr "正在保存…"
+
+#: crates/glint-views/src/components/preview/text/edit.rs
+msgid "Not saved yet"
+msgstr "尚未保存"
+
 #: crates/glint-views/src/components/preview/text/go_to.rs
 msgid "Go to line"
 msgstr "转到行"
@@ -11408,6 +11517,50 @@ msgstr "旧版 Mac 行尾（CR）"
 #: crates/glint-views/src/components/preview/text/status.rs
 msgid "Both Windows and Unix line endings (CRLF and LF)"
 msgstr "Windows 和 Unix 行尾并存（CRLF 和 LF）"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Changed in the preview and not saved: {names}"
+msgstr "已在预览中更改但未保存：{names}"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save {name} anyway?"
+msgstr "仍要保存 {name} 吗？"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save anyway"
+msgstr "仍然保存"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save {name} as UTF-8?"
+msgstr "将 {name} 保存为 UTF-8 吗？"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save as UTF-8"
+msgstr "保存为 UTF-8"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Couldn't save {name}"
+msgstr "无法保存 {name}"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save the changes to {name}?"
+msgstr "保存对 {name} 的更改吗？"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "You changed its text in the preview."
+msgstr "你在预览中更改了它的文本。"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "You changed its text in the preview. The file is in {folder} now."
+msgstr "你在预览中更改了它的文本。该文件现在位于 {folder}。"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Keep editing"
+msgstr "继续编辑"
+
+#: crates/glint-views/src/components/preview/text/unsaved.rs
+msgid "Save your changes first?"
+msgstr "要先保存更改吗？"
 
 #: crates/glint-views/src/components/preview/text.rs
 msgid "Wrap long lines"

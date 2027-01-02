@@ -66,6 +66,11 @@ pub(crate) fn is_picture_file(e: &FileEntry) -> bool {
     !e.dir && has(PICTURES, e.ext()) && readable(e)
 }
 
+/// A picture Windows reads, there to be read.
+pub(crate) fn windows_reads(e: &FileEntry) -> bool {
+    !e.dir && has(glint_core::ocr::PICTURES, e.ext()) && readable(e)
+}
+
 /// A picture Windows can set as the desktop background.
 #[must_use]
 pub fn can_wallpaper(e: &FileEntry) -> bool {

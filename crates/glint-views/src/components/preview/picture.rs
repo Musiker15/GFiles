@@ -1,5 +1,5 @@
-//! A picture, drawn here: fitted, zoomed and moved about, with what shows through it, the colors lens, Copy text,
-//! Rotate and Wallpaper.
+//! A picture, drawn here: fitted, zoomed and moved about, with what shows through it, the colors lens, Copy picture,
+//! Copy text, Rotate and Wallpaper.
 //!
 //! The file is read and decoded on a background thread, one in an archive from a temp copy of it. A picture that can't
 //! be read here (HEIC, RAW…) is shown from Windows' own thumbnail of it, large, and an EPS drawing as stet draws
@@ -8,6 +8,7 @@
 //! is let go of the GPU's atlas by the next frame ([`release_retired`]). A picture read before is kept (up to a budget)
 //! so going back to it is not read again.
 
+mod corner;
 mod decode;
 mod draw;
 mod loupe;
@@ -38,11 +39,11 @@ use glint_model::format::plural;
 use glint_model::num::saturating_u64;
 use gpui_kit::{AsyncWindowContext, EntityId, IsZero as _, RenderImage, ScrollEvent, Size, Task, WeakEntity, canvas};
 use std::cell::{Cell, RefCell};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 use stet::Stet;
-use tools::InRow;
+use tools::{InRow, Tool};
 use viewport::{Viewport, Zoom};
 
 /// Pictures Windows' imaging component rotates in place (`ROTATE_EXTS`).
@@ -351,7 +352,8 @@ pub struct PictureView {
     focus: FocusHandle,
     /// Where the space for the picture is in the window, measured while drawing (a frame later it is used).
     space: Rc<Cell<Bounds<Pixels>>>,
-    copying: bool,
+    /// The tool that copies, while it does: the picture, or the text in it.
+    copying: Option<Tool>,
     rotating: bool,
     /// Where the picture is, and so where its tools go.
     room: Room,
@@ -383,7 +385,7 @@ impl PictureView {
             pointer: None,
             focus: cx.focus_handle().tab_stop(true),
             space: Rc::default(),
-            copying: false,
+            copying: None,
             rotating: false,
             room: Room::new(cx),
             in_row: InRow::default(),
@@ -603,10 +605,10 @@ impl PictureView {
     /// Copy text: the text in it, read by Windows' OCR, to the clipboard. The text goes there even if the window
     /// closed meanwhile, as only the notice needs the window.
     fn copy_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.copying {
+        if self.copying.is_some() {
             return;
         }
-        self.copying = true;
+        self.copying = Some(Tool::CopyText);
         cx.notify();
         let running = (self.sources.ocr)(&self.entry.path);
         cx.spawn_in(window, async move |this, cx| {
@@ -628,11 +630,30 @@ impl PictureView {
             });
             // A picture that closed meanwhile has nothing to show, and a window that closed no one to tell.
             this.update(cx, |this, cx| {
-                this.copying = false;
+                this.copying = None;
                 cx.notify();
             })
             .ok();
             cx.update(|window, cx| window.push_notification(notice, cx)).ok();
+        })
+        .detach();
+    }
+
+    /// Copy picture: the picture itself, to the clipboard. Once it is there, `say` says so.
+    fn copy(&mut self, say: impl FnOnce(&mut Window, &mut App) + 'static, window: &Window, cx: &mut Context<Self>) {
+        if self.copying.is_some() {
+            return;
+        }
+        self.copying = Some(Tool::Copy);
+        cx.notify();
+        let copying = copy_and_say(&self.entry.path, say, window, cx);
+        cx.spawn(async move |this, cx| {
+            copying.await;
+            this.update(cx, |this, cx| {
+                this.copying = None;
+                cx.notify();
+            })
+            .ok();
         })
         .detach();
     }
@@ -691,6 +712,38 @@ impl PictureView {
         })
         .detach();
     }
+}
+
+/// "Copy picture": puts the picture in the file at `path` on the clipboard, to be pasted into a chat or a document as a
+/// picture, and says that it is there or why it isn't. It gets there even if the window closes meanwhile.
+pub fn copy_picture(path: &Path, window: &Window, cx: &mut App) -> Task<()> {
+    copy_and_say(path, say_copied, window, cx)
+}
+
+/// Copies the picture as [`copy_picture`] does, with `say` to say that it is on the clipboard.
+fn copy_and_say(
+    path: &Path,
+    say: impl FnOnce(&mut Window, &mut App) + 'static,
+    window: &Window,
+    cx: &mut App,
+) -> Task<()> {
+    let copying = (sources(cx).copy)(path);
+    window.spawn(cx, async move |cx| {
+        let copied = copying.await;
+        cx.update(|window, cx| match copied {
+            Ok(()) => say(window, cx),
+            Err(error) => {
+                let notice = Notification::error(error.to_string()).title(t!("Couldn't copy the picture"));
+                window.push_notification(notice, cx);
+            }
+        })
+        .ok();
+    })
+}
+
+/// Says in a notice that a picture is on the clipboard.
+fn say_copied(window: &mut Window, cx: &mut App) {
+    window.push_notification(Notification::success(t!("Copied the picture")), cx);
 }
 
 impl Focusable for PictureView {
