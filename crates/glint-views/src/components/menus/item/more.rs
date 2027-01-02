@@ -5,6 +5,7 @@ use super::{
     is_recycled, keeper_note, marks_menu, on_a_drive, open_in_menu, path_text, quick, read_only_note, separator,
     shell_menu_fits, t, windows_menu_row,
 };
+use crate::components::menus::kinds::windows_reads;
 use crate::components::menus::{NoCleanup, why_not_clean_up};
 use glint_core::shellmenu::Subject;
 use glint_model::location::Location;
@@ -69,6 +70,16 @@ impl Facts<'_> {
                     t!("Extract here"),
                     IconName::ArchiveRestore,
                     MenuEvent::ExtractHere { path: e.path.clone() },
+                )
+                .node(),
+            ));
+        }
+        if let Some(e) = one.filter(|e| windows_reads(e)) {
+            more.push(Some(
+                Entry::ask(
+                    t!("Copy picture"),
+                    IconName::Copy,
+                    MenuEvent::CopyPicture { path: e.path.clone() },
                 )
                 .node(),
             ));

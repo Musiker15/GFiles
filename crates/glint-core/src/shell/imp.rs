@@ -28,7 +28,7 @@ use glint_win::shell::{ContextMenu, ShellItems};
 use glint_win::window::Hwnd;
 pub(super) use mapped::{map_drive, unmap_drive};
 pub(super) use open::{open_item, open_terminal, open_with, run_as_admin, show_properties, windows_share};
-pub(super) use pictures::{rotate_image, set_desktop_wallpaper};
+pub(super) use pictures::{Copied, rotate_image, set_desktop_wallpaper};
 use std::ffi::CStr;
 use std::path::PathBuf;
 pub(super) use typed::start_typed;
