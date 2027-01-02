@@ -212,7 +212,7 @@ fn kind(path: &Path, attributes: u32) -> String {
 /// # Errors
 ///
 /// When there is nothing at `path`, or it can't be opened.
-fn open(path: &Path) -> io::Result<File> {
+pub(crate) fn open(path: &Path) -> io::Result<File> {
     OpenOptions::new()
         .access_mode(FILE_READ_ATTRIBUTES.0)
         .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_NO_RECALL).0)

@@ -18,8 +18,8 @@ To look at by hand:
 
 - **Settings → Layout → Keep all columns**. It is off at first, and a narrow list leaves columns out as before.
 - Switched on, the columns that don't fit scroll past the names: with `Shift` and the wheel, a swipe on the touchpad, `←` and
-  `→`, or the bar at the foot of the list. While folders are unfolded in the list the arrow keys open and close them, so it is
-  `Ctrl` with the arrow keys there.
+  `→`, or the bar at the foot of the list. In the **Tree** layout the arrow keys open and close folders, so it is `Ctrl` with
+  the arrow keys there.
 - The names stay in place and have a width of their own, which can be dragged.
 - A column that is dragged to the edge has the others scroll along.
 - The middle list of the **Columns** view never scrolls sideways.
@@ -38,7 +38,9 @@ To look at by hand:
 - The list can be sorted and grouped by it. The first click puts the biggest first.
 - Files say it at once. Folders are gone through, two at a time, and say "…" until then. They come last in the order
   meanwhile.
-- A folder stops being measured when nobody sees it any more. What was measured is kept while GFiles runs. It is
+- A folder that is renamed, moved or deleted while it is measured is left at once, and so is a drive that is ejected. Windows
+  would refuse otherwise.
+- A folder stops being measured when nobody sees it any more. Those on screen now come before those you scrolled past. What was measured is kept while GFiles runs. It is
   measured again when something in the folder itself changed, when you come back to the folder it is in, and with `F5`.
 - A folder in which something changes all the time rests for ten times as long as measuring it took, a minute at most.
 - Links and folders on other computers say nothing.
@@ -50,7 +52,8 @@ To look at by hand:
 - [ ] Compare a few files and a big folder with Windows' properties.
 - [ ] `C:\Windows`, where many files have several names. Windows counts each name, so its number is higher.
 - [ ] Sort a folder with many folders by it while they are still measured.
-- [ ] A USB stick that is pulled out while it is measured.
+- [ ] Rename and delete a big folder while its row says "…", and eject a USB stick while it is measured.
+- [ ] Pull a USB stick out while it is measured.
 
 ## 4. Known gaps
 

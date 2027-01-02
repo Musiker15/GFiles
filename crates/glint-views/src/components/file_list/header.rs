@@ -42,6 +42,8 @@ impl FileList {
         let mut cells: Vec<AnyElement> = Vec::new();
         // The column that ends where the next one starts, and what it is called.
         let mut before: Option<(ColumnId, SharedString)> = None;
+        // The names' own edge doesn't go by with the columns.
+        let mut names = None;
         for track in &frame.tracks {
             match *track {
                 Track::Name => cells.push(
@@ -69,7 +71,14 @@ impl FileList {
                         let before = before.take().map(|(id, _)| id);
                         Edge::between(before, id, label.clone())
                     };
-                    let edge = Self::column_edge(edge, held, t, cx);
+                    let edge = Self::column_edge(edge, held, t, cx).into_any_element();
+                    let edge = match frame.across {
+                        Some(across) if names.is_none() => {
+                            names = Some(across.beside_the_names(edge));
+                            None
+                        }
+                        _ => Some(edge),
+                    };
                     cells.push(
                         Self::sort_cell(def.sort, &label, sort, t, cx)
                             .w(width)
@@ -82,7 +91,7 @@ impl FileList {
                                 cx.listener(move |this, _: &MouseDownEvent, _, _| this.on_head = Some(id)),
                             )
                             .children(self.landing_line(frame, id, t))
-                            .child(edge)
+                            .children(edge)
                             .test_support()
                             .into_any_element(),
                     );
@@ -94,6 +103,7 @@ impl FileList {
             // The last column has an edge at its end too, or it could be no wider.
             let edge = Self::column_edge(Edge::at_the_end_of(LAST_EDGE, before), held, t, cx);
             cells = Self::heads_across(across, cells, edge, cx);
+            cells.extend(names);
         }
         row_start()
             .id("file-list-header")

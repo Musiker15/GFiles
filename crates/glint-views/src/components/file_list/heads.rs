@@ -72,7 +72,8 @@ impl FileList {
         if stays || (to != Landing::Before(id) && !(behind && last)) {
             return None;
         }
-        // In the middle of the gap.
+        // In the middle of the gap. Where the columns scroll there is none behind the last, which ends where they do.
+        let out = if behind && frame.across.is_some() { 0. } else { -1.75 };
         let line = div()
             .id("file-list-landing")
             .absolute()
@@ -82,9 +83,9 @@ impl FileList {
             .rounded_full()
             .bg(t.primary);
         let line = if behind == i18n::is_rtl() {
-            line.left(space(-1.75))
+            line.left(space(out))
         } else {
-            line.right(space(-1.75))
+            line.right(space(out))
         };
         Some(line.test_support())
     }

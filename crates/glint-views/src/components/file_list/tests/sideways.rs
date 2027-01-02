@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::i18n;
+use glint_model::habits::{Habits, habits, set_habits};
 
 /// The list with all its columns kept, in a window so `wide`.
 fn kept(cx: &mut TestAppContext, wide: f32) -> Ui {
@@ -184,4 +185,100 @@ fn a_row_is_hit_and_renamed_wherever_the_columns_are(cx: &mut TestAppContext) {
     assert_eq!((head(&mut ui, "Name"), past(&ui)), (name, 120.));
     ui.press("right");
     assert_eq!(past(&ui), 120., "the arrows are the box's");
+}
+
+/// Presses the head that sorts by `key`, and drags it to `along` from the start of the line.
+fn take_head(ui: &mut Ui, key: &str, along: f32) -> Point<Pixels> {
+    let area = ui.area();
+    let from = ui.visual.update(|window, _| {
+        let id = format!("file-list-sort-{key}");
+        window.find(id).bounds().center()
+    });
+    let to = point(area.left() + px(along), from.y);
+    ui.down(from);
+    ui.drag_to(to);
+    to
+}
+
+fn columns_of(ui: &Ui) -> Vec<ColumnId> {
+    ui.explorer
+        .read_with(&ui.visual, |e, _| e.active_tab().expect("a tab").columns.clone())
+}
+
+#[gpui_kit::test]
+fn the_names_are_as_wide_as_dragged_wherever_the_columns_are(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = kept(cx, 420.);
+    for is_mirrored in [false, true] {
+        testing::set_rtl(is_mirrored);
+        for past in [0., 90.] {
+            ui.list.update(&mut ui.visual, |list, cx| {
+                list.sideways.to(past);
+                cx.notify();
+            });
+            ui.frame();
+            let name = head(&mut ui, "Name").1;
+            drag_edge(&mut ui, "modified", if is_mirrored { 20. } else { -20. });
+            assert_eq!(head(&mut ui, "Name").1, name - 20., "{past} mirrored: {is_mirrored}");
+        }
+        ui.visual
+            .update(|_, cx| state::update(cx, |settings| settings.columns.name = None));
+        ui.frame();
+    }
+    testing::set_rtl(false);
+}
+
+#[gpui_kit::test]
+fn a_head_is_dragged_past_what_is_out_of_sight(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = kept(cx, 420.);
+    // Opening sets Glint's own habits.
+    set_habits(Habits {
+        all_columns: true,
+        ..habits()
+    });
+    ui.frame();
+    let (date, kind, size) = (ColumnId::Modified, ColumnId::Type, ColumnId::Size);
+    assert_eq!(columns_of(&ui), [date, kind, size]);
+    // At the far end the others come, until the last is there, with the line in sight.
+    let end = f32::from(ui.area().size.width) - 14.;
+    let at = take_head(&mut ui, "Modified", end);
+    for _ in 0..80 {
+        // The pointer rests there.
+        ui.visual.update(Window::simulate_next_frame);
+        ui.frame();
+    }
+    assert!((past(&ui) - most(&mut ui)).abs() < 0.1, "{}", past(&ui));
+    let line = testing::bounds_of(&mut ui.visual, "file-list-landing");
+    assert!(
+        line.right() <= ui.area().right() && line.size.width == px(2.),
+        "{line:?}"
+    );
+    ui.up(at);
+    assert_eq!(columns_of(&ui), [kind, size, date]);
+    // On the names it is the first, however far they are scrolled.
+    assert!(past(&ui) > 0.);
+    let at = take_head(&mut ui, "Modified", 40.);
+    ui.up(at);
+    assert_eq!(columns_of(&ui), [date, kind, size]);
+}
+
+#[gpui_kit::test]
+fn a_tree_has_the_arrows_for_its_folders_and_the_columns_view_keeps_nothing(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = kept(cx, 420.);
+    let view = |ui: &mut Ui, view| {
+        ui.explorer.update(&mut ui.visual, |e, cx| e.set_view(view, None, cx));
+        ui.frame();
+        ui.frame();
+    };
+    view(&mut ui, ViewMode::Tree);
+    ui.click(0);
+    ui.focus();
+    ui.press("right");
+    assert_eq!(past(&ui), 0., "it opens the folder");
+    ui.press("ctrl-right");
+    assert!(past(&ui) > 100.);
+    view(&mut ui, ViewMode::Columns);
+    assert_eq!(ui.frame_of().across, None);
 }

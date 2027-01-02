@@ -54,6 +54,7 @@ mod locked;
 mod look;
 mod menu;
 mod network;
+mod on_disk;
 mod own_index;
 mod pairs;
 mod pdf;

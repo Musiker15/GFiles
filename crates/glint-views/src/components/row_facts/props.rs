@@ -11,7 +11,7 @@ use glint_core::props::Said;
 use glint_model::entries::{FileEntry, is_archived, is_closed, is_locked, is_online_only};
 use glint_model::props::{PropId, PropValue};
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -127,14 +127,18 @@ pub(super) struct Line {
     reading: bool,
     /// What is being read now, when that is a folder's rest, and what stops it.
     under_way: Option<(String, Vec<PropId>, Arc<AtomicBool>)>,
-    /// How often the app's own properties changed.
+    /// How often the app's own properties changed, as far as the rows have to ask again.
     own_changed: u64,
+    /// How often all of them did at once.
+    all_changed: u64,
+    /// The paths for which one of them changed since the read under way began.
+    meanwhile: HashSet<String>,
 }
 
 /// One read to make.
 struct Batch {
     asks: Vec<Ask>,
-    /// How often the app's own properties had changed when it began.
+    /// How often all of the app's own properties had changed when it began.
     own: u64,
     /// It is a folder's rest.
     whole: bool,
@@ -262,25 +266,41 @@ impl RowFacts {
         }
         self.props.whole.retain(|rest| !rest.props.iter().any(own));
         self.props.own_changed += 1;
+        self.props.all_changed += 1;
         cx.notify();
     }
 
     /// What these `paths` say for the app's own property `id`, or all of them, is something else by now: it is read again
     /// as the rows ask for it.
     pub fn refresh_prop(&mut self, id: PropId, only: Option<&HashSet<PathBuf>>, cx: &mut Context<Self>) {
-        let is_one = |path: &str| only.is_none_or(|only| only.contains(Path::new(path)));
+        // True for a row that said it. One may have been told before, and not been read since.
+        let outdate = |read: &mut Read| {
+            let says = read.said.iter().any(|(known, _)| *known == id);
+            if says && !read.stale.contains(&id) {
+                read.stale.push(id);
+            }
+            says
+        };
+        let paths: Option<Vec<&str>> = only.map(|only| only.iter().filter_map(|path| path.to_str()).collect());
         for store in self.stores.values_mut() {
             let kept = &mut store.props;
-            let mut any = false;
-            for (_, read) in kept.read.iter_mut().filter(|(path, _)| is_one(path)) {
-                if read.said.iter().any(|(known, _)| *known == id) && !read.stale.contains(&id) {
-                    read.stale.push(id);
-                    any = true;
+            let said = match &paths {
+                None => kept.read.values_mut().map(&outdate).filter(|said| *said).count(),
+                Some(paths) => {
+                    let of = |path: &&&str| kept.read.get_mut(**path).is_some_and(&outdate);
+                    paths.iter().filter(of).count()
                 }
-            }
-            if any {
+            };
+            if said > 0 {
                 kept.whole.retain(|whole| !whole.props.contains(&id));
             }
+        }
+        match paths {
+            None => self.props.all_changed += 1,
+            Some(paths) if self.props.reading => {
+                self.props.meanwhile.extend(paths.into_iter().map(str::to_owned));
+            }
+            Some(_) => {}
         }
         self.props.own_changed += 1;
         cx.notify();
@@ -362,6 +382,7 @@ impl RowFacts {
     fn take_props(&mut self, cx: &mut Context<Self>) -> Option<Batch> {
         let line = &mut self.props;
         line.under_way = None;
+        line.meanwhile.clear();
         let stop = Arc::new(AtomicBool::new(false));
         let props = line.now.last().map(|ask| ask.props.clone());
         let mut asks = props.map_or_else(Vec::new, |props| {
@@ -409,7 +430,7 @@ impl RowFacts {
         }
         Some(Batch {
             asks,
-            own: line.own_changed,
+            own: line.all_changed,
             whole,
             stop,
             source: self.source.clone(),
@@ -422,13 +443,14 @@ impl RowFacts {
         let mut read = read.into_iter();
         let mut changed = false;
         // The app's own changed while they were read: this may be what they said before.
-        let late = batch.own != self.props.own_changed;
+        let late = batch.own != self.props.all_changed;
+        let meanwhile = std::mem::take(&mut self.props.meanwhile);
         let own: Vec<PropId> = batch.asks.first().map_or_else(Vec::new, |ask| ask.props.clone());
         let own: Vec<PropId> = own
             .into_iter()
             .filter(|id| glint_core::props::own(*id).is_some())
             .collect();
-        let again = late && !own.is_empty();
+        let mut again = false;
         for ask in batch.asks {
             let said = read.next();
             let Some(store) = self.stores.get_mut(&ask.folder) else {
@@ -442,8 +464,17 @@ impl RowFacts {
             changed |= said.iter().any(Option::is_some);
             Store::trim(store);
             store.props.keep(ask.path.clone(), ask.modified, &ask.props, said);
-            if again && let Some(read) = store.props.read.get_mut(&ask.path) {
+            if (late || meanwhile.contains(&ask.path))
+                && !own.is_empty()
+                && let Some(read) = store.props.read.get_mut(&ask.path)
+            {
+                again = true;
                 read.stale.clone_from(&own);
+                // It isn't read for every row, then.
+                store
+                    .props
+                    .whole
+                    .retain(|whole| !whole.props.iter().any(|id| own.contains(id)));
             }
         }
         if again {

@@ -277,3 +277,63 @@ fn what_changes_while_it_is_read_is_read_once_more(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(media.prop_batches(), [1, 1]);
 }
+
+/// All rows are read, and what `only` says changes meanwhile.
+fn changed_meanwhile(only: Option<&HashSet<PathBuf>>, batches: [usize; 2], cx: &mut TestAppContext) {
+    {
+        let media = Arc::<fake::Media>::default();
+        let (go, hold) = async_channel::bounded(1);
+        *media.hold.lock().unwrap() = Some(hold);
+        let facts = app(cx, &media);
+        let all = entries(3);
+        let whole = |cx: &TestAppContext| facts.read_with(cx, |f, _| f.has_all_props(DIR, &[own()]));
+        facts.update(cx, |f, cx| f.ask_all_props(DIR, &all, &[own()], cx));
+        cx.run_until_parked();
+        // Twice, as two folders are measured one after the other.
+        facts.update(cx, |f, cx| f.refresh_prop(own(), only, cx));
+        facts.update(cx, |f, cx| f.refresh_prop(own(), only, cx));
+        go.try_send(()).expect("the read waits");
+        cx.run_until_parked();
+        assert!(!whole(cx), "{batches:?}");
+        facts.update(cx, |f, cx| f.ask_all_props(DIR, &all, &[own()], cx));
+        cx.run_until_parked();
+        assert!(whole(cx));
+        assert_eq!(media.prop_batches(), batches);
+    }
+}
+
+#[gpui_kit::test]
+fn a_list_reads_what_changed_while_it_was_read_once_more(cx: &mut TestAppContext) {
+    changed_meanwhile(Some(&HashSet::from([PathBuf::from("C:\\x\\f0001")])), [3, 1], cx);
+}
+
+#[gpui_kit::test]
+fn a_list_reads_all_once_more_if_all_changed_while_it_was_read(cx: &mut TestAppContext) {
+    changed_meanwhile(None, [3, 3], cx);
+}
+
+#[gpui_kit::test]
+fn a_row_that_was_told_twice_is_still_read_for_the_whole_list(cx: &mut TestAppContext) {
+    let media = Arc::<fake::Media>::default();
+    let facts = app(cx, &media);
+    let all = entries(3);
+    let only = HashSet::from([PathBuf::from("C:\\x\\f0001")]);
+    facts.update(cx, |f, cx| {
+        f.ask(DIR, &all, &want(&[own()]), cx);
+    });
+    cx.run_until_parked();
+    facts.update(cx, |f, cx| {
+        f.refresh_prop(own(), Some(&only), cx);
+        f.ask_all_props(DIR, &all, &[own()], cx);
+        f.refresh_prop(own(), Some(&only), cx);
+    });
+    cx.run_until_parked();
+    facts.update(cx, |f, cx| f.ask_all_props(DIR, &all, &[own()], cx));
+    cx.run_until_parked();
+    assert!(facts.read_with(cx, |f, _| f.has_all_props(DIR, &[own()])));
+    let stale = facts.read_with(cx, |f, _| {
+        let kept = &f.stores.get(DIR).expect("it was read").props;
+        kept.read.values().filter(|read| !read.stale.is_empty()).count()
+    });
+    assert_eq!(stale, 0);
+}

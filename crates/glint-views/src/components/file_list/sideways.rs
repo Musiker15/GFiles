@@ -166,6 +166,20 @@ impl Across {
         window.overflow_hidden().child(strip)
     }
 
+    /// `edge` where the first column begins while none of it is scrolled away.
+    pub(super) fn beside_the_names(self, edge: impl IntoElement) -> AnyElement {
+        let at = px(PAD) + self.name;
+        let place = div().absolute().top_0().h_full().w(px(0.));
+        let place = if i18n::is_rtl() {
+            place.right(at)
+        } else {
+            place.left(at)
+        };
+        place
+            .child(div().relative().h_full().ms(ROOM).child(edge))
+            .into_any_element()
+    }
+
     /// The line at the end of the names, there while something is behind them.
     fn seam(self, t: &Tokens) -> Option<Div> {
         let line = div().absolute().top_0().bottom(STRIP).w(px(1.)).bg(t.border);
