@@ -191,6 +191,13 @@ Comes with the next version ([check](stage-7a-check.md)).
 - A list can keep all of its columns and scroll sideways.
 - A column for the space that files and folders take on the disk.
 
+### 7b, previews
+
+Comes with the next version ([check](stage-7b-check.md)).
+
+- **Copy picture** in the right-click menu, under the preview and in the corner of the picture.
+- Text can be changed in the preview, once that is switched on.
+
 ## What the first release needed
 
 - Pictures and recordings of GFiles in `screenshots/`, where Glint's were. Four are gone, because they showed Glint's
