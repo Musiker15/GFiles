@@ -69,6 +69,18 @@ pub fn package_family_name() -> Option<OsString> {
     name.get(..(len as usize).saturating_sub(1)).map(OsString::from_wide)
 }
 
+/// The session of Windows that this process is in: everybody who is signed in has one of their own.
+///
+/// # Errors
+///
+/// When Windows doesn't say.
+pub fn session() -> Result<u32, CallError> {
+    let mut session = 0;
+    // SAFETY: `session` is a live local that the call fills in.
+    unsafe { ProcessIdToSessionId(std::process::id(), &raw mut session) }.named("ProcessIdToSessionId")?;
+    Ok(session)
+}
+
 /// The path of the program process `pid` runs. `None` when the process has ended or Windows won't say.
 #[must_use]
 pub fn image_path(pid: u32) -> Option<PathBuf> {

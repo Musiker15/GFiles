@@ -13,6 +13,7 @@
 // function for a section saying so.
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
+mod accents;
 mod filters;
 mod marks;
 mod parse;
@@ -22,6 +23,7 @@ mod tests;
 mod typos;
 mod values;
 
+pub use accents::{is_accent, is_found_in, is_in, letter_pattern, plain, plain_text};
 pub use filters::{Day, Filters, Item, Kind, Prop, Range, Taken, TimeUnit, age_secs};
 pub use marks::{Has, MARK_KEYS, MarkTerms, MarksFilter, is_marks_term};
 pub use parse::{Query, QueryError, is_filter_term, is_prop_term, parse, without_marks, without_props};

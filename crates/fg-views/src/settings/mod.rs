@@ -178,6 +178,7 @@ impl SettingsPage {
             Self::Folders => &["gallery", "copying", "deleting", "quick-names", "cleanup"],
             Self::Search => &[
                 "instant-search",
+                "everything",
                 "find-files-by-name",
                 "search-text-ripgrep",
                 "text-search-skips",

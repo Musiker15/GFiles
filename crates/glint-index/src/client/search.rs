@@ -2,7 +2,7 @@
 
 use super::watched::{STALL_LIMIT, Watched};
 use super::{Decode, Error, ask, connect, message, unexpected};
-use crate::proto::{self, FRAME_HITS, Hit, HitOf, MAX_FRAME, Message, Request, SearchRequest};
+use crate::proto::{self, AwayDrive, FRAME_HITS, Hit, HitOf, MAX_FRAME, Message, Request, SearchRequest};
 use crate::win::{self, Handle};
 use std::io;
 use std::path::PathBuf;
@@ -17,6 +17,8 @@ pub enum EventOf<H> {
         indexed: Vec<String>,
         /// The roots it doesn't answer for.
         skipped: Vec<String>,
+        /// The drives that aren't connected and are searched too, when the request asked for them.
+        away: Vec<AwayDrive>,
     },
     /// The next hits, in the order the service sent them.
     Hits(Vec<H>),
@@ -224,7 +226,7 @@ fn search_on_until_as<H>(
             EventOf::Hits(decode(&payload)?)
         } else {
             match message(kind, &payload)? {
-                Message::Plan { indexed, skipped } => EventOf::Plan { indexed, skipped },
+                Message::Plan { indexed, skipped, away } => EventOf::Plan { indexed, skipped, away },
                 Message::Done {
                     count,
                     limited,

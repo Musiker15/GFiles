@@ -272,7 +272,16 @@ impl Engine {
                 _ => skipped.push(root.clone()),
             }
         }
-        proto::write_message(out, &Message::Plan { indexed, skipped })?;
+        let mut away = Vec::new();
+        if request.answer.away && !blind {
+            for (slot, drive) in self.away() {
+                if folders.len() < MAX_TARGETS {
+                    folders.push((slot, ROOT));
+                    away.push(drive);
+                }
+            }
+        }
+        proto::write_message(out, &Message::Plan { indexed, skipped, away })?;
         folders.retain(|(slot, _)| matcher.wants_drive(slot.letter));
         let mut targets: Vec<Target> = Vec::new();
         for (slot, scope) in folders {

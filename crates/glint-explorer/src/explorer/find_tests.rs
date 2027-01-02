@@ -4,7 +4,7 @@
 
 use super::fake::*;
 use super::find::SLOW_WITHOUT_INDEX;
-use super::find_types::{FindOptions, Matching};
+use super::find_types::{AwayDrive, FindOptions, Matching};
 use super::*;
 use crate::testing;
 use glint_model::entries::{Sort, SortKey};
@@ -131,6 +131,7 @@ fn a_search_looks_below_the_folder_and_shows_what_it_finds(cx: &mut TestAppConte
     assert_eq!(
         call.options,
         FindOptions {
+            away: false,
             hidden: false,
             respect_ignore: false,
             exclude: vec!["node_modules".into(), ".git".into()],
@@ -1415,4 +1416,44 @@ mod in_comments {
         );
         testing::set_rtl(false);
     }
+}
+
+#[gpui_kit::test]
+fn a_search_of_the_whole_pc_asks_for_drives_that_arent_connected_and_says_which_it_found(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    reports(&r.disk);
+    let asked = || r.disk.finds().pop().map(|call| call.options.away);
+    r.go(cx, "C:\\");
+    r.find(cx, "one");
+    assert_eq!(asked(), Some(false), "a folder is on a drive that is there");
+
+    r.go(cx, "");
+    let live = r.disk.live_find("repo");
+    let waiting = r.start(cx, "repo");
+    let drive = |volume: &str| AwayDrive {
+        volume: volume.into(),
+        saved_at: 1,
+    };
+    live.try_send(Found::Away(vec![drive("E:")])).expect("open");
+    live.try_send(Found::Entries(found("E:\\", &["report.pdf"])))
+        .expect("open");
+    cx.run_until_parked();
+    live.try_send(Found::Away(vec![drive("F:")])).expect("open");
+    live.try_send(Found::Entries(found("F:\\", &["report.pdf"])))
+        .expect("open");
+    live.try_send(Found::Finished {
+        count: 2,
+        elapsed: 2.0,
+        limited: false,
+        fuzzy: false,
+    })
+    .expect("open");
+    cx.foreground_executor().block_test(waiting);
+    assert_eq!(asked(), Some(true));
+    let run = r.run_of(cx).expect("a search is shown");
+    assert_eq!(*run.away, [drive("E:"), drive("F:")]);
+    // The next search starts without them.
+    r.find(cx, "other");
+    assert!(r.run_of(cx).is_some_and(|run| run.away.is_empty()));
 }

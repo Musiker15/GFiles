@@ -378,3 +378,25 @@ fn cloud_states() {
     assert!(is_cloud_file(&with(attr::PINNED)) && !is_cloud_file(&with(attr::HIDDEN)));
     assert!(is_online_only(&with(attr::RECALL_ON_OPEN)));
 }
+
+#[test]
+fn a_name_is_found_without_its_accents_and_a_typed_accent_only_as_it_is() {
+    let list = [
+        "Mein Résumé.pdf",
+        "resume.txt",
+        "Re\u{301}sume\u{301} Mac.pdf",
+        "Über.txt",
+    ]
+    .map(|name| entry_with(name, 1, 0))
+    .to_vec();
+    let find = |q: &str| matches_in(&list, q);
+    let all = "Mein Résumé.pdf,resume.txt,Re\u{301}sume\u{301} Mac.pdf";
+    assert_eq!(find("resume"), all);
+    assert_eq!(find("RESUME"), all);
+    assert_eq!(find("résumé"), "Mein Résumé.pdf");
+    assert_eq!(find("*resume*"), all);
+    assert_eq!(find("resume*"), "resume.txt,Re\u{301}sume\u{301} Mac.pdf");
+    assert_eq!(find("path:resume"), all);
+    assert_eq!(find("uber"), "Über.txt");
+    assert_eq!(find("ueber"), "");
+}

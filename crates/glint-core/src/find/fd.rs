@@ -6,14 +6,15 @@ use crate::proc::{self, Slot};
 use glint_index::query::NameMatcher;
 use glint_model::marks::Wanted;
 use glint_model::paths::into_text;
-use glint_query::{Item, Kind, Query, fold, parse, without_marks};
+use glint_query::{Item, Kind, Query, fold, letter_pattern, parse, without_marks};
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 use std::process::{Child, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// fd arguments for a query: every term must match the file name (like Everything), case-insensitively.
-/// Terms with * or ? are globs over the whole name; the rest match anywhere in it. `None` when no item can pass
+/// Terms with * or ? are globs over the whole name; the rest match anywhere in it. A letter without an accent matches with
+/// any, so each term is a regular expression. `None` when no item can pass
 /// the query's filters, as with `folder: size:>1kb`: fd can't be told so, since its --size keeps files.
 ///
 /// # Errors
@@ -33,26 +34,25 @@ pub(crate) fn fd_args(query: &str, roots: &[String], options: &FindOptions) -> R
         return Ok(None);
     }
     let full_path = terms.iter().any(|t| glint_query::is_path_term(t));
-    // Filters alone search every name.
-    let glob = !full_path && (terms.is_empty() || terms.iter().any(|t| t.contains(['*', '?'])));
+    // Each letter takes all of its accents with it, and a command line has an end.
+    let letters: usize = terms
+        .iter()
+        .map(|t| t.chars().filter(|c| c.is_alphabetic()).count())
+        .sum();
+    let accents = letters <= MOST_LETTERS;
     let mut patterns = terms.into_iter().map(|t| {
         if full_path {
-            full_path_regex(&t)
-        } else if glob && !t.contains(['*', '?']) {
-            format!("*{t}*")
+            full_path_regex(&t, accents)
         } else {
-            t
+            name_regex(&t, accents)
         }
     });
 
     let mut args: Vec<String> = ["--color=never", "--absolute-path", "--ignore-case"]
         .map(String::from)
         .into();
-    // Over full paths, fd's globs don't reach across `\`: its patterns are regular expressions there.
     if full_path {
         args.push("--full-path".into());
-    } else {
-        args.push(if glob { "--glob" } else { "--fixed-strings" }.into());
     }
     if options.hidden {
         args.push("--hidden".into());
@@ -85,7 +85,8 @@ pub(crate) fn fd_args(query: &str, roots: &[String], options: &FindOptions) -> R
     } else if !filters.keeps(Kind::File) {
         args.push("--type=directory".into());
     }
-    let first = patterns.next().unwrap_or_else(|| "*".into());
+    // Filters alone search every name.
+    let first = patterns.next().unwrap_or_else(|| ".".into());
     args.extend(patterns.map(|p| format!("--and={p}")));
     args.push("--".into());
     args.push(first);
@@ -93,20 +94,41 @@ pub(crate) fn fd_args(query: &str, roots: &[String], options: &FindOptions) -> R
     Ok(Some(args))
 }
 
-/// A term as a regular expression over the full paths fd matches with --full-path, as the index
-/// matches it: a path term anywhere in the path, a name term in its last part. `*` is any run of
-/// characters (within the name, for a name term), `?` one.
-fn full_path_regex(term: &str) -> String {
-    let path = glint_query::is_path_term(term);
-    let (any, one) = if path { (".*", ".") } else { (r"[^\\/]*", r"[^\\/]") };
-    let body: String = glint_query::clean_term(term)
-        .chars()
+/// How many letters of a search are looked for with any accent. A longer one was pasted, and is looked for as it is.
+const MOST_LETTERS: usize = 200;
+
+/// `term` as the body of a regular expression: `*` is `any`, `?` is `one`, and with `accents` a letter without an accent
+/// matches with any.
+fn regex_body(term: &str, any: &str, one: &str, accents: bool) -> String {
+    term.chars()
         .map(|c| match c {
             '*' => any.into(),
             '?' => one.into(),
-            c => regex::escape(c.encode_utf8(&mut [0; 4])),
+            c => letter_pattern(c)
+                .filter(|_| accents)
+                .unwrap_or_else(|| regex::escape(c.encode_utf8(&mut [0; 4]))),
         })
-        .collect();
+        .collect()
+}
+
+/// A name term as a regular expression over names, as the index matches it: anywhere in the name, and over all of it with
+/// `*` or `?`.
+fn name_regex(term: &str, accents: bool) -> String {
+    let body = regex_body(term, ".*", ".", accents);
+    if term.contains(['*', '?']) {
+        format!("^{body}$")
+    } else {
+        body
+    }
+}
+
+/// A term as a regular expression over the full paths fd matches with --full-path, as the index
+/// matches it: a path term anywhere in the path, a name term in its last part. `*` is any run of
+/// characters (within the name, for a name term), `?` one.
+fn full_path_regex(term: &str, accents: bool) -> String {
+    let path = glint_query::is_path_term(term);
+    let (any, one) = if path { (".*", ".") } else { (r"[^\\/]*", r"[^\\/]") };
+    let body = regex_body(&glint_query::clean_term(term), any, one, accents);
     match (path, term.contains(['*', '?'])) {
         (true, _) => body,
         (false, true) => format!(r"(?:^|[\\/]){body}$"),
@@ -263,6 +285,7 @@ mod tests {
 
     fn options() -> FindOptions {
         FindOptions {
+            away: false,
             hidden: false,
             respect_ignore: false,
             exclude: Vec::new(),

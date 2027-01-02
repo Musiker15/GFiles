@@ -45,6 +45,8 @@ struct FakeSource {
     refuse: Option<String>,
     /// How the searches asked from now on fail, if they do.
     fail: Rc<RefCell<Option<Fail>>>,
+    /// The drives that aren't connected and that it says it found something on.
+    away: Vec<glint_core::find::AwayDrive>,
     /// A drag out fails to start.
     drag_fails: bool,
     log: Rc<RefCell<Log>>,
@@ -65,6 +67,7 @@ impl FakeSource {
             jump_answer: Ok(true),
             refuse: None,
             fail: Rc::default(),
+            away: Vec::new(),
             drag_fails: false,
             log: Rc::default(),
         }
@@ -105,6 +108,9 @@ impl Source for FakeSource {
         if let Some(Fail::AtOnce(reason)) = fail {
             sender.try_send(Found::Error(reason)).ok();
             return Box::pin(async move { Ok(receiver) });
+        }
+        if !self.away.is_empty() {
+            sender.try_send(Found::Away(self.away.clone())).ok();
         }
         // As core: a search that found nothing sends no results, only its end.
         if !matching.is_empty() {
@@ -413,6 +419,26 @@ fn a_search_that_fails_partway_says_so_under_what_it_found(cx: &mut TestAppConte
     assert_eq!(rig.rows(), ["report.pdf"]);
     assert_eq!(rig.role("index · 1 found in 4.0 ms"), Some(Role::Status));
     assert!(!rig.has("The search failed partway"));
+}
+
+/// A drive is said only while one of its files is in the list, which holds the best ones alone.
+#[gpui_kit::test]
+fn the_line_says_which_listed_drives_arent_connected(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut source = FakeSource::new();
+    let drive = |volume: &str| glint_core::find::AwayDrive {
+        volume: volume.into(),
+        saved_at: 1_700_000_000_000,
+    };
+    source.away = vec![drive("D:"), drive("E:")];
+    let mut rig = rig(cx, false, source);
+    rig.search("reports");
+    assert_eq!(rig.rows(), ["Reports"]);
+    let away = crate::components::pane_bars::away_words(&drive("D:"), None);
+    assert_eq!(
+        rig.role(&format!("index · 1 found in 4.0 ms · {away}")),
+        Some(Role::Status)
+    );
 }
 
 #[gpui_kit::test]

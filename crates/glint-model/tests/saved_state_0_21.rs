@@ -13,11 +13,11 @@ use glint_model::marks::Label;
 use glint_model::rank::Visit;
 use glint_model::store::{
     Accent, AppSettings, AppState, Backdrop, CleanupSettings, ColumnWidths, CompareSettings, FileOpSettings,
-    FolderSettings, FolderView, FontSize, GridSettings, HistoryItem, InterfaceSize, ListSettings, MatchOptions, Mode,
-    OrderedMap, PanesSettings, PreviewPlace, PreviewSettings, QuickLookSettings, RemoteConnection, SavedSearch,
-    SearchOptions, Session, SessionPane, Settings, SidebarSettings, StartFolder, StartupSettings, StripSettings,
-    TabScroll, TextSearchSettings, TextWeight, Theme, TransferSettings, TraySettings, ViewMode, Workspace,
-    parse_persisted, persisted_json,
+    FolderSettings, FolderView, FontSize, GridSettings, HistoryItem, InstantSettings, InterfaceSize, ListSettings,
+    MatchOptions, Mode, OrderedMap, PanesSettings, PreviewPlace, PreviewSettings, QuickLookSettings, RemoteConnection,
+    SavedSearch, SearchOptions, Session, SessionPane, Settings, SidebarSettings, StartFolder, StartupSettings,
+    StripSettings, TabScroll, TextSearchSettings, TextWeight, Theme, TransferSettings, TraySettings, ViewMode,
+    Workspace, parse_persisted, persisted_json,
 };
 use glint_model::{Location, Place};
 use serde::{Deserialize, Serialize};
@@ -144,6 +144,8 @@ fn expected() -> AppState {
             find_respect_ignore: true,
             find_max_results: Some(1000),
             find_exclusions: strings(&[".git"]),
+            // Newer than the file.
+            instant: InstantSettings::default(),
             quick_shortcut: Some("Ctrl+Shift+Space".to_string()),
             columns: ColumnWidths {
                 date: Some(140.0),

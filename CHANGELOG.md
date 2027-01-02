@@ -17,6 +17,12 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **A folder can have a color and a sign of its own.** Right-click it and choose **More → Folder icon…**. File Explorer shows
   the icon too, and it goes along when the folder is moved or copied. `Ctrl+Z` takes it back, also when the icon was chosen
   in the properties.
+- **Search without accents.** `resume` finds `résumé`, and `muller` finds `Müller`. If you type the accent, only names that have
+  it are found. With instant search on, GFiles has to update its service first: **Settings → Search** offers that.
+- **External drives are searched while they are unplugged.** A search of the whole PC finds what was on them when instant
+  search last saw them, and says which drive it is and how old its index is.
+- **Names and folder sizes from Everything.** If Everything 1.5 or later runs on your PC, **Settings → Search → Search with
+  Everything** uses its index. That needs no administrator and works in a portable GFiles too.
 - **Move left** and **Move right** in the menu of a column's header put the column somewhere else, as dragging it does.
 - The menu of the list's header can be used with the keyboard. Until now the keys went to the list behind it.
 - **Size on disk** in the properties counts a file with several names in a folder once.

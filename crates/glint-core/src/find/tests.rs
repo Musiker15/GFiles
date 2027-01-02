@@ -1,5 +1,5 @@
 #![expect(clippy::disallowed_methods, reason = "tests check their own paths as text")]
-use super::fd::{fd_args, matching, openable};
+use super::fd::{fd_args, matching, openable, search_fd};
 use super::index::{Answered, Ask, add_hits, any_service_reads, index_request, reads_all_of, search_index};
 use super::*;
 use glint_index::client::{self, PathEvent};
@@ -11,6 +11,7 @@ use std::thread;
 
 fn options() -> FindOptions {
     FindOptions {
+        away: false,
         hidden: false,
         respect_ignore: false,
         exclude: vec!["node_modules".into(), " ".into()],
@@ -19,24 +20,37 @@ fn options() -> FindOptions {
     }
 }
 
+/// The regular expression for the letters `word` with any accent.
+fn any_accent(word: &str) -> String {
+    word.chars().filter_map(glint_query::letter_pattern).collect()
+}
+
 #[test]
-fn builds_fixed_string_and_glob_queries() {
+fn builds_a_regular_expression_for_each_term() {
     let roots = vec![r"C:\Users".to_string()];
     let args = fd_args("budget 2026", &roots, &options()).unwrap().unwrap();
-    assert!(args.contains(&"--fixed-strings".into()));
     assert!(args.contains(&"--no-ignore".into()));
     assert!(args.contains(&"--exclude=node_modules".into()));
     assert!(args.contains(&"--max-results=100".into()));
-    assert!(args.ends_with(&["--and=2026".into(), "--".into(), "budget".into(), r"C:\Users".into()]));
+    assert!(args.ends_with(&[
+        "--and=2026".into(),
+        "--".into(),
+        any_accent("budget"),
+        r"C:\Users".into()
+    ]));
 
     let args = fd_args("*.pdf -draft", &roots, &options()).unwrap().unwrap();
-    assert!(args.contains(&"--glob".into()));
-    assert!(args.ends_with(&["--and=*-draft*".into(), "--".into(), "*.pdf".into(), r"C:\Users".into()]));
+    let whole = format!(r"^.*\.{}$", any_accent("pdf"));
+    assert!(args.ends_with(&[
+        format!(r"--and=\-{}", any_accent("draft")),
+        "--".into(),
+        whole,
+        r"C:\Users".into()
+    ]));
     assert!(matches!(fd_args("  ", &roots, &options()), Err(Error::NoQuery)));
 
     let args = fd_args("ext:pdf size:>1kb dm:7d", &roots, &options()).unwrap().unwrap();
     for flag in [
-        "--glob",
         "--extension=pdf",
         "--size=+1025b",
         "--changed-within=604800s",
@@ -44,7 +58,7 @@ fn builds_fixed_string_and_glob_queries() {
     ] {
         assert!(args.contains(&flag.into()), "{flag}");
     }
-    assert!(args.ends_with(&["--".into(), "*".into(), r"C:\Users".into()]));
+    assert!(args.ends_with(&["--".into(), ".".into(), r"C:\Users".into()]));
     assert!(
         fd_args("report folder: dm:>1y", &roots, &options())
             .unwrap()
@@ -68,17 +82,21 @@ fn builds_fixed_string_and_glob_queries() {
             && !args.contains(&"--fixed-strings".into())
     );
     assert!(args.ends_with(&[
-        r"--and=util[^\\/]*$".into(),
-        r"--and=(?:^|[\\/])[^\\/]*\.ts$".into(),
+        format!(r"--and={}[^\\/]*$", any_accent("util")),
+        format!(r"--and=(?:^|[\\/])[^\\/]*\.{}$", any_accent("ts")),
         "--".into(),
-        r"src\\lib".into(),
+        format!(r"{}\\{}", any_accent("src"), any_accent("lib")),
         r"C:\Users".into()
     ]));
     assert!(
         fd_args(r"path:docs\*.md", &roots, &options())
             .unwrap()
             .unwrap()
-            .ends_with(&["--".into(), r"docs\\.*\.md".into(), r"C:\Users".into()])
+            .ends_with(&[
+                "--".into(),
+                format!(r"{}\\.*\.{}", any_accent("docs"), any_accent("md")),
+                r"C:\Users".into()
+            ])
     );
 }
 
@@ -336,6 +354,7 @@ fn a_search_in_an_archive_sends_what_matches_and_how_it_ended() {
     let search = |query: &str, max_results| {
         let (channel, events) = listener();
         let options = FindOptions {
+            away: false,
             max_results,
             ..options()
         };
@@ -493,6 +512,7 @@ fn breaks_after_its_plan(
     on(PathEvent::Plan {
         indexed: indexed.to_vec(),
         skipped: skipped.to_vec(),
+        away: Vec::new(),
     });
     on(PathEvent::Hits(vec![hit(&format!(r"{}\report.txt", indexed[0]), 0)]));
     Err(client::Error::Io(io::ErrorKind::BrokenPipe.into()))
@@ -527,6 +547,7 @@ fn breaks_once_stopped(
     on(PathEvent::Plan {
         indexed: request.roots.clone(),
         skipped: Vec::new(),
+        away: Vec::new(),
     });
     STOPPED_AFTER_THE_PLAN.store(true, Ordering::SeqCst);
     breaks_before_its_plan(request, cancel, on)
@@ -604,6 +625,7 @@ fn leaves_the_rest(
     on(PathEvent::Plan {
         indexed: indexed.to_vec(),
         skipped: skipped.to_vec(),
+        away: Vec::new(),
     });
     on(PathEvent::Hits(vec![hit(&format!(r"{}\report.txt", indexed[0]), 0)]));
     on(PathEvent::Done {
@@ -613,6 +635,110 @@ fn leaves_the_rest(
         fuzzy: false,
     });
     Ok(())
+}
+
+/// Stands in for an Everything that knows the first folder alone, and has a file there.
+///
+/// # Errors
+///
+/// Never.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "it answers as Everything does, through `everything::Search`"
+)]
+fn knows_the_first(
+    roots: &[String],
+    _: &str,
+    _: everything::Wanted<'_>,
+    _: &AtomicBool,
+    begin: &mut dyn FnMut(&[String]),
+    push: &mut dyn FnMut(Entry),
+) -> Result<Option<everything::Answered>, everything::Failure> {
+    let (known, skipped) = roots.split_at(1);
+    begin(skipped);
+    push(entry(&format!(r"{}\report.txt", known[0])));
+    Ok(Some(everything::Answered {
+        skipped: skipped.to_vec(),
+        limited: false,
+    }))
+}
+
+/// Stands in for an Everything that is closed once it has begun.
+///
+/// # Errors
+///
+/// Always: it is gone.
+fn stops_after_it_began(
+    _: &[String],
+    _: &str,
+    _: everything::Wanted<'_>,
+    _: &AtomicBool,
+    begin: &mut dyn FnMut(&[String]),
+    push: &mut dyn FnMut(Entry),
+) -> Result<Option<everything::Answered>, everything::Failure> {
+    begin(&[]);
+    push(entry(r"C:\known\report.txt"));
+    Err(everything::Failure::Silent)
+}
+
+/// A file as Everything gives one.
+fn entry(path: &str) -> Entry {
+    Entry {
+        name: Path::new(path).file_name().unwrap().to_owned(),
+        path: Some(path.into()),
+        ..Entry::default()
+    }
+}
+
+#[test]
+fn the_index_is_asked_only_for_what_everything_does_not_know() {
+    let roots = vec![r"C:\known".to_string(), r"D:\indexed".to_string()];
+    let (channel, events) = listener();
+    let mut search = Search::new(roots, "report".into(), options()).unwrap();
+    search.everything = knows_the_first;
+    search.ask = leaves_the_rest;
+    search.run(&Run::default(), &channel);
+    let events = events();
+    assert!(
+        matches!(
+            events.first(),
+            Some(FindEvent::Started {
+                engine: Engine::EverythingAndOthers
+            })
+        ),
+        "{events:?}"
+    );
+    let found = events.iter().filter_map(|event| match event {
+        FindEvent::Found(found) => Some(found),
+        _ => None,
+    });
+    let paths: Vec<_> = found.flatten().filter_map(|entry| entry.path.as_deref()).collect();
+    assert_eq!(
+        paths,
+        [Path::new(r"C:\known\report.txt"), Path::new(r"D:\indexed\report.txt")]
+    );
+    assert!(matches!(events.last(), Some(FindEvent::Finished { .. })), "{events:?}");
+}
+
+#[test]
+fn a_search_whose_everything_is_closed_says_so_and_nobody_else_is_asked() {
+    let (channel, events) = listener();
+    let mut search = Search::new(vec![r"C:\known".into()], "report".into(), options()).unwrap();
+    search.everything = stops_after_it_began;
+    search.ask = leaves_the_rest;
+    search.run(&Run::default(), &channel);
+    let events = events();
+    let [
+        FindEvent::Started {
+            engine: Engine::Everything,
+        },
+        FindEvent::Found(found),
+        FindEvent::Error(Error::EverythingStopped(everything::Failure::Silent)),
+    ] = events.as_slice()
+    else {
+        panic!("{events:?}")
+    };
+    assert_eq!(found.len(), 1);
 }
 
 /// The threads that check what the index found hold it until they are done. fd's failure comes after it, and nothing
@@ -820,4 +946,197 @@ fn what_a_failed_search_says_is_in_the_interfaces_language() {
             .to_string()),
         "[fd error]: bad glob"
     );
+}
+
+/// fd comes with the app; a checkout that hasn't been built (or a CI runner without it) skips.
+fn have_fd() -> bool {
+    let found = proc::locate("fd").is_some();
+    if !found {
+        eprintln!("fd isn't here: skipped");
+    }
+    found
+}
+
+/// `names` in order, as [`names_by_fd`] gives them.
+fn sorted(names: &[&str]) -> Vec<String> {
+    let mut names: Vec<String> = names.iter().copied().map(String::from).collect();
+    names.sort();
+    names
+}
+
+/// The names that fd finds for `query` in `folder`, in order.
+fn names_by_fd(folder: &Path, query: &str) -> Vec<String> {
+    let (channel, events) = listener();
+    let mut out = Out::new(&channel, None);
+    let (slot, stop) = (Slot::default(), AtomicBool::new(false));
+    search_fd(&slot, &[into_text(folder)], query, &options(), &stop, &mut out).unwrap();
+    out.flush();
+    let mut names: Vec<String> = events()
+        .into_iter()
+        .filter_map(|event| match event {
+            FindEvent::Found(found) => Some(found),
+            _ => None,
+        })
+        .flatten()
+        .map(|entry| into_text(&entry.name))
+        .collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn fd_finds_a_name_without_its_accents_and_reads_every_sign_as_it_is() {
+    if !have_fd() {
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("glint-find-accents-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mac = "re\u{301}sume\u{301} mac.txt";
+    for name in ["Résumé.pdf", "resume.txt", mac, "a+b (1).txt", "aab 1.txt"] {
+        std::fs::write(dir.join(name), "").unwrap();
+    }
+    let find = |query: &str| names_by_fd(&dir, query);
+    assert_eq!(find("resume"), sorted(&["Résumé.pdf", "resume.txt", mac]));
+    assert_eq!(find("résumé"), ["Résumé.pdf"]);
+    assert_eq!(find("resume*.txt"), sorted(&["resume.txt", mac]));
+    assert_eq!(find("path:accents path:resume pdf"), ["Résumé.pdf"]);
+    assert_eq!(find("a+b"), ["a+b (1).txt"]);
+    assert_eq!(find("(1)"), ["a+b (1).txt"]);
+    // A long name that was pasted is still looked for, and not too much for fd.
+    assert_eq!(find(&"resume ".repeat(3)).len(), 3);
+    for length in [200, 201, 2000] {
+        assert_eq!(find(&"o".repeat(length)), [""; 0], "{length}");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Stands in for a service that has the last index of two drives: one whose letter nothing has here, and one whose letter
+/// is another drive's now. It takes on all the roots and has a file on each drive, two on the first.
+///
+/// # Errors
+///
+/// Never.
+#[expect(clippy::unnecessary_wraps, reason = "it answers as the service does, through `Ask`")]
+fn has_drives_away(
+    request: &SearchRequest,
+    _: &IndexCancel,
+    on: &mut dyn FnMut(PathEvent) -> bool,
+) -> Result<(), client::Error> {
+    let drive = |letter: char| AwayDrive {
+        volume: format!("{letter}:"),
+        saved_at: 5,
+    };
+    let away = if request.answer.away {
+        vec![drive(free_letter()), drive('C')]
+    } else {
+        Vec::new()
+    };
+    let is_away = !away.is_empty();
+    let on_plan = on(PathEvent::Plan {
+        indexed: request.roots.clone(),
+        skipped: Vec::new(),
+        away,
+    });
+    if !on_plan {
+        return Ok(());
+    }
+    let mut hits: Vec<_> = request
+        .roots
+        .iter()
+        .map(|root| hit(&format!(r"{root}\here.txt"), 0))
+        .collect();
+    if is_away {
+        let letter = free_letter().to_ascii_lowercase();
+        hits.extend([
+            hit(&format!(r"{letter}:\one.txt"), 0),
+            hit(r"C:\other.txt", 0),
+            hit(&format!(r"{letter}:\two.txt"), 0),
+        ]);
+    }
+    let count = hits.len() as u64;
+    for hit in hits {
+        on(PathEvent::Hits(vec![hit]));
+    }
+    on(PathEvent::Done {
+        count,
+        limited: false,
+        elapsed: 1.0,
+        fuzzy: false,
+    });
+    Ok(())
+}
+
+/// A letter that no drive of this PC has.
+fn free_letter() -> char {
+    let taken = glint_win::volumes::DriveLetters::now();
+    ('D'..='Z').rev().find(|&letter| !taken.contains(letter)).unwrap()
+}
+
+/// What a search of `root` says, one word each: the drives that aren't connected, the names and how it ended.
+fn told(root: &str, query: &str, away: bool, everything: everything::Search) -> Vec<String> {
+    let (channel, events) = listener();
+    let options = FindOptions { away, ..options() };
+    let mut search = Search::new(vec![root.into()], query.into(), options).unwrap();
+    search.everything = everything;
+    search.ask = has_drives_away;
+    search.reads = |_, _| true;
+    search.run(&Run::default(), &channel);
+    events()
+        .into_iter()
+        .flat_map(|event| match event {
+            FindEvent::Started { engine } => vec![engine.to_string()],
+            FindEvent::Away(drives) => drives.into_iter().map(|drive| drive.volume).collect(),
+            FindEvent::Found(found) => found.iter().map(|entry| into_text(&entry.name)).collect(),
+            FindEvent::Error(error) => vec![format!("{error:?}")],
+            _ => Vec::new(),
+        })
+        .collect()
+}
+
+/// Stands in for an Everything that nobody asked for.
+///
+/// # Errors
+///
+/// Never.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "it answers as Everything does, through `everything::Search`"
+)]
+fn is_not_asked(
+    _: &[String],
+    _: &str,
+    _: everything::Wanted<'_>,
+    _: &AtomicBool,
+    _: &mut dyn FnMut(&[String]),
+    _: &mut dyn FnMut(Entry),
+) -> Result<Option<everything::Answered>, everything::Failure> {
+    Ok(None)
+}
+
+#[test]
+fn a_drive_that_is_away_is_said_once_and_one_whose_letter_is_taken_gives_nothing() {
+    let gone = format!("{}:", free_letter());
+    let root = r"Q:\root";
+    assert_eq!(
+        told(root, "txt", true, is_not_asked),
+        ["index", &gone, "here.txt", "one.txt", "two.txt"]
+    );
+    assert_eq!(told(root, "txt", false, is_not_asked), ["index", "here.txt"]);
+}
+
+#[test]
+fn files_that_are_to_be_read_are_not_looked_for_on_a_drive_that_is_away() {
+    let said = told(r"Q:\root", "txt width:>10", true, is_not_asked);
+    assert!(!said.contains(&format!("{}:", free_letter())), "{said:?}");
+}
+
+#[test]
+fn drives_that_are_away_are_searched_beside_an_everything_that_knows_all_others() {
+    let gone = format!("{}:", free_letter());
+    let root = r"Q:\root";
+    assert_eq!(
+        told(root, "txt", true, knows_the_first),
+        ["Everything", &gone, "report.txt", "one.txt", "two.txt"]
+    );
+    assert_eq!(told(root, "txt", false, knows_the_first), ["Everything", "report.txt"]);
 }

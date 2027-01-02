@@ -9,6 +9,7 @@ use super::errors::{
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
     VersionError,
 };
+use super::everything::Beside;
 use super::find_types::{FindOptions, Found, SearchIndex};
 use super::inside::InsideRequest;
 use super::ops_types::{
@@ -745,6 +746,7 @@ impl Source for CoreSource {
             }
             let state = app.try_state::<glint_core::AppState>().ok_or(FindError::NotReady)?;
             let options = glint_core::find::FindOptions {
+                away: options.away,
                 hidden: options.hidden,
                 respect_ignore: options.respect_ignore,
                 exclude: options.exclude,
@@ -870,6 +872,21 @@ impl Source for CoreSource {
         Box::pin(async move { Ok(running.await??) })
     }
 
+    fn want_everything(&self, on: bool) {
+        glint_core::everything::want(on);
+    }
+
+    fn everything(&self) -> Fut<Option<Beside>> {
+        let running = core_bridge::call(glint_core::everything::status());
+        Box::pin(async move {
+            let info = running.await.ok()?;
+            matches!(info.state, glint_core::everything::State::Ready).then_some(Beside {
+                drives: info.drives,
+                knows_sizes: info.knows_sizes,
+            })
+        })
+    }
+
     fn set_wallpaper(&self, path: &Path) -> Fut<Result<(), ShellError>> {
         let running = async_runtime::spawn(glint_core::shell::set_desktop_wallpaper(path.to_path_buf()));
         Box::pin(async move { Ok(running.await??) })
@@ -951,6 +968,7 @@ fn found_from(event: glint_core::find::FindEvent) -> Found {
                 .collect(),
         ),
         FindEvent::Marked(marked) => Found::Marked(marked),
+        FindEvent::Away(drives) => Found::Away(drives),
         FindEvent::Error(error) => Found::Error(error),
         FindEvent::Finished {
             count,

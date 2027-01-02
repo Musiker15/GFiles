@@ -1295,7 +1295,7 @@ mod tests {
         let (mut plan, mut hits, mut done) = (None, Vec::new(), None);
         client::search_on(client::connect_to(&name, &trust).unwrap(), &request, |event| {
             match event {
-                Event::Plan { indexed, skipped } => plan = Some((indexed, skipped)),
+                Event::Plan { indexed, skipped, .. } => plan = Some((indexed, skipped)),
                 Event::Hits(batch) => hits.extend(batch),
                 Event::Done { count, limited, .. } => done = Some((count, limited)),
             }

@@ -4,6 +4,7 @@
 
 use crate::AppState;
 use crate::archive::Failure;
+use crate::everything;
 use crate::fsx::ms_since;
 use crate::host::State;
 use crate::host::async_runtime::{JoinError, spawn_blocking};
@@ -60,7 +61,7 @@ pub struct FolderSizes {
     pub sizes: Vec<(String, u64)>,
     /// How long the measuring took, in milliseconds.
     pub elapsed: f64,
-    /// "index" or "pdu", or the archive's format ("zip", "7z") for a folder in one.
+    /// "Everything", "index" or "pdu", or the archive's format ("zip", "7z") for a folder in one.
     pub engine: &'static str,
 }
 
@@ -314,7 +315,11 @@ pub async fn folder_sizes(
         });
     }
     let asked = path.clone();
-    if let Some((total, sizes)) = spawn_blocking(move || index_sizes(&asked)).await? {
+    let known = spawn_blocking(move || {
+        let known = everything::sizes_of(&asked).map(|known| (known.total, known.folders, "Everything"));
+        known.or_else(|| index_sizes(&asked).map(|(total, sizes)| (total, sizes, "index")))
+    });
+    if let Some((total, sizes, engine)) = known.await? {
         // A pdu run still going in this tab is for a folder no longer wanted.
         slot.kill();
         return Ok(FolderSizes {
@@ -322,7 +327,7 @@ pub async fn folder_sizes(
             total,
             sizes,
             elapsed: ms_since(started),
-            engine: "index",
+            engine,
         });
     }
     if index_only == Some(true) {

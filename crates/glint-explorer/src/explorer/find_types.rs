@@ -18,6 +18,8 @@ pub struct FindOptions {
     pub exclude: Vec<String>,
     /// The most results to keep; `None` for no limit.
     pub max_results: Option<usize>,
+    /// Also search the drives that aren't connected, as the index last saw them (a search of the whole PC).
+    pub away: bool,
     /// How the words are matched.
     pub matching: Matching,
 }
@@ -36,6 +38,9 @@ pub struct Matching {
 /// Who answers a search: the index, fd, both, or an archive's own list of entries.
 pub use glint_core::find::Engine as FindEngine;
 
+/// A drive that isn't connected, whose files a search found as the index last saw them.
+pub use glint_core::find::AwayDrive;
+
 /// One thing a running search says.
 #[derive(Debug)]
 pub enum Found {
@@ -49,6 +54,8 @@ pub enum Found {
     /// The paths of the batch that comes next (or came) that were found by a comment or a tag, each with the bits
     /// the index flagged it with (`HIT_BY_COMMENT` 2, `HIT_BY_TAG` 4). Only a search with `marks` says it.
     Marked(Vec<(String, u8)>),
+    /// What comes next has files of these drives, which aren't connected. Said once for each drive.
+    Away(Vec<AwayDrive>),
     /// The search failed (fd stopped, instant search stopped partway…). It is the search's last word, and what was
     /// found so far is dropped.
     Error(glint_core::find::Error),

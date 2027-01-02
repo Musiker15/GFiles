@@ -237,6 +237,20 @@ pub struct SearchAnswer {
     /// sends the hits too.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub count_only: bool,
+    /// Also search the drives that aren't connected, as they were when their index was last saved. The plan names them.
+    /// An older service searches the connected ones alone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub away: bool,
+}
+
+/// A drive that isn't connected, whose saved index a search goes through.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AwayDrive {
+    /// The letter it had, e.g. "E:".
+    pub volume: String,
+    /// When its index was saved (Unix ms): what is found there is as old as that.
+    pub saved_at: i64,
 }
 
 /// A disk-usage map of one folder.
@@ -269,6 +283,9 @@ pub enum Message {
         indexed: Vec<String>,
         /// The roots it doesn't answer for.
         skipped: Vec<String>,
+        /// The drives that aren't connected and are searched too ([`SearchAnswer::away`]), by letter.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        away: Vec<AwayDrive>,
     },
     /// The search is complete. `elapsed` is the service's time in milliseconds. `fuzzy` is set when nothing
     /// matched as typed and the results are close matches, which the search must have requested.

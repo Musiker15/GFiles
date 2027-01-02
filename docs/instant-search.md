@@ -2,7 +2,7 @@
 
 Off until you turn it on in **Settings → Search**, or with **Turn on instant search** on a disk usage map. Windows then asks for administrator approval once, and a small service (`Glint instant search`) starts indexing your fixed NTFS drives. From then on:
 
--   **Name searches** on indexed drives answer from memory: the same query rules as fd (every word must match, `*` and `?` match the whole name, case-insensitive, same exclusions and hidden-file setting) and the same filters (`ext:`, `size:`, `dm:`, `file:`, `folder:`, which GFiles turns into fd's `--extension`, `--size`, `--changed-within`/`--changed-before` and `--type`). Results are streamed into the same list with size, date and attributes. Until an older service is updated, fd answers queries with filters.
+-   **Name searches** on indexed drives answer from memory: the same query rules as fd (every word must match, `*` and `?` match the whole name, case and accents aside, same exclusions and hidden-file setting) and the same filters (`ext:`, `size:`, `dm:`, `file:`, `folder:`, which GFiles turns into fd's `--extension`, `--size`, `--changed-within`/`--changed-before` and `--type`). Results are streamed into the same list with size, date and attributes. Until an older service is updated, fd answers queries with filters.
 -   **Close matches** when nothing is named as typed: the service looks again with typos allowed (each word of 4 letters or more within an edit of the start of a word in the name, two from 8 letters; a swap of two letters is one edit; numbers, shorter words and globs as typed) and answers the closest first, marked as close matches. fd has no such pass, and a service from before it ignores the request's `fuzzy` and answers as typed.
 -   **The best matches, across every drive.** GFiles asks for a ranked answer: each drive's matches are scored (the name as typed or its stem, then names starting with it, then a word starting with it, then any other, then close matches by their typos; each a little behind in Windows' own folders, caches and when hidden; the shorter path first), and the best of them all come first, so a limit keeps the best ones rather than the first the index comes to. A service from before 0.7 ignores the request's `rank` and answers in index order, drive by drive.
 -   **Folder sizes** for every folder come from the index, kept current as files change.
@@ -42,6 +42,31 @@ Measure your own with `glint-index bench C:` (administrator) and `glint-index se
 -   **Its memory** goes where a drive has the most: 24 bytes a record (the sequence number shares a word with the size, which tops out at 256 TiB) and 16 a name (where a file's other names are, for its hard links, is kept aside: few files have them). Names that are the same share their text in the arena: a system drive has about three names for every different one, which is 31 MB less on C:. Each folder's list of subfolders (for paths and folder sizes) is part of one array rather than an allocation of its own, and a snapshot is decoded as it's read, never held whole.
 -   **Labels, tags and comments** (see [marks.md](marks.md)) are read in the same pass: the three streams `glint.label`, `glint.tags` and `glint.comment` of a file sit in its record when they're small and are parsed with its name, so `label:`, `tag:`, `comment:` and `has:` answer from memory like a name does, and a changed stream is in the index within about 0.3 s. A stream that left the record (a long comment, a record that filled up) is read through the file system, by the file's reference on the drive, off the search's path; until it is read the file counts as unmarked. The index keeps the first 4 KB of a comment and never sends its text.
 -   **A disk-usage map** walks the folder's subfolders biggest first. Once it has as many items as the map can hold, anything smaller than the smallest of them can't make the map, so neither it nor anything inside it is looked at; one parallel pass over the names then picks up the files in the folders it opened. The biggest items, with every folder they're in, go back in one binary frame, each folder's items together and largest first. A service from before maps closes the pipe on that request, and GFiles says the service needs updating while pdu measures instead.
+
+## Drives that aren't connected
+
+When an external drive goes, its index stays in the service's folder. A search of the whole PC, in a tab or in quick search, goes through it too. Each such drive is named with the results, with the date of its index.
+
+-   **How old it is.** A drive that was ejected has an index from that moment. One that was pulled out has the last saved one, which can be half an hour older.
+-   **Which drives.** Those that instant search had indexed: external hard disks and SSDs with NTFS. USB sticks with FAT or exFAT were never in the index.
+-   **Letters.** A drive is left out while another one has its letter, because its paths would lead to the wrong files. Of two drives that used the same letter, the one seen last is searched.
+-   **What isn't searched there:** contents, and filters that have to read the file, such as `width:`. A search of one folder leaves these drives out as well.
+-   **Memory.** The index is loaded with the first search and given back after ten minutes without one.
+-   **The service has to know it.** One from an older GFiles or from Glint searches connected drives only. Settings offers the update.
+
+A portable GFiles that reads the drives itself does this only with **Keep it for the next start** on.
+
+## With Everything
+
+If [Everything](https://www.voidtools.com) 1.5 or later runs on your PC, you need no second index: switch on **Settings → Search → Search with Everything**, and GFiles asks that one. The switch shows while Everything runs or while it is on, and it is off at first. It helps on PCs where nobody can approve the service, and a portable GFiles has it too.
+
+-   **What comes from it:** names, in a tab's search and in quick search, with the filters for names, sizes and dates. Folder sizes too, if *Index folder size* is on in Everything's own options. It is asked before the service.
+-   **What doesn't:** labels, tags and comments, close matches for typos, disk usage maps, the Gallery, Clean up, where a moved file went, and drives that aren't connected. For those GFiles asks the service, or goes without an index as before. Searches with *Skip what .gitignore lists* on stay with fd.
+-   **When it doesn't answer**, because it was closed, still reads its index, is version 1.4 or doesn't have the drive, GFiles searches as it does without it, and Settings says why. It gets half a second for a place on its pipe, 3 seconds for a small answer, and 10 seconds without a byte during a search.
+-   **Accents** are left aside by Everything by its own rules. Letters such as `ø` and `ł` may be found only as they are typed.
+-   **What is believed.** Any program can call its pipe Everything's. GFiles opens it in a way that lets nobody act as you, goes on only if the pipe belongs to your account, an administrator or Windows, and shows in Settings which program answers. Each result has to lie in the folder that was searched and to match GFiles' own rules. A program that runs as you could still make up names, but it could change the files as well.
+
+GFiles speaks to it by the protocol that voidtools publishes for version 1.5 (the pipe `\\.\PIPE\Everything IPC`), in `crates/glint-core/src/everything/`. Nothing of Everything is in GFiles, and nothing is downloaded.
 
 ## Security model
 

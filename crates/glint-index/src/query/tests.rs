@@ -112,7 +112,7 @@ fn a_glob_that_only_compares_text_matches_what_the_walk_over_characters_does() {
         "\u{FFFD}port\u{FFFD}",
     ];
     for pattern in patterns {
-        let walked = tokens(&fold(pattern));
+        let walked = tokens(&fold(pattern), Token::Lit);
         for name in names {
             let folded = (!name.is_ascii()).then(|| fold(name));
             let folded = folded.as_deref().map(str::as_bytes);
@@ -145,7 +145,7 @@ fn a_pattern_longer_than_a_name_still_matches_a_folded_one() {
 fn a_pattern_asking_for_more_than_a_name_holds_is_never_walked() {
     // More letters than the longest folded name has: no name can match it.
     let pattern = format!("a*{}", "a".repeat(4 * MAX_NAME + 1));
-    assert!(matches!(Glob::for_name(&pattern).0, Pattern::Never));
+    assert!(matches!(Glob::for_name(&pattern).pattern, Pattern::Never));
     let (matched, steps) = steps(|| matches(&pattern, &"a".repeat(255)));
     assert!(!matched);
     assert!(steps < 10_000, "{steps} steps to rule it out");
@@ -155,7 +155,10 @@ fn a_pattern_asking_for_more_than_a_name_holds_is_never_walked() {
 fn a_mib_of_stars_is_walked_once() {
     // A MiB of stars between two letters is one token, not a million.
     let pattern = format!("a{}b", "*".repeat(1 << 20));
-    assert_eq!(tokens(&fold(&pattern)), [Token::Lit('a'), Token::Star, Token::Lit('b')]);
+    assert_eq!(
+        tokens(&fold(&pattern), Token::Lit),
+        [Token::Lit('a'), Token::Star, Token::Lit('b')]
+    );
 }
 
 #[test]
@@ -180,7 +183,7 @@ fn the_segmented_glob_matches_what_the_walk_does() {
     let name_alphabet = ['a', 'A', 'b', 'é'];
     for _ in 0..20_000 {
         let pattern: String = (0..next() % 10).map(|_| alphabet[(next() % 6) as usize]).collect();
-        let tokens = tokens(&fold(&pattern));
+        let tokens = tokens(&fold(&pattern), Token::Lit);
         let name: String = (0..next() % 12).map(|_| name_alphabet[(next() % 4) as usize]).collect();
         let folded = (!name.is_ascii()).then(|| fold(&name));
         let text = folded.as_deref().unwrap_or(&name).as_bytes();
@@ -268,7 +271,7 @@ fn close_matches_allow_a_typo_or_two_at_a_word_start() {
     );
     assert_eq!(near("bdget cat", "budget dog.xlsx"), None, "and a short word");
     assert_eq!(near("bdget 2026", "budget-2026.xlsx"), Some(1));
-    assert_eq!(near("résumé", "Mon résume.pdf"), Some(1), "non-ASCII names");
+    assert_eq!(near("résumé", "Mon résume.pdf"), Some(0), "an accent is no typo");
     assert_eq!(near("café", "CAFÉ menu"), Some(0));
     assert!(
         NameMatcher::near(terms("cat *.pdf")).is_none(),
@@ -408,4 +411,89 @@ fn ascii_search_finds_every_position() {
     assert!(contains_ascii(b"ab", b""));
     assert!(!contains_ascii(b"", b"a"));
     assert!(!contains_ascii(b"ba", b"ab"));
+}
+
+#[test]
+fn a_letter_typed_without_an_accent_is_found_with_any() {
+    let found = |query: &str, name: &str| {
+        let folded = (!name.is_ascii()).then(|| fold(name));
+        NameMatcher::new(query)
+            .unwrap()
+            .matches(name.as_bytes(), folded.as_deref().map(str::as_bytes))
+    };
+    let apart = "Re\u{301}sume\u{301}";
+    for (query, name) in [
+        ("resume", "Mein Résumé.pdf"),
+        ("resume", apart),
+        ("RESUME", apart),
+        ("resum?", "Résumé"),
+        ("resume*", "Résumé.pdf"),
+        ("*.resume", "x.Résumé"),
+        ("*.resume", &format!("x.{apart}")),
+        ("*esu*", "Résumé"),
+        ("r*e", apart),
+        ("r*sum?.p*f", "Résumé.pdf"),
+        ("résumé", "RÉSUMÉ"),
+        ("résumé.*", "Résumé.pdf"),
+    ] {
+        assert!(found(query, name), "{query} on {name}");
+    }
+    for (query, name) in [
+        ("résumé", "Resume.pdf"),
+        ("résumé", "Rèsumè"),
+        ("résumé*", "Resume.pdf"),
+        ("resume", "Résum"),
+        ("*.resume", "Résumé"),
+    ] {
+        assert!(!found(query, name), "{query} on {name}");
+    }
+}
+
+#[test]
+fn a_path_typed_without_accents_is_found_with_them() {
+    let matcher = |query: &str| NameMatcher::new(query).unwrap();
+    // Paths come with their ASCII names as they are, and the others in lower case.
+    for query in [r"ubung\lo", "path:UBUNG", r"\ubung\*.txt", r"übung\"] {
+        assert!(
+            matcher(query).matches_path("Docs\\übung\\Loesung.txt".as_bytes()),
+            "{query}"
+        );
+    }
+    assert!(!matcher(r"übung\").matches_path(b"Docs\\ubung\\Loesung.txt"));
+}
+
+#[test]
+fn exclusions_match_their_accents_as_written() {
+    let excludes = Excludes::new(&["cafe".into(), "a\\cafe".into()]);
+    assert!(excludes.name(b"Cafe", None));
+    assert!(!excludes.name("Café".as_bytes(), Some("café".as_bytes())));
+    assert!(excludes.path("a\\CAFE") && !excludes.path("a\\café"));
+}
+
+#[test]
+fn an_accent_is_no_typo() {
+    let near = |query: &str, name: &str| {
+        let folded = (!name.is_ascii()).then(|| fold(name));
+        let matcher = NameMatcher::near(vec![query.into()]).unwrap();
+        let folded = folded.as_deref().map(str::as_bytes);
+        let distance = matcher.distance(name.as_bytes(), folded);
+        assert_eq!(
+            distance,
+            matcher.distance_unfiltered(name.as_bytes(), folded),
+            "{query} on {name}"
+        );
+        distance
+    };
+    assert_eq!(
+        near("résumé", "Resume.pdf"),
+        Some(0),
+        "typed with accents, named without"
+    );
+    assert_eq!(near("resmue", "Résumé.pdf"), Some(1), "a swap");
+    assert_eq!(near("resmue", "Re\u{301}sume\u{301}.pdf"), Some(1));
+    assert_eq!(
+        near("esume", "Re\u{301}sume\u{301}.pdf"),
+        None,
+        "no word starts after an accent"
+    );
 }

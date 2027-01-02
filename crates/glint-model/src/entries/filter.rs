@@ -11,7 +11,9 @@ use crate::marks::wanted::passes;
 use crate::num::saturating_u64;
 use crate::paths::into_text;
 use chrono::{Local, NaiveDate, TimeDelta, TimeZone};
-use glint_query::{Day, Item, Kind, Prop, Query, Taken, TimeUnit, age_secs, clean_term, fold, parse};
+use glint_query::{
+    Day, Item, Kind, Prop, Query, Taken, TimeUnit, age_secs, clean_term, fold, is_in, letter_pattern, parse,
+};
 use regex::Regex;
 use std::cell::OnceCell;
 
@@ -19,7 +21,7 @@ pub use glint_query::{is_filter_term, is_marks_term, is_path_term, is_prop_term,
 
 /// A glob (`*` any run, `?` any one character) as an anchored regular expression over the whole text.
 ///
-/// `?` matches one character, an emoji too, as a person typing it means.
+/// `?` matches one character, an emoji too, as a person typing it means. A letter without an accent matches with any.
 fn glob_to_regex(glob: &str) -> Option<Regex> {
     const ANY: &str = "[^\\n\\r\\x{2028}\\x{2029}]";
     let mut source = String::from("\\A");
@@ -30,7 +32,7 @@ fn glob_to_regex(glob: &str) -> Option<Regex> {
                 source.push('*');
             }
             '?' => source.push_str(ANY),
-            _ => source.push_str(&regex::escape(c.encode_utf8(&mut [0; 4]))),
+            _ => source.push_str(&letter_pattern(c).unwrap_or_else(|| regex::escape(c.encode_utf8(&mut [0; 4])))),
         }
     }
     source.push_str("\\z");
@@ -99,7 +101,7 @@ fn holds_in<Tz: TimeZone>(facts: &MediaFacts, prop: &Prop, now: i64, zone: &Tz) 
 
 /// `MediaFacts::holds`, with `span` what `prop` spans when it is `taken:` between days ([`Span::of`]).
 fn holds_with(facts: &MediaFacts, prop: &Prop, now: i64, span: Option<Span>) -> bool {
-    let has = |text: Option<&str>, part: &str| text.is_some_and(|t| fold(t).contains(part));
+    let has = |text: Option<&str>, part: &str| text.is_some_and(|t| is_in(part, &fold(t)));
     match prop {
         Prop::Width(range) => facts.width.is_some_and(|w| range.holds(w.into())),
         Prop::Height(range) => facts.height.is_some_and(|h| range.holds(h.into())),
@@ -207,8 +209,8 @@ impl NameTerm {
     fn matches(&self, e: &FileEntry, path: &OnceCell<String>) -> bool {
         let folded = || path.get_or_init(|| folded_path(e)).as_str();
         match self {
-            NameTerm::Name(part) => e.lower.contains(part.as_str()),
-            NameTerm::Path(part) => folded().contains(part.as_str()),
+            NameTerm::Name(part) => is_in(part, &e.lower),
+            NameTerm::Path(part) => is_in(part, folded()),
             NameTerm::NameGlob(re) => re.is_match(&e.lower),
             NameTerm::PathGlob(re) => re.is_match(folded()),
             NameTerm::Unusable => false,

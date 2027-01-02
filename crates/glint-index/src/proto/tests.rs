@@ -109,6 +109,7 @@ fn a_search_request_is_the_same_json_as_always() {
             rank: true,
         },
         answer: SearchAnswer {
+            away: false,
             marks: true,
             count_only: true,
         },

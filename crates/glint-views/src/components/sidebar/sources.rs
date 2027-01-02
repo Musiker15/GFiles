@@ -111,6 +111,7 @@ impl Sources {
                     .ok_or(CoreError::SearchNotReady)?;
                 let roots = searched_drives().await?;
                 let options = FindOptions {
+                    away: false,
                     hidden: true,
                     respect_ignore: false,
                     exclude: Vec::new(),
@@ -132,7 +133,7 @@ impl Sources {
                         ),
                         FindEvent::Error(error) => return Err(CoreError::failed(error)),
                         FindEvent::Finished { .. } => break,
-                        FindEvent::Started { .. } | FindEvent::Marked(_) => {}
+                        FindEvent::Started { .. } | FindEvent::Marked(_) | FindEvent::Away(_) => {}
                     }
                 }
                 paths.truncate(MOST_TAGGED);

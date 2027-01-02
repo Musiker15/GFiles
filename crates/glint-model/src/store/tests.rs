@@ -239,6 +239,16 @@ fn a_speed_limit_is_in_the_file_once_there_is_one() {
 }
 
 #[test]
+fn everything_is_asked_only_once_it_was_chosen() {
+    let mut state = AppState::default();
+    assert!(!persisted_json(&state).unwrap().contains("askEverything"));
+    state.settings.instant.everything = true;
+    let json = persisted_json(&state).unwrap();
+    assert!(json.contains(r#""askEverything":true"#), "{json}");
+    assert_eq!(load_persisted(&json), state);
+}
+
+#[test]
 fn what_the_list_the_tiles_quick_look_and_the_panes_show_is_kept_once_it_was_chosen() {
     let mut state = AppState::default();
     let json = persisted_json(&state).unwrap();

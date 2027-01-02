@@ -212,6 +212,7 @@ fn info() -> SearchInfo {
         max_results: 50_000,
         inside_offered: false,
         inside_failed: None,
+        away: Arc::default(),
     }
 }
 
@@ -390,6 +391,44 @@ fn a_search_that_hit_the_limit_says_stopped_at_and_show_all_runs_it_without_the_
     let run = rig.run().expect("the search is shown");
     assert!(!run.caveats.limited, "nothing cut it short this time");
     assert!(!rig.there(("pane-search-limit", 0)));
+}
+
+#[gpui_kit::test]
+fn a_search_says_which_drives_arent_connected_and_how_old_their_index_is(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = rig(cx, false);
+    rig.act(|e, cx| e.navigate(Location::from_path(""), NavOptions::default(), cx));
+    let (live, _task) = rig.start("report");
+    assert!(!rig.labels(0).iter().any(|label| label.contains("not connected")));
+    let drive = |volume: &str| AwayDrive {
+        volume: volume.into(),
+        saved_at: 1_700_000_000_000,
+    };
+    live.try_send(Found::Away(vec![drive("E:"), drive("F:")])).unwrap();
+    settle(&mut rig.visual);
+    let said: Vec<String> = rig
+        .labels(0)
+        .into_iter()
+        .filter(|label| label.contains("not connected"))
+        .collect();
+    let expected = ["E:", "F:"].map(|volume| away_words(&drive(volume), None).to_string());
+    assert_eq!(said, expected);
+}
+
+#[test]
+fn a_drive_that_isnt_connected_says_when_it_was_indexed() {
+    let drive = AwayDrive {
+        volume: "E:".into(),
+        saved_at: 1_700_000_000_000,
+    };
+    // Three years later.
+    let now = drive.saved_at + 1096 * 86_400_000;
+    let date = format_date(drive.saved_at, Some(now), i18n::language());
+    assert!(date.contains("2023"), "{date}");
+    assert_eq!(
+        away_words(&drive, Some(now)),
+        format!("E: not connected, indexed {date}")
+    );
 }
 
 /// A search inside the files that can't start says so over the results, and why. It said nothing at all.
