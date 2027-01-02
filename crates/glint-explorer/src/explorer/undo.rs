@@ -16,6 +16,7 @@ use crate::state;
 use glint_core::batch_rename::RenamePair;
 use glint_core::host;
 use glint_core::marks::apply::TakenBack;
+use glint_core::thumbs::folder_icon;
 use glint_model::marks::{Label, Marks};
 use glint_model::paths::base_name;
 use gpui_kit::{App, Context, Global, Task};
@@ -67,6 +68,11 @@ impl UndoRunner for CoreRunner {
                 None => Ok(()),
             }
         })
+    }
+
+    fn take_back_icon(&self, change: folder_icon::Change) -> UndoFut<Result<folder_icon::Change, UndoError>> {
+        let call = host::async_runtime::spawn_blocking(move || folder_icon::take_back(change));
+        Box::pin(async move { Ok(call.await??) })
     }
 
     fn take_back_import(&self, journal: PathBuf) -> UndoFut<Result<TakenBack, UndoError>> {
@@ -317,6 +323,12 @@ impl Explorer {
                         // changed some of an item's marks (`NotMarked::Partly`).
                         cx.update(|cx| marks_changed(cx, paths));
                         put
+                    }
+                    UndoRun::FolderIcon(change) => {
+                        let folder = change.folder().to_path_buf();
+                        let taken_back = runner.take_back_icon(change).await;
+                        this.update(cx, |this, cx| this.show_icon_anew(&folder, cx)).ok();
+                        taken_back.map(|again| reverse = Some(UndoAction::FolderIcon(again)))
                     }
                     UndoRun::Import(journal) => runner.take_back_import(journal).await.and_then(|taken| {
                         // As for `Marks`: every item it wrote to, whether or not its marks went back.
@@ -1030,6 +1042,51 @@ mod tests {
         assert!(!explorer.update(cx, |e, cx| e.forget_undo(import, cx)), "it is gone");
         assert_eq!(changes.get(), seen + 1);
         assert!(runner.imports_taken_back().is_empty(), "dropping it ran nothing");
+    }
+
+    #[gpui_kit::test]
+    fn a_folders_icon_is_taken_back_and_given_again(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let (disk, explorer, _runner) = explorer_in_a(cx);
+        let told = told_by(cx, &explorer);
+        let scratch = std::env::temp_dir().join(format!("gfiles-undo-folder-icon-{}", std::process::id()));
+        let trip = scratch.join("Trip");
+        std::fs::create_dir_all(&trip).unwrap();
+        disk.folder(
+            scratch.to_str().unwrap(),
+            vec![folder(scratch.to_str().unwrap(), "Trip")],
+        );
+        let shown = Location::from_path(&scratch);
+        let task = explorer.update(cx, |e, cx| e.navigate_task(shown, NavOptions::default(), cx));
+        cx.foreground_executor().block_test(task);
+        let icon = || folder_icon::of(&trip).and_then(|folder| folder.icon);
+        let blue = folder_icon::Place {
+            file: "blue.ico".into(),
+            index: 0,
+        };
+        let change = folder_icon::give(&trip, Some(&blue)).unwrap().expect("it had none");
+        let listed = disk.listed().len();
+        explorer.update(cx, |e, cx| e.remember_icon(change, cx));
+        cx.run_until_parked();
+        assert!(disk.listed().len() > listed, "the folder has another attribute");
+        let what = explorer.read_with(cx, |e, _| e.next_undo().map(|(_, what)| what.clone()));
+        assert_eq!(what, Some(UndoWhat::FolderIcon("Trip".into())));
+        for _ in 0..2 {
+            undo_now(cx, &explorer, None);
+            assert_eq!(icon(), None);
+            assert!(!trip.join("desktop.ini").exists());
+            redo_now(cx, &explorer);
+            assert_eq!(icon(), Some(blue.clone()));
+        }
+        // Another program gave it one since: that one stays, and it is said.
+        let theirs = folder_icon::Place { index: 7, ..blue };
+        folder_icon::give(&trip, Some(&theirs)).unwrap();
+        told.borrow_mut().clear();
+        undo_now(cx, &explorer, None);
+        assert_eq!(icon(), Some(theirs));
+        let told = told.borrow();
+        assert!(matches!(told.as_slice(), [OpNotice::UndoFailed { .. }]), "{told:?}");
+        std::fs::remove_dir_all(&scratch).unwrap();
     }
 
     fn redo_now(cx: &mut TestAppContext, explorer: &gpui_kit::Entity<Explorer>) {

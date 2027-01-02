@@ -90,6 +90,8 @@ pub fn undid(what: &UndoWhat) -> SharedString {
         UndoWhat::Marks(n) => {
             plural_sentence(*n, "Undid the marks of {n} item", "Undid the marks of {n} items", &[]).into()
         }
+        // For translators: {name} is a folder's name, which was given another icon.
+        UndoWhat::FolderIcon(name) => t!("Undid the icon of “{name}”", name = name),
         UndoWhat::Import(n) => {
             plural_sentence(*n, "Undid the import of {n} item", "Undid the import of {n} items", &[]).into()
         }
@@ -209,6 +211,7 @@ pub fn failed(what: &UndoWhat) -> SharedString {
             &[],
         )
         .into(),
+        UndoWhat::FolderIcon(name) => t!("Couldn't undo the icon of “{name}”", name = name),
         UndoWhat::Import(n) => plural_sentence(
             *n,
             "Couldn't undo the import of {n} item",
@@ -239,6 +242,7 @@ pub fn step(what: &UndoWhat) -> SharedString {
         UndoWhat::Comment(n) => (t!("Comment"), items(n)),
         UndoWhat::Marks(n) => (t!("Marks"), items(n)),
         UndoWhat::Import(n) => (t!("Import marks"), items(n)),
+        UndoWhat::FolderIcon(name) => (t!("Folder icon"), name.clone().into()),
         UndoWhat::ImportLabels => return t!("Import marks"),
         UndoWhat::Rename(name) => (t!("Rename"), name.clone().into()),
         UndoWhat::Paste(name) => (t!("Paste"), name.clone().into()),
@@ -364,6 +368,7 @@ pub fn undoing(what: &UndoWhat) -> SharedString {
             &[],
         )
         .into(),
+        UndoWhat::FolderIcon(name) => t!("Undoing the icon of “{name}”…", name = name),
         UndoWhat::Import(n) => plural_sentence(
             *n,
             "Undoing the import of {n} item…",
@@ -439,6 +444,7 @@ pub fn command(what: &UndoWhat) -> SharedString {
         UndoWhat::Marks(n) => {
             plural_sentence(*n, "Undo the marks of {n} item", "Undo the marks of {n} items", &[]).into()
         }
+        UndoWhat::FolderIcon(name) => t!("Undo the icon of “{name}”", name = name),
         UndoWhat::Import(n) => {
             plural_sentence(*n, "Undo the import of {n} item", "Undo the import of {n} items", &[]).into()
         }
@@ -479,6 +485,7 @@ mod tests {
             (UndoWhat::Tags(1), "tags of 1 item"),
             (UndoWhat::Comment(3), "comment of 3 items"),
             (UndoWhat::Marks(2), "marks of 2 items"),
+            (UndoWhat::FolderIcon("رحلة".into()), "icon of “رحلة”"),
             (UndoWhat::Import(7), "import of 7 items"),
             (UndoWhat::ImportLabels, "import of labels"),
         ]

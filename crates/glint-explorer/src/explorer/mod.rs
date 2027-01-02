@@ -112,6 +112,7 @@ mod create;
 mod errors;
 mod find;
 mod find_types;
+mod folder_icons;
 mod freeze;
 mod gone;
 #[cfg(test)]

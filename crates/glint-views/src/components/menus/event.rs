@@ -103,6 +103,8 @@ pub enum MenuEvent {
     /// "Export marks…": everything marked below this folder.
     ExportMarks { folder: String },
 
+    /// "Folder icon…" of a folder.
+    FolderIcon { folder: PathBuf },
     /// "Folder sizes".
     FolderSizes,
     /// "New > Text document".

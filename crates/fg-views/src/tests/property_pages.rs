@@ -5,6 +5,9 @@ use crate::properties::PropertiesWindow;
 use crate::sidebar::id_of;
 use crate::testing::{frame, greyed};
 use fg_properties::{Signature, SignedIn};
+use glint_core::thumbs::Pixels as Picture;
+use glint_core::thumbs::folder_icon::{self, Drawn};
+use glint_explorer::explorer;
 use glint_explorer::platform::pickers::fake::{answer_with, asked};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
@@ -646,6 +649,38 @@ fn a_folder_is_given_an_icon(cx: &mut TestAppContext) {
     super::properties::settle_windows(cx, 0);
     assert!(folder_settings(&path).contains("shell32.dll,4"));
     assert_eq!(*host.changed.borrow(), [path]);
+}
+
+/// The main window takes it back, with what GFiles had drawn for the folder.
+#[gpui_kit::test]
+fn an_icon_from_a_file_can_be_taken_back(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.path().join("a");
+    fs::create_dir(&path).expect("made");
+    let drawn = Drawn {
+        color: 0x00ff_0000,
+        sign: None,
+    };
+    let picture = Picture {
+        width: 16,
+        height: 16,
+        bgra: [0, 0, 255, 255].repeat(256),
+    };
+    folder_icon::draw(&path, &drawn, &[picture]).expect("it gets it");
+    let of_our_own = path.join(drawn.file_name());
+    assert!(of_our_own.exists());
+    let (mut visual, _) = customize(cx, &Rc::default(), path.clone());
+    let main = visual.update(|_, cx| explorer::explorer(cx));
+    glint::click(&mut visual, ("fg-properties-icon", 4_usize));
+    save(&mut visual);
+    super::properties::settle_windows(cx, 0);
+    assert!(folder_settings(&path).contains("shell32.dll,4"));
+    assert!(!of_our_own.exists(), "nothing shows it any more");
+    let task = main.update(cx, |main, cx| main.undo(None, cx));
+    cx.foreground_executor().block_test(task);
+    assert_eq!(folder_icon::of(&path).and_then(|folder| folder.drawn()), Some(drawn));
+    assert!(of_our_own.exists());
 }
 
 #[gpui_kit::test]

@@ -1,5 +1,6 @@
 //! Everything in a folder's subfolders brought up into the folder itself.
 
+use glint_model::folder_icon::is_of_the_look;
 use glint_model::paths::into_text;
 use std::collections::HashSet;
 use std::io;
@@ -56,6 +57,8 @@ pub fn plan(root: &Path) -> io::Result<Plan> {
                 // A link to a folder.
             } else if entry.file_name() == MARKS {
                 // Its lines follow the files.
+            } else if entry.file_name().to_str().is_some_and(is_of_the_look) {
+                // It says how its own folder looks, which stays with it. The one above would look so.
             } else if names.insert(key(&path)) {
                 plan.moves.push(path);
             } else {
@@ -123,6 +126,24 @@ mod tests {
         };
         assert!(at("a\\deep\\er") < at("a\\deep") && at("a\\deep") < at("a"));
         assert!(at("b\\empty\\too") < at("b\\empty") && at("b\\empty") < at("b"));
+    }
+
+    #[test]
+    fn what_says_how_a_folder_looks_stays_with_it() {
+        let dir = Dir::new("flatten-look");
+        for file in [
+            "a/Desktop.ini",
+            "a/.gfiles-folder-3b82f6-star.ico",
+            "a/one.txt",
+            "a/own.ico",
+        ] {
+            dir.file(file);
+        }
+        let plan = plan(&dir).unwrap();
+        assert_eq!(
+            (names(&dir, &plan.moves), plan.left),
+            (vec!["a/one.txt".into(), "a/own.ico".into()], Vec::new())
+        );
     }
 
     #[test]

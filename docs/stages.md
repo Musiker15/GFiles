@@ -198,6 +198,12 @@ Comes with the next version ([check](stage-7b-check.md)).
 - **Copy picture** in the right-click menu, under the preview and in the corner of the picture.
 - Text can be changed in the preview, once that is switched on.
 
+### 7c, folders
+
+Comes with the next version ([check](stage-7c-check.md)).
+
+- A color and a sign of its own for a folder, which File Explorer shows too.
+
 ## What the first release needed
 
 - Pictures and recordings of GFiles in `screenshots/`, where Glint's were. Four are gone, because they showed Glint's

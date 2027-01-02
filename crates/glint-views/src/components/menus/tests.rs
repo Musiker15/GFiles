@@ -247,10 +247,23 @@ fn a_folder_can_be_pasted_into_pinned_opened_beside_and_in_a_terminal() {
             "Quick Look",
             "Open in new window",
             "Show in File Explorer",
+            "Marks>",
+            "Folder icon…",
             "Search here",
             "Inspect & check>",
         ],
     );
+    let icon = |menu: &[Node]| find(menu, "Folder icon…").map(|row| row.run.clone());
+    let asked = MenuEvent::FolderIcon {
+        folder: docs.path.clone(),
+    };
+    assert_eq!(icon(&menu), Some(Run::Ask(asked)));
+    // There is one to a dialog, and a file has none.
+    assert_eq!(
+        icon(&item_menu(&[docs.clone(), folder("C:\\x", "other")], &ctx())),
+        None
+    );
+    assert_eq!(icon(&item_menu(&[text("alpha.txt")], &ctx())), None);
     assert_eq!(
         find(&menu, "Open in new tab").and_then(|e| e.hint.as_deref()),
         Some("Ctrl+Enter")

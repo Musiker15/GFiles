@@ -10,6 +10,7 @@ use glint_explorer::explorer::{self, NavOptions};
 use glint_kit::kit::prelude::*;
 use glint_model::file_types::folder_icons;
 use glint_model::location::Location;
+use glint_views::components::menus::{self, MenuEvent};
 use glint_views::testing;
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::cell::Cell;
@@ -173,6 +174,37 @@ fn what_was_saved_has_the_folders_icons_read_again(cx: &mut TestAppContext) {
     )]
     permissions.set_readonly(false);
     std::fs::set_permissions(&path, permissions).expect("set");
+}
+
+/// "From a file…" of the dialog for a folder's icon leads to the page with the icons, also where the window is open.
+#[gpui_kit::test]
+fn an_icon_from_a_file_is_chosen_in_the_properties(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    let real = Real::new(&disk);
+    let folder = real.0.join("Trip");
+    std::fs::create_dir(&folder).expect("made");
+    let mut visual = open(cx, &disk, real.0.to_str().expect("text"));
+    for again in [false, true] {
+        let event = MenuEvent::FolderIcon { folder: folder.clone() };
+        visual.update(|_, cx| menus::run(event, cx));
+        testing::settle(&mut visual, "the folder was looked at", |window| {
+            testing::has_id(window, "folder-icon-file")
+                && testing::by_id(window, "folder-icon-file").disabled() != Some(true)
+        });
+        testing::click(&mut visual, "folder-icon-file");
+        frame(&mut visual);
+        assert_eq!(about(&mut visual), [vec![folder.clone()]], "one window, {again}");
+        let main = visual.window_handle();
+        let other = cx.windows().into_iter().find(|window| *window != main).expect("open");
+        let mut properties = VisualTestContext::from_window(other, cx);
+        testing::settle(&mut properties, "the icons are shown", |window| {
+            testing::has_id(window, "fg-properties-icon-default")
+        });
+        testing::click(&mut properties, id_of("fg-properties-page", "general"));
+        frame(&mut properties);
+        assert!(!testing::has_id(&mut properties, "fg-properties-icon-default"));
+    }
 }
 
 /// A name that is being saved is saved to its end, though the main window is closed and the app is to end.

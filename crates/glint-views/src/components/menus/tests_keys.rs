@@ -134,6 +134,7 @@ fn event_key(event: &MenuEvent) -> Option<String> {
         MenuEvent::ImportMarks { .. } => "do:import-marks",
         MenuEvent::ExportMarks { .. } => "do:export-marks",
         MenuEvent::CheckSums { .. } => "do:check-sums",
+        MenuEvent::FolderIcon { .. } => "do:folder-icon",
         MenuEvent::FolderSizes => "do:folder-sizes",
         MenuEvent::NewTextDocument => "do:new-text-document",
         MenuEvent::NewOfKind { ext } => return Some(format!("do:new:{}", ext.to_lowercase())),

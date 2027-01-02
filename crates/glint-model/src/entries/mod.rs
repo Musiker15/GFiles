@@ -47,6 +47,8 @@ pub mod attr {
     pub const UNPINNED: u32 = 0x0010_0000;
     /// `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS`, set when reading the file's data downloads it.
     pub const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
+    /// What is in the cloud and not on this PC: reading it downloads it.
+    pub const ONLINE_ONLY: u32 = OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS;
     /// Glint's: a cloud file (OneDrive...) that's synced, or on its way (fsx.rs).
     pub const CLOUD: u32 = 0x0080_0000;
     /// Glint's: a cloud file that isn't in sync yet: changed here, or never uploaded.

@@ -19,7 +19,7 @@ mod frame;
 mod general;
 pub mod instant;
 pub mod integration;
-mod labels;
+pub(crate) mod labels;
 mod level;
 mod overview;
 pub mod pages;

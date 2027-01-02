@@ -3,6 +3,7 @@
 
 use crate::actions::explorer;
 use crate::file_actions::extract::{Where, extract};
+use crate::properties;
 use crate::settings_tab;
 use crate::window::FilesWindow;
 use glint_explorer::explorer::{self, DropAction, Explorer, JobKind};
@@ -244,6 +245,9 @@ impl FilesWindow {
             MenuEvent::Share { paths } => Self::windows_share(paths.clone(), window, cx),
             MenuEvent::Unblock { paths } => Self::unblock(paths.clone(), window, cx),
             MenuEvent::CopyPicture { path } => preview::picture::copy_picture(path, window, cx).detach(),
+            MenuEvent::FolderIcon { folder } => {
+                dialogs::folder_icon::open(folder.clone(), window, cx, properties::open_icons);
+            }
             MenuEvent::CopyTextIn { path } => Self::copy_text_in(path, window, cx),
             MenuEvent::SetWallpaper { path } => explorer(cx, |e, cx| e.set_wallpaper(path, cx).detach()),
             MenuEvent::SetOwnWallpaper { paths } => wallpaper::set(paths.clone(), window, cx),

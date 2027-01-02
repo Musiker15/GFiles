@@ -182,6 +182,16 @@ impl Facts<'_> {
         if changes {
             more.push(Some(marks_menu(paths, &c.data)));
         }
+        if let Some(e) = folder_one.filter(|e| changes && !is_recycled(e)) {
+            more.push(Some(
+                Entry::ask(
+                    t!("Folder icon…"),
+                    IconName::Palette,
+                    MenuEvent::FolderIcon { folder: e.path.clone() },
+                )
+                .node(),
+            ));
+        }
         if one.is_some() && !c.find && changes {
             more.push(Some(
                 Entry::ask(

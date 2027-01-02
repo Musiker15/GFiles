@@ -8,8 +8,12 @@
 //! the window).
 
 mod emblem;
+mod folder_icon;
+mod signs;
 
 pub use emblem::{Emblem, drive_letter, is_system_drive};
+pub use folder_icon::{folder_icon, folder_icon_pictures};
+pub use signs::{name_of_sign, sign_named, signs_like};
 
 use crate::kit::IconName;
 use crate::theme;
@@ -17,7 +21,9 @@ use glint_model::cut::Cut;
 use glint_model::file_types::{Icon as KindIcon, Kind};
 use glint_model::num::{nearest_f32, saturating_u8, saturating_u16};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, DevicePixels, Div, Hsla, ObjectFit, Pixels, RenderImage, Rgba, Size, SvgSize, div, img, px, size};
+use gpui_kit::{
+    App, DevicePixels, Div, Hsla, ObjectFit, Pixels, RenderImage, Rgba, Size, SvgRenderer, SvgSize, div, img, px, size,
+};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -30,6 +36,8 @@ enum Shape {
     FolderBack,
     /// Its pocket, in front.
     FolderFront,
+    /// The icon that one folder was given ([`folder_icon()`]), which is the same in every theme.
+    FolderIcon,
     Page,
     /// A sculpted place or hardware emblem, themed and optionally lit as the active place.
     Emblem {
@@ -294,13 +302,18 @@ fn folder_gradients(color: Hsla) -> String {
 }
 
 fn folder_svg(px: u16, color: Hsla, mark: Option<&str>) -> String {
-    let defs = folder_gradients(color);
     // A known folder's glyph, pressed into the front.
     let mark = mark
         .map(|inside| placed(inside, 16.5, 20.5, 15., 2.3, 0.92))
         .unwrap_or_default();
+    closed_folder(px, "0 0 48 48", color, &mark)
+}
+
+/// A closed folder in `color` with `mark` on its front, in a picture `px` pixels wide: the part of its 48 units that is `seen`.
+fn closed_folder(px: u16, seen: &str, color: Hsla, mark: &str) -> String {
+    let defs = folder_gradients(color);
     format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{px}\" height=\"{px}\" viewBox=\"0 0 48 48\"><defs>{defs}</defs>\
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{px}\" height=\"{px}\" viewBox=\"{seen}\"><defs>{defs}</defs>\
          {FOLDER_BACK}\
          <rect x=\"4\" y=\"17\" width=\"40\" height=\"23.5\" rx=\"4.5\" fill=\"url(#f)\"/>\
          <path d=\"M8.5 17.7H39.5\" stroke=\"#fff\" stroke-opacity=\".55\" stroke-width=\"1.1\" stroke-linecap=\"round\"/>\
@@ -365,20 +378,25 @@ fn picture(key: Key, color: Hsla, cx: &App) -> Option<Arc<RenderImage>> {
         Shape::Folder => folder_svg(key.device, color, inside.as_deref()),
         Shape::FolderBack => folder_back_svg(key.device, color),
         Shape::FolderFront => folder_front_svg(key.device, color),
+        Shape::FolderIcon => folder_icon::svg(key.device, color, inside.as_deref()),
         Shape::Page => page_svg(key.device, color, inside.as_deref()),
         Shape::Emblem { emblem, dark, active } => emblem::svg(key.device, emblem, color, dark, active),
     };
-    let renderer = cx.svg_renderer();
-    let side = DevicePixels(i32::from(key.device));
-    let drawn = renderer
-        .parse_svg(svg.as_bytes())
-        .and_then(|parsed| renderer.render_parsed(&parsed, SvgSize::ExactSize(size(side, side))))
-        .ok();
+    let drawn = rasterized(&svg, key.device, &cx.svg_renderer());
     EVICTED.with(|evicted| {
         let mut evicted = evicted.borrow_mut();
         MADE.with(|made| made.borrow_mut().insert(key, drawn.clone(), &mut evicted));
     });
     drawn
+}
+
+/// The picture of `svg` at exactly `side` device pixels, across and down. None if it can't be drawn.
+fn rasterized(svg: &str, side: u16, renderer: &SvgRenderer) -> Option<Arc<RenderImage>> {
+    let side = DevicePixels(i32::from(side));
+    let parsed = renderer.parse_svg(svg.as_bytes()).ok()?;
+    renderer
+        .render_parsed(&parsed, SvgSize::ExactSize(size(side, side)))
+        .ok()
 }
 
 /// The picture of `shape` for a square `across` wide on this screen; none if it couldn't be drawn.
