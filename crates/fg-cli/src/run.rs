@@ -678,7 +678,7 @@ fn find(search: &Search, home: &Home, out: &mut dyn Write, errors: &mut dyn Writ
     let mut any = false;
     client::search(&request, |event| {
         match event {
-            client::Event::Plan { indexed, skipped } => {
+            client::Event::Plan { indexed, skipped, .. } => {
                 any = !indexed.is_empty();
                 left_out = skipped;
                 return any;

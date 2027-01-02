@@ -2670,6 +2670,11 @@ msgid "Skip what .gitignore lists"
 msgstr "Ignorer ce que liste .gitignore"
 
 #: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Search with Everything"
+msgstr "Rechercher avec Everything"
+
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/settings/general.rs
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Open files with"
@@ -3860,6 +3865,30 @@ msgstr "Ce type de livre ne peut pas être lu ici, ou il est endommagé."
 msgid "The document has changed, and it isn't in there any more."
 msgstr "Le document a changé et ne le contient plus."
 
+#: crates/glint-core/src/everything.rs
+msgid "Everything isn't running"
+msgstr "Everything n’est pas lancé"
+
+#: crates/glint-core/src/everything.rs
+msgid "Windows doesn't let Glint talk to it"
+msgstr "Windows ne laisse pas Glint lui parler"
+
+#: crates/glint-core/src/everything.rs
+msgid "another account's program answers in its place"
+msgstr "le programme d’un autre compte répond à sa place"
+
+#: crates/glint-core/src/everything.rs
+msgid "it doesn't answer"
+msgstr "il ne répond pas"
+
+#: crates/glint-core/src/everything.rs
+msgid "it answered with error {code}"
+msgstr "il a répondu avec l’erreur {code}"
+
+#: crates/glint-core/src/everything.rs
+msgid "Glint can't read its answer"
+msgstr "Glint n’arrive pas à lire sa réponse"
+
 #: crates/glint-core/src/file_lego.rs
 msgid "Only a file has a checksum, and this item isn't one."
 msgstr ""
@@ -3923,6 +3952,12 @@ msgid "The search stopped partway because instant search failed: {error}"
 msgstr ""
 "La recherche s'est interrompue en cours de route, car la recherche "
 "instantanée a échoué : {error}"
+
+#: crates/glint-core/src/find.rs
+msgid "The search stopped partway because Everything failed: {error}"
+msgstr ""
+"La recherche s’est arrêtée en cours de route, car Everything a échoué : "
+"{error}"
 
 #: crates/glint-core/src/find.rs
 msgid "Glint's search stopped on an error of its own (see panics.log)"
@@ -10747,6 +10782,11 @@ msgstr "Résultats proches pour {query} dans {scope}"
 msgid "Close matches for {query} in {scope} and its subfolders"
 msgstr "Résultats proches pour {query} dans {scope} et ses sous-dossiers"
 
+#. {drive} is a drive's letter, as in "E:", and {date} when its files were last indexed, as in "Yesterday 23:13" or "Oct 3, 2026".
+#: crates/glint-views/src/components/pane_bars/mod.rs
+msgid "{drive} not connected, indexed {date}"
+msgstr "{drive} non connecté, indexé : {date}"
+
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Searching"
 msgstr "Recherche en cours"
@@ -10760,6 +10800,13 @@ msgstr ""
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Couldn't search inside the files"
 msgstr "Impossible de chercher dans les fichiers"
+
+#: crates/glint-views/src/components/pane_bars/mod.rs
+msgid ""
+"These results are from the last index of the drive. Connect it to open them."
+msgstr ""
+"Ces résultats viennent du dernier index du lecteur. Connectez-le pour les "
+"ouvrir."
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Stopped at {n}"
@@ -12873,6 +12920,70 @@ msgstr "Vos propres commandes"
 #: crates/glint-views/src/components/settings/custom_menu.rs
 msgid "In the right-click menus and the command palette"
 msgstr "Dans les menus contextuels et la palette de commandes"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Everything isn't running. Until it is, Glint searches without it"
+msgstr "Everything n’est pas lancé. En attendant, Glint cherche sans lui"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Glint can ask Everything 1.5 and later, and the one that runs is older. "
+"Glint searches without it"
+msgstr ""
+"Glint peut interroger Everything à partir de la version 1.5, et celui qui "
+"est lancé est plus ancien. Glint cherche sans lui"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Everything {version} still reads its index. Until it has, Glint searches "
+"without it"
+msgstr ""
+"Everything {version} lit encore son index. En attendant, Glint cherche sans "
+"lui"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Everything can't be asked: {error}. Glint searches without it"
+msgstr "Impossible d’interroger Everything : {error}. Glint cherche sans lui"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Everything {version} knows none of this PC's drives"
+msgstr "Everything {version} ne connaît aucun des lecteurs de ce PC"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Everything {version} is running. It can find names and tell folder sizes in "
+"place of Glint's own index"
+msgstr ""
+"Everything {version} est lancé. Il peut trouver les noms et donner la taille "
+"des dossiers à la place de l’index de Glint"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Names and folder sizes on {drives} come from Everything {version}"
+msgstr ""
+"Sur {drives}, les noms et la taille des dossiers viennent d’Everything "
+"{version}"
+
+#. "Index folder size" is a check box in Everything's own options, in its language.
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Names on {drives} come from Everything {version}. It tells no folder sizes "
+"until “Index folder size” is on in its own options"
+msgstr ""
+"Sur {drives}, les noms viennent d’Everything {version}. Il ne donne la "
+"taille des dossiers qu’une fois « Indexer la taille des dossiers » (Index "
+"folder size) activé dans ses propres options"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "It is asked at {path}"
+msgstr "Programme interrogé : {path}"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Where instant search is on, Glint asks that first, and Everything for the "
+"other drives"
+msgstr ""
+"Là où la recherche instantanée est activée, Glint l’interroge en premier, et "
+"Everything pour les autres lecteurs"
 
 #: crates/glint-views/src/components/settings/file_dialogs.rs
 msgid ""

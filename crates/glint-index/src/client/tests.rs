@@ -187,6 +187,7 @@ fn a_streamed_answer_that_keeps_coming_is_not_cut_off() {
     let plan = Message::Plan {
         indexed: vec![r"T:\".into()],
         skipped: vec![],
+        away: vec![],
     };
     proto::write_message(&mut io, &plan).unwrap();
     let hit = Hit {

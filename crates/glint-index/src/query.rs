@@ -1,6 +1,7 @@
 //! Name matching with the same meaning as the app's fd search, so either engine answers a query the same way.
 //! Every term must match the name, ignoring case. A term with `*` or `?` is a glob over the whole name, any other
-//! term matches anywhere in it, and "double quotes" keep spaces inside one term.
+//! term matches anywhere in it, and "double quotes" keep spaces inside one term. A letter typed without an accent matches
+//! with any; exclusions match as they are written.
 //!
 //! Names are matched as UTF-8 bytes. ASCII names, the vast majority, are compared without folding. The index
 //! keeps a lowercase copy of every other name, so matching never allocates.
@@ -10,7 +11,10 @@
 
 #![forbid(unsafe_code)]
 
-use glint_query::{MAX_NEAR, clean_term, edits, fold, is_path_term, split_drive_term, terms};
+use glint_query::{
+    MAX_NEAR, clean_term, edits, fold, is_accent, is_found_in, is_found_marked, is_in, is_path_term, plain, plain_text,
+    split_drive_term, terms,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Token<T> {
@@ -19,11 +23,17 @@ enum Token<T> {
     /// `?`: exactly one character.
     One,
     Lit(T),
+    /// A letter typed without an accent, which matches with any, or any other character that was typed.
+    Typed(T),
 }
 
 /// A whole-name glob (`*` and `?`; every other character is literal), case-insensitive.
 #[derive(Debug, Clone)]
-pub struct Glob(Pattern);
+pub struct Glob {
+    pattern: Pattern,
+    /// For what somebody typed: the pattern for a text that isn't ASCII, which may have accents that weren't typed.
+    typed: Option<Vec<Token<char>>>,
+}
 
 /// What a glob asks of a name, in lowercase. Most exclusions and many typed patterns only compare text, which costs
 /// far less than a walk over the name's characters.
@@ -54,13 +64,22 @@ impl Glob {
         Self::bounded(pattern, 4 * MAX_NAME)
     }
 
+    /// A pattern somebody typed: a letter without an accent matches with any.
+    fn typed(self, pattern: &str) -> Self {
+        let typed = tokens(&fold(pattern), Token::Typed);
+        Glob {
+            typed: (!matches!(self.pattern, Pattern::Never)).then_some(typed),
+            ..self
+        }
+    }
+
     /// Compiles `pattern`, matched against text of at most `most` characters.
     fn bounded(pattern: &str, most: usize) -> Self {
         let pattern = fold(pattern);
         let plain = |text: &&str| !text.contains(['*', '?']);
         let after_star = pattern.strip_prefix('*');
         let between_stars = after_star.and_then(|rest| rest.strip_suffix('*'));
-        Glob(if plain(&pattern.as_str()) {
+        let pattern = if plain(&pattern.as_str()) {
             Pattern::Name(pattern)
         } else if let Some(text) = after_star.filter(plain) {
             Pattern::Ending(text.into())
@@ -72,18 +91,25 @@ impl Glob {
                 Pattern::Never
             } else {
                 Pattern::Other {
-                    tokens: tokens(&pattern),
+                    tokens: tokens(&pattern, Token::Lit),
                     fewest,
                 }
             }
-        })
+        };
+        Glob { pattern, typed: None }
     }
 
     /// `name` is the name as stored; `folded` its lowercase form, given when the name isn't ASCII.
     #[must_use]
     pub fn matches(&self, name: &[u8], folded: Option<&[u8]>) -> bool {
         let lower = folded.unwrap_or(name);
-        match &self.0 {
+        self.matches_as_written(lower)
+            || (!lower.is_ascii() && self.typed.as_ref().is_some_and(|tokens| glob(tokens, lower)))
+    }
+
+    /// [`Glob::matches`] with the accents as the pattern has them.
+    fn matches_as_written(&self, lower: &[u8]) -> bool {
+        match &self.pattern {
             Pattern::Name(text) => lower.eq_ignore_ascii_case(text.as_bytes()),
             Pattern::Ending(text) => lower
                 .len()
@@ -108,14 +134,14 @@ fn char_width(lead: u8) -> usize {
 
 /// The tokens of `pattern`, a folded glob, with each run of stars as one: a star takes as many characters as the
 /// text has left, so a second one after it asks for nothing more.
-fn tokens(pattern: &str) -> Vec<Token<char>> {
+fn tokens(pattern: &str, literal: fn(char) -> Token<char>) -> Vec<Token<char>> {
     let mut tokens = Vec::new();
     for c in pattern.chars() {
         match c {
             '*' if matches!(tokens.last(), Some(Token::Star)) => {}
             '*' => tokens.push(Token::Star),
             '?' => tokens.push(Token::One),
-            c => tokens.push(Token::Lit(c)),
+            c => tokens.push(literal(c)),
         }
     }
     tokens
@@ -157,6 +183,57 @@ fn literal_back(c: char, text: &[u8]) -> Option<usize> {
     }
 }
 
+/// The first character of `text`. None when there is none or it isn't UTF-8.
+fn first_char(text: &[u8]) -> Option<char> {
+    let c = text.get(..char_width(*text.first()?))?;
+    std::str::from_utf8(c).ok()?.chars().next()
+}
+
+/// The last character of `text`, as [`first_char`] gives the first.
+fn last_char(text: &[u8]) -> Option<char> {
+    first_char(&text[text.len() - last_char_len(text)?..])
+}
+
+/// [`literal`] for a typed character: accents that weren't typed are passed over.
+fn typed_literal(c: char, rest: &[u8]) -> Option<usize> {
+    let mut at = 0;
+    loop {
+        step();
+        let found = first_char(&rest[at..])?;
+        at += found.len_utf8();
+        let is_marked = || first_char(&rest[at..]).is_some_and(is_accent);
+        if is_found_in(c, found) || (is_found_marked(c, found) && is_marked()) {
+            return Some(at);
+        }
+        if !is_accent(found) {
+            return None;
+        }
+    }
+}
+
+/// [`literal_back`] for a typed character, as [`typed_literal`] takes one.
+fn typed_literal_back(c: char, text: &[u8]) -> Option<usize> {
+    let mut taken = 0;
+    loop {
+        step();
+        let found = last_char(&text[..text.len() - taken])?;
+        // What was passed over already are its accents.
+        let is_marked = taken > 0;
+        taken += found.len_utf8();
+        if is_found_in(c, found) || (is_marked && is_found_marked(c, found)) {
+            return Some(taken);
+        }
+        if !is_accent(found) {
+            return None;
+        }
+    }
+}
+
+/// Whether `text` is nothing but accents.
+fn is_accents(text: &[u8]) -> bool {
+    std::str::from_utf8(text).is_ok_and(|text| text.chars().all(is_accent))
+}
+
 /// Bytes the last character of `text` takes, if there is one.
 fn last_char_len(text: &[u8]) -> Option<usize> {
     let mut start = text.len().checked_sub(1)?;
@@ -172,6 +249,7 @@ fn segment_at(tokens: &[Token<char>], text: &[u8]) -> Option<usize> {
     for token in tokens {
         at += match token {
             Token::Lit(c) => literal(*c, text.get(at..)?)?,
+            Token::Typed(c) => typed_literal(*c, text.get(at..)?)?,
             Token::One => char_width(*text.get(at)?),
             Token::Star => return None,
         };
@@ -185,6 +263,7 @@ fn segment_ending(tokens: &[Token<char>], text: &[u8]) -> Option<usize> {
     for token in tokens.iter().rev() {
         end -= match token {
             Token::Lit(c) => literal_back(*c, &text[..end])?,
+            Token::Typed(c) => typed_literal_back(*c, &text[..end])?,
             Token::One => last_char_len(&text[..end])?,
             Token::Star => return None,
         };
@@ -215,7 +294,10 @@ fn find_segment(tokens: &[Token<char>], text: &[u8], from: usize, to: usize) -> 
 fn glob(pattern: &[Token<char>], text: &[u8]) -> bool {
     let star = |token: &Token<char>| matches!(token, Token::Star);
     let Some(first) = pattern.iter().position(star) else {
-        return segment_at(pattern, text) == Some(text.len());
+        // The accent of the last letter may come after it.
+        let may_go_on = matches!(pattern.last(), Some(Token::Typed(_)));
+        return segment_at(pattern, text)
+            .is_some_and(|taken| taken == text.len() || (may_go_on && is_accents(&text[taken..])));
     };
     let last = pattern.iter().rposition(star).unwrap_or(first);
     let (mut from, mut to) = (0, text.len());
@@ -267,7 +349,7 @@ fn glob_walk(pattern: &[Token<char>], text: &[u8]) -> bool {
                 t += char_width(text[t]);
                 continue;
             }
-            Some(&Token::Lit(c)) => {
+            Some(&(Token::Lit(c) | Token::Typed(c))) => {
                 if let Some(n) = literal(c, &text[t..]) {
                     p += 1;
                     t += n;
@@ -298,6 +380,12 @@ pub(crate) fn contains_folded(text: &str, folded: &str) -> bool {
     } else {
         fold(text).contains(folded)
     }
+}
+
+/// Whether `hay`, a name or path in lower case but for its ASCII letters, has the typed `needle` (lowercase).
+fn contains_typed(hay: &[u8], needle: &str) -> bool {
+    contains_ascii(hay, needle.as_bytes())
+        || (!hay.is_ascii() && std::str::from_utf8(hay).is_ok_and(|hay| is_in(needle, hay)))
 }
 
 /// Whether `hay` contains `needle` (lowercase), ignoring ASCII case.
@@ -332,7 +420,7 @@ fn contains_ascii(hay: &[u8], needle: &[u8]) -> bool {
 /// Names are at most 255 UTF-16 units, so they have no more characters than this.
 const MAX_NAME: usize = 256;
 
-/// A name's lowercase characters, and where its words start: at its start, after anything but a
+/// A name's lowercase characters without their accents, and where its words start: at its start, after anything but a
 /// letter or digit, between letters and digits, and (ASCII names) at a capital after a small letter.
 /// Laid out for names with a folded copy; an ASCII name is read where it is (`Near::distance_ascii`),
 /// as the tests check against this.
@@ -377,6 +465,8 @@ impl Words {
             Some(folded) => std::str::from_utf8(folded)
                 .ok()?
                 .chars()
+                .filter(|&c| !is_accent(c))
+                .map(plain)
                 .for_each(|c| push(&mut words, c, c)),
         }
         Some(words)
@@ -477,7 +567,10 @@ static BYTES: std::sync::LazyLock<ByteTable> = std::sync::LazyLock::new(|| {
 fn name_bits(name: &[u8], folded: Option<&[u8]>) -> (u64, u64) {
     let table = &*BYTES;
     if let Some(folded) = folded {
-        return (folded.iter().fold(0, |bits, &b| bits | table.bit[b as usize]), !0);
+        let Ok(folded) = std::str::from_utf8(folded) else {
+            return (!0, !0);
+        };
+        return (folded.chars().fold(0, |bits, c| bits | char_bit(plain(c))), !0);
     }
     let (mut bits, mut starts) = (0u64, 0u64);
     let mut previous = 0;
@@ -648,7 +741,7 @@ impl NameMatcher {
                         format!("*{rest}")
                     };
                     let pat = if pat.ends_with('*') { pat } else { format!("{pat}*") };
-                    Term::Glob(Glob::new(&pat))
+                    Term::Glob(Glob::new(&pat).typed(&pat))
                 } else {
                     let folded = fold(rest);
                     Term::Contains {
@@ -658,7 +751,7 @@ impl NameMatcher {
                 };
                 paths.push(PathTerm { drive, term });
             } else if raw.contains(['*', '?']) {
-                terms.push(Term::Glob(Glob::for_name(&raw)));
+                terms.push(Term::Glob(Glob::for_name(&raw).typed(&raw)));
             } else {
                 let folded = fold(&raw);
                 terms.push(Term::Contains {
@@ -687,7 +780,8 @@ impl NameMatcher {
                 paths.extend(NameMatcher::from_terms(vec![t]).paths);
                 continue;
             }
-            let word: Vec<char> = fold(&t).chars().collect();
+            // An accent is no typo, whether it was typed or is in the name.
+            let word: Vec<char> = plain_text(&fold(&t)).chars().collect();
             let k = edits(word.len());
             if t.contains(['*', '?']) || k == 0 || word.len() > MAX_NEAR || word.iter().all(|c| c.is_numeric()) {
                 terms.extend(NameMatcher::from_terms(vec![t]).terms);
@@ -727,7 +821,7 @@ impl NameMatcher {
     #[must_use]
     pub fn matches_path(&self, path: &[u8]) -> bool {
         self.paths.iter().all(|p| match &p.term {
-            Term::Contains { folded: needle, .. } => contains_ascii(path, needle.as_bytes()),
+            Term::Contains { folded: needle, .. } => contains_typed(path, needle),
             Term::Glob(glob) => glob.matches(path, None),
             Term::Near(_) => true,
         })
@@ -778,7 +872,7 @@ impl NameMatcher {
                 Term::Contains { folded: needle, ascii } => {
                     let found = match folded {
                         None => *ascii && contains_ascii(name, needle.as_bytes()),
-                        Some(folded) => memchr::memmem::find(folded, needle.as_bytes()).is_some(),
+                        Some(folded) => contains_typed(folded, needle),
                     };
                     if !found {
                         return None;

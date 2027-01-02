@@ -52,6 +52,18 @@ impl DriveLetters {
         letter.is_ascii_uppercase() && self.0 & (1 << (u32::from(letter) - u32::from('A'))) != 0
     }
 
+    /// The letters as bits, with A as the lowest: to send them to another process.
+    #[must_use]
+    pub fn bits(self) -> u32 {
+        self.0
+    }
+
+    /// The letters that [`DriveLetters::bits`] gave.
+    #[must_use]
+    pub fn from_bits(bits: u32) -> Self {
+        Self(bits)
+    }
+
     /// The letters in use here that aren't in `before`.
     #[must_use]
     pub fn added_since(self, before: Self) -> Self {

@@ -431,6 +431,13 @@ static DRAWN: &[Drawn] = &[
         on
     ),
     drawn!(
+        "askEverything",
+        Search,
+        english!("Search with Everything"),
+        instant.everything,
+        on
+    ),
+    drawn!(
         "editorPath",
         Search,
         english!("Open files with"),

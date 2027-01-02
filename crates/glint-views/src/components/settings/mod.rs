@@ -13,6 +13,7 @@ mod appearance;
 mod backend;
 pub mod cleanup;
 mod custom_menu;
+pub mod everything;
 mod file_dialogs;
 mod files;
 mod frame;
@@ -143,6 +144,7 @@ pub struct SettingsView {
     pub(crate) text: Entity<text::TextPanel>,
     pub(crate) wallpaper: Entity<wallpaper::WallpaperPanel>,
     pub(crate) instant: Entity<instant::InstantSearch>,
+    pub(crate) everything: Entity<everything::EverythingCard>,
     pub(crate) tools: Entity<tools::Tools>,
     pub integration: Entity<integration::FileExplorerRows>,
     pub about: Option<AnyView>,
@@ -277,6 +279,7 @@ impl SettingsView {
         let (find_exclusions, exclusions) = Self::pattern_editors(window, cx);
         let (quick_renames, quick_folders) = Self::quick_editors(window, cx);
         let (instant, tools, integration, about) = Self::panels(&backend, store, window, cx);
+        let everything = cx.new(|cx| everything::EverythingCard::new(backend.clone(), window, cx));
         let text = cx.new(|cx| text::TextPanel::new(&backend, window, cx));
 
         let mut subscriptions = vec![
@@ -317,6 +320,7 @@ impl SettingsView {
             cx.observe_global::<persistence::Persistence>(|_, cx| cx.notify()),
             cx.observe(&tools, |_, _, cx| cx.notify()),
             cx.observe(&instant, |_, _, cx| cx.notify()),
+            cx.observe(&everything, |_, _, cx| cx.notify()),
             cx.observe(&integration, |_, _, cx| cx.notify()),
         ];
         subscriptions.shrink_to_fit();
@@ -348,6 +352,7 @@ impl SettingsView {
             text,
             wallpaper: cx.new(wallpaper::WallpaperPanel::new),
             instant,
+            everything,
             tools,
             integration,
             about,

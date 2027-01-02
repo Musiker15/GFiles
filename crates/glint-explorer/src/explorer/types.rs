@@ -294,6 +294,8 @@ pub struct FindRun {
     pub elapsed: Duration,
     /// How far the answer falls short of what was typed.
     pub caveats: Caveats,
+    /// The drives that aren't connected and that some of the results are on, as the index last saw them.
+    pub away: Arc<[super::find_types::AwayDrive]>,
     /// Why the search failed, if it did. It is worded where it is shown, in the interface's language then.
     pub error: Option<Arc<FindError>>,
     /// What it didn't look in, as Settings → Search set it. The views word it.

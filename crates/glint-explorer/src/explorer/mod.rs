@@ -86,6 +86,7 @@
 //! | `create.rs` | New folder, New file and the New menu's kinds |
 //! | `view.rs` | focus, marquee selection, columns, the address bar's editing flag, eject |
 //! | `view_mode.rs` | list, grid or columns: the folder's own, or the tab's |
+//! | `everything.rs` | which drives an installed Everything answers for, while Settings wants it asked |
 //! | `tree.rs` | the tree: folders that open in place |
 //! | `find_types.rs` | searching's types: `FindOptions`, `Found`, [`Wider`], `SearchIndex`, [`FindNotice`] |
 //! | `find.rs` | searching by name: run, as typed, stop, leave, clear, saved searches |
@@ -110,6 +111,7 @@ mod compare;
 mod core_source;
 mod create;
 mod errors;
+mod everything;
 mod find;
 mod find_types;
 mod folder_icons;
@@ -176,6 +178,8 @@ mod compare_tests;
 mod core_source_tests;
 #[cfg(test)]
 mod device_tests;
+#[cfg(test)]
+mod everything_tests;
 /// A fake disk for tests: views' tests use it too (`crate::explorer::fake::{FakeDisk, file, folder}`).
 #[cfg(any(test, feature = "test-support"))]
 pub mod fake;
@@ -226,9 +230,10 @@ pub use compare::{Alike, Comparison};
 pub use core_source::CoreSource;
 pub(crate) use core_source::known_folders;
 pub use create::PlaceForNew;
+pub use everything::Beside;
 #[cfg(any(test, feature = "test-support"))]
 pub use find_types::Found;
-pub use find_types::{FindEngine, FindNotice, SearchIndex, Wider};
+pub use find_types::{AwayDrive, FindEngine, FindNotice, SearchIndex, Wider};
 pub use freeze::FrozenInfo;
 pub use history::Visit;
 pub use memory::Memory;

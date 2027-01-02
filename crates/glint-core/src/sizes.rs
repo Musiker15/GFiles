@@ -4,6 +4,7 @@
 
 use crate::AppState;
 use crate::archive::Failure;
+use crate::everything;
 use crate::fsx::ms_since;
 use crate::host::State;
 use crate::host::async_runtime::{JoinError, spawn_blocking};
@@ -60,7 +61,7 @@ pub struct FolderSizes {
     pub sizes: Vec<(String, u64)>,
     /// How long the measuring took, in milliseconds.
     pub elapsed: f64,
-    /// "index" or "pdu", or the archive's format ("zip", "7z") for a folder in one.
+    /// "Everything", "index" or "pdu", or the archive's format ("zip", "7z") for a folder in one.
     pub engine: &'static str,
 }
 
@@ -268,10 +269,22 @@ fn parse(json: &str) -> Result<(u64, Vec<(String, u64)>), Error> {
 
 /// The index's answer for `path`, if its service runs and has the folder. Junctions and links are
 /// resolved first: the index knows each folder by its real path.
-fn index_sizes(path: &str) -> Option<(u64, Vec<(String, u64)>)> {
+fn index_sizes(path: &str) -> Option<Known> {
     let real = std::fs::canonicalize(path).ok()?;
     let sizes = glint_index::client::sizes_of(&real, false).ok()?;
     Some((sizes.total, sizes.sizes))
+}
+
+/// A folder's total, and the size of each folder in it.
+type Known = (u64, Vec<(String, u64)>);
+
+/// [`Known`], and who said so.
+type Told = (u64, Vec<(String, u64)>, &'static str);
+
+/// The sizes that are there without measuring, and who knows them: the index is asked first, then Everything.
+fn known_sizes(everything: impl FnOnce() -> Option<Known>, index: impl FnOnce() -> Option<Known>) -> Option<Told> {
+    let said = index().map(|(total, sizes)| (total, sizes, "index"));
+    said.or_else(|| everything().map(|(total, sizes)| (total, sizes, "Everything")))
 }
 
 /// The worker measuring what's in `path`, one level deep (files come too: the list takes folders' sizes
@@ -314,7 +327,11 @@ pub async fn folder_sizes(
         });
     }
     let asked = path.clone();
-    if let Some((total, sizes)) = spawn_blocking(move || index_sizes(&asked)).await? {
+    let known = spawn_blocking(move || {
+        let everything = || everything::sizes_of(&asked).map(|known| (known.total, known.folders));
+        known_sizes(everything, || index_sizes(&asked))
+    });
+    if let Some((total, sizes, engine)) = known.await? {
         // A pdu run still going in this tab is for a folder no longer wanted.
         slot.kill();
         return Ok(FolderSizes {
@@ -322,7 +339,7 @@ pub async fn folder_sizes(
             total,
             sizes,
             elapsed: ms_since(started),
-            engine: "index",
+            engine,
         });
     }
     if index_only == Some(true) {
@@ -362,6 +379,15 @@ pub fn cancel_folder_sizes(state: &State<'_, AppState>, lane: &str) {
 #[expect(clippy::disallowed_methods, reason = "tests check their own paths as text")]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_index_is_asked_for_sizes_before_everything() {
+        let known = |total| Some((total, Vec::new()));
+        let by = |everything, index| known_sizes(|| everything, || index).map(|(total, _, by)| (total, by));
+        assert_eq!(by(known(1), known(2)), Some((2, "index")));
+        assert_eq!(by(known(1), None), Some((1, "Everything")));
+        assert_eq!(by(None, None), None);
+    }
 
     #[test]
     fn parses_pdu_json() {

@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+mod away;
 mod follow;
 mod leave;
 mod log;
@@ -231,6 +232,8 @@ pub(crate) struct Engine {
     rights: Rights,
     /// What it read isn't to be kept after all.
     forgets: AtomicBool,
+    /// The indexes of drives that aren't connected, as far as a search asked for them lately.
+    loaded: Mutex<Vec<away::Loaded>>,
     pub log: Log,
 }
 
@@ -284,6 +287,7 @@ impl Engine {
             active_requests: std::sync::atomic::AtomicUsize::new(0),
             rights,
             forgets: AtomicBool::new(false),
+            loaded: Mutex::default(),
             log,
         });
         engine.log.line(&format!(
@@ -297,6 +301,7 @@ impl Engine {
         let handle = thread::spawn(move || {
             while !watcher.stop.sleep(Duration::from_secs(60)) {
                 watcher.log.catch("looking for drives", || watcher.discover());
+                watcher.give_back_away();
             }
         });
         engine
@@ -384,6 +389,7 @@ impl Engine {
             active_requests: std::sync::atomic::AtomicUsize::new(0),
             rights: Rights::Service,
             forgets: AtomicBool::new(false),
+            loaded: Mutex::default(),
             log,
         })
     }

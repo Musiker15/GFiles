@@ -493,6 +493,8 @@ fn search(query: &str, marks: bool) -> SearchRequest {
         max_results: None,
         matching: SearchMatching::default(),
         answer: SearchAnswer {
+            away: false,
+            taken: 0,
             marks,
             count_only: false,
         },

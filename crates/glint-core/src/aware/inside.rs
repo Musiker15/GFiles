@@ -83,7 +83,7 @@ fn files_by_search(path: &Path) -> Option<u64> {
     let mut files = None;
     let asked = client::search(&request, |event| {
         match event {
-            Event::Plan { indexed, skipped } => {
+            Event::Plan { indexed, skipped, .. } => {
                 covered = !indexed.is_empty() && skipped.is_empty();
                 return covered;
             }

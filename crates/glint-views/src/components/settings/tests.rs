@@ -19,7 +19,7 @@ pub(super) use crate::testing::type_into;
 use crate::testing::{self, Host};
 use glint_core::host::async_runtime::JoinError;
 use glint_core::index::{VolumeSource, VolumeState};
-use glint_core::{openers, verbs};
+use glint_core::{everything, openers, verbs};
 #[cfg(test)]
 use glint_model::store::Theme;
 use glint_model::store::{AppState, Backdrop};
@@ -55,6 +55,8 @@ pub struct Fake {
     pub fail_next: Mutex<Option<IndexError>>,
     /// How turning instant search off fails next.
     pub fail_disable: Mutex<Option<CallError>>,
+    /// How the Everything on the PC does.
+    pub everything: Mutex<fn() -> everything::Info>,
 }
 
 impl Fake {
@@ -81,6 +83,7 @@ impl Fake {
             integration_available: true,
             fail_next: Mutex::new(None),
             fail_disable: Mutex::new(None),
+            everything: Mutex::new(everything::Info::default),
         }
     }
 
@@ -156,6 +159,10 @@ impl Backend for Fake {
         index.state = IndexState::Off;
         index.volumes.clear();
         ready(Ok(index.clone()))
+    }
+
+    fn everything_status(&self) -> Fut<everything::Info, JoinError> {
+        ready(Ok(lock(&self.everything)()))
     }
 
     fn tools_status(&self) -> Fut<Vec<ToolInfo>, JoinError> {

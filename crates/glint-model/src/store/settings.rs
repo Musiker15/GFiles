@@ -359,6 +359,8 @@ pub struct Settings {
     pub find_max_results: Option<u64>,
     /// Names that find, quick search and the pane comparison skip, `node_modules` and `.git` by default.
     pub find_exclusions: Vec<String>,
+    /// Who finds names and tells folder sizes besides Glint.
+    pub instant: InstantSettings,
     // Quick search: a shortcut from anywhere (None: off)
     /// The global shortcut that opens quick search from any application, `Ctrl+Alt+F` by default. `None` turns it off.
     pub quick_shortcut: Option<String>,
@@ -504,6 +506,13 @@ pub struct ListSettings {
     /// Whether the list keeps all of its columns where they don't fit and scrolls sideways, off by default: columns are left
     /// out.
     pub keep_columns: bool,
+}
+
+/// Who finds names and tells folder sizes besides Glint's own index and the disk.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct InstantSettings {
+    /// Whether an Everything that runs on the PC is asked first, off by default.
+    pub everything: bool,
 }
 
 /// What Quick Look does when Space opens it.
@@ -721,6 +730,7 @@ impl Default for Settings {
             find_respect_ignore: false,
             find_max_results: Some(50000),
             find_exclusions: strings(&["node_modules", ".git"]),
+            instant: InstantSettings::default(),
             quick_shortcut: Some("Ctrl+Alt+F".to_string()),
             columns: ColumnWidths::default(),
             preview_width: None,
@@ -874,6 +884,7 @@ impl Settings {
             !self.quick_look.plays,
             self.texts.edited,
             self.panes.paths,
+            self.instant.everything,
             self.tray.hide_icon,
             is_chosen(&self.file_dialogs),
             is_chosen(&self.list.files_first),
@@ -941,6 +952,7 @@ impl Serialize for Settings {
         out.serialize_field("findRespectIgnore", &self.find_respect_ignore)?;
         out.serialize_field("findMaxResults", &self.find_max_results)?;
         out.serialize_field("findExclusions", &self.find_exclusions)?;
+        write_chosen(&mut out, "askEverything", &self.instant.everything)?;
         out.serialize_field("quickShortcut", &self.quick_shortcut)?;
         out.serialize_field("keepInTray", &self.startup.keep_in_tray)?;
         write_chosen(&mut out, "hideTrayIcon", &self.tray.hide_icon)?;
@@ -1052,6 +1064,7 @@ lenient_deserialize!(Settings {
     "findRespectIgnore" => find_respect_ignore,
     "findMaxResults" => find_max_results,
     "findExclusions" => find_exclusions,
+    "askEverything" => instant.everything,
     "quickShortcut" => quick_shortcut,
     "keepInTray" => startup.keep_in_tray,
     "hideTrayIcon" => tray.hide_icon,

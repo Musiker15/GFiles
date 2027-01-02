@@ -4,6 +4,7 @@
 
 use super::actions_types::{Measured, PinState, QuarterTurn};
 use super::archive_types::{ArchiveChange, ExtractTo, OpenHow, StagePurpose};
+use super::everything::Beside;
 use super::find_types::{FindOptions, Found, SearchIndex};
 use super::ops_types::{ClipboardFiles, FileOp, JobKind, NewKind};
 use super::source::{CompressRequest, Effect, Resolved};
@@ -222,6 +223,11 @@ pub struct SizeCall {
 struct ActionFake {
     revealed: Vec<Vec<PathBuf>>,
     forgotten: Vec<Vec<String>>,
+    /// Each time it was told whether Everything is asked for names and folder sizes.
+    everything_wanted: Vec<bool>,
+    /// What Everything answers for, and how many times that was asked.
+    everything: Option<Beside>,
+    everything_asked: usize,
     wallpapers: Vec<PathBuf>,
     rotated: Vec<(PathBuf, QuarterTurn)>,
     pins: Vec<(Vec<PathBuf>, PinState)>,

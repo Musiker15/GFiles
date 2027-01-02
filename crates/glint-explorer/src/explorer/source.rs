@@ -12,6 +12,7 @@ use super::errors::{
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
     VersionError,
 };
+use super::everything::Beside;
 use super::find_types::{FindOptions, Found, SearchIndex};
 use super::inside::InsideRequest;
 use super::ops_types::{ClipboardFiles, ClipboardMode, FileOp, JobKind, NewItem, NewKind, Performed};
@@ -269,6 +270,10 @@ pub trait Source {
     fn reveal(&self, paths: Vec<PathBuf>) -> Fut<Result<(), RevealError>>;
     /// Takes items out of Recent; the files stay where they are.
     fn forget_recent(&self, paths: Vec<String>) -> Fut<Result<(), ShellError>>;
+    /// Says whether searches by name and folder sizes ask an installed Everything first, as Settings has it.
+    fn want_everything(&self, on: bool);
+    /// What Everything answers for. `None` while it doesn't.
+    fn everything(&self) -> Fut<Option<Beside>>;
     /// Sets the desktop background.
     fn set_wallpaper(&self, path: &Path) -> Fut<Result<(), ShellError>>;
     /// Turns a picture a quarter, as `turn` says, in place.

@@ -649,6 +649,28 @@ pub mod async_runtime {
         }
     }
 
+    /// The answer of a task that is of no use without one: with this, it ends where it waits next.
+    #[cfg(test)]
+    #[derive(Debug)]
+    pub struct Wanted<T>(JoinHandle<T>);
+
+    #[cfg(test)]
+    impl<T> Drop for Wanted<T> {
+        fn drop(&mut self) {
+            self.0.task.abort();
+        }
+    }
+
+    /// As [`spawn`], for as long as somebody waits for the answer.
+    #[cfg(test)]
+    pub fn spawn_while_wanted<F>(future: F) -> Wanted<F::Output>
+    where
+        F: Future + Send + 'static,
+        F::Output: Send + 'static,
+    {
+        Wanted(spawn(future))
+    }
+
     /// Runs `run` on a thread of the engine's runtime that may block. The handle gives its output, or a [`JoinError`]
     /// when `run` panicked.
     pub fn spawn_blocking<F, R>(run: F) -> JoinHandle<R>

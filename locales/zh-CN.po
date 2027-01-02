@@ -2607,6 +2607,11 @@ msgid "Skip what .gitignore lists"
 msgstr "跳过 .gitignore 所列内容"
 
 #: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Search with Everything"
+msgstr "使用 Everything 搜索"
+
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/settings/general.rs
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Open files with"
@@ -3702,6 +3707,30 @@ msgstr "这里无法读取这种类型的书，或者它已损坏。"
 msgid "The document has changed, and it isn't in there any more."
 msgstr "文档已更改，其中不再有此内容。"
 
+#: crates/glint-core/src/everything.rs
+msgid "Everything isn't running"
+msgstr "Everything 未运行"
+
+#: crates/glint-core/src/everything.rs
+msgid "Windows doesn't let Glint talk to it"
+msgstr "Windows 不允许 Glint 与它通信"
+
+#: crates/glint-core/src/everything.rs
+msgid "another account's program answers in its place"
+msgstr "由另一个帐户的程序代替它应答"
+
+#: crates/glint-core/src/everything.rs
+msgid "it doesn't answer"
+msgstr "它没有应答"
+
+#: crates/glint-core/src/everything.rs
+msgid "it answered with error {code}"
+msgstr "它返回了错误 {code}"
+
+#: crates/glint-core/src/everything.rs
+msgid "Glint can't read its answer"
+msgstr "Glint 无法读取它的应答"
+
 #: crates/glint-core/src/file_lego.rs
 msgid "Only a file has a checksum, and this item isn't one."
 msgstr "只有文件才有校验和，而此项目不是文件。"
@@ -3759,6 +3788,10 @@ msgstr "照片、视频和音乐筛选器不会查看压缩包内部：它们读
 #: crates/glint-core/src/find.rs
 msgid "The search stopped partway because instant search failed: {error}"
 msgstr "由于即时搜索失败，搜索中途停止：{error}"
+
+#: crates/glint-core/src/find.rs
+msgid "The search stopped partway because Everything failed: {error}"
+msgstr "搜索中途停止，因为 Everything 出错：{error}"
 
 #: crates/glint-core/src/find.rs
 msgid "Glint's search stopped on an error of its own (see panics.log)"
@@ -9999,6 +10032,11 @@ msgstr "{scope} 中 {query} 的近似匹配"
 msgid "Close matches for {query} in {scope} and its subfolders"
 msgstr "{scope} 及其子文件夹中 {query} 的近似匹配"
 
+#. {drive} is a drive's letter, as in "E:", and {date} when its files were last indexed, as in "Yesterday 23:13" or "Oct 3, 2026".
+#: crates/glint-views/src/components/pane_bars/mod.rs
+msgid "{drive} not connected, indexed {date}"
+msgstr "{drive} 未连接，索引于 {date}"
+
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Searching"
 msgstr "正在搜索"
@@ -10010,6 +10048,11 @@ msgstr "没有按输入命名的内容：这些名称差一两个字母"
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Couldn't search inside the files"
 msgstr "无法在文件内部搜索"
+
+#: crates/glint-views/src/components/pane_bars/mod.rs
+msgid ""
+"These results are from the last index of the drive. Connect it to open them."
+msgstr "这些结果来自该驱动器的上次索引。连接驱动器后才能打开。"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Stopped at {n}"
@@ -11978,6 +12021,59 @@ msgstr "自定义命令"
 #: crates/glint-views/src/components/settings/custom_menu.rs
 msgid "In the right-click menus and the command palette"
 msgstr "在右键菜单和命令面板中"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Everything isn't running. Until it is, Glint searches without it"
+msgstr "Everything 未运行。在它运行之前，Glint 不借助它进行搜索"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Glint can ask Everything 1.5 and later, and the one that runs is older. "
+"Glint searches without it"
+msgstr "Glint 可以使用 Everything 1.5 及更高版本，而正在运行的版本较旧。Glint 不借助它进行搜索"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Everything {version} still reads its index. Until it has, Glint searches "
+"without it"
+msgstr "Everything {version} 仍在读取索引。在完成之前，Glint 不借助它进行搜索"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Everything can't be asked: {error}. Glint searches without it"
+msgstr "无法使用 Everything：{error}。Glint 不借助它进行搜索"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Everything {version} knows none of this PC's drives"
+msgstr "Everything {version} 没有索引此电脑的任何驱动器"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Everything {version} is running. It can find names and tell folder sizes in "
+"place of Glint's own index"
+msgstr "Everything {version} 正在运行。它可以代替 Glint 自己的索引来查找名称并提供文件夹大小"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Names and folder sizes on {drives} come from Everything {version}"
+msgstr "{drives} 上的名称和文件夹大小来自 Everything {version}"
+
+#. "Index folder size" is a check box in Everything's own options, in its language.
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Names on {drives} come from Everything {version}. It tells no folder sizes "
+"until “Index folder size” is on in its own options"
+msgstr ""
+"{drives} 上的名称来自 Everything {version}。在它自己的选项中启用“索引文件夹大小”（Index folder "
+"size）之前，它不提供文件夹大小"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "It is asked at {path}"
+msgstr "所使用的程序：{path}"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Where instant search is on, Glint asks that first, and Everything for the "
+"other drives"
+msgstr "已开启即时搜索的驱动器，Glint 会先使用它，其他驱动器则使用 Everything"
 
 #: crates/glint-views/src/components/settings/file_dialogs.rs
 msgid ""

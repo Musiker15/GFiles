@@ -461,6 +461,28 @@ fn searches_below_a_scope_like_fd() {
 }
 
 #[test]
+fn a_name_with_accents_is_ranked_as_the_one_without() {
+    let mut tree = sample();
+    tree.set_record(50, &file(KB, &[(21, "my resume.txt")]));
+    tree.set_record(51, &file(KB, &[(21, "Résumé.pdf")]));
+    let matcher = NameMatcher::from_terms(vec!["resume".into()]);
+    let search = Search {
+        matcher: &matcher,
+        filters: &Filters::default(),
+        now: 0,
+        scopes: &[ROOT],
+        hidden: false,
+        excludes: &Excludes::default(),
+    };
+    let (ranked, found) = tree.search_ranked(&search, b"resume", 1, &|| false);
+    let best: Vec<String> = ranked
+        .into_iter()
+        .map(|r| text(tree.path(r.id, &mut HashMap::new())))
+        .collect();
+    assert_eq!((best, found), (vec![r"Users\me\Résumé.pdf".to_owned()], 2));
+}
+
+#[test]
 fn ranks_the_best_matches_first() {
     let mut tree = sample();
     tree.set_record(50, &dir(1, &[(ROOT, "Windows")]));

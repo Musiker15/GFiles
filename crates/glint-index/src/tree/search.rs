@@ -5,7 +5,7 @@ use crate::growth::RecordHasher;
 use crate::num;
 use crate::proto::{HIT_BY_COMMENT, HIT_BY_TAG};
 use crate::query::{contains_folded, is_hidden};
-use glint_query::{Item, Kind, TimeUnit, age_secs};
+use glint_query::{Item, Kind, TimeUnit, age_secs, plain_text};
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
@@ -62,31 +62,45 @@ fn in_system_folder(folders: &[&[u8]]) -> bool {
     })
 }
 
-/// How well a lowercase name matches the typed `word`. 0 is the word as the whole name or stem, 1 a name
-/// starting with it, 2 a name with a part starting with it, 3 a name containing it, and 4 plus `edits()` a
-/// close match that doesn't contain it.
+/// [`class_as_typed`], with the accents of the name aside where it doesn't have the word as typed.
 fn name_class(lower: &[u8], word: &[u8], edits: impl FnOnce() -> u32) -> u32 {
+    let class = class_as_typed(lower, word);
+    let plain = || {
+        let (lower, word) = (std::str::from_utf8(lower).ok()?, std::str::from_utf8(word).ok()?);
+        class_as_typed(plain_text(lower).as_bytes(), plain_text(word).as_bytes())
+    };
+    class
+        .or_else(|| (!lower.is_ascii()).then(plain).flatten())
+        .unwrap_or_else(|| 4 + edits())
+}
+
+/// How well a lowercase name matches the typed `word`. 0 is the word as the whole name or stem, 1 a name
+/// starting with it, 2 a name with a part starting with it, and 3 a name containing it. None for a
+/// close match that doesn't contain it, which comes after them by its edits.
+fn class_as_typed(lower: &[u8], word: &[u8]) -> Option<u32> {
     let is = |part: &[u8]| part.eq_ignore_ascii_case(word);
-    if word.is_empty()
-        || is(lower)
-        || lower
-            .iter()
-            .rposition(|&b| b == b'.')
-            .is_some_and(|dot| is(&lower[..dot]))
-    {
-        0
-    } else if lower.get(..word.len()).is_some_and(is) {
-        1
-    } else if lower
-        .windows(word.len() + 1)
-        .any(|w| matches!(w[0], b' ' | b'.' | b'_' | b'-') && is(&w[1..]))
-    {
-        2
-    } else if lower.windows(word.len()).any(is) {
-        3
-    } else {
-        4 + edits()
-    }
+    Some(
+        if word.is_empty()
+            || is(lower)
+            || lower
+                .iter()
+                .rposition(|&b| b == b'.')
+                .is_some_and(|dot| is(&lower[..dot]))
+        {
+            0
+        } else if lower.get(..word.len()).is_some_and(is) {
+            1
+        } else if lower
+            .windows(word.len() + 1)
+            .any(|w| matches!(w[0], b' ' | b'.' | b'_' | b'-') && is(&w[1..]))
+        {
+            2
+        } else if lower.windows(word.len()).any(is) {
+            3
+        } else {
+            return None;
+        },
+    )
 }
 
 /// State a name scan carries from one name to the next, so siblings share their folder's work: whether the

@@ -48,7 +48,10 @@ the copy on your own PC only, switch on **Keep it for the next start**: the name
 only reads what changed. Each account of a PC has its own index there. Switching it off deletes them all, at the latest
 when GFiles starts the next time.
 
-It doesn't read ReFS drives, nor a drive without a change journal, as only an administrator can turn that on. It leaves out
+If [Everything](instant-search.md#with-everything) runs on the PC, GFiles can ask that instead: **Settings → Search → Search with
+Everything**. That needs no administrator and leaves nothing behind.
+
+GFiles doesn't read ReFS drives, nor a drive without a change journal, as only an administrator can turn that on. It leaves out
 folders whose files are made up by another program (as with Git's virtual file system) and folders of a cloud that were never
 opened, since listing them would fetch them. If a folder is
 closed to your account while GFiles runs, search still finds what was in it until the next start.

@@ -23,6 +23,7 @@ use crate::explorer::errors::{
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
     VersionError,
 };
+use crate::explorer::everything::Beside;
 use crate::explorer::find_types::{FindOptions, Found, SearchIndex};
 use crate::explorer::nav::same_item;
 use crate::explorer::ops_types::{ClipboardFiles, ClipboardMode, FileOp, JobKind, NewItem, NewKind, Performed};
@@ -1010,6 +1011,17 @@ impl Source for FakeDisk {
             state.borrow_mut().act.forgotten.push(paths);
             Ok(())
         })
+    }
+
+    fn want_everything(&self, on: bool) {
+        self.state.borrow_mut().act.everything_wanted.push(on);
+    }
+
+    fn everything(&self) -> Fut<Option<Beside>> {
+        let act = &mut self.state.borrow_mut().act;
+        act.everything_asked += 1;
+        let answer = act.everything.clone();
+        Box::pin(async move { answer })
     }
 
     fn set_wallpaper(&self, path: &Path) -> Fut<Result<(), ShellError>> {

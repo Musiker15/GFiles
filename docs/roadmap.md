@@ -1,18 +1,12 @@
 # Roadmap
 
-Stages 1 to 6 are built, and so is the first part of stage 7. 6m, 6n and 7a to 7c come with the next version.
+Stages 1 to 6 are built, and so is the first part of stage 7. 6m, 6n and 7a to 7d come with the next version.
 [stages.md](stages.md) says what each stage brought, and [features.md](features.md) what GFiles does today.
 
 ## Stage 7: what comes next
 
 We compared GFiles with other file managers again at the start of 2027. These are the things we take over, in this order.
 Before each one, we check in the code what GFiles already does.
-
-**7d, search**
-
-- A search without accents finds names with them: `resume` finds `résumé`.
-- An external drive keeps its search index while it is unplugged, and the results say how old it is.
-- Names and sizes from Everything, if that is running.
 
 **7e, Vietnamese**
 

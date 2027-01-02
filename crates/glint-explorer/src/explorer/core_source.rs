@@ -9,6 +9,7 @@ use super::errors::{
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
     VersionError,
 };
+use super::everything::Beside;
 use super::find_types::{FindOptions, Found, SearchIndex};
 use super::inside::InsideRequest;
 use super::ops_types::{
@@ -744,17 +745,7 @@ impl Source for CoreSource {
                 while wait.recv().await.is_ok() {}
             }
             let state = app.try_state::<glint_core::AppState>().ok_or(FindError::NotReady)?;
-            let options = glint_core::find::FindOptions {
-                hidden: options.hidden,
-                respect_ignore: options.respect_ignore,
-                exclude: options.exclude,
-                max_results: options.max_results,
-                index: glint_core::find::IndexOptions {
-                    fuzzy: options.matching.fuzzy,
-                    rank: options.matching.rank,
-                    marks: options.matching.marks,
-                },
-            };
+            let options = core_options(options);
             let roots = roots.iter().flat_map(|root| merged::folders(Path::new(root)));
             let roots = roots.map(into_text).collect();
             glint_core::find::find_files(&state, roots, query, options, channel, lane).map_err(FindError::from)
@@ -870,6 +861,21 @@ impl Source for CoreSource {
         Box::pin(async move { Ok(running.await??) })
     }
 
+    fn want_everything(&self, on: bool) {
+        glint_core::everything::want(on);
+    }
+
+    fn everything(&self) -> Fut<Option<Beside>> {
+        let running = core_bridge::call(glint_core::everything::status());
+        Box::pin(async move {
+            let info = running.await.ok()?;
+            matches!(info.state, glint_core::everything::State::Ready).then_some(Beside {
+                drives: info.drives,
+                knows_sizes: info.knows_sizes,
+            })
+        })
+    }
+
     fn set_wallpaper(&self, path: &Path) -> Fut<Result<(), ShellError>> {
         let running = async_runtime::spawn(glint_core::shell::set_desktop_wallpaper(path.to_path_buf()));
         Box::pin(async move { Ok(running.await??) })
@@ -939,6 +945,22 @@ fn progress_channel(sink: ProgressSink) -> Channel<StageProgress> {
     })
 }
 
+/// A search's options as core has them.
+fn core_options(options: FindOptions) -> glint_core::find::FindOptions {
+    glint_core::find::FindOptions {
+        away: options.away,
+        hidden: options.hidden,
+        respect_ignore: options.respect_ignore,
+        exclude: options.exclude,
+        max_results: options.max_results,
+        index: glint_core::find::IndexOptions {
+            fuzzy: options.matching.fuzzy,
+            rank: options.matching.rank,
+            marks: options.matching.marks,
+        },
+    }
+}
+
 /// What core's search said, as a [`Found`].
 fn found_from(event: glint_core::find::FindEvent) -> Found {
     use glint_core::find::FindEvent;
@@ -951,6 +973,7 @@ fn found_from(event: glint_core::find::FindEvent) -> Found {
                 .collect(),
         ),
         FindEvent::Marked(marked) => Found::Marked(marked),
+        FindEvent::Away(drives) => Found::Away(drives),
         FindEvent::Error(error) => Found::Error(error),
         FindEvent::Finished {
             count,
@@ -1065,6 +1088,27 @@ mod tests {
             elapsed: 2.5,
             from_index: false,
             archive,
+        }
+    }
+
+    #[test]
+    fn a_searchs_options_reach_core_as_they_are() {
+        for on in [true, false] {
+            let core = core_options(FindOptions {
+                hidden: on,
+                respect_ignore: !on,
+                exclude: vec!["old".into()],
+                max_results: Some(7),
+                away: on,
+                matching: crate::explorer::find_types::Matching {
+                    fuzzy: on,
+                    rank: !on,
+                    marks: on,
+                },
+            });
+            assert_eq!((core.away, core.hidden, core.respect_ignore), (on, on, !on));
+            assert_eq!((core.index.fuzzy, core.index.rank, core.index.marks), (on, !on, on));
+            assert_eq!((core.exclude, core.max_results), (vec!["old".to_owned()], Some(7)));
         }
     }
 

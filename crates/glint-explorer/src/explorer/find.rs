@@ -34,7 +34,7 @@
 use super::Tab;
 use super::errors::FindError;
 use super::find_types::{
-    FLAT_QUERY, FindEngine, FindNotice, FindOptions, Found, InsideFiles, Matching, SearchIndex, Wider,
+    AwayDrive, FLAT_QUERY, FindEngine, FindNotice, FindOptions, Found, InsideFiles, Matching, SearchIndex, Wider,
 };
 use super::in_comments::Flagged;
 use super::model::{Explorer, Prefs};
@@ -147,7 +147,7 @@ pub(super) fn find_scope(query: &str, location: &Location) -> Location {
 }
 
 /// What the engine is asked for a search: every file for a flat view, typos and ranking for words.
-fn find_options(prefs: &Prefs, wider: &Wider, query: &str) -> FindOptions {
+fn find_options(prefs: &Prefs, wider: &Wider, scope: &Location, query: &str) -> FindOptions {
     let flat = wider.flat;
     FindOptions {
         hidden: prefs.list.show_hidden,
@@ -157,6 +157,8 @@ fn find_options(prefs: &Prefs, wider: &Wider, query: &str) -> FindOptions {
         } else {
             prefs.find.max_results.and_then(|max| usize::try_from(max).ok())
         },
+        // A list of every file there is holds what can be opened now.
+        away: scope.is_this_pc() && !flat,
         // Typos allowed when nothing matches as typed; past the limit, the best matches are what's kept. A flat
         // view has nothing to rank or to mistype: past the limit it keeps the first files the engine comes to.
         matching: Matching {
@@ -201,7 +203,7 @@ impl Explorer {
     pub fn set_search_index(&mut self, index: Option<SearchIndex>, cx: &mut Context<Self>) {
         let changed = self.search_index() != index.as_ref();
         // A folder on screen whose drive just became ready shows its sizes without waiting for a navigation.
-        let before = self.indexed_on_screen();
+        let before = self.sized_on_screen();
         let now = cx.background_executor().now();
         self.searching.index = index.map(|index| (index, now));
         if changed {
@@ -249,8 +251,8 @@ impl Explorer {
         self.indexed(&location.text())
     }
 
-    /// Whether a search for `query` from `location` is the index's alone, answered in milliseconds, so it can run as
-    /// it's typed. fd's walks, .gitignore rules and what photos, videos and songs say (read from each file) wait for
+    /// Whether a search for `query` from `location` is the index's or Everything's alone, answered in milliseconds, so it
+    /// can run as it's typed. fd's walks, .gitignore rules and what photos, videos and songs say (read from each file) wait for
     /// Enter, while typing filters what's shown; so do filters and paths while the service is older than the app, as fd
     /// answers them until it's updated. Until where instant search stands is known (see
     /// [`Explorer::refresh_search_index`]) nothing is the index's alone.
@@ -259,14 +261,15 @@ impl Explorer {
             return false;
         }
         let outdated = self.search_index().is_some_and(|index| index.outdated);
-        if outdated && glint_model::entries::has_filter_or_path(query) {
-            return false;
-        }
+        let is_the_index_s = !(outdated && glint_model::entries::has_filter_or_path(query));
+        let is_everything_s = !glint_model::entries::has_marks_filter(query);
+        let at_once =
+            |path: &str| (is_the_index_s && self.indexed(path)) || (is_everything_s && self.everything_finds(path));
         let scope = find_scope(query, location);
         if scope.is_this_pc() {
-            self.searched_drives().all(|d| self.indexed(&d.path))
+            self.searched_drives().all(|d| at_once(&d.path))
         } else {
-            self.indexed_location(&scope)
+            at_once(&scope.text())
         }
     }
 
@@ -287,6 +290,7 @@ impl Explorer {
         if known == Some(false) {
             self.refresh_search_index(cx).detach();
         }
+        self.look_at_everything_again(cx);
         if known.is_some() {
             return if self.finds_as_typed(query, &location, cx) {
                 self.run_find_in(tab, query, &Wider::default().names_only(), cx)
@@ -400,7 +404,7 @@ impl Explorer {
             // The engine takes the folders it searches as text.
             vec![scope.text().into_owned()]
         };
-        let options = find_options(&prefs, wider, query);
+        let options = find_options(&prefs, wider, &scope, query);
         let mut skipped: Vec<NotSearched> = options.exclude.iter().cloned().map(NotSearched::Named).collect();
         if options.respect_ignore {
             skipped.push(NotSearched::GitIgnored);
@@ -438,6 +442,7 @@ impl Explorer {
                 error: None,
                 skipped,
                 inside,
+                away: Arc::default(),
             });
             t.selection = Selection::default();
             t.renaming = None;
@@ -490,6 +495,29 @@ impl Explorer {
         self.searching.jobs.insert(tab, reading);
         // Closed, with nothing sent, when the reading ends.
         cx.spawn(async move |_, _| while wait.recv().await.is_ok() {})
+    }
+
+    /// Runs the searches again that found something on a drive that wasn't connected, once a drive has its letter that
+    /// wasn't there `before`: their rows would lead to its files, whichever drive it is.
+    pub(super) fn search_returned(&mut self, before: &[Drive], cx: &mut Context<Self>) {
+        let is_on = |drive: &Drive, away: &AwayDrive| {
+            let start = drive.path.get(..away.volume.len());
+            start.is_some_and(|start| start.eq_ignore_ascii_case(&away.volume))
+        };
+        let came = |away: &AwayDrive| {
+            self.drives.iter().any(|drive| is_on(drive, away)) && !before.iter().any(|drive| is_on(drive, away))
+        };
+        let again: Vec<_> = self
+            .tabs
+            .iter()
+            .filter_map(|(&tab, t)| {
+                let find = t.find.as_ref().filter(|find| find.away.iter().any(came))?;
+                Some((tab, find.query.clone(), find.again()))
+            })
+            .collect();
+        for (tab, query, wider) in again {
+            self.run_find_with(tab, &query, &wider, false, cx).detach();
+        }
     }
 
     /// F5 with results showing: the same search again, where it was run. Nothing if the active tab shows no search.
@@ -676,6 +704,7 @@ impl Explorer {
                     }
                 }
                 Found::Marked(marked) => to_read.append(&mut progress.flagged.note(marked)),
+                Found::Away(drives) => changed |= add_away(&mut run, drives),
                 Found::Entries(mut entries) => {
                     changed |= drop_kept(&mut run);
                     progress.pending.append(&mut entries);
@@ -688,6 +717,7 @@ impl Explorer {
                     run.running = false;
                     run.elapsed = took;
                     run.caveats = Caveats::default();
+                    run.away = Arc::default();
                     run.error = Some(Arc::new(FindError::Find(error)));
                     run.entries = no_entries();
                     run.kept = false;
@@ -895,6 +925,12 @@ fn add_pending(run: &mut FindRun, progress: &mut Progress) -> Vec<String> {
     all.append(&mut progress.pending);
     run.entries = all.into();
     flagged
+}
+
+/// Keeps the drives that aren't connected and that the search found something on. Whether that changes the run.
+fn add_away(run: &mut FindRun, drives: Vec<AwayDrive>) -> bool {
+    run.away = run.away.iter().cloned().chain(drives).collect();
+    true
 }
 
 /// The older search's results, kept on screen until this one's first came, go: all but the files this search has

@@ -55,6 +55,8 @@ pub enum Found {
     Started { engine: glint_core::find::Engine },
     /// The best results so far, best first. Each replaces the last.
     Results(Vec<FileEntry>),
+    /// What comes next may have files of these drives, which aren't connected.
+    Away(Vec<glint_core::find::AwayDrive>),
     /// The search failed (fd couldn't start, the index stopped answering…). What it found before stays found, and it
     /// failed even when its end follows.
     Error(String),
@@ -116,6 +118,7 @@ fn found_from(event: glint_core::find::FindEvent, collector: &Mutex<Collector>) 
             let mut collector = collector.lock().unwrap_or_else(PoisonError::into_inner);
             Found::Results(collector.add(rows))
         }
+        FindEvent::Away(drives) => Found::Away(drives),
         // Quick search never asks for marks, so this doesn't come; if it did, the ranking so far stands.
         FindEvent::Marked(_) => {
             Found::Results(collector.lock().unwrap_or_else(PoisonError::into_inner).add(Vec::new()))
@@ -185,6 +188,7 @@ impl Source for CoreSource {
         let running = glint_core::host::async_runtime::spawn(async move {
             let state = app.try_state::<glint_core::AppState>().ok_or(SourceError::NotReady)?;
             let options = glint_core::find::FindOptions {
+                away: true,
                 hidden: options.hidden,
                 respect_ignore: false,
                 exclude: options.exclude,

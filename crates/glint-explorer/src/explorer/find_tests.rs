@@ -4,7 +4,7 @@
 
 use super::fake::*;
 use super::find::SLOW_WITHOUT_INDEX;
-use super::find_types::{FindOptions, Matching};
+use super::find_types::{AwayDrive, FindOptions, Matching};
 use super::*;
 use crate::testing;
 use glint_model::entries::{Sort, SortKey};
@@ -131,6 +131,7 @@ fn a_search_looks_below_the_folder_and_shows_what_it_finds(cx: &mut TestAppConte
     assert_eq!(
         call.options,
         FindOptions {
+            away: false,
             hidden: false,
             respect_ignore: false,
             exclude: vec!["node_modules".into(), ".git".into()],
@@ -670,12 +671,8 @@ fn stop_cancels_the_search_and_keeps_what_it_found_once_it_says_it_ended(cx: &mu
     assert_eq!(r.disk.cancelled().len(), 1);
 }
 
-#[gpui_kit::test]
-fn a_search_from_this_pc_looks_through_the_fixed_and_removable_drives(cx: &mut TestAppContext) {
-    let _guard = testing::lock();
-    let r = rig(cx);
-    reports(&r.disk);
-    let drive = |path: &str, kind| Drive {
+fn drive_of(path: &str, kind: DriveKind) -> Drive {
+    Drive {
         path: path.into(),
         label: String::new(),
         kind,
@@ -684,12 +681,19 @@ fn a_search_from_this_pc_looks_through_the_fixed_and_removable_drives(cx: &mut T
         free: 50,
         usb: false,
         locked: false,
-    };
+    }
+}
+
+#[gpui_kit::test]
+fn a_search_from_this_pc_looks_through_the_fixed_and_removable_drives(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    reports(&r.disk);
     r.disk.set_drives(vec![
-        drive("C:\\", DriveKind::Fixed),
-        drive("D:\\", DriveKind::Removable),
-        drive("E:\\", DriveKind::Cdrom),
-        drive("Z:\\", DriveKind::Network),
+        drive_of("C:\\", DriveKind::Fixed),
+        drive_of("D:\\", DriveKind::Removable),
+        drive_of("E:\\", DriveKind::Cdrom),
+        drive_of("Z:\\", DriveKind::Network),
     ]);
     r.run(cx, |e, cx| e.refresh_drives(cx).detach());
     r.go(cx, "");
@@ -835,20 +839,10 @@ fn a_search_runs_as_typed_only_where_the_index_alone_answers_in_milliseconds(cx:
 fn this_pc_is_searched_as_typed_when_every_searched_drive_is_indexed(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let r = rig(cx);
-    let drive = |path: &str, kind| Drive {
-        path: path.into(),
-        label: String::new(),
-        kind,
-        fs: "NTFS".into(),
-        total: 100,
-        free: 50,
-        usb: false,
-        locked: false,
-    };
     r.disk.set_drives(vec![
-        drive("C:\\", DriveKind::Fixed),
-        drive("D:\\", DriveKind::Removable),
-        drive("Z:\\", DriveKind::Network),
+        drive_of("C:\\", DriveKind::Fixed),
+        drive_of("D:\\", DriveKind::Removable),
+        drive_of("Z:\\", DriveKind::Network),
     ]);
     r.run(cx, |e, cx| e.refresh_drives(cx).detach());
     let can = |r: &Rig, cx: &mut TestAppContext| {
@@ -1415,4 +1409,96 @@ mod in_comments {
         );
         testing::set_rtl(false);
     }
+}
+
+#[gpui_kit::test]
+fn a_search_of_the_whole_pc_asks_for_drives_that_arent_connected_and_says_which_it_found(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    reports(&r.disk);
+    let asked = || r.disk.finds().pop().map(|call| call.options.away);
+    r.go(cx, "C:\\");
+    r.find(cx, "one");
+    assert_eq!(asked(), Some(false), "a folder is on a drive that is there");
+
+    r.go(cx, "");
+    let live = r.disk.live_find("repo");
+    let waiting = r.start(cx, "repo");
+    let drive = |volume: &str| AwayDrive {
+        volume: volume.into(),
+        saved_at: 1,
+    };
+    live.try_send(Found::Away(vec![drive("E:")])).expect("open");
+    live.try_send(Found::Entries(found("E:\\", &["report.pdf"])))
+        .expect("open");
+    cx.run_until_parked();
+    live.try_send(Found::Away(vec![drive("F:")])).expect("open");
+    live.try_send(Found::Entries(found("F:\\", &["report.pdf"])))
+        .expect("open");
+    live.try_send(Found::Finished {
+        count: 2,
+        elapsed: 2.0,
+        limited: false,
+        fuzzy: false,
+    })
+    .expect("open");
+    cx.foreground_executor().block_test(waiting);
+    assert_eq!(asked(), Some(true));
+    let run = r.run_of(cx).expect("a search is shown");
+    assert_eq!(*run.away, [drive("E:"), drive("F:")]);
+    // Reading the drives again changes nothing by itself.
+    let searched = r.disk.finds().len();
+    cx.update(|cx| r.explorer.update(cx, Explorer::refresh_drives).detach());
+    cx.run_until_parked();
+    assert_eq!(r.disk.finds().len(), searched);
+    // One that has the letter now would be taken for the other: the search runs again.
+    r.disk.set_drives(vec![
+        drive_of("C:\\", DriveKind::Fixed),
+        drive_of("E:\\", DriveKind::Fixed),
+    ]);
+    cx.update(|cx| r.explorer.update(cx, Explorer::refresh_drives).detach());
+    cx.run_until_parked();
+    assert_eq!(r.disk.finds().len(), searched + 1);
+    assert_eq!(r.disk.finds().pop().map(|call| call.query), Some("repo".into()));
+    // The next search starts without them.
+    r.find(cx, "other");
+    assert!(r.run_of(cx).is_some_and(|run| run.away.is_empty()));
+}
+
+/// The service can take a drive for one that went while it is still listed: that isn't asked over and over.
+#[gpui_kit::test]
+fn a_drive_that_was_listed_all_along_starts_no_search_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    reports(&r.disk);
+    let refresh = |cx: &mut TestAppContext| {
+        cx.update(|cx| r.explorer.update(cx, Explorer::refresh_drives).detach());
+        cx.run_until_parked();
+    };
+    r.disk.set_drives(vec![drive_of("E:\\", DriveKind::Fixed)]);
+    refresh(cx);
+    r.go(cx, "");
+    let live = r.disk.live_find("repo");
+    let waiting = r.start(cx, "repo");
+    let away = AwayDrive {
+        volume: "E:".into(),
+        saved_at: 1,
+    };
+    live.try_send(Found::Away(vec![away])).expect("open");
+    live.try_send(Found::Finished {
+        count: 0,
+        elapsed: 2.0,
+        limited: false,
+        fuzzy: false,
+    })
+    .expect("open");
+    cx.foreground_executor().block_test(waiting);
+    assert!(r.run_of(cx).is_some_and(|run| !run.away.is_empty()));
+    let searched = r.disk.finds().len();
+    r.disk.set_drives(vec![
+        drive_of("E:\\", DriveKind::Fixed),
+        drive_of("F:\\", DriveKind::Fixed),
+    ]);
+    refresh(cx);
+    assert_eq!(r.disk.finds().len(), searched);
 }

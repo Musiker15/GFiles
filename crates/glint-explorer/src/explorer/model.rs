@@ -316,6 +316,8 @@ pub struct Explorer {
     pub(super) known_reading: Option<super::source::Fut<Vec<KnownFolder>>>,
     /// The Gallery's folders last handed to glint-core ([`Explorer::push_gallery_folders`]).
     pub(super) gallery_sent: Option<Vec<String>>,
+    /// What Everything answers for, while Settings wants it asked.
+    pub(super) everything: super::everything::Asked,
     /// Settings' tile size, as the tabs follow it ([`Explorer::follow_tile_setting`]).
     pub(super) tile_setting: TileSize,
     /// The room each pane's grid has, as it last said.
@@ -385,7 +387,7 @@ impl Explorer {
             first,
             Tab::blank(first, Location::Place(Place::ThisPc), ViewMode::List, None),
         );
-        Explorer {
+        let mut explorer = Explorer {
             source,
             tabs,
             panes: vec![Pane {
@@ -406,6 +408,7 @@ impl Explorer {
             known: Arc::from(Vec::new()),
             known_reading: None,
             gallery_sent: None,
+            everything: super::everything::Asked::default(),
             tile_setting: Prefs::one(cx, |settings| settings.tile_size),
             grid_rooms: HashMap::new(),
             view_setting: super::view_mode::views_per_folder(cx),
@@ -437,7 +440,9 @@ impl Explorer {
             freezes: Freezes::default(),
             choosing: None,
             _subscriptions: subscriptions,
-        }
+        };
+        explorer.follow_everything_setting(cx);
+        explorer
     }
 
     /// A tab's state; `None` once it's closed.
@@ -834,6 +839,7 @@ impl Explorer {
             glint_core::queue::set_limit(megabytes * 1_000_000);
         }
         self.push_gallery_folders(cx);
+        self.follow_everything_setting(cx);
         self.follow_tile_setting(cx);
         self.follow_view_setting(cx);
         self.refresh_views(cx);

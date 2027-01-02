@@ -176,7 +176,7 @@ impl Engine {
         let excludes = Excludes::new(&request.exclude);
         // Without the marks of any file, the drives are left to whoever asks, to go through file by file.
         let blind = self.is_own() && !filters.marks().is_empty();
-        let targets = self.plan_search(request, blind, &matcher, out)?;
+        let targets = self.plan_search(request, blind, &matcher, gone, out)?;
 
         let word = ranking_word(&names);
         // Plain words only. A wildcard or a path matches names alone.
@@ -247,6 +247,7 @@ impl Engine {
         request: &SearchRequest,
         blind: bool,
         matcher: &NameMatcher,
+        gone: &dyn Fn() -> bool,
         out: &mut dyn Write,
     ) -> io::Result<Vec<Target>> {
         let mut folders: Vec<(Arc<Slot>, u32)> = Vec::new();
@@ -272,7 +273,17 @@ impl Engine {
                 _ => skipped.push(root.clone()),
             }
         }
-        proto::write_message(out, &Message::Plan { indexed, skipped })?;
+        let mut away = Vec::new();
+        if request.answer.away && !blind {
+            let drives = self.away(request.answer.taken, &|letter| matcher.wants_drive(letter), gone);
+            for (slot, drive) in drives.ok_or(io::ErrorKind::BrokenPipe)? {
+                if folders.len() < MAX_TARGETS {
+                    folders.push((slot, ROOT));
+                    away.push(drive);
+                }
+            }
+        }
+        proto::write_message(out, &Message::Plan { indexed, skipped, away })?;
         folders.retain(|(slot, _)| matcher.wants_drive(slot.letter));
         let mut targets: Vec<Target> = Vec::new();
         for (slot, scope) in folders {

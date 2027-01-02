@@ -24,6 +24,7 @@
             "DestroyPrivateObjectSecurity",
             "EqualSid",
             "FreeSid",
+            "GetAce",
             "GetAclInformation",
             "GetNamedSecurityInfoW",
             "GetSecurityDescriptorControl",

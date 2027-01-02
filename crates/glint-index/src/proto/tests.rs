@@ -109,6 +109,8 @@ fn a_search_request_is_the_same_json_as_always() {
             rank: true,
         },
         answer: SearchAnswer {
+            away: false,
+            taken: 0,
             marks: true,
             count_only: true,
         },
@@ -116,6 +118,12 @@ fn a_search_request_is_the_same_json_as_always() {
     let all_json = r#"{"query":"q","roots":["C:\\Users","D:\\"],"hidden":true,"exclude":["x"],"maxResults":5,"fuzzy":true,"rank":true,"marks":true,"countOnly":true}"#;
     assert_eq!(serde_json::to_string(&all).unwrap(), all_json);
     assert_eq!(serde_json::from_str::<SearchRequest>(all_json).unwrap(), all);
+    // Sent only when it is asked for, and not known by older services.
+    let mut away = all.clone();
+    (away.answer.away, away.answer.taken) = (true, 5);
+    let away_json = format!(r#"{},"away":true,"taken":5}}"#, all_json.strip_suffix('}').unwrap());
+    assert_eq!(serde_json::to_string(&away).unwrap(), away_json);
+    assert_eq!(serde_json::from_str::<SearchRequest>(&away_json).unwrap(), away);
     let request = Request::Search {
         search: all.clone(),
         wtf8: false,
@@ -917,4 +925,26 @@ fn a_state_or_source_from_a_later_service_reads_as_unknown() {
         serde_json::from_str::<VolumeStatus>(&later).unwrap().state,
         VolumeState::Unknown
     );
+}
+
+#[test]
+fn a_plan_says_drives_that_are_away_only_when_there_are_some() {
+    let plan = |away| Message::Plan {
+        indexed: vec![r"C:\".into()],
+        skipped: Vec::new(),
+        away,
+    };
+    let none = serde_json::to_string(&plan(Vec::new())).unwrap();
+    assert!(!none.contains("away"), "{none}");
+    let one = serde_json::to_string(&plan(vec![AwayDrive {
+        volume: "E:".into(),
+        saved_at: 7,
+    }]))
+    .unwrap();
+    assert!(one.contains(r#""away":[{"volume":"E:","savedAt":7}]"#), "{one}");
+    // An older service's plan has none.
+    assert!(matches!(
+        serde_json::from_str(&none),
+        Ok(Message::Plan { away, .. }) if away.is_empty()
+    ));
 }

@@ -140,6 +140,8 @@ struct Heard {
     engine: Option<glint_core::find::Engine>,
     /// It sent results: those listed are its own, not an earlier search's.
     results: bool,
+    /// The drives that aren't connected and that it found something on.
+    away: Vec<glint_core::find::AwayDrive>,
 }
 
 /// How a result is opened.
@@ -556,7 +558,7 @@ impl QuickSearch {
     fn apply(&mut self, found: Found, heard: &mut Heard) {
         match found {
             Found::Started { engine } => {
-                self.progress.instant = engine == glint_core::find::Engine::Index;
+                self.progress.instant = engine.is_instant();
                 heard.engine = Some(engine);
             }
             Found::Results(results) => {
@@ -564,6 +566,7 @@ impl QuickSearch {
                 self.found = results;
                 self.progress.answered = true;
             }
+            Found::Away(drives) => heard.away.extend(drives),
             Found::Error(reason) => {
                 self.ended(heard);
                 self.outcome = Outcome::Failed(reason.into());
@@ -578,10 +581,26 @@ impl QuickSearch {
                 // A failure said before the end stands: what was found is part of what was asked.
                 if !matches!(self.outcome, Outcome::Failed(_)) {
                     let engine = heard.engine.map_or_else(String::new, |engine| engine.to_string());
-                    self.outcome = Outcome::Finished(search::status_line(&engine, fuzzy, count, limited, elapsed));
+                    let line = search::status_line(&engine, fuzzy, count, limited, elapsed);
+                    let parts: Vec<SharedString> = std::iter::once(line).chain(self.away_lines(heard)).collect();
+                    self.outcome = Outcome::Finished(crate::i18n::join(&parts, crate::i18n::Separator::Dot).into());
                 }
             }
         }
+    }
+
+    /// What the line says of each drive that isn't connected and has a result that is listed.
+    fn away_lines(&self, heard: &Heard) -> Vec<SharedString> {
+        let is_listed = |drive: &&glint_core::find::AwayDrive| {
+            let drive = drive.volume.as_bytes();
+            self.found.iter().any(|entry| {
+                let path = entry.path.as_os_str().as_encoded_bytes();
+                path.get(..drive.len())
+                    .is_some_and(|start| start.eq_ignore_ascii_case(drive))
+            })
+        };
+        let listed = heard.away.iter().filter(is_listed);
+        listed.map(|drive| super::pane_bars::away_words(drive, None)).collect()
     }
 
     /// The search ended: the spinner stops, and when it found nothing, an earlier search's results go.

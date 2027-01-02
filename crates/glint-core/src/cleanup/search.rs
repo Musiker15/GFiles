@@ -39,7 +39,9 @@ pub(super) fn index_search(
         let mut answered = false;
         let ran = client::search(&request, |event| {
             match event {
-                Event::Plan { indexed, skipped: rest } => {
+                Event::Plan {
+                    indexed, skipped: rest, ..
+                } => {
                     answered = !indexed.is_empty();
                     skipped.get_or_insert(rest);
                     return answered;

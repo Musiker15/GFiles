@@ -2626,6 +2626,11 @@ msgid "Skip what .gitignore lists"
 msgstr ".gitignore'un listelediklerini atla"
 
 #: crates/fg-views/src/settings/changed.rs
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Search with Everything"
+msgstr "Everything ile ara"
+
+#: crates/fg-views/src/settings/changed.rs
 #: crates/glint-views/src/components/settings/general.rs
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Open files with"
@@ -3776,6 +3781,30 @@ msgstr "Bu tür kitaplar burada okunamıyor ya da kitap hasarlı."
 msgid "The document has changed, and it isn't in there any more."
 msgstr "Belge değişti ve bu artık içinde değil."
 
+#: crates/glint-core/src/everything.rs
+msgid "Everything isn't running"
+msgstr "Everything çalışmıyor"
+
+#: crates/glint-core/src/everything.rs
+msgid "Windows doesn't let Glint talk to it"
+msgstr "Windows, Glint'in onunla iletişim kurmasına izin vermiyor"
+
+#: crates/glint-core/src/everything.rs
+msgid "another account's program answers in its place"
+msgstr "onun yerine başka bir hesabın programı yanıt veriyor"
+
+#: crates/glint-core/src/everything.rs
+msgid "it doesn't answer"
+msgstr "yanıt vermiyor"
+
+#: crates/glint-core/src/everything.rs
+msgid "it answered with error {code}"
+msgstr "{code} hatasıyla yanıt verdi"
+
+#: crates/glint-core/src/everything.rs
+msgid "Glint can't read its answer"
+msgstr "Glint yanıtını okuyamıyor"
+
 #: crates/glint-core/src/file_lego.rs
 msgid "Only a file has a checksum, and this item isn't one."
 msgstr "Yalnızca dosyaların sağlama toplamı olur ve bu öğe bir dosya değil."
@@ -3837,6 +3866,10 @@ msgstr ""
 #: crates/glint-core/src/find.rs
 msgid "The search stopped partway because instant search failed: {error}"
 msgstr "Anında arama başarısız olduğundan arama yarıda durduruldu: {error}"
+
+#: crates/glint-core/src/find.rs
+msgid "The search stopped partway because Everything failed: {error}"
+msgstr "Everything başarısız olduğu için arama yarıda kaldı: {error}"
 
 #: crates/glint-core/src/find.rs
 msgid "Glint's search stopped on an error of its own (see panics.log)"
@@ -10381,6 +10414,11 @@ msgstr "{scope}'de {query} için yakın eşleşmeler"
 msgid "Close matches for {query} in {scope} and its subfolders"
 msgstr "{scope} ve alt klasörlerinde {query} için yakın eşleşmeler"
 
+#. {drive} is a drive's letter, as in "E:", and {date} when its files were last indexed, as in "Yesterday 23:13" or "Oct 3, 2026".
+#: crates/glint-views/src/components/pane_bars/mod.rs
+msgid "{drive} not connected, indexed {date}"
+msgstr "{drive} bağlı değil, dizine eklendi: {date}"
+
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Searching"
 msgstr "Aranıyor"
@@ -10392,6 +10430,11 @@ msgstr "Tam yazdığınız gibi bir ad yok: bu adlar bir iki harf farklı"
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Couldn't search inside the files"
 msgstr "Dosyaların içinde arama yapılamadı"
+
+#: crates/glint-views/src/components/pane_bars/mod.rs
+msgid ""
+"These results are from the last index of the drive. Connect it to open them."
+msgstr "Bu sonuçlar sürücünün son dizininden. Açmak için sürücüyü bağlayın."
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Stopped at {n}"
@@ -12419,6 +12462,70 @@ msgstr "Kendi komutlarınız"
 #: crates/glint-views/src/components/settings/custom_menu.rs
 msgid "In the right-click menus and the command palette"
 msgstr "Sağ tıklama menülerinde ve komut paletinde"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Everything isn't running. Until it is, Glint searches without it"
+msgstr "Everything çalışmıyor. Çalışana kadar Glint onsuz arar"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Glint can ask Everything 1.5 and later, and the one that runs is older. "
+"Glint searches without it"
+msgstr ""
+"Glint, Everything 1.5 ve sonrasına sorabilir; çalışan sürüm daha eski. Glint "
+"onsuz arar"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Everything {version} still reads its index. Until it has, Glint searches "
+"without it"
+msgstr ""
+"Everything {version} hâlâ dizinini okuyor. Bitene kadar Glint onsuz arar"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Everything can't be asked: {error}. Glint searches without it"
+msgstr "Everything'e sorulamıyor: {error}. Glint onsuz arar"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Everything {version} knows none of this PC's drives"
+msgstr ""
+"Everything {version} bu bilgisayarın sürücülerinden hiçbirini tanımıyor"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Everything {version} is running. It can find names and tell folder sizes in "
+"place of Glint's own index"
+msgstr ""
+"Everything {version} çalışıyor. Glint'in kendi dizini yerine adları "
+"bulabilir ve klasör boyutlarını söyleyebilir"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "Names and folder sizes on {drives} come from Everything {version}"
+msgstr ""
+"{drives} üzerindeki adlar ve klasör boyutları Everything {version} "
+"programından gelir"
+
+#. "Index folder size" is a check box in Everything's own options, in its language.
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Names on {drives} come from Everything {version}. It tells no folder sizes "
+"until “Index folder size” is on in its own options"
+msgstr ""
+"{drives} üzerindeki adlar Everything {version} programından gelir. Kendi "
+"seçeneklerinde klasör boyutunu dizine ekleme (Index folder size) açılana "
+"kadar klasör boyutlarını söylemez"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid "It is asked at {path}"
+msgstr "Sorulan program: {path}"
+
+#: crates/glint-views/src/components/settings/everything.rs
+msgid ""
+"Where instant search is on, Glint asks that first, and Everything for the "
+"other drives"
+msgstr ""
+"Anında arama açık olan yerlerde Glint önce ona, diğer sürücüler için "
+"Everything’e sorar"
 
 #: crates/glint-views/src/components/settings/file_dialogs.rs
 msgid ""

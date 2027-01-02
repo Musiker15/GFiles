@@ -14,6 +14,7 @@ use glint_model::location::Location;
 use glint_model::paths::into_text;
 use glint_model::rank::{Visit, frecency, typo_distance};
 use glint_model::text::is_space;
+use glint_query::{is_in, place_in, plain_text};
 use gpui_kit::SharedString;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -100,20 +101,26 @@ fn word_starts_with(lower: &str, first: &str) -> bool {
 /// outside Windows' own folders and not hidden.
 fn score(entry: &FileEntry, words: &[String]) -> usize {
     let first = words.first().map_or("", String::as_str);
-    let stem = match entry.lower.rfind('.') {
-        Some(dot) => entry.lower.get(..dot).unwrap_or(""),
-        None => entry.lower.as_str(),
+    // Where the name has the word only without accents, both are taken without them.
+    let has_it_plain = !entry.lower.contains(first) && is_in(first, &entry.lower);
+    let plain = has_it_plain.then(|| (plain_text(&entry.lower), plain_text(first)));
+    let (lower, first) = plain
+        .as_ref()
+        .map_or((entry.lower.as_str(), first), |(lower, first)| (lower, first));
+    let stem = match lower.rfind('.') {
+        Some(dot) => lower.get(..dot).unwrap_or(""),
+        None => lower,
     };
-    let matched = if first.is_empty() || stem == first || entry.lower == first {
+    let matched = if first.is_empty() || stem == first || lower == first {
         0
-    } else if entry.lower.starts_with(first) {
+    } else if lower.starts_with(first) {
         1
-    } else if word_starts_with(&entry.lower, first) {
+    } else if word_starts_with(lower, first) {
         2
     } else {
         3
     };
-    let typos = if !first.is_empty() && !entry.lower.contains(first) {
+    let typos = if !first.is_empty() && !lower.contains(first) {
         1 + typo_distance(&words.join(" "), &entry.name).unwrap_or(3)
     } else {
         0
@@ -163,25 +170,17 @@ impl Collector {
 }
 
 /// Where in `name` the first typed word that it holds sits, as a byte range on character boundaries
-/// (`Name`'s `<mark>`): the match is case-insensitive. None when no word is in it.
+/// (`Name`'s `<mark>`): case and accents that weren't typed aside. None when no word is in it.
 #[must_use]
 pub fn mark_range(name: &str, words: &[String]) -> Option<Range<usize>> {
-    let lower = name.to_lowercase();
-    // Aligned character by character; a character whose lower case is longer (some capitals) breaks the
-    // alignment, and then nothing is marked rather than the wrong letters.
-    if lower.chars().count() != name.chars().count() {
-        return None;
-    }
-    let word = words.iter().find(|w| lower.contains(w.as_str()))?;
-    let at = lower.find(word.as_str())?;
-    let before = lower.get(..at)?.chars().count();
+    let (from, to) = words.iter().find_map(|word| place_in(word, name))?;
     let starts: Vec<usize> = name
         .char_indices()
         .map(|(i, _)| i)
         .chain(std::iter::once(name.len()))
         .collect();
-    let start = *starts.get(before)?;
-    let end = *starts.get(before + word.chars().count())?;
+    let start = *starts.get(from)?;
+    let end = *starts.get(to)?;
     (start < end).then_some(start..end)
 }
 
@@ -321,6 +320,19 @@ mod tests {
     }
 
     #[test]
+    fn a_name_with_accents_comes_where_it_would_without_them() {
+        let found = [
+            entry(r"C:\a\Smullers.txt"),
+            entry(r"C:\a\Müller.txt"),
+            entry(r"C:\a\Brief Müller.txt"),
+            entry(r"C:\a\mullers.txt"),
+        ];
+        let order = rank_order(&found, &words_of("muller"));
+        let names: Vec<&str> = order.into_iter().map(|i| found[i].lower.as_str()).collect();
+        assert_eq!(names, ["müller.txt", "mullers.txt", "brief müller.txt", "smullers.txt"]);
+    }
+
+    #[test]
     fn exact_names_come_first_then_starts_then_word_starts_then_the_rest() {
         let found = [
             entry(r"C:\a\my-report-2024.txt"),
@@ -390,6 +402,8 @@ mod tests {
         let words = words_of("REPORT");
         assert_eq!(mark_range("Annual Report.pdf", &words), Some(7..13));
         assert_eq!(mark_range("Annual.pdf", &words), None);
+        // The bytes of the name, whose accents take two each.
+        assert_eq!(mark_range("Mein Résumé.pdf", &words_of("resume")), Some(5..13));
         // Arabic: byte offsets on character boundaries (two bytes a letter), the typed word found inside the name.
         let name = "تقرير الربع 1.pdf";
         let range = mark_range(name, &["الربع".to_string()]).expect("marked");
@@ -399,8 +413,8 @@ mod tests {
             mark_range("budget 2026.xlsx", &["zzz".into(), "2026".into()]),
             Some(7..11)
         );
-        // Capitals whose lower case is longer shift the letters: nothing is marked rather than the wrong ones.
-        assert_eq!(mark_range("İstanbul", &["stanbul".to_string()]), None);
+        // A capital whose lower case is longer doesn't shift the letters after it.
+        assert_eq!(mark_range("İstanbul", &["stanbul".to_string()]), Some(2..9));
     }
 
     #[test]

@@ -204,6 +204,14 @@ Comes with the next version ([check](stage-7c-check.md)).
 
 - A color and a sign of its own for a folder, which File Explorer shows too.
 
+### 7d, search
+
+Comes with the next version ([check](stage-7d-check.md)).
+
+- A search without accents finds names with them.
+- The search goes through external drives that aren't connected, and says how old their index is.
+- Names and folder sizes from Everything, if that is running.
+
 ## What the first release needed
 
 - Pictures and recordings of GFiles in `screenshots/`, where Glint's were. Four are gone, because they showed Glint's

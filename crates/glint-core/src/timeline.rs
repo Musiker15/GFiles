@@ -1116,6 +1116,7 @@ mod tests {
     fn covered(hits: Vec<Hit>, limited: bool) -> Vec<Event> {
         vec![
             Event::Plan {
+                away: vec![],
                 indexed: vec![r"X:\Work".into()],
                 skipped: Vec::new(),
             },
@@ -1210,6 +1211,7 @@ mod tests {
         // The folder isn't covered, the answer breaks off with an error, or it ends without `Done`.
         let skipped = fake(|| {
             let plan = Event::Plan {
+                away: vec![],
                 indexed: Vec::new(),
                 skipped: vec![r"X:\Work".into()],
             };

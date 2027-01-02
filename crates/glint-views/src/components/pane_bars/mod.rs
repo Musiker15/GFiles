@@ -13,7 +13,7 @@ mod tests;
 
 use crate::components::pane_head::pill::pill;
 use crate::components::sidebar::hidden;
-use crate::explorer::{Explorer, InsideFailure, Tab, TabId, Wider, explorer};
+use crate::explorer::{AwayDrive, Explorer, InsideFailure, Tab, TabId, Wider, explorer};
 use crate::i18n::{PART, put_part};
 use crate::kit::prelude::*;
 use crate::notices::kept::{self, Change};
@@ -21,12 +21,13 @@ use crate::persistence::{self, Persistence};
 use crate::state::UiState;
 use crate::theme::Tone;
 use crate::{i18n, t, theme};
-use glint_model::format::format_count;
+use glint_model::format::{format_count, format_date};
 use glint_model::location::Location;
 use glint_model::sidebar::SidebarSection;
 use glint_model::store::SavedSearch;
 use gpui_kit::{HighlightStyle, StyledText};
 use std::ops::Range;
+use std::sync::Arc;
 
 /// How a search is going.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -57,6 +58,8 @@ pub struct SearchInfo {
     pub inside_offered: bool,
     /// Why the search inside the files failed, in the interface's language or in the words of the tool that searched.
     pub inside_failed: Option<String>,
+    /// The drives that aren't connected and that some of the results are on.
+    pub away: Arc<[AwayDrive]>,
 }
 
 impl SearchInfo {
@@ -130,6 +133,7 @@ pub fn bar_of_tab(tab: &Tab, saved: &[SavedSearch], max_results: Option<u64>) ->
             max_results: max_results.unwrap_or(0),
             inside_offered: find.inside.offered && !find.inside.running,
             inside_failed: find.inside.error.as_ref().map(why_inside_failed),
+            away: find.away.clone(),
         });
     }
     if tab.listing.as_ref().is_some_and(|l| l.from_index) {
@@ -197,6 +201,18 @@ pub fn search_words(info: &SearchInfo, display: bool) -> (String, Range<usize>) 
     };
     let quoted = if display { isolate(quoted).to_string() } else { quoted };
     put_part(&template, &quoted)
+}
+
+/// What a search says of a drive that isn't connected: which it is, and how old the index is that its files are from.
+/// `now` is as for [`format_date`].
+pub(crate) fn away_words(drive: &AwayDrive, now: Option<i64>) -> SharedString {
+    t!(
+        // For translators: {drive} is a drive's letter, as in "E:", and {date} when its files were last indexed, as in
+        // "Yesterday 23:13" or "Oct 3, 2026".
+        "{drive} not connected, indexed {date}",
+        drive = drive.volume.clone(),
+        date = format_date(drive.saved_at, now, i18n::language())
+    )
 }
 
 /// The bars over one pane. Draws nothing unless the pane needs one ([`bar_of`]).
@@ -350,6 +366,7 @@ impl PaneBars {
         let lead = self.search_lead(info, &t);
         let words = self.search_text(info);
         let inside_failed = self.inside_failed_chip(info, &t);
+        let away = self.away_chips(info, &t);
         let limit = self.limit_chip(info, &t, cx);
         let actions = self.search_actions(info, &t, cx);
         row_start()
@@ -370,6 +387,7 @@ impl PaneBars {
             .child(lead)
             .child(words)
             .children(inside_failed)
+            .children(away)
             .children(limit)
             .child(actions)
             .into_any_element()
@@ -454,6 +472,38 @@ impl PaneBars {
             .child(said)
             .tooltip(move |window, cx| tooltip(tip.clone(), window, cx));
         Some(fade_in(("pane-search-inside-failed-in", pane), chip))
+    }
+
+    /// A chip for each drive that isn't connected and that some of the results are on, with how old they are.
+    fn away_chips(&self, info: &SearchInfo, t: &theme::Tokens) -> Vec<AnyElement> {
+        let pane = self.pane;
+        let chip = |(at, drive): (usize, &AwayDrive)| {
+            let said = away_words(drive, None);
+            let tip = t!("These results are from the last index of the drive. Connect it to open them.");
+            let chip = row_start()
+                .id(ElementId::from((
+                    ElementId::from(("pane-search-away", pane)),
+                    at.to_string(),
+                )))
+                .role(Role::Group)
+                .aria_label(said.clone())
+                .aria_description(tip.clone())
+                .test_support()
+                .flex_none()
+                .gap(space(1.5))
+                .py(px(2.))
+                .px(space(2.))
+                .rounded(theme::size::RADIUS)
+                .bg(Tone::Amber.tint(0.10))
+                .text_size(theme::size::XS)
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(Tone::Amber.bar_text(t.dark))
+                .child(icon(IconName::HardDrive).size_3().flex_none())
+                .child(said)
+                .tooltip(move |window, cx| tooltip(tip.clone(), window, cx));
+            fade_in(("pane-search-away-in", pane * 32 + at), chip)
+        };
+        info.away.iter().enumerate().map(chip).collect()
     }
 
     /// "Stopped at N" with Show all, when the result limit was hit.

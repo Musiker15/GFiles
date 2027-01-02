@@ -156,6 +156,8 @@ pub async fn index_count(query: String, roots: Vec<String>, max: usize) -> Resul
             max_results: Some(max.clamp(1, 100_000)),
             matching: glint_index::proto::SearchMatching::default(),
             answer: glint_index::proto::SearchAnswer {
+                away: false,
+                taken: 0,
                 marks: false,
                 count_only: true,
             },
@@ -164,7 +166,7 @@ pub async fn index_count(query: String, roots: Vec<String>, max: usize) -> Resul
         let mut covered = false;
         let _ = client::search(&request, |event| {
             match event {
-                Event::Plan { indexed, skipped } => {
+                Event::Plan { indexed, skipped, .. } => {
                     covered = !indexed.is_empty() && skipped.is_empty();
                     return covered;
                 }
