@@ -285,9 +285,9 @@ impl RowFacts {
         for store in self.stores.values_mut() {
             let kept = &mut store.props;
             let said = match &paths {
-                None => kept.read.values_mut().map(&outdate).filter(|said| *said).count(),
+                None => kept.read.values_mut().map(outdate).filter(|said| *said).count(),
                 Some(paths) => {
-                    let of = |path: &&&str| kept.read.get_mut(**path).is_some_and(&outdate);
+                    let of = |path: &&&str| kept.read.get_mut(**path).is_some_and(outdate);
                     paths.iter().filter(of).count()
                 }
             };
