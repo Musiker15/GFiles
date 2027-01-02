@@ -875,6 +875,7 @@ mod tests {
         "groupUnit",
         "groupDesc",
         "fitColumns",
+        "keepColumns",
         "showPreviewPane",
         "perFolderViews",
         "listColumns",
