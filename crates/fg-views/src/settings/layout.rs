@@ -243,5 +243,13 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         .hint(t!(
             "For files that GFiles can't show itself, such as older Office documents and fonts"
         )),
+        rows::flag(
+            "preview-edits-text",
+            t!("Edit text files in the preview"),
+            |s| &mut s.texts.edited,
+            cx,
+        )
+        .hint(t!("An Edit button over the text, in the preview pane and in Quick Look. Ctrl+S saves"))
+        .sign(IconName::Pencil),
     ]
 }

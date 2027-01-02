@@ -10,6 +10,7 @@ use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_updater::{Hooks, Publisher, Updater, others_running};
+use glint_views::components::preview::text::unsaved;
 use glint_views::components::settings::{ABOUT, open_at};
 use glint_views::dialogs::{self, Question};
 use glint_win::sync::NamedMutex;
@@ -100,7 +101,7 @@ pub(crate) fn start(in_tray: bool, cx: &mut App) {
     let hooks = Hooks {
         confirm_quit: Rc::new(|cx, go| confirm(others_running(), go, cx)),
         quit: Rc::new(background::quit_for_update),
-        busy: Rc::new(|cx| closing::working(cx) || has_unsaved(cx) || saving(cx)),
+        busy: Rc::new(busy),
         main_window: |cx| cx.windows().first().copied(),
         reveal: background::reveal,
         open_about: |window, cx| open_at(window, cx, Some(ABOUT)),
@@ -116,6 +117,11 @@ pub(crate) fn start(in_tray: bool, cx: &mut App) {
         std::future::ready(())
     })
     .detach();
+}
+
+/// Whether an update that nobody asked for waits.
+pub(crate) fn busy(cx: &App) -> bool {
+    closing::working(cx) || has_unsaved(cx) || unsaved::is_any(cx) || saving(cx)
 }
 
 /// Has the window say what `updater` has to say, and the updater follow the switch in the settings.
@@ -141,6 +147,20 @@ pub(crate) fn follow(updater: &Entity<Updater>, cx: &mut App) {
 pub(crate) fn confirm(others: bool, go: Box<dyn FnOnce(&mut App)>, cx: &mut App) {
     // The question's button can't say that it is pressed once.
     let go = Rc::new(RefCell::new(Some(go)));
+    let first = cx.windows().first().copied();
+    if let Some(window) = first.filter(|_| unsaved::is_any(cx)) {
+        // A text that was changed in its preview comes first, then what else there is to ask.
+        let then = move |_: &mut Window, cx: &mut App| {
+            if let Some(go) = go.borrow_mut().take() {
+                cx.defer(move |cx| confirm(others, go, cx));
+            }
+        };
+        // Without the window the app is ending, and nobody can answer.
+        window
+            .update(cx, |_, window, cx| unsaved::ask_before(window, cx, Rc::new(then)))
+            .ok();
+        return;
+    }
     let leave = move |cx: &mut App| {
         if let Some(go) = go.borrow_mut().take() {
             when_saved(cx, go);

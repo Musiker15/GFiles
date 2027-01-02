@@ -7,7 +7,7 @@ use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io::{self, Write};
 use std::os::windows::ffi::OsStrExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::Duration;
 
@@ -151,26 +151,12 @@ pub(crate) fn through_temp<C: Contents>(
     content: C,
     swap: impl Fn(&Path) -> Result<(), C::Error>,
 ) -> Result<(), C::Error> {
-    let name = path.file_name().ok_or_else(|| io::Error::other("not a file"))?;
-    // The first name that is free: one left by a run that ended mid-write, or held by another write of this file,
-    // is passed over. Windows refuses a name whose file is pending deletion as denied, as it refuses every name in a
-    // folder that allows no new file, so only a second refusal means the folder.
-    let mut taken = 0;
-    let mut refused = false;
-    let (temp, mut file) = loop {
-        let temp = path.with_file_name(temp_name(name, taken));
-        match fs::File::create_new(&temp) {
-            Ok(file) => break (temp, file),
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists && taken < 99 => taken += 1,
-            Err(e) if e.kind() == io::ErrorKind::PermissionDenied && !refused && taken < 99 => {
-                refused = true;
-                taken += 1;
-            }
-            Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
-                return content.write_in_place(path).unwrap_or_else(|| Err(e.into()));
-            }
-            Err(e) => return Err(e.into()),
+    let (temp, mut file) = match temp_beside(path) {
+        Ok(temp) => temp,
+        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
+            return content.write_in_place(path).unwrap_or_else(|| Err(e.into()));
         }
+        Err(e) => return Err(e.into()),
     };
     let written = content.write_into(&mut file).and_then(|()| Ok(file.sync_all()?));
     drop(file);
@@ -180,16 +166,7 @@ pub(crate) fn through_temp<C: Contents>(
     }
     // A file that is gone before the swap was moved or deleted by another program, not taken by a failed swap.
     let existed = path.exists();
-    let mut failed = 0;
-    let swapped = loop {
-        match swap(&temp) {
-            Err(e) if e.is_transient() && failed < 4 => {
-                failed += 1;
-                thread::sleep(Duration::from_millis(20 * failed));
-            }
-            done => break done,
-        }
-    };
+    let swapped = patiently(|| swap(&temp));
     if swapped.is_err() {
         // While another program swaps its own file in, none is there for a moment.
         let there = || {
@@ -217,6 +194,50 @@ pub(crate) fn through_temp<C: Contents>(
         }
     }
     swapped
+}
+
+/// A new temp file next to `path`, for whoever writes it bit by bit and then has it take its place.
+///
+/// # Errors
+///
+/// When Windows can't make it. A folder that allows no new file is a `PermissionDenied` error.
+pub(crate) fn temp_beside(path: &Path) -> io::Result<(PathBuf, fs::File)> {
+    let name = path.file_name().ok_or_else(|| io::Error::other("not a file"))?;
+    // The first name that is free: one left by a run that ended mid-write, or held by another write of this file,
+    // is passed over. Windows refuses a name whose file is pending deletion as denied, as it refuses every name in a
+    // folder that allows no new file, so only a second refusal means the folder.
+    let mut taken = 0;
+    let mut refused = false;
+    loop {
+        let temp = path.with_file_name(temp_name(name, taken));
+        match fs::File::create_new(&temp) {
+            Ok(file) => return Ok((temp, file)),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists && taken < 99 => taken += 1,
+            Err(e) if e.kind() == io::ErrorKind::PermissionDenied && !refused && taken < 99 => {
+                refused = true;
+                taken += 1;
+            }
+            Err(e) => return Err(e),
+        }
+    }
+}
+
+/// Does `act`, up to five times while it fails in a way that trying again may get past ([`Transient`]).
+///
+/// # Errors
+///
+/// The one of the last try.
+pub(crate) fn patiently<T, E: Transient>(act: impl Fn() -> Result<T, E>) -> Result<T, E> {
+    let mut failed = 0;
+    loop {
+        match act() {
+            Err(e) if e.is_transient() && failed < 4 => {
+                failed += 1;
+                thread::sleep(Duration::from_millis(20 * failed));
+            }
+            done => return done,
+        }
+    }
 }
 
 /// The name of the `taken`th temp file for a file named `name`: `.{name}.{pid}.{taken}.glint-tmp`, or

@@ -69,6 +69,7 @@ mod shelf;
 mod side_tabs;
 mod split;
 mod terminal;
+mod unsaved;
 mod updates;
 mod views;
 mod window;

@@ -12,8 +12,10 @@ use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_views::components::preview::text::unsaved;
 use glint_views::components::quick_search;
 use glint_win::window::Hwnd;
+use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
 /// The first window, for what the icon asks: that comes from outside GPUI.
@@ -59,7 +61,16 @@ pub(crate) fn close_or_hide(window: &mut Window, cx: &mut App, hide: impl FnOnce
     if !tray::keep_running() {
         return closing::may_close(window, cx);
     }
-    // It can stay hidden for days.
+    // What was typed in a preview is asked about first: hidden, the window can stay for days.
+    if unsaved::is_any(cx) {
+        let again = |window: &mut Window, cx: &mut App| {
+            if may_close(window, cx) {
+                window.remove_window();
+            }
+        };
+        unsaved::ask_before(window, cx, Rc::new(again));
+        return false;
+    }
     explorer(cx).update(cx, Explorer::forget_passwords);
     hide(cx);
     tell_once(cx, crate::stays());
@@ -82,7 +93,7 @@ pub(crate) fn tell_once(cx: &mut App, installed: bool) {
     });
 }
 
-/// Ends the app, asked first in its window while something runs.
+/// Ends the app, asked first in its window while something runs or isn't saved.
 pub(crate) fn quit(cx: &mut App) {
     if let Some(hwnd) = MAIN.get() {
         compact::save_place(*hwnd);

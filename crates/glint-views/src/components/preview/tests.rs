@@ -165,18 +165,7 @@ impl Fake {
                     Box::pin(async move { Ok(copy) })
                 })
             },
-            counts: {
-                let fake = fake.clone();
-                Rc::new(move |_| {
-                    let answer = fake.counts.borrow().clone().unwrap_or(Ok(Counts {
-                        folders: 1,
-                        files: 2,
-                        bytes: 3000,
-                    }));
-                    let answer = answer.map_err(|failure| failure());
-                    Box::pin(async move { answer })
-                })
-            },
+            counts: self.counted(),
             extract: {
                 let fake = fake.clone();
                 Rc::new(move |path| {
@@ -251,6 +240,20 @@ impl Fake {
             unblock: self.unblock(),
             native: self.native(),
         }
+    }
+
+    /// What is in a folder: what is set for it, or a folder and two files.
+    fn counted(self: &Rc<Self>) -> Ask<Result<Counts, CountError>> {
+        let fake = self.clone();
+        Rc::new(move |_| {
+            let answer = fake.counts.borrow().clone().unwrap_or(Ok(Counts {
+                folders: 1,
+                files: 2,
+                bytes: 3000,
+            }));
+            let answer = answer.map_err(|failure| failure());
+            Box::pin(async move { answer })
+        })
     }
 
     /// The start of a file: what is set for it, or "text".

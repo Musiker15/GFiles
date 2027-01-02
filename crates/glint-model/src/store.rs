@@ -38,7 +38,7 @@ pub use settings::{
     Accent, AppSettings, Backdrop, CleanupSettings, Column, ColumnWidths, CompareSettings, FileOpSettings,
     FolderSettings, FontSize, GridSettings, InterfaceSize, ListSettings, PanesSettings, PreviewPlace, PreviewSettings,
     QuickLookSettings, Settings, SidebarSettings, StartFolder, StartupSettings, StripSettings, TextSearchSettings,
-    TextWeight, Theme, TransferSettings, TraySettings,
+    TextSettings, TextWeight, Theme, TransferSettings, TraySettings,
 };
 pub use travel::{Anchors, Travel, Volume};
 

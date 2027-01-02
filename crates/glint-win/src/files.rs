@@ -16,7 +16,7 @@ mod streams;
 pub use attributes::{
     Dates, Identity, Metadata, Stamp, attributes, dates, identity, metadata, set_attributes, set_dates, stamp,
 };
-pub use copy::{copy, copy_new, copy_new_reporting, move_no_replace, move_replacing, replace};
+pub use copy::{copy, copy_new, copy_new_reporting, move_no_replace, move_replacing, replace, replace_whole};
 pub use junction::make_junction;
 pub use on_disk::{SizedEntry, SizedScan, on_disk};
 pub use placeholders::{

@@ -76,6 +76,7 @@ use glint_model::location::Location;
 use glint_model::merged;
 use glint_model::store::{Accent, Settings, StartFolder};
 use glint_views::components::answer_bar::title_of;
+use glint_views::components::preview::text::unsaved;
 use glint_views::components::settings::integration::offer_to_keep_running;
 use glint_views::components::{disk_usage, file_list, marked, status_bar};
 use glint_views::marks_follow;
@@ -525,6 +526,7 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     if let Some(hwnd) = hwnd {
         background::set_main(hwnd);
     }
+    unsaved::ask_in(window, cx);
     if !measured {
         updates::has_a_window();
     }
@@ -564,11 +566,12 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
         None => open,
     };
     let listed = first_folders(targets, cx);
-    // The first window's end is this one's too, once what is copied here is done.
+    // The first window's end is this one's too, once what is copied here is done, and as the person says when something
+    // here isn't saved.
     if let Some(first) = secondary::current().and_then(|window| window.main) {
         glint_core::index::own::of(first);
     }
-    secondary::follow_main_process(cx, |cx| fg_views::closing::once_idle(cx, |cx| cx.quit()));
+    secondary::follow_main_process(cx, |cx| fg_views::closing::once_idle(cx, background::quit));
     let shown = show_first(tray, listed, show, cx);
     launches::wait(cx);
     reachable(appeared, tray, hwnd, cx);

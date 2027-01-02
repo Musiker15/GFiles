@@ -885,6 +885,7 @@ mod tests {
         "quickShortcut",
         "showReadme",
         "windowsPreviewers",
+        "textsEdited",
     ];
     /// Those that no page here has: what is dragged, folded or set where it is used, and what belongs to Glint's own
     /// sidebar and updates.
